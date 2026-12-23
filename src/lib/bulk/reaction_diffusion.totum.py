@@ -6,6 +6,11 @@ equilibrium, the trace stays negative for all q >= 0. A mode then grows strictly
 exactly when the determinant is negative. See Krause et al., Modern perspectives
 on near-equilibrium analysis of Turing systems (2021), section 2,
 https://pmc.ncbi.nlm.nih.gov/articles/PMC8580451/.
+
+Two nonlinear results follow. A medium with two stable states, the cubic reaction of Nagumo,
+carries a front between them at a speed known in closed form, and the sign of 1 - 2a says which
+state takes over. And a stripe pattern that grew from a Turing-like instability survives only
+inside the Eckhaus band, 1/sqrt(3) of the band of wavenumbers it can exist at.
 """
 
 from fractions import Fraction as _Fraction
@@ -96,3 +101,153 @@ def a_plane_wave_has_curvature_minus_its_squared_wave_number():
     k = unknown("k", "m^-1")
     wave = cos(k * place)
     return show(partial(partial(wave, place), place) == -(k**2) * wave)
+
+
+_NAGUMO = (
+    "Lord and Thummler, Freezing stochastic travelling waves, arXiv:1006.0428, eqs. 4 and 5 and"
+    " the results after them; Nagumo, Arimoto and Yoshizawa, Proc. IRE 50, 2061 (1962),"
+    " doi:10.1109/JRPROC.1962.288235"
+)
+
+
+def front_width(diffusivity, rate):
+    """The width w = sqrt(2 D / k) of the front of u_t = D u_xx + k u (1 - u) (u - a)."""
+    return sqrt(2 * diffusivity / rate)
+
+
+def front_speed(threshold, diffusivity, rate):
+    """The speed c = (1 - 2a) sqrt(D k / 2) at which the excited state u = 1 takes over the
+    rest state u = 0; it is (1 - 2a) / sqrt(2) with D = k = 1. Below zero, the rest state wins."""
+    return (1 - 2 * threshold) * sqrt(diffusivity * rate / 2)
+
+
+def _two_stable_states(speed, threshold, diffusivity, rate):
+    """The threshold a is between zero and one, and the diffusivity and the rate are above zero.
+
+    Then u = 0 and u = 1 are both stable and a is the unstable state between them. At a = 0 or
+    below the rest state is unstable, the front is pulled by its leading edge, and its speed
+    depends on how the start falls off: no single speed holds."""
+    return 0 < threshold < 1 and diffusivity > 0 and rate > 0
+
+
+@law(when=_two_stable_states, source=_NAGUMO)
+def bistable_front(speed, threshold, diffusivity, rate):
+    """A medium with two stable states carries a front u = 1 / (1 + exp((x - c t) / w)) at
+    c = (1 - 2a) sqrt(D k / 2): the state nearer the threshold gives way."""
+    return agrees(speed, front_speed(threshold, diffusivity, rate))
+
+
+@theorem
+def a_tanh_front_solves_the_cubic_reaction():
+    """With k = 2 D / w^2, u = 1 / (1 + exp(z / w)) solves D u'' + c u' + k u (1 - u) (u - a) = 0
+    at c = (1 - 2a) D / w, for every a, D and w: the travelling form of u_t = D u_xx +
+    k u (1 - u) (u - a), with z = x - c t."""
+    place, threshold = unknown("z"), unknown("a")
+    width, diffusivity = unknown("w", above=0), unknown("D", above=0)
+    u = 1 / (1 + exp(place / width))
+    rate = 2 * diffusivity / width**2
+    speed = (1 - 2 * threshold) * diffusivity / width
+    slope = partial(u, place)
+    return show(
+        diffusivity * partial(slope, place) + speed * slope + rate * u * (1 - u) * (u - threshold)
+        == 0
+    )
+
+
+@theorem
+def the_state_further_from_the_threshold_takes_over():
+    """In scaled units, a = 1/4 gives c = 1 / (2 sqrt(2)): the excited state spreads. a = 3/4 sends
+    the front back at the same speed, and a = 1/2 holds it still. The width is sqrt(2). A
+    threshold at zero or below is refused: there the front is pulled and has no one speed."""
+    law = bistable_front
+    quarter = front_speed(exact("1/4"), 1, 1)
+    return (
+        agrees(quarter, sqrt(exact(2)) / 4)
+        and agrees(front_speed(exact("3/4"), 1, 1), -quarter)
+        and front_speed(exact("1/2"), 1, 1) == 0
+        and agrees(front_width(1, 1) ** 2, exact(2))
+        and agrees(front_speed(exact("1/4"), 4, 1), 2 * quarter)
+        and law(quarter, exact("1/4"), 1, 1)
+        and not law(-quarter, exact("1/4"), 1, 1)
+        and not law.applies(quarter, exact("-1/4"), 1, 1)
+    )
+
+
+_ECKHAUS = (
+    "Tribelsky, The Eckhaus instability: from initial to final stages, Chaos, Solitons and"
+    " Fractals 208, 118144 (2026), arXiv:2510.19603, eqs. 1-3 and 8; Eckhaus, Studies in"
+    " Non-linear Stability Theory (Springer, 1965); Cross and Hohenberg, Rev. Mod. Phys. 65, 851"
+    " (1993), doi:10.1103/RevModPhys.65.851, section IV"
+)
+
+
+def stripe_growth(wavenumber, shift):
+    """The growth rate of a disturbance shifted by q from a stripe of wavenumber k, for the
+    scaled amplitude equation psi_t = psi + psi_xx - abs(psi)^2 psi: k^2 - 1 - q^2 +
+    sqrt((1 - k^2)^2 + 4 k^2 q^2)."""
+    rest = 1 - wavenumber**2
+    return wavenumber**2 - 1 - shift**2 + sqrt(rest**2 + 4 * wavenumber**2 * shift**2)
+
+
+def _a_stripe_exists(rate, wavenumber, shift):
+    """The squared wavenumber of the stripe is below one, in units where the band of growing
+    wavenumbers ends at one.
+
+    The stripe sqrt(1 - k^2) exp(i k x) exists only there; at k^2 = 1 its amplitude is zero and
+    outside it the uniform state is stable, so there is no stripe to disturb."""
+    return wavenumber**2 < 1
+
+
+@law(when=_a_stripe_exists, source=_ECKHAUS)
+def eckhaus_growth(rate, wavenumber, shift):
+    """A stripe of wavenumber k, disturbed at wavenumber k + q, grows at k^2 - 1 - q^2 +
+    sqrt((1 - k^2)^2 + 4 k^2 q^2): positive for some q exactly when 3 k^2 > 1.
+
+    Approximate: the amplitude equation holds near the onset of the pattern, in one direction."""
+    return agrees(rate, stripe_growth(wavenumber, shift))
+
+
+@theorem
+def the_growth_rate_is_the_larger_root_of_the_linearised_stripe():
+    """Disturb psi = (R + u) exp(i k x), R^2 = 1 - k^2, with u = alpha exp(i q x) + conj(beta)
+    exp(-i q x). To first order alpha and beta obey a 2-by-2 system with trace -2 (q^2 + R^2) and
+    determinant (q^2 + R^2)^2 - 4 k^2 q^2 - R^4; the rate is its root -(q^2 + R^2) + s with
+    s^2 = R^4 + 4 k^2 q^2. The determinant is q^2 (q^2 + 2 - 6 k^2), so as for Turing's
+    mode, with the trace negative a disturbance grows exactly when the determinant is below zero:
+    for some q exactly when 3 k^2 > 1."""
+    k, q, s = unknown("k"), unknown("q"), unknown("s", above=0)
+    rest = 1 - k**2
+    trace = -2 * (q**2 + rest)
+    determinant = (q**2 + rest) ** 2 - 4 * k**2 * q**2 - rest**2
+    with given(
+        s**2 == rest**2 + 4 * k**2 * q**2,
+        example=[k == exact("3/5"), q == exact("2/5"), s == exact("4/5")],
+    ):
+        rate = -(q**2 + rest) + s
+        root = show(rate**2 - trace * rate + determinant == 0)
+    return (
+        root
+        and show(determinant == q**2 * (q**2 + 2 - 6 * k**2))
+        and show(rate == k**2 - 1 - q**2 + s)
+    )
+
+
+@theorem
+def only_stripes_inside_one_over_root_three_of_the_band_survive():
+    """At k = 1/2, inside the Eckhaus band (3 k^2 = 3/4), every disturbance decays; at k = 7/10
+    (3 k^2 = 1.47) a long disturbance, q = 3/10, grows. The edge 1/sqrt(3) = 0.577 of the band
+    of existence: 58% of the stripes that can exist are stable, and the rest break up. A
+    wavenumber outside the band of existence, k = 1, is refused."""
+    law = eckhaus_growth
+    half, wide = exact("1/2"), exact("7/10")
+    shifts = [exact(n) / 20 for n in range(1, 21)]
+    grow = stripe_growth(wide, exact("3/10"))
+    return (
+        all(stripe_growth(half, q) < 0 for q in shifts)
+        and grow > 0
+        and stripe_growth(wide, exact(2)) < 0
+        and law(grow, wide, exact("3/10"))
+        and not law(-grow, wide, exact("3/10"))
+        and not law.applies(0, 1, exact("3/10"))
+        and exact("0.577") < 1 / sqrt(exact(3)) < exact("0.578")
+    )

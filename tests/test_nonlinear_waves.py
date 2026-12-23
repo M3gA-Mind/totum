@@ -1,6 +1,6 @@
 """Check nonlinear traveling profiles and the two ideal interface instabilities."""
 
-from totum import certificates, quantity
+from totum import certificates, exact, quantity, use
 from totum.checking.library import LIBRARY, check_once
 from totum.prover.witness.book import Book
 
@@ -8,7 +8,12 @@ from totum.prover.witness.book import Book
 def test_traveling_profiles_satisfy_their_partial_differential_equations() -> None:
     result = check_once(LIBRARY / "motion" / "nonlinear_waves.totum.py")
     assert result.ok, result.problems
-    required = {"kdv_soliton_solves_kdv", "burgers_shock_solves_viscous_burgers"}
+    required = {
+        "kdv_soliton_solves_kdv",
+        "burgers_shock_solves_viscous_burgers",
+        "the_kink_solves_the_sine_gordon_equation_at_any_speed_below_one",
+        "the_mass_and_the_momentum_of_the_flow_are_carried_by_fluxes",
+    }
     book = Book()
     for theorem in result.theorems:
         if theorem.name in required:
@@ -18,6 +23,19 @@ def test_traveling_profiles_satisfy_their_partial_differential_equations() -> No
     assert not replay.problems, replay.problems
     assert {name for name, _ in replay.theorems} == required
     assert {statement["rule"] for statement in data["statements"]} == {"partials"}
+
+
+def test_a_kink_faster_than_the_field_is_refused() -> None:
+    """Nothing in the field runs at or above its own wave speed, so the kink law stops there."""
+    waves = use("nonlinear_waves")
+    kink = waves.sine_gordon_kink
+    place, time = exact(0), exact(0)
+    middle = waves.kink(place, time, exact("1/2"))
+    assert kink.applies(middle, exact("1/2"), place, time)
+    assert kink(middle, exact("1/2"), place, time)
+    assert not kink.applies(middle, exact(1), place, time)
+    assert not kink.applies(middle, exact(2), place, time)
+    assert not kink.applies(middle, exact(-1), place, time)
 
 
 def test_interface_growth_and_absence_of_growth() -> None:

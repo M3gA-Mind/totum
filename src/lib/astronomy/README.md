@@ -4,7 +4,7 @@ Planets and their moons, here and at other stars, and the fields that shield pla
 
 | Program | What it claims |
 | --- | --- |
-| [`accretion`](accretion.totum.py) | Gas that falls onto a black hole: how bright it may shine, how hot its disc is, and how fast the hole grows. |
+| [`accretion`](accretion.totum.py) | Gas that falls onto a black hole: how bright it may shine, how hot its disc is, and how fast the hole grows. How a disc creeps in (alpha, the viscous time, Mdot = 3 pi nu Sigma), and where a star's field stops it. |
 | [`ageing_stars`](ageing_stars.totum.py) | A star from its mass and its gas, and what time does to it. With one number set by the size of the Sun, the Sun shines at 94% of its real power, was 30% fainter when young, and gains 10% in the next billion years. |
 | [`compact_stars`](compact_stars.totum.py) | Dead stars, built from cold fermions: white dwarfs and neutron stars, and the mass above which nothing holds. |
 | [`distances`](distances.totum.py) | How far away things are: parallax, stars that pulse, exploding stars, and light in a universe that grows. |

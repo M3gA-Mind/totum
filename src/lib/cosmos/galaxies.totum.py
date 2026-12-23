@@ -1194,3 +1194,147 @@ def the_oort_constants_give_the_speed_the_milky_way_s_own_curve_shows():
         and not oort_constants_set_the_circular_speed.applies(b, a, speed, radius)
         and not oort_constants_set_the_circular_speed.applies(a, b, speed, 0 * radius)
     )
+
+
+# Toomre, On the gravitational stability of a disk of stars, ApJ 139, 1217 (1964),
+# doi:10.1086/147861: fig. 5 and equations 63, 65, 67 and 68.
+_TOOMRE = "Toomre, ApJ 139, 1217 (1964), doi:10.1086/147861, equation 65"
+# The top of the neutral curve of fig. 5, sigma^2 alpha_crit^2 / kappa^2, as Toomre prints it.
+_TOOMRE_PEAK = exact("0.2857")
+
+
+def toomre_least_spread_squared(kappa_squared, surface_density):
+    """The square of the least radial spread of speeds that keeps a disc of stars from rings.
+
+    Toomre's equation 65: sigma_min = 0.2857^(1/2) kappa / alpha_crit = 3.36 G mu / kappa, with
+    alpha_crit = kappa^2 / (2 pi G mu) the shortest stable wavenumber of a cold disc (equation 63).
+    It is given squared, which keeps it exact.
+    """
+    _need_positive(_per_kiloparsec**2, kappa_squared=kappa_squared)
+    _need_positive(_kg / _m**2, surface_density=surface_density)
+    return _TOOMRE_PEAK * (2 * pi * _G * surface_density) ** 2 / kappa_squared
+
+
+def cold_disc_longest_unstable_wave(kappa_squared, surface_density):
+    """lambda_crit = 4 pi^2 G mu / kappa^2: with no spread of speeds, rings longer than this are
+    held by the rotation (Toomre's equations 22 and 63); without rotation none would be."""
+    _need_positive(_per_kiloparsec**2, kappa_squared=kappa_squared)
+    _need_positive(_kg / _m**2, surface_density=surface_density)
+    return 4 * pi**2 * _G * surface_density / kappa_squared
+
+
+def _a_turning_disc_of_stars(stable, spread, kappa_squared, surface_density):
+    """The disc turns, kappa^2 above zero, its spread and density are positive, and `stable` is
+    true or false."""
+    return (
+        isinstance(stable, bool)
+        and spread > 0 * _kms
+        and kappa_squared > 0 * _per_kiloparsec**2
+        and surface_density > 0 * _kg / _m**2
+    )
+
+
+@law(when=_a_turning_disc_of_stars, source=_TOOMRE)
+def toomre_stars_steady_a_disc(stable: bool, spread, kappa_squared, surface_density):
+    """A thin disc of stars is stable to rings exactly when its radial spread of speeds reaches
+    Toomre's least, 3.36 G mu / kappa.
+
+    For rings (axisymmetric disturbances) shorter than the radius, in a disc whose stars have
+    nearly Gaussian speeds. A sheet that does not turn (kappa^2 = 0) is refused: with no rotation
+    every long enough ring grows whatever the spread (equation 64), so there is no least spread.
+    """
+    least = toomre_least_spread_squared(kappa_squared, surface_density)
+    return stable == (spread**2 >= least)
+
+
+# Treu, Strong Lensing by Galaxies, Annu. Rev. Astron. Astrophys. 48, 87 (2010),
+# doi:10.1146/annurev-astro-081309-130924, arXiv:1003.5567: equation 1, the time-delay surface.
+_TREU = "Treu, Annu. Rev. Astron. Astrophys. 48, 87 (2010), equation 1"
+
+
+def _two_images(delay, near, far, lens_redshift, d_lens, d_source, d_between):
+    """Two images on opposite sides of the lens, the nearer above zero, at plain-number angles."""
+    return 0 < near < far and lens_redshift >= 0
+
+
+@law(when=_two_images, source=_TREU)
+def isothermal_time_delay(delay, near, far, lens_redshift, d_lens, d_source, d_between):
+    """Light from the image nearer an isothermal lens arrives later, by
+    (1 + z_l) D_l D_s (far^2 - near^2) / (2 c D_ls).
+
+    Equation 1 with the isothermal potential psi = theta_E |theta|: the images sit at theta_E plus
+    and minus the source's offset, and the difference of the time-delay surface between them is
+    this. Angles are in radians. When the source is as far out as the ring the nearer image
+    shrinks to nothing (near = 0) and only one is left, so the law refuses.
+    """
+    scale = (1 + lens_redshift) * d_lens * d_source / (_c * d_between)
+    return agrees(delay, scale * (far**2 - near**2) / 2)
+
+
+@theorem
+def the_suns_neighbourhood_needs_23_to_35_kilometres_a_second_of_spread():
+    """Toomre: mu = 50 to 65 suns per square parsec and kappa = 2 (-B)^(1/2) (A - B)^(1/2) = 27 to
+    32 km/s/kpc ask for a radial spread of 22.5 to 35 km/s (equation 67), and leave a cold disc
+    unstable up to 8.5 to 15 kpc (equation 68).
+
+    The light, fast-turning end uses A = 15 and B = -10, and the heavy, slow one A = 19.5 and
+    B = -6.9, all in km/s/kpc, as he does. A spread of 20 km/s is short at either end, 36 enough at
+    both. A disc that does not turn is refused.
+    """
+    per_area = solar_mass / _expansion.parsec**2
+    light = (-4 * (-10) * (15 + 10) * _per_kiloparsec**2, 50 * per_area)
+    heavy = (
+        -4 * exact("-6.9") * (exact("19.5") + exact("6.9")) * _per_kiloparsec**2,
+        65 * per_area,
+    )
+    low, high = (toomre_least_spread_squared(*disc) for disc in (light, heavy))
+    short = [cold_disc_longest_unstable_wave(*disc) / kiloparsec for disc in (light, heavy)]
+    return (
+        (quantity("22.5 km/s") ** 2 < low < quantity("23 km/s") ** 2)
+        and (quantity("34.5 km/s") ** 2 < high < quantity("35.5 km/s") ** 2)
+        and exact("8.4") < short[0] < exact("8.6")
+        and exact("15") < short[1] < exact("15.2")
+        and all(
+            toomre_stars_steady_a_disc(False, quantity("20 km/s"), *disc)
+            and toomre_stars_steady_a_disc(True, quantity("36 km/s"), *disc)
+            for disc in (light, heavy)
+        )
+        and not toomre_stars_steady_a_disc.applies(
+            True, quantity("36 km/s"), 0 * light[0], light[1]
+        )
+    )
+
+
+@theorem
+def the_isothermal_delay_is_the_difference_of_the_time_delay_surface():
+    """Equation 1 with psi = theta_E |theta|, at images theta_E + beta and -(theta_E - beta)."""
+    near, far = unknown("near", "", above=0), unknown("far", "", above=0)
+    ring, offset = (far + near) / 2, (far - near) / 2
+
+    def surface(at, distance):
+        return (at - offset) ** 2 / 2 - ring * distance
+
+    return show(surface(-near, near) - surface(far, far) == (far**2 - near**2) / 2)
+
+
+@theorem
+def sdss_j0037_would_delay_a_source_halfway_to_its_ring_by_weeks():
+    """Treu: galaxy lenses delay their images by weeks to months (section 6.1.1).
+
+    SDSS J0037-0942 as an isothermal sphere with a spread of 279 km/s (its middle, as a parameter
+    of the profile), and a source half of the ring angle off its centre: images at 3/2 and 1/2 of
+    the ring, about two months apart. A source as far off as the ring leaves one image, refused.
+    """
+    d_lens, d_source, d_between = distances("0.1955", "0.6322")
+    ring = isothermal_ring_angle(
+        middle(measured("279(14) km/s", "bolton-2008")), d_source, d_between
+    )
+    geometry = (exact("0.1955"), d_lens, d_source, d_between)
+    scale = (1 + geometry[0]) * d_lens * d_source / (_c * d_between)
+    delay = scale * ring**2
+    return (
+        30 * quantity("1 day") < delay < 90 * quantity("1 day")
+        and isothermal_time_delay(delay, ring / 2, 3 * ring / 2, *geometry)
+        and not isothermal_time_delay(2 * delay, ring / 2, 3 * ring / 2, *geometry)
+        and not isothermal_time_delay.applies(delay, 0 * ring, 2 * ring, *geometry)
+    )
