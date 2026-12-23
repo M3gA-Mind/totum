@@ -883,3 +883,135 @@ def test_the_prover_refuses_a_field_chosen_inside_what_another_chooses() -> None
     assert refused(program) == (
         "numbers the same for all are not said inside what others are said of"
     )
+
+
+# --- With the other features of the integration branch. ---
+
+
+def test_the_prover_refuses_a_whole_number_in_the_list_of_a_field() -> None:
+    """A whole number may be in the list of a number (G3), and not of a field, so far: the witness
+    is the example of the field, which is a polynomial in plain unknowns that never change."""
+    program = SHOWN.replace(
+        'U = field("U", "1", of=[q], order=2)',
+        'U = field("U", "1", of=[q], order=2)\nn = unknown("n", whole=True)',
+    ).replace("of=[k]", "of=[k, n]")
+    assert refused(program) == (
+        "the list of field U holds n, a whole number: a field is made of plain unknowns beside "
+        "its coordinates, so far"
+    )
+
+
+def test_the_checker_refuses_a_whole_number_in_the_list_of_a_field(band: dict[str, Any]) -> None:
+    data = copy.deepcopy(band)
+    statement = _band_statement(data)
+    statement["atoms"].append({"whole": "n"})
+    statement["chosen_fields"][0][1].append(len(statement["atoms"]) - 1)
+    assert why(data) == (
+        "an_energy_is_kept_on_the_band: each unknown that a field is made of is a plain unknown"
+    )
+
+
+AROUND_GOES = """
+x, w, a, q, y = unknown("x"), unknown("w"), unknown("a"), unknown("q"), unknown("y")
+U = field("U", "1", of=[q], order=1)
+slide = [(x, w)]
+stays = ending("it stays behind a mark", says(always=[x <= a + 1]))
+
+
+@theorem
+def a_field_around_goes():
+    with given(w <= 0), stated("a U for every start"):
+        return same_for_all(
+            [U],
+            of=[a],
+            show=lambda: claimed_everywhere(
+                [U(y) - y == 0], at=[y], show=lambda: goes(slide, [x == a], [stays])
+            ),
+        )
+"""
+
+
+def test_the_prover_refuses_a_field_chosen_around_goes() -> None:
+    """`goes` takes no field and no premise (ADR 113), and so no field that is chosen (G1): the
+    witness and what is claimed are premises at every point."""
+    assert refused(AROUND_GOES) == (
+        "what holds at every point is for a motion of lasts, happens, hits, eventually, joined, "
+        "tells, and not for the rule 'goes'; show a claim about numbers outside the `everywhere` "
+        "block"
+    )
+
+
+def test_the_checker_refuses_a_field_chosen_around_goes() -> None:
+    data = written(
+        """
+x, w, a, C = unknown("x"), unknown("w"), unknown("a"), unknown("C")
+slide = [(x, w)]
+stays = ending("it stays behind a mark", says(always=[x <= C]))
+
+
+@theorem
+def one_mark():
+    with given(w <= 0), stated("a mark"):
+        return same_for_all([C], of=[a], show=lambda: goes(slide, [x == a], [stays]))
+"""
+    )
+    statement = statement_of(data, "one_mark")
+    plain = [0] * 7
+    statement["atoms"].append(
+        {
+            "jet": {
+                "name": "U",
+                "coordinates": [[atom(statement, "x"), plain]],
+                "dimension": plain,
+                "order": 1,
+                "arguments": [[plain, alone(atom(statement, "a"))]],
+                "index": [0],
+                "result_dimension": plain,
+            }
+        }
+    )
+    statement["chosen_fields"] = [["U", [atom(statement, "a")]]]
+    assert why(data) == (
+        "one_mark: a field is only for a claim about numbers or partials that `show` makes, and "
+        "for the motions of lasts, happens, hits, eventually, joined, tells"
+    )
+
+
+NEVER_COMES = """
+x, q = unknown("x"), unknown("q")
+U = field("U", "1", of=[q], order=1)
+
+
+@theorem
+def it_gets_to_five():
+    return same_for_all(
+        [(U, q - 1)],
+        of=[],
+        show=lambda: joined(
+            [], [(x, 1)], once=[x == 5, U(0) <= 0], start=[x == -1], first=U(0) >= 0
+        ),
+    )
+"""
+
+
+def test_a_first_moment_of_a_field_alone_is_refused_by_the_prover() -> None:
+    """With U = q - 1 hidden, U(0) >= 0 never comes, as for a number (M1 of the integration)."""
+    assert refused(NEVER_COMES) == (
+        "'U(0) >= 0' says which moment is the first, and names a number and nothing that moves, "
+        "so the moment may never come: say it in a `given` around `same_for_all`, where it is "
+        "claimed and shown"
+    )
+
+
+def test_a_first_moment_of_a_field_alone_is_refused_by_the_checker(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from totum.language import theorems
+
+    monkeypatch.setattr(theorems, "_ask_said", lambda *_: None)
+    data = written(NEVER_COMES)
+    monkeypatch.undo()
+    assert why(data) == (
+        "it_gets_to_five: the first moment of something that names a number and nothing that "
+        "moves may never come: say it in `given`, where it is claimed and shown"
+    )

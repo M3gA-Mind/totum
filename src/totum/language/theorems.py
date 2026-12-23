@@ -733,8 +733,15 @@ def _lists_of(
 
 
 def _ask_no_coordinate(chosen: Field, members: Sequence[_Name]) -> None:
-    """A field is made of its coordinates, always: its list holds what else it is made of."""
+    """A field is made of its coordinates, always: its list holds what else it is made of. That
+    is plain unknowns, so far: an example of a field, which its witness is, is a polynomial in
+    its coordinates and plain unknowns that never change (ADR 113), so no whole number."""
     for one in members:
+        if one.whole:
+            raise ChemError(
+                f"the list of field {chosen._name} holds {one.text}, a whole number: a field is "
+                "made of plain unknowns beside its coordinates, so far"
+            )
         if any(one.number == axis.number for axis in chosen._coordinates):
             raise ChemError(
                 f"the list of field {chosen._name} holds {one.text}, which is a coordinate of it: "

@@ -166,13 +166,16 @@ It does not guard against a goal that says little through a hypothesis, as ADR 1
   and a step that lets W's atoms exist at a point shown in the region. None of it is built, so a witness is a
   polynomial, and `where` of the witness premise is empty.
 - **Witnesses made of numbers that a motion defines, or of roots of a formula** (Decision 3 of the design).
-- **A list that holds a number, a field, or a whole number.** A field cannot be made of an earlier chosen number, of
-  another field, or of a whole n: so "for each N there is S(t), made of N, ..." cannot be said yet.
+- **A list that holds a number, a field, or a whole number.** A number's list may hold a whole number; a field's
+  may not, as its witness is its example, which ADR 113 makes a polynomial in plain unknowns. A field cannot be
+  made of an earlier chosen number, of another field, or of a whole n: so "for each N there is S(t), made of N,
+  ..." cannot be said yet.
 - **A whole power in a premise,** as |R| <= C p^n: a premise takes no whole number (ADR 113).
 - **Existence by an argument:** a fixed point by contraction, an implicit function in several dimensions, an
   invariant curve or manifold, a change of variables built by n steps for every n.
 - **A field for a claim about numbers.** The witness premise is a premise at every point, which only a motion takes,
-  so a field is chosen only for `lasts`, `happens`, `hits`, `eventually`, `joined`, or `tells`.
+  so a field is chosen only for `lasts`, `happens`, `hits`, `eventually`, `joined`, or `tells`, and not around
+  `goes`, which takes no field and no premise.
 - **Stated goals** inherit ADR 110's limit: `stated` takes `show` and `tells` only, and `show` takes no premise, so a
   goal with a chosen field is stated as a `tells`.
 - **Near a region.** The words say "defined at every point", with the claims on the set that `where` says. A text
