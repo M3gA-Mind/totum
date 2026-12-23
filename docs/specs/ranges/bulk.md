@@ -38,3 +38,4 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `navier_stokes` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
 | `btk_conductance` | `superconducting_contacts` | The gap is above zero, the energy and the barrier strength are not below zero. |
 | `addition_energy` | `single_electron` | The capacitance is above zero and the spacing of the levels is not below zero. |
+| `linear_spin_waves` | `opposite_spins` | The coupling is above zero, the neighbours a whole number from 1 up, the spin 1/2, 1, 3/2, ..., and the neighbour average from -1 to 1. |
