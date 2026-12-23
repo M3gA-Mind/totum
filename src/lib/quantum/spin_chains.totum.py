@@ -463,3 +463,142 @@ def a_wire_with_no_pairing_or_a_closed_band_is_refused():
         and not the_ends_keep_an_operator_free.applies(True, 1, 1, 2)
         and the_ends_keep_an_operator_free.applies(True, 1, 1, 0)
     )
+
+
+# The Yang-Baxter equation and the six-vertex model. A two-by-two R acts on two spins; its weights
+# a, b, c are those of the six arrows-in-a-row vertices: a when both spins keep their direction and
+# agree, b when they keep it and differ, c when they swap.
+
+_SIX_VERTEX = (
+    "Reshetikhin, Lectures on the integrability of the 6-vertex model, arXiv:1010.5031 (2010),"
+    " section 6.5.1, eq. 50; Faddeev, How algebraic Bethe ansatz works for integrable model,"
+    " arXiv:hep-th/9605187 (1996), eq. 37; Yang, Phys. Rev. Lett. 19, 1312 (1967)"
+)
+
+
+def _six_vertex(a, b, c):
+    """The four-by-four R of a vertex with weights a, b, c, on the states (up, up), (up, down),
+    (down, up), (down, down) of the line it joins and the spin it meets."""
+    zero = 0 * a
+    return [[a, zero, zero, zero], [zero, b, c, zero], [zero, c, b, zero], [zero, zero, zero, a]]
+
+
+def anisotropy(a, b, c):
+    """Baxter's Delta = (a^2 + b^2 - c^2) / (2 a b): what two weight sets must share to commute."""
+    if a == 0 * a or b == 0 * b:
+        raise ChemError("Delta needs a and b both nonzero")
+    return (a**2 + b**2 - c**2) / (2 * a * b)
+
+
+def _multiply(left, right):
+    """The product of two square matrices given as lists of rows."""
+    size = len(left)
+    return [
+        [sum(left[i][k] * right[k][j] for k in range(size)) for j in range(size)]
+        for i in range(size)
+    ]
+
+
+def _on_two_of_three(r, first, second):
+    """R acting on spins `first` and `second` of three, as an eight-by-eight matrix."""
+    rows = []
+    for out in _product((0, 1), repeat=3):
+        row = []
+        for into in _product((0, 1), repeat=3):
+            other = 3 - first - second
+            if out[other] != into[other]:
+                row.append(0 * r[0][0])
+            else:
+                row.append(r[2 * out[first] + out[second]][2 * into[first] + into[second]])
+        rows.append(row)
+    return rows
+
+
+def transfer_matrix(weights, sites):
+    """The row-to-row transfer matrix of a ring of `sites` spins: the trace over the line of the
+    product of one R for each spin it meets, a 2^sites square matrix."""
+    if not isinstance(sites, int) or isinstance(sites, bool) or sites < 1:
+        raise ChemError(f"a ring needs a whole number of spins from 1 up: it has {sites}")
+    r = _six_vertex(*weights)
+    states = list(_product((0, 1), repeat=sites))
+    rows = []
+    for out in states:
+        row = []
+        for into in states:
+            total = 0 * r[0][0]
+            for lines in _product((0, 1), repeat=sites):
+                term = 1
+                for k in range(sites):
+                    term = term * r[2 * lines[k] + out[k]][2 * lines[(k + 1) % sites] + into[k]]
+                total = total + term
+            row.append(total)
+        rows.append(row)
+    return rows
+
+
+def _same_delta(first, second, sites):
+    """Both weight sets have a and b nonzero, so that Delta is defined, and they share it."""
+    for a, b, _c in (first, second):
+        if isinstance(a, bool) or isinstance(b, bool) or a == 0 * a or b == 0 * b:
+            return False
+    return anisotropy(*first) == anisotropy(*second)
+
+
+@law(when=_same_delta, source=_SIX_VERTEX)
+def transfer_matrices_commute(first, second, sites):
+    """Two six-vertex transfer matrices with the same Delta commute, on a ring of any size.
+
+    This is what the Yang-Baxter equation buys: a whole family of commuting operators, so the
+    model is integrable. Two weight sets with different Delta are refused: they belong to
+    different models, and their transfer matrices do not commute in general.
+    """
+    one, two = transfer_matrix(first, sites), transfer_matrix(second, sites)
+    return _multiply(one, two) == _multiply(two, one)
+
+
+@theorem
+def yang_s_r_matrix_solves_the_yang_baxter_equation():
+    """R(u) = u + eta P, P the swap, is the six-vertex R with a = u + eta, b = u, c = eta. For every
+    u, v and eta, R12(u - v) R13(u) R23(v) = R23(v) R13(u) R12(u - v) (Faddeev, eq. 37 with eta
+    = i); and its Delta is 1 at every u, the Heisenberg magnet."""
+    u, v, eta = unknown("u"), unknown("v"), unknown("eta")
+
+    def r(x):
+        return _six_vertex(x + eta, x, eta)
+
+    with given(eta > 0, u > v, v > 0):
+        left = _multiply(
+            _multiply(_on_two_of_three(r(u - v), 0, 1), _on_two_of_three(r(u), 0, 2)),
+            _on_two_of_three(r(v), 1, 2),
+        )
+        right = _multiply(
+            _multiply(_on_two_of_three(r(v), 1, 2), _on_two_of_three(r(u), 0, 2)),
+            _on_two_of_three(r(u - v), 0, 1),
+        )
+        equal = all(show(left[i][j] == right[i][j]) for i in range(8) for j in range(8))
+        a, b = u + eta, u
+        delta = show((a**2 + b**2 - eta**2) / (2 * a * b) == 1)
+    return equal and delta
+
+
+@theorem
+def six_vertex_transfer_matrices_with_one_delta_commute():
+    """On a ring of four spins, Yang's weights at u = 1 and u = 3 (eta = 1, Delta = 1) give
+    commuting transfer matrices; so do (1, 1, 1) and (8, 3, 7), both with Delta = 1/2. Weights
+    with Delta = 1 and Delta = 1/2 do not commute, and the law refuses them. (On rings of two or
+    three spins even those happen to commute; four is the smallest ring that tells them apart.)"""
+    yang_one = (exact(2), exact(1), exact(1))
+    yang_three = (exact(4), exact(3), exact(1))
+    half_one = (exact(1), exact(1), exact(1))
+    half_two = (exact(8), exact(3), exact(7))
+    one, other = transfer_matrix(yang_one, 4), transfer_matrix(half_one, 4)
+    return (
+        anisotropy(*yang_one) == 1
+        and anisotropy(*half_one) == exact("1/2")
+        and anisotropy(*half_two) == exact("1/2")
+        and transfer_matrices_commute(yang_one, yang_three, 4)
+        and transfer_matrices_commute(half_one, half_two, 4)
+        and transfer_matrices_commute.applies(yang_one, yang_three, 4)
+        and _multiply(one, other) != _multiply(other, one)
+        and not transfer_matrices_commute.applies(yang_one, half_one, 4)
+    )

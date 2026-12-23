@@ -1895,6 +1895,13 @@ source(
     year=2011,
 )
 source(
+    "bruno-carbone-2013-solar-wind",
+    "Bruno and Carbone, The Solar Wind as a Turbulence Laboratory, Living Reviews in Solar "
+    "Physics 10, 2, section 3.1.1 and Figure 43: spectral slopes of interplanetary fluctuations",
+    doi="10.12942/lrsp-2013-2",
+    year=2013,
+)
+source(
     "jhtdb-isotropic1024",
     "Johns Hopkins Turbulence Databases, forced isotropic turbulence on a 1024^3 grid (Wan, "
     "Chen, Eyink, Meneveau), README-isotropic: statistics averaged from t = 0 to 10.056",

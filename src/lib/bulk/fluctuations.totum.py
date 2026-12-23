@@ -366,3 +366,162 @@ def the_activated_factor_matches_a_given_barrier():
         and not kramers_escape.applies(rate, 2, 1, 20, 1, 0)
         and not kramers_escape.applies(rate, 2, 1, exact("1/2"), 1, 4)
     )
+
+
+# A walker on a spring (Ornstein and Uhlenbeck), the time to leave an interval, and the slowing
+# down of both as a stable state nears its end.
+
+_GREBENKOV = (
+    "Grebenkov, First exit times of harmonically trapped particles: a didactic review,"
+    " J. Phys. A 48, 013001 (2015), arXiv:1411.3598, eqs. 4-5; Uhlenbeck and Ornstein,"
+    " Phys. Rev. 36, 823 (1930)"
+)
+_HOLMES_CERFON = (
+    "Holmes-Cerfon, Applied Stochastic Analysis, lecture 11 (2022), eq. 5 and example 11.1,"
+    " https://personal.math.ubc.ca/~holmescerfon/teaching/asa22/handout-Lecture11_2022.pdf"
+)
+_KUEHN = (
+    "Kuehn, A mathematical framework for critical transitions, Physica D 240, 1020 (2011),"
+    " arXiv:1101.2899, proposition 2.10 and eq. 24"
+)
+_per_s, _diffusivity = quantity("1 s^-1"), quantity("1 m^2/s")
+
+
+def _need_above_zero(**values):
+    """Refuse a value that is zero or less, and say which."""
+    for name, value in values.items():
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
+def ou_variance(time, damping, diffusion):
+    """The spread of dx = -gamma x dt + sqrt(2 D) dW a time t after it starts at a fixed place:
+    (D / gamma)(1 - exp(-2 gamma t))."""
+    _need_above_zero(damping=damping, diffusion=diffusion)
+    return diffusion / damping * (1 - exp(-2 * damping * time))
+
+
+def ou_correlation(lag, damping, diffusion):
+    """How alike the settled walker is to itself a lag tau later:
+    (D / gamma) exp(-gamma |tau|)."""
+    _need_above_zero(damping=damping, diffusion=diffusion)
+    return diffusion / damping * exp(-damping * abs(lag))
+
+
+def _a_spring_that_pulls_back(variance, damping, diffusion):
+    """The pull back toward the middle and the diffusion are both above zero."""
+    return damping > 0 * _per_s and diffusion > 0 * _diffusivity
+
+
+@law(when=_a_spring_that_pulls_back, source=_GREBENKOV)
+def ou_stationary_variance(variance, damping, diffusion):
+    """An Ornstein-Uhlenbeck walker, dx = -gamma x dt + sqrt(2 D) dW, settles to a Gaussian of
+    variance D / gamma, whatever its start.
+
+    Without a pull back, gamma = 0, it is free diffusion, whose spread 2 D t grows without end:
+    there is no settled variance, and the law refuses it.
+    """
+    return agrees(variance, diffusion / damping)
+
+
+def mean_first_passage(place, length, diffusion):
+    """The mean time for a free walker starting at x to reach either end of [0, L]:
+    x (L - x) / (2 D), the solution of D T'' = -1 with T = 0 at both ends."""
+    _need_above_zero(length=length, diffusion=diffusion)
+    if not 0 * place <= place <= length:
+        raise ChemError(f"the walker must start inside the interval: it is at {place}")
+    return place * (length - place) / (2 * diffusion)
+
+
+def _inside_the_interval(time, place, length, diffusion):
+    """The interval and the diffusion are above zero, and the walker starts inside it."""
+    return length > 0 * length and diffusion > 0 * _diffusivity and 0 * place <= place <= length
+
+
+@law(when=_inside_the_interval, source=_HOLMES_CERFON)
+def interval_escape(time, place, length, diffusion):
+    """A free walker with diffusion D starting at x in [0, L], absorbed at both ends, takes on
+    average x (L - x) / (2 D) to leave, longest, L^2 / (8 D), from the middle.
+
+    A walker that starts outside the interval has already left it, and the law refuses it.
+    """
+    return agrees(time, mean_first_passage(place, length, diffusion))
+
+
+def recovery_rate(distance, kind):
+    """How fast a small push dies away near the end of a stable state, a distance mu before it:
+    2 sqrt(mu) before a fold, where the state meets another and both vanish, and mu before a
+    pitchfork or a transcritical split (Kuehn, proposition 2.10). The distance and the rate are
+    in the normal form's own units, as plain numbers."""
+    _need_above_zero(distance=distance)
+    if kind == "fold":
+        return 2 * sqrt(distance)
+    if kind in ("pitchfork", "transcritical"):
+        return distance
+    raise ChemError(f"the kind is fold, pitchfork or transcritical, not {kind!r}")
+
+
+@theorem
+def the_spring_settles_to_d_over_gamma_and_the_interval_keeps_x_l_minus_x_over_2d():
+    """For every gamma > 0 and D > 0, the variance's own equation, d(sigma^2)/dt =
+    -2 gamma sigma^2 + 2 D, stands still at D / gamma, and any other spread falls toward it at
+    2 gamma. For every x, L and D > 0, T = x (L - x) / (2 D) solves D T'' = -1."""
+    gamma, d = unknown("damping", "s^-1"), unknown("diffusion", "m^2/s")
+    spread = unknown("variance", "m^2")
+    x, length = unknown("place", "m"), unknown("length", "m")
+    with given(gamma > 0, d > 0):
+        still = show(-2 * gamma * (d / gamma) + 2 * d == 0)
+        falls = show(-2 * gamma * spread + 2 * d == -2 * gamma * (spread - d / gamma))
+        time = x * (length - x) / (2 * d)
+        backward = show(d * change(change(time, [(x, 1)]), [(x, 1)]) == -1)
+    gamma_n, d_n, length_n = quantity("2 s^-1"), quantity("1 um^2/s"), quantity("4 um")
+    settled = d_n / gamma_n
+    middle = length_n / 2
+    outside = 2 * length_n
+    return (
+        still
+        and falls
+        and backward
+        and ou_variance(quantity("0 s"), gamma_n, d_n) == 0 * settled
+        and ou_variance(quantity("10 s"), gamma_n, d_n) < settled
+        and agrees(ou_correlation(quantity("0 s"), gamma_n, d_n), settled)
+        and ou_stationary_variance(settled, gamma_n, d_n)
+        and not ou_stationary_variance(2 * settled, gamma_n, d_n)
+        and ou_stationary_variance.applies(settled, gamma_n, d_n)
+        # No spring: free diffusion never settles.
+        and not ou_stationary_variance.applies(settled, 0 * gamma_n, d_n)
+        and mean_first_passage(0 * length_n, length_n, d_n) == 0 * quantity("1 s")
+        and agrees(mean_first_passage(middle, length_n, d_n), length_n**2 / (8 * d_n))
+        and interval_escape(quantity("2 s"), middle, length_n, d_n)
+        and not interval_escape(quantity("1 s"), middle, length_n, d_n)
+        and interval_escape.applies(quantity("2 s"), middle, length_n, d_n)
+        # A walker that starts outside has already left.
+        and not interval_escape.applies(quantity("2 s"), outside, length_n, d_n)
+    )
+
+
+@theorem
+def near_its_end_a_stable_state_slows_down_and_spreads():
+    """A state pulled back at rate gamma is an Ornstein-Uhlenbeck walker of variance D / gamma.
+    Before a pitchfork, gamma = mu, so for every mu > 0 the variance times mu is D: it grows as
+    1 / mu. Before a fold, gamma = 2 sqrt(mu), so the square of the variance times 4 mu is D^2:
+    it grows only as 1 / sqrt(mu). The lag-one correlation exp(-gamma dt) rises toward 1."""
+    mu, d, gamma = unknown("distance"), unknown("diffusion"), unknown("rate")
+    with given(mu > 0, d > 0):
+        pitchfork = show((d / mu) * mu == d)
+    with given(mu > 0, d > 0, gamma > 0, gamma**2 == 4 * mu):
+        fold = show((d / gamma) ** 2 * 4 * mu == d**2)
+    # In the state's own units of time and size: plain numbers.
+    near, far = exact("1/10000"), exact("1/100")
+    step, d_n = exact(1), exact(1)
+    lag = ou_correlation(step, recovery_rate(near, "pitchfork"), d_n) / ou_correlation(
+        0 * step, recovery_rate(near, "pitchfork"), d_n
+    )
+    return (
+        pitchfork
+        and fold
+        and ou_correlation(0 * step, recovery_rate(near, "fold"), d_n)
+        < ou_correlation(0 * step, recovery_rate(near, "pitchfork"), d_n)
+        and recovery_rate(near, "fold") < recovery_rate(far, "fold")
+        and exact("0.999") < lag < 1
+    )

@@ -134,6 +134,26 @@ def test_cooling_has_no_surroundings_at_absolute_zero() -> None:
         )
 
 
+def test_a_pushed_spring_and_a_shaken_pendulum_refuse_what_averaging_cannot_see() -> None:
+    """One needs a push and a swing to speak of; the other a shake that is small and fast."""
+    swing = use("oscillations")
+    push = swing.cubic_spring_answers_a_push
+    one, tenth = exact(1), exact("1/10")
+    assert push.applies(exact("1/2"), one, one, tenth, exact("1/5"), one)
+    for wrong in ((exact(0), one), (exact("1/2"), exact(0))):
+        size, omega = wrong
+        assert not push.applies(size, one, one, tenth, exact("1/5"), omega)
+    up = swing.shaking_holds_a_pendulum_up
+    metre, gravity = quantity("1 m"), quantity("9.81 m s^-2")
+    fast, slow = quantity("1000 s^-1"), quantity("3 s^-1")
+    assert up.applies(True, metre, gravity, quantity("5 mm"), fast)
+    assert up(True, metre, gravity, quantity("5 mm"), fast)
+    assert up(False, metre, gravity, quantity("4 mm"), fast)
+    # Too slow to average over, and too wide to call a small shake.
+    assert not up.applies(True, metre, gravity, quantity("5 mm"), slow)
+    assert not up.applies(True, metre, gravity, quantity("50 cm"), fast)
+
+
 def test_the_double_pendulum_refuses_steps_and_times_that_make_no_sense() -> None:
     chaos = use("chaos")
     a, one = exact("0.1"), exact(1)

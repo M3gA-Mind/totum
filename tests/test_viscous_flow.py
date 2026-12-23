@@ -60,3 +60,50 @@ def test_a_stroke_refuses_bad_steps() -> None:
     two = (lambda a, b: a * b, lambda a, b: 0)
     with pytest.raises(ChemError, match="one angle at a time"):
         flow.stroke_displacement(two, (((0, 0), quantity("1 s")), ((1, 1), quantity("1 s"))))
+
+
+@pytest.mark.library_program("bulk/turbulent_flow")
+def test_critical_balance_refuses_a_cascade_the_field_cannot_order() -> None:
+    flow = use("turbulent_flow")
+    alfven, across = quantity("50 km/s"), quantity("1e-9 m^-1")
+    turnover = quantity("4 km/s")
+    along = across * turnover / alfven
+
+    assert flow.critical_balance(along, across, alfven, turnover, True)
+    assert not flow.critical_balance(2 * along, across, alfven, turnover, True)
+    with pytest.raises(ChemError, match="at most"):
+        flow.critical_balance(along, across, alfven, 2 * alfven, True)
+    with pytest.raises(ChemError, match="inertial limit"):
+        flow.critical_balance(along, across, alfven, turnover, False)
+
+
+@pytest.mark.library_program("bulk/turbulent_flow")
+def test_the_magnetised_increment_grows_as_the_fourth_root_of_the_separation() -> None:
+    flow = use("turbulent_flow")
+    alfven, separation = quantity("50 km/s"), quantity("1e9 m")
+    increment = quantity("5 km/s")
+    dissipation = increment**4 / (alfven * separation)
+
+    assert flow.iroshnikov_kraichnan_increment(
+        increment, dissipation, alfven, separation, True, True
+    )
+    # Sixteen times the separation gives twice the increment, and nothing else does.
+    assert flow.iroshnikov_kraichnan_increment(
+        2 * increment, dissipation, alfven, 16 * separation, True, True
+    )
+    assert not flow.iroshnikov_kraichnan_increment(
+        2 * increment, dissipation, alfven, 8 * separation, True, True
+    )
+    with pytest.raises(ChemError, match="taken to stay isotropic"):
+        flow.iroshnikov_kraichnan_increment(increment, dissipation, alfven, separation, False, True)
+
+
+@pytest.mark.library_program("bulk/turbulent_flow")
+def test_the_spectral_index_follows_from_how_fast_the_increment_grows() -> None:
+    flow = use("turbulent_flow")
+
+    assert flow.spectral_index(exact("1/3")) == exact("-5/3")
+    assert flow.spectral_index(exact("1/4")) == exact("-3/2")
+    assert flow.parallel_index(exact("-5/3"), exact("2/3")) == -2
+    # An isotropic cascade is its own parallel spectrum.
+    assert flow.parallel_index(exact("-5/3"), 1) == exact("-5/3")
