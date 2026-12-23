@@ -37,7 +37,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`spin_chains`](spin_chains.totum.py) | Small magnets solved: flips that travel, the order that is lost in a strong field, and the wire whose ends keep an operator free. The Yang-Baxter equation, and the six-vertex transfer matrices that commute because of it. |
 | [`spin`](spin.totum.py) | Spin one half: measuring along any axis, the half-angle rule, and the local limit (CHSH) against the quantum limit. |
 | [`superposition`](superposition.totum.py) | The central rule: amplitudes add unless something records the alternative, then chances add. |
-| [`time_evolution`](time_evolution.totum.py) | States that change in time, with a proven error: constant Hamiltonians, ordered Dyson terms, the golden rule, and adiabatic sweeps. |
+| [`time_evolution`](time_evolution.totum.py) | States that change in time, with a proven error: constant Hamiltonians, ordered Dyson terms, the golden rule, adiabatic sweeps, and the quantum speed limits. |
 | [`trapped_condensates`](trapped_condensates.totum.py) | The size, density and energy of a cold repulsive cloud, with a radial Gross–Pitaevskii energy check and an in-trap sodium image comparison. |
 | [`wells`](wells.totum.py) | A particle in a box, a flat well, a harmonic well, or a spike, or at a barrier, in one dimension: energy levels, how many a well holds, tunnelling, and levels from the area that a swing goes around. |
 
