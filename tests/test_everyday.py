@@ -262,3 +262,44 @@ def test_taylor_onset_holds_at_the_calculated_rate_and_only_for_co_rotating_narr
     assert not c.taylor_onset.applies(quantity("219 s^-1"), exact("-0.5"), inner, outer, nu)
     assert c.taylor_onset.applies(quantity("191.5 s^-1"), exact(0), inner, inner * exact("5/4"), nu)
     assert not c.taylor_onset.applies(quantity("1 s^-1"), exact(0), inner, inner * 2, nu)
+
+
+def test_a_spreading_liquid_and_a_drop_swallowed_by_its_edge_are_refused() -> None:
+    """Young's balance needs a liquid that covers only part of the solid, and the modified one
+    needs an edge whose pull still leaves a cosine an angle can have."""
+    s = use("surfaces")
+    tension, dry = quantity("72.74 mN/m"), quantity("500 mN/m")
+    assert s.young.applies(dry, dry - tension / 2, tension, pi / 3)
+    assert not s.young.applies(dry, dry - 2 * tension, tension, pi / 3)
+    assert not s.young.applies(dry, dry - tension / 2, tension, 4 * pi / 3)
+    assert not s.young.applies(0 * tension, dry, tension, pi / 3)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        s.young(dry, dry - 2 * tension, tension, pi / 3)
+    edge = quantity("1e-10 J/m")
+    assert s.a_drops_edge_pulls_its_angle_round.applies(
+        edge, tension, quantity("1 um"), pi / 2, pi / 2
+    )
+    assert not s.a_drops_edge_pulls_its_angle_round.applies(
+        edge, tension, quantity("1 nm"), pi / 2, pi / 2
+    )
+    with pytest.raises(ChemError, match="radius must be above zero"):
+        s.contact_angle_shift(edge, tension, 0 * MM)
+
+
+def test_a_layer_heated_from_above_drives_no_marangoni_flow() -> None:
+    """The Marangoni number is about the drive a temperature drop gives a free surface, so a layer
+    cooled from below, or one of no depth, has none to give."""
+    s = use("surfaces")
+    fall = quantity("0.1728 mN m^-1 K^-1")
+    viscosity, spread = quantity("1.001 mPa s"), quantity("1.4331e-7 m^2/s")
+    drop, depth = quantity("1 K"), MM
+    number = s.marangoni_number(fall, depth, drop, viscosity, spread)
+    assert abs(number - exact(1204)) < exact(2)
+    assert number > s.critical_marangoni
+    law = s.a_free_surface_cells_up_above_eighty
+    assert law(fall, depth, drop, viscosity, spread, True)
+    assert not law(fall, depth, drop, viscosity, spread, False)
+    assert not law.applies(fall, depth, -drop, viscosity, spread, True)
+    assert not law.applies(fall, 0 * depth, drop, viscosity, spread, True)
+    with pytest.raises(ChemError, match="temperature difference must be above zero"):
+        s.marangoni_number(fall, depth, 0 * drop, viscosity, spread)
