@@ -35,3 +35,5 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. The L
 | `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `a_mott_lobe_reaches_down_to_this_coupling` | `lattice_bosons` | The filling is a whole number of at least one atom a well and the coupling is above 1, which every lobe tip is. |
+| `the_lobe_edge_is_where_order_costs_nothing` | `lattice_bosons` | The filling is whole and at least one, the coupling is above 1, and the chemical potential is strictly between the two energies at which a well would change its count, U(g-1) and U g. |

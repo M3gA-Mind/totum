@@ -21,6 +21,9 @@ These laws cover charges in fields, coils, magnetic circuits, lasers, light at s
 | `reflection` | `optics` | Each angle is from 0 to a right angle, measured from the line at right angles to the surface. |
 | `snell` | `optics` | Both indices are above zero, and each angle is from 0 to a right angle from the normal. |
 | `no_beam_collapses_below_the_townes_power` | `nonlinear_optics` | The power, the wavelength, and the two indices are above zero, so that light focuses itself. |
+| `second_harmonic_coherence` | `nonlinear_optics` | The wavelength is above zero and the two indices are different. |
+| `manley_rowe` | `nonlinear_optics` | Three frequencies above zero, the highest the sum of the other two. |
+| `lugiato_lefever_steady_state` | `nonlinear_optics` | The intensity held is not below zero. |
 | `grating` | `optics` | The wavelength and the spacing are above zero, and the angle is within a right angle of straight ahead. |
 | `gaussian_pulse_spreads` | `short_pulses` | The half width is above zero, the dispersion is not zero, and the distance is not below zero. |
 | `compton` | `photon_scattering` | Both wavelengths are above zero, and the angle is from 0 to a half turn. |
