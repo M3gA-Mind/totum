@@ -16,3 +16,5 @@ separate question, and `rotating_flow.rossby_number` is how to judge it.
 | `poincare_waves` | `rotating_flow` | The layer has water in it: its depth is above zero. |
 | `rossby_waves` | `rotating_flow` | f grows northward, beta above zero, and the deformation radius is above zero. |
 | `unsaturated_air_cools_at_gravity_over_its_heat` | `greenhouse` | The heat a kilogram of the air carries per kelvin is above zero. |
+| `moment_magnitude` | `earthquakes` | The moment is above zero: something slipped. |
+| `circular_stress_drop` | `earthquakes` | The moment and the radius are above zero. |

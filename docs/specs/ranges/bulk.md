@@ -56,3 +56,5 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `the_bands_of_graphene_meet_in_a_cone` | `crystal_bands` | The momentum is measured from the corner of the zone and is above zero but well inside it: under a tenth of 1/(0.142 nm), the carbon-carbon distance that sets the zone's size. |
 | `a_magnetic_field_stacks_graphene_as_the_root_of_the_level` | `crystal_bands` | The field and the Fermi velocity are above zero, and the level is a whole number, zero or more: graphene has a level at zero energy, which an ordinary band does not. |
 | `a_tall_barrier_lets_a_dirac_electron_straight_through` | `crystal_bands` | The approach is from the front, within a quarter turn of straight on, and the barrier is far taller than the electron's energy, which is what this form of the transmission assumes. |
+| `bistable_front` | `reaction_diffusion` | The threshold a is between zero and one, and the diffusivity and the rate are above zero. |
+| `eckhaus_growth` | `reaction_diffusion` | The squared wavenumber of the stripe is below one, in units where the band of growing wavenumbers ends at one. |

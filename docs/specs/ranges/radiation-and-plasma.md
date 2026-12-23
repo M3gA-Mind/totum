@@ -23,6 +23,7 @@ These laws continue the [ranges catalog](../ranges.md#ranges-that-are-checked).
 | `synchrotron_power` | `radiating_charges` | The Lorentz factor is at least one and the field is above zero. |
 | `synchrotron_cooling` | `radiating_charges` | The Lorentz factor is at least ten and the field across the motion is above zero. |
 | `synchrotron_spectral_index` | `radiating_charges` | The electron index p is above 1/3. |
+| `inverse_compton` | `radiating_charges` | The Lorentz factor is at least one, the light has energy, and twice gamma times the photon energy is below m c^2. |
 | `abraham_lorentz` | `radiating_charges` | Mass is positive, speed is below c/40, and the driving time exceeds 100 reaction times. |
 | `maxwell_stress_component` | `electromagnetism` | The diagonal energy term is nonnegative, or zero for an off-diagonal entry. |
 | `plane_wave_energy_flux` | `electromagnetism` | The cycle-averaged energy density is nonnegative. |

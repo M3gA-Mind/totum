@@ -4,7 +4,8 @@ The power goes as the charge squared and the acceleration squared (Larmor). Fast
 radiate far more (Lienard), which is why electron rings lose so much energy. This program has
 electric and magnetic dipole power, the pattern on the sky, antennas, classical atomic collapse,
 synchrotron loss, power, cooling and spectrum, and the scattering of light by a free electron
-(Thomson).
+(Thomson). A fast electron that scatters light loses power as it would to a magnetic field of
+the same energy density (inverse Compton), so the two stand as U_r to U_B.
 """
 
 # `middle` is the middle of a quantity's error bound, for a range that must
@@ -21,6 +22,7 @@ _eps, _mu = _constants.vacuum_permittivity, _constants.vacuum_permeability
 # Other programs of the library that this one builds on.
 _calculus = use("calculus")
 _electromagnetism = use("electromagnetism")
+_expansion = use("expansion")
 _electrodynamics = use("quantum_electrodynamics")
 _hydrogen = use("hydrogen")
 _particles = use("particles")
@@ -1277,4 +1279,152 @@ def electrons_of_index_p_radiate_a_spectrum_of_index_p_minus_one_over_two():
         and synchrotron_spectral_index.applies(exact("-0.3"), exact("0.4"))
         and not synchrotron_spectral_index.applies(exact("-1/3"), exact("1/3"))
         and not synchrotron_spectral_index.applies(-1, -1)
+    )
+
+
+_COMPTON_SOURCE = (
+    "Ghisellini, Radiative Processes in High Energy Astrophysics, Lecture Notes in Physics 873"
+    " (Springer, 2013), doi:10.1007/978-3-319-00612-3, arXiv:1202.5949, section 5.5, eqs."
+    " 5.16, 5.23-5.26 and 5.31-5.37; Rybicki and Lightman, Radiative Processes in Astrophysics"
+    " (Wiley, 1979), section 7.2"
+)
+
+
+def _beta_squared(gamma):
+    return 1 - 1 / gamma**2
+
+
+def inverse_compton_power(gamma, radiation):
+    """The power an electron loses by scattering light of energy density U_r coming from every
+    direction: (4/3) sigma_T c beta^2 gamma^2 U_r, the synchrotron power with U_r for U_B."""
+    _lorentz_factor(gamma)
+    _need(radiation=radiation)
+    _in("J/m^3", radiation=radiation)
+    return exact("4/3") * _electrodynamics.thomson_area * _c * (gamma**2 - 1) * radiation
+
+
+def scattered_power(gamma, radiation):
+    """The power in the light an electron scatters: sigma_T c gamma^2 (1 + beta^2 / 3) U_r. Less
+    the sigma_T c U_r it takes in, it is the electron's loss."""
+    _lorentz_factor(gamma)
+    beta2 = _beta_squared(gamma)
+    return _electrodynamics.thomson_area * _c * gamma**2 * (1 + beta2 / 3) * radiation
+
+
+def compton_dominance(radiation, field):
+    """U_r / U_B: how much more power an electron gives to scattered light than to synchrotron
+    light, the same for every electron in the Thomson regime."""
+    _need(radiation=radiation, field=field)
+    return radiation / _electromagnetism.energy_density(quantity("0 V/m"), field)
+
+
+def mean_scattered_energy(gamma, photon_energy):
+    """The mean energy of a photon after it scatters off a fast electron, for light from every
+    direction: (4/3) gamma^2 epsilon, the loss over the rate of scatterings sigma_T c U_r /
+    epsilon, for gamma much above one."""
+    _lorentz_factor(gamma)
+    return exact("4/3") * gamma**2 * photon_energy
+
+
+def _thomson_regime(power, gamma, radiation, photon_energy):
+    """The Lorentz factor is at least one, the light has energy, and twice gamma times the photon
+    energy is below m c^2.
+
+    In the electron's frame a photon has gamma (1 - beta cos psi) times its energy, at most
+    gamma (1 + beta), below 2 gamma, times it. While that is below m c^2 the electron hardly
+    recoils and the Thomson area holds; above it is the Klein-Nishina regime, where the area
+    shrinks and the electron scatters less and cools less."""
+    return (
+        not isinstance(gamma, bool)
+        and gamma >= 1
+        and radiation > 0 * radiation
+        and photon_energy > 0 * photon_energy
+        and 2 * gamma * photon_energy < _electron * _c**2
+    )
+
+
+@law(when=_thomson_regime, source=_COMPTON_SOURCE)
+def inverse_compton(power, gamma, radiation, photon_energy):
+    """An electron in light from every direction loses (4/3) sigma_T c beta^2 gamma^2 U_r.
+
+    It is the rate of scatterings times the energy each one gives: as in synchrotron loss with
+    U_B, so the two powers stand as U_r to U_B."""
+    return agrees(power, inverse_compton_power(gamma, radiation))
+
+
+@theorem
+def the_electron_loses_what_it_scatters_less_what_it_takes_in():
+    """gamma^2 (1 + beta^2 / 3) - 1 = (4/3) gamma^2 beta^2 for every speed below light, with
+    gamma^2 = 1 / (1 - beta^2): the scattered power less the power taken in is the loss. And a
+    head-on photon, sent back along the motion, leaves with (1 + beta) / (1 - beta) =
+    gamma^2 (1 + beta)^2 times its energy, near 4 gamma^2; one caught from behind, the inverse."""
+    beta = unknown("beta")
+    with given(beta > 0, beta < 1, example=[beta == exact("3/5")]):
+        gamma2 = 1 / (1 - beta**2)
+        return show(gamma2 * (1 + beta**2 / 3) - 1 == exact("4/3") * gamma2 * beta**2) and show(
+            (1 + beta) / (1 - beta) == gamma2 * (1 + beta) ** 2
+        )
+
+
+@theorem
+def light_and_a_field_of_the_same_energy_density_take_the_same_power():
+    """With U_r = U_B the electron loses as much to scattering as to synchrotron light, at any
+    gamma; at ten times U_B, ten times as much. The scattered power is the loss plus sigma_T c U_r,
+    and the mean photon leaves with 4/3 gamma^2 of its energy."""
+    field = quantity("1 uT")
+    density = _electromagnetism.energy_density(quantity("0 V/m"), field)
+    gamma = exact("5/4")
+    eV = quantity("1 eV")
+    loss = inverse_compton_power(gamma, density)
+    taken = _electrodynamics.thomson_area * _c * density
+    return (
+        agrees(loss, synchrotron_mean_power(gamma, field))
+        and agrees(
+            inverse_compton_power(1000, 10 * density), 10 * synchrotron_mean_power(1000, field)
+        )
+        and agrees(compton_dominance(10 * density, field), 10)
+        and agrees(scattered_power(gamma, density) - taken, loss)
+        and mean_scattered_energy(1000, eV) == exact("4/3") * 10**6 * eV
+        and inverse_compton(loss, gamma, density, eV)
+        and not inverse_compton(2 * loss, gamma, density, eV)
+    )
+
+
+@theorem
+def electrons_falling_into_a_bowl_of_light_lose_seven_times_more_than_those_rising():
+    """Light from one half of the sky only: an electron flying into it meets photons head on.
+    The losses go as the mean of (1 - beta mu)^2 over the half it faces, 1 + beta + beta^2 / 3
+    against 1 - beta + beta^2 / 3 for the half behind; at beta = 3/5 that is 43/13, and near
+    the speed of light, 7 (Ghisellini, eq. 5.36)."""
+
+    def ratio(beta):
+        down = _calculus.integral(lambda mu: (1 - beta * mu) ** 2, exact(-1), exact(0))
+        up = _calculus.integral(lambda mu: (1 - beta * mu) ** 2, exact(0), exact(1))
+        return down / up
+
+    return agrees(ratio(exact("3/5")), exact("43/13")) and agrees(ratio(exact(1)), exact(7))
+
+
+@theorem
+def the_cosmic_background_matches_a_field_of_3_2_microgauss():
+    """The light left from the big bang, at Fixsen's 2.7255(6) K, holds 4 sigma T^4 / c =
+    4.2e-14 J/m^3, 0.26 eV per cubic centimetre. A field of 3.24 microgauss holds as much, so in a
+    weaker field a fast electron loses more to the background than to synchrotron light. That is
+    worked out from the temperature, so it checks the arithmetic. An electron of gamma = 1000
+    scatters these photons in the Thomson regime; one of gamma = 10^6 meeting 2 eV starlight is
+    in the Klein-Nishina regime and is refused."""
+    temperature = _expansion.background_temperature
+    background = 4 * _constants.stefan_boltzmann * temperature**4 / _c
+    field = sqrt(2 * _mu * background)
+    eV = quantity("1 eV")
+    warm_photon = 3 * _constants.boltzmann * temperature
+    loss = inverse_compton_power(1000, background)
+    return (
+        quantity("4.16e-14 J/m^3") < background < quantity("4.19e-14 J/m^3")
+        and quantity("0.259 eV/cm^3") < background < quantity("0.263 eV/cm^3")
+        and quantity("3.23e-10 T") < field < quantity("3.25e-10 T")
+        and agrees(compton_dominance(background, field), 1)
+        and agrees(compton_dominance(background, field / 10), 100)
+        and inverse_compton(loss, 1000, background, warm_photon)
+        and not inverse_compton.applies(loss, 10**6, background, 2 * eV)
     )
