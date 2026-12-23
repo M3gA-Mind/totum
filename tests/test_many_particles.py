@@ -325,6 +325,22 @@ def test_spins_take_energies_in_units_of_the_link() -> None:
         chains.swapping({(0, 1): turn(0), (0, 1, 1): turn(0)})
 
 
+def test_a_wire_needs_a_pairing_and_at_least_two_sites() -> None:
+    """Its ends keep an operator free only while the band is open and the pairing is real."""
+    chains = use("spin_chains")
+    free = chains.the_ends_keep_an_operator_free
+    assert free.applies(True, 1, 1, exact("1/2"))
+    assert free(True, 1, 1, exact("1/2"))
+    assert free(False, 1, 1, 3)
+    # No pairing is a plain metal, and |mu| = 2 w closes the band.
+    assert not free.applies(True, 1, 0, 0)
+    assert not free.applies(True, 1, 1, -2)
+    with pytest.raises(ChemError, match="at least two sites"):
+        chains.majorana_couplings(1, 1, 1, 0)
+    with pytest.raises(ChemError, match="in units of the link"):
+        chains.band_energy(0, quantity("1 eV"), 1, 0)
+
+
 def test_a_ring_may_be_in_any_field_that_is_not_below_zero() -> None:
     """Rings with an odd number of spins have another lowest state if the field is reversed."""
     ring = use("spin_chains").lowest_energy

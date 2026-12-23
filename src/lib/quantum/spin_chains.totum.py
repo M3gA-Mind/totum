@@ -3,6 +3,11 @@
 A state is a dictionary from the directions of all spins, such as (0, 1, 0), to an amplitude. 0 is
 up and 1 is down, as for `qubits`. The chain is closed into a ring, and energies are in units of the
 link.
+
+The last part of the program leaves the spins behind for a wire of spinless fermions that can pair,
+written with Majorana operators. Its ends keep one of those operators free while the chemical
+potential stays within twice the hop, and that wire is the Ising ring of the earlier part seen
+through the Jordan-Wigner map.
 """
 
 from itertools import product as _product
@@ -182,6 +187,95 @@ def gap(field):
     return 2 * abs(1 - abs(field))
 
 
+# A wire of spinless fermions on a superconductor: hopping, a pairing term, and a
+# chemical potential. Written with Majorana operators, two of them can stay out of
+# the energy altogether, one at each end.
+
+_KITAEV = (
+    "A. Yu. Kitaev, Unpaired Majorana fermions in quantum wires, Phys. Usp. 44, 131 (2001), "
+    "doi:10.1070/1063-7869/44/10S/S29"
+)
+
+
+def _band_square(share, hop, pairing, chemical):
+    """The square of that energy: (2 w cos q + mu)^2 + 4 |Delta|^2 sin^2 q, a polynomial.
+
+    Where the band closes this is zero, and its rounding can leave it a hair below zero, so
+    a closed band is read from the square and never from the root of it.
+    """
+    _counting.no_truth_values(share=share, hop=hop, pairing=pairing, chemical=chemical)
+    for number in (hop, pairing, chemical):
+        _must_be_plain(number)
+    phase = 2 * pi * share
+    return (2 * hop * cos(phase) + chemical) ** 2 + 4 * pairing**2 * sin(phase) ** 2
+
+
+def band_energy(share, hop, pairing, chemical):
+    """The energy of one wave along such a wire, turning `share` of a whole turn per site.
+
+    sqrt((2 w cos q + mu)^2 + 4 |Delta|^2 sin^2 q), for a hop w, a pairing Delta and a
+    chemical potential mu, all in units of the link. It is the energy of one particle, so
+    the pairing drops out at the ends of the band, where the wave turns by nothing or by half.
+    """
+    return sqrt(_band_square(share, hop, pairing, chemical))
+
+
+def majorana_couplings(sites, hop, pairing, chemical):
+    """The matrix A of the energy, written as (i/4) sum A_lm c_l c_m over Majorana operators.
+
+    Each site j holds two of them, c_(2j-1) and c_(2j), so a wire of n sites has 2 n. The
+    chemical potential links the two on one site, the pairing and the hop together link
+    c_(2j) to c_(2j+1) with w + |Delta| and c_(2j-1) to c_(2j+2) with |Delta| - w.
+    """
+    _counting.no_truth_values(sites=sites, hop=hop, pairing=pairing, chemical=chemical)
+    if not isinstance(sites, int) or isinstance(sites, bool) or sites < 2:
+        raise ChemError(f"a wire has at least two sites, unlike {sites}")
+    for number in (hop, pairing, chemical):
+        _must_be_plain(number)
+    rows = [[exact(0)] * (2 * sites) for _ in range(2 * sites)]
+
+    def link(one, other, strength):
+        """One term of the energy, the same both ways round but for its sign."""
+        rows[one][other] += strength
+        rows[other][one] -= strength
+
+    for j in range(sites):
+        link(2 * j, 2 * j + 1, -chemical)
+        if j + 1 < sites:
+            link(2 * j + 1, 2 * j + 2, hop + abs(pairing))
+            link(2 * j, 2 * j + 3, abs(pairing) - hop)
+    return rows
+
+
+def _free_operators(sites, hop, pairing, chemical):
+    """Which Majorana operators do not appear in the energy at all: their row is zero."""
+    rows = majorana_couplings(sites, hop, pairing, chemical)
+    return [place for place, row in enumerate(rows) if all(_m.is_zero(x) for x in row)]
+
+
+def _a_gapped_wire(unpaired, hop, pairing, chemical):
+    """The hop and the pairing are above zero, and the chemical potential is not twice the
+    hop, where the band closes."""
+    _counting.no_truth_values(hop=hop, pairing=pairing, chemical=chemical)
+    for number in (hop, pairing, chemical):
+        _must_be_plain(number)
+    return hop > 0 and pairing > 0 and abs(chemical) != 2 * hop
+
+
+@law(when=_a_gapped_wire, source=_KITAEV)
+def the_ends_keep_an_operator_free(unpaired: bool, hop, pairing, chemical):
+    """A paired wire leaves one Majorana operator free at each end exactly while |mu| < 2 w.
+
+    Above that the two operators of each site pair with each other and nothing is left over;
+    below it they pair across sites, and the one at each far end has no partner. The ends
+    then carry a state that costs nothing, which is why the wire is said to remember a bit.
+
+    A wire with no pairing is refused: it is a plain metal, whose ends keep nothing, and so
+    is one at |mu| = 2 w, where the band closes and no end mode is localized.
+    """
+    return unpaired == (abs(chemical) < 2 * hop)
+
+
 @theorem
 def two_spins_make_a_singlet_and_a_triplet():
     """The same -3/4 and 1/4 that `angular_momentum` gives for two spins one half."""
@@ -287,3 +381,80 @@ def at_that_point_each_spin_has_energy_minus_four_over_pi():
 def a_ring_that_is_too_large_to_follow_is_refused():
     """The raw physics follows 2^n states, so the formula was only compared for up to 7 spins."""
     return not lowest_energy.applies(40, exact(1)) and not lowest_energy.applies(5, exact(-1))
+
+
+@theorem
+def a_matched_wire_leaves_one_operator_free_at_each_end():
+    """At mu = 0 and w = |Delta| the first and last Majorana operators drop out of the energy.
+
+    Checked in wires of 4 and of 6 sites: exactly two of the 2 n rows are zero, the first and
+    the last, which are the operators of the two far ends. Raising the chemical potential past
+    2 w pairs every operator up again and leaves no row zero. This is the pairing Kitaev draws.
+    """
+    matched = [_free_operators(sites, 1, 1, 0) == [0, 2 * sites - 1] for sites in (4, 6)]
+    return (
+        all(matched)
+        and _free_operators(4, 1, 1, 3) == []
+        and the_ends_keep_an_operator_free(True, 1, 1, 0)
+        and the_ends_keep_an_operator_free(False, 1, 1, 3)
+    )
+
+
+@theorem
+def the_band_closes_only_at_its_ends_and_only_where_the_phases_meet():
+    """With w = 1 and |Delta| = 1/2 the band closes at mu = -2 for a wave that turns by
+    nothing, and at mu = 2 for one that turns by half, and nowhere between.
+
+    At mu = 1 every one of 24 waves costs something, so the wire is gapped, and the law calls
+    its ends free. The pairing cannot hold the band open at its two ends, where the wave fits
+    the chain either way round: there only the hop and the chemical potential are left.
+    """
+    half = exact("1/2")
+    inside = [band_energy(exact(k) / 24, 1, half, 1) for k in range(24)]
+    return (
+        agrees(_band_square(0, 1, half, -2), 0)
+        and agrees(_band_square(half, 1, half, 2), 0)
+        and all(energy > 0 for energy in inside)
+        and the_ends_keep_an_operator_free(True, 1, half, 1)
+    )
+
+
+@theorem
+def a_matched_wire_is_the_ising_chain_in_a_field():
+    """With w = |Delta| = 1 and mu = -2 h, the wave energies are those of the Ising ring in a
+    field h, twice `_wave_energy`, and the ends are free exactly in the ordered phase h < 1.
+
+    This is the Jordan-Wigner map that `lowest_energy` already rests on, read the other way:
+    the field of the spin chain is the chemical potential of the wire, halved, and the link is
+    the hop. The gap of the spin chain closes at h = 1, which is where |mu| reaches 2 w.
+    """
+    shares = [exact(k) / 8 for k in range(8)]
+    fields = [exact(0), exact("1/2"), exact(1), exact(2)]
+    same = all(
+        agrees(band_energy(share, 1, 1, -2 * field), 2 * _wave_energy(share, field))
+        for field in fields
+        for share in shares
+    )
+    ordered = [
+        field
+        for field in fields
+        if the_ends_keep_an_operator_free.applies(True, 1, 1, -2 * field)
+        and the_ends_keep_an_operator_free(True, 1, 1, -2 * field)
+    ]
+    return (
+        same
+        and ordered == [0, exact("1/2")]
+        and [field for field in fields if gap(field) == 0] == [1]
+    )
+
+
+@theorem
+def a_wire_with_no_pairing_or_a_closed_band_is_refused():
+    """A wire whose pairing is zero is a plain metal, and one at |mu| = 2 w has no gap to
+    hold an end mode in place. Neither is a phase, so the law does not speak about them.
+    """
+    return (
+        not the_ends_keep_an_operator_free.applies(True, 1, 0, 0)
+        and not the_ends_keep_an_operator_free.applies(True, 1, 1, 2)
+        and the_ends_keep_an_operator_free.applies(True, 1, 1, 0)
+    )
