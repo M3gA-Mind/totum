@@ -47,6 +47,7 @@ from totum import Field as Field
 from totum import FiniteStates as FiniteStates
 from totum import Fl as Fl
 from totum import Fm as Fm
+from totum import Follow as Follow
 from totum import Fr as Fr
 from totum import Ga as Ga
 from totum import Gd as Gd
@@ -185,6 +186,7 @@ from totum import arrival as arrival
 from totum import arrow as arrow
 from totum import asks as asks
 from totum import aspirin as aspirin
+from totum import at_end as at_end
 from totum import at_most as at_most
 from totum import atan as atan
 from totum import balance as balance
@@ -248,6 +250,7 @@ from totum import emerges as emerges
 from totum import encloses as encloses
 from totum import enclosure as enclosure
 from totum import ending as ending
+from totum import ends as ends
 from totum import erf as erf
 from totum import essential as essential
 from totum import ethane as ethane
@@ -269,6 +272,7 @@ from totum import finite_states as finite_states
 from totum import first_order as first_order
 from totum import fit as fit
 from totum import fluorine as fluorine
+from totum import follow as follow
 from totum import for_each_n as for_each_n
 from totum import formaldehyde as formaldehyde
 from totum import formula as formula

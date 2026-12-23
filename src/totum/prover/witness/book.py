@@ -274,6 +274,8 @@ class Book:
             table = _Table()
             table.premises = shown.everywhere
             statement = self.record(table, shown)
+            if table.definitions:
+                statement["follows"] = table.follows()
             statement["atoms"] = table.data()
             # Atoms that were found later have no entry there.
             _fill_places(statement, len(table.atoms))

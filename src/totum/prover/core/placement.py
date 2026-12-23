@@ -143,10 +143,21 @@ def _refuse_wave_placement(by: Mapping[int, Unknown], angles: Container[int], wo
             )
 
 
+class Help:
+    """Facts that a word gives `show` by a rule of its own, such as `ends` (ADR 119)."""
+
+    def facts(self, caller: CodeType) -> list[Claim]:
+        """The facts, each with why it is so. They are given until the caller ends."""
+        raise NotImplementedError
+
+
 def _help_from(using: Sequence[object], caller: CodeType) -> list[Polynomial]:
     """Formulas whose squares may help. Claims are shown, and then given until the caller ends."""
     helpers = []
     for hint in _listed(using, "using", "claims, formulas, and theorems"):
+        if isinstance(hint, Help):
+            _now.given.extend(hint.facts(caller))
+            continue
         if isinstance(hint, Usable | Placed):
             _now.given.extend(_used(hint, caller))
             continue
@@ -313,9 +324,14 @@ def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list
     names = _unknowns_in(claim.of for claim in (*premises, *conclusions))
     bounds = _check_formulas(placed, names)
     needs = tuple(_need(_put_into(claim, placed.by), "it was given", helpers) for claim in premises)
+    reading, _now.reading = _now.reading, True
+    try:
+        put = [_put_into(claim, placed.by) for claim in conclusions]
+    finally:
+        _now.reading = reading
     return [
-        _put_into(claim, placed.by).once_shown(Use(shown, which, placed.by, needs, bounds))
-        for which, claim in enumerate(conclusions)
+        claim.once_shown(Use(shown, which, placed.by, needs, bounds))
+        for which, claim in enumerate(put)
     ]
 
 

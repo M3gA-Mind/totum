@@ -50,6 +50,43 @@ class Premise:
     claims: tuple[Claim, ...]
 
 
+@dataclass(frozen=True)
+class Definition:
+    """A motion that defines numbers: what its unknowns are at the moment that it ends (ADR 119).
+
+    Each unknown in `unknowns` has its rate in `rates` and its start in `start`, both at the same
+    place. The start is made of the `arguments`, and the rates of the unknowns and the arguments.
+    `clock` is one of the unknowns, with the rate 1 and the start 0. The motion ends at the first
+    moment at which `until` is not below zero; with `timed`, `until` is the clock less a formula
+    of the arguments, and it ends when the clock is that. Each of `tangents` is an unknown x, the
+    place of an argument, and the unknown w that is how x changes with that argument, at the same
+    time after the start. The unknowns that are no such w are the base of the motion.
+    """
+
+    name: str
+    unknowns: tuple[int, ...]
+    arguments: tuple[int, ...]
+    rates: tuple[Polynomial, ...]
+    start: tuple[Polynomial, ...]
+    clock: int
+    until: Polynomial
+    timed: bool = False
+    tangents: tuple[tuple[int, int, int], ...] = ()
+
+    def base(self) -> tuple[int, ...]:
+        """The unknowns of the motion itself, in their order: all but the tangents."""
+        tangents = {w for _, _, w in self.tangents}
+        return tuple(x for x in self.unknowns if x not in tangents)
+
+    def rate(self, x: int) -> Polynomial:
+        """The rate of one of the unknowns."""
+        return self.rates[self.unknowns.index(x)]
+
+    def begins(self, x: int) -> Polynomial:
+        """The start of one of the unknowns."""
+        return self.start[self.unknowns.index(x)]
+
+
 @dataclass
 class Ending:
     """One of the answers that a method may give in "tells", and what it then says.
@@ -70,7 +107,9 @@ class Statement:
 
     See `Shown` in `prover_motion.py` for what each part means. Here it is read again by itself:
 
-    - "numbers", "cases": if all of `given` is true, so is all of `always`.
+    - "numbers", "cases": if all of `given` is true, so is all of `always`. A claim of
+      "numbers" may speak of the numbers that its `follows` define: then each of those in it has
+      a value there, and the claim is true (`Definition`, ADR 119).
     - "lasts", "happens", "hits", "settles", "settles_at", "joined": for each motion obeying
       `rates`, where the unknowns in `fixed` never change and `given` and `throughout` hold at each
       moment. If `start` is true at a moment, there is a later one, or the same, at which all of
@@ -278,6 +317,9 @@ class Statement:
     answer: str = ""
     """For "whether": the side that the statement it names shows, in words. It is the last line
     that the question prints, and the only one that depends on the side. Empty while it is open."""
+    follows: list[Definition] = field(default_factory=list)
+    """The motions that define the numbers that its claims, or its rates, speak of: for "numbers"
+    (ADR 119), and for the rates of lasts, happens, hits, eventually and joined (ADR 120)."""
 
 
 @dataclass

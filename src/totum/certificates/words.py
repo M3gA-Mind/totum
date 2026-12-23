@@ -89,6 +89,11 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
             )
             if counts:
                 word += f" [jet {counts}]"
+        elif one.follow is not None:
+            args = ", ".join(_formula_in_words(atoms, arg) for arg in one.members)
+            word = f"{one.name}({args})"
+            if one.follow.by is not None:
+                word += f" [jet {one.follow.by_name}=1]"
         elif one.kind == "box_root":
             word = _shown_name(one.name)
         elif one.kind == "least":
@@ -168,7 +173,7 @@ def _free(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
                 bound |= one.rates.keys() | _atoms_in_all(*one.rates.values())
             found |= _free(atoms, *inside) - bound
             found |= _free(atoms, *one.at_from.values(), *one.at_to.values())
-        elif one.kind in ("least", *_COMPLEX_GAMMA, "jet"):
+        elif one.kind in ("least", *_COMPLEX_GAMMA, "jet", "follow"):
             found |= _free(atoms, *one.members)
         else:
             found |= _free(atoms, one.of)
@@ -194,6 +199,80 @@ def _tangent_in_words(s: Statement) -> str:
         f" derivatives of {xs}, at the same time after the start, as the start moves along"
         f" ({direction}) from where it is, with all else as it was"
     )
+
+
+def _definitions_in_words(s: Statement) -> list[str]:
+    """Each motion that defines numbers, whole, before the claims that speak of them (ADR 119).
+
+    Every part of what makes two definitions one is in the words: the name, each unknown with its
+    rate and start, the clock, where it ends, and the derivatives in the arguments. So two that
+    differ print two texts.
+    """
+    lines = []
+    atoms = s.atoms
+
+    def named(found: Iterable[int]) -> str:
+        return ", ".join(atoms[atom].name for atom in found)
+
+    for definition in s.follows:
+        rates = ", ".join(
+            f"{atoms[x].name} changes at the rate {_formula_in_words(atoms, rate)}"
+            + (" (its clock)" if x == definition.clock else "")
+            for x, rate in zip(definition.unknowns, definition.rates, strict=True)
+        )
+        start = " and ".join(
+            f"{_formula_in_words(atoms, _add(_atom(x), at, -1))} == 0"
+            for x, at in zip(definition.unknowns, definition.start, strict=True)
+        )
+        clock = atoms[definition.clock].name
+        level = _formula_in_words(atoms, definition.until)
+        if definition.timed:
+            time = _formula_in_words(atoms, _add(_atom(definition.clock), definition.until, -1))
+            end = f"it ends at the moment {clock} is {time}"
+            where = f"{time} is above 0, and the motion goes on until that moment"
+        else:
+            end = f"it ends at the first moment at which {level} >= 0"
+            where = (
+                f"{level} is below 0 at the start, the motion goes on until that moment, and the "
+                f"rate of {level} is above 0 then"
+            )
+        arguments = named(definition.arguments)
+        lines.append(
+            f"motion {definition.name} of ({arguments}): {rates}; at first: {start}; {end}"
+        )
+        for i in sorted({i for _, i, _ in definition.tangents}):
+            pairs = [(x, w) for x, j, w in definition.tangents if j == i]
+            moved = named(x for x, _ in pairs)
+            along = atoms[definition.arguments[i]].name
+            lines.append(
+                f"{named(w for _, w in pairs)} {'is' if len(pairs) == 1 else 'are'} how {moved} "
+                f"change{'s' if len(pairs) == 1 else ''} with {along}: the derivative"
+                f"{'' if len(pairs) == 1 else 's'} of {moved}, at the same time after the start, "
+                f"as {along} moves from where it is, with all else as it was"
+            )
+        numbers = ", ".join(f"{definition.name}.{atoms[x].name}" for x in definition.unknowns)
+        lines.append(
+            f"{numbers} of ({arguments}) are {named(definition.unknowns)} at that moment; each has "
+            f"a value only where {where}"
+        )
+        index = s.follows.index(definition)
+        jets = sorted(
+            {
+                one.follow.by
+                for one in atoms
+                if one.follow is not None
+                and one.follow.definition == index
+                and one.follow.by is not None
+            }
+        )
+        for by in jets:
+            name = atoms[definition.arguments[by]].name
+            lines.append(
+                f"[jet {name}=1] after a number of {definition.name} is its derivative in its "
+                f"argument {name}, with the moment at which the motion ends moving too, and it has "
+                "a value wherever the number does"
+            )
+    return lines
 
 
 def _said(s: Statement) -> list[Polynomial]:
@@ -486,6 +565,7 @@ def _words(
         lines.append(
             f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
         )
+    lines += _definitions_in_words(s)
     lines += [_premise_in_words(s.atoms, premise) for premise in s.everywhere]
     if not wholes_said:
         lines += _wholes_in_words(s.atoms)

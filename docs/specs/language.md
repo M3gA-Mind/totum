@@ -317,6 +317,17 @@ same time after the start, and the second checker differentiates the rates again
 order, and the moment is held: see [joining theorems](every-case/joining.md#derivatives-in-the-start)
 and [ADR 116](../adr/0116-derivatives-in-the-start.md).
 
+## Numbers that a motion defines
+
+`follow(name, rates, of=[...], start=[(x, X), ...], clock=s, until=g >= 0)` names a motion whose unknowns, at the
+first moment at which g >= 0, are numbers of its arguments: `flight.end(s)(u, h)` is how long a ball thrown at u
+from the height h is in the air. A claim of `show` may speak of them, with `ends(flight, at=[u, h], first=...,
+goes=...)` in `using`, which gives them a value from a `joined` with `first` and a `lasts_for` about the motion, as
+it is written. `along=[(u1, [(y, dy), ...])]` adds derivatives in an argument, and `flight.end(y, by=u1)(u, h)` is
+the derivative of the landing height, with the moment moving too. See
+[numbers that a motion defines](every-case/numbers-a-motion-defines.md) and
+[ADR 119](../adr/0119-numbers-a-motion-defines.md).
+
 ## Changing metric coordinates
 
 Use `pulled_back(metric, to)` to express a metric in new coordinates. If `x = to(y)`,

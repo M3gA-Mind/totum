@@ -63,7 +63,7 @@ def _reachable(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
                 waiting += _atoms_in(atoms[atom].value)
                 if atoms[atom].opaque:
                     waiting += _window_parts(atoms[atom])
-            elif atoms[atom].kind in ("least", *_COMPLEX_GAMMA, "jet"):
+            elif atoms[atom].kind in ("least", *_COMPLEX_GAMMA, "jet", "follow"):
                 waiting += [a for one in atoms[atom].members for a in _atoms_in(one)]
             else:
                 waiting += _atoms_in(atoms[atom].of)
@@ -121,6 +121,7 @@ _OPAQUE = frozenset(
     (
         "unknown",
         "jet",
+        "follow",
         "least",
         "exp",
         "log",
@@ -341,6 +342,14 @@ def _change(
             rate = rates.get(atom, {})
         elif one.kind == "jet":
             rate = _jet_change(atoms, one, rates, needed)
+        elif one.kind == "follow":
+            # A number that a motion defines is a function of its arguments alone (ADR 119). Its
+            # change as they move is not worked out yet, so they may not move.
+            _ask(
+                all(not _change(atoms, argument, rates, needed) for argument in one.members),
+                "a number that a motion defines has no rate yet, so what it is at may not move",
+            )
+            rate = {}
         elif one.kind == "integral" and one.opaque:
             # A window has no value to differentiate, so none of its ends may move.
             for end in (*one.at_from.values(), *one.at_to.values(), one.factor):

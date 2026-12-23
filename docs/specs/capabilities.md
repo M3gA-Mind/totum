@@ -61,13 +61,13 @@ These names are available to every program:
 
 `abs_wave_integral`, `agrees`, `along_segment`, `amount`, `amplitude`, `angle`, `answers`, `anticlockwise`.
 
-`arrival`, `arrow`, `asks`, `balance`, `balanced`, `bond`, `by_parts`, `change`.
+`arrival`, `arrow`, `asks`, `at_end`, `balance`, `balanced`, `bond`, `by_parts`, `change`.
 
 `charge`, `claimed_everywhere`, `clockwise`, `comes_back`, `conserved`, `cos`, `count`, `counted_geometric_sum`, `cross`.
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `emerges`, `encloses`.
 
-`enclosure`, `ending`, `either`, `either_fixed`, `essential`, `event`, `eventually`, `everywhere`, `exact`, `exact_log`, `exchange`, `exp`, `field`, `first_order`, `for_each_n`.
+`enclosure`, `ending`, `ends`, `either`, `either_fixed`, `essential`, `event`, `eventually`, `everywhere`, `exact`, `exact_log`, `exchange`, `exp`, `field`, `first_order`, `follow`, `for_each_n`.
 
 `formula`, `fresnel`, `geometric_sum`, `given`, `goes`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
@@ -129,7 +129,7 @@ These names are available to every program:
 
 `Exchange`, `Medium`.
 
-`Algebraic`, `Amplitude`, `ChemError`, `Field`, `Gene`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
+`Algebraic`, `Amplitude`, `ChemError`, `Field`, `Follow`, `Gene`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
 `Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
 `Exchange`, `Medium`, `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.

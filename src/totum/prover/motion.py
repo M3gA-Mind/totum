@@ -206,6 +206,7 @@ class Shown:
 
         if self.everywhere:
             self._ask_premises()
+        self._ask_defined_numbers()
         if self.rule not in FIELDS_IN_MOTION and (self.rates is not None or self.rule == "repeats"):
             said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
             # The ways of `goes`, and what it assumes, are what it says too.
@@ -221,6 +222,49 @@ class Shown:
                     f"a field is not taken in a motion under the rule '{self.rule}' yet; only "
                     f"{', '.join(FIELDS_IN_MOTION)} take one"
                 )
+
+    def _ask_defined_numbers(self) -> None:
+        """Refuse a number that a motion defines outside a claim about numbers, or in what is given.
+
+        `certificates/` asks the same (ADR 119): it is for claims about numbers alone, so far, and
+        the unknowns and arguments of its motion are in no other part of the statement.
+        """
+        from totum.prover.core.unknowns import _all_names_in, _parts_of
+
+        said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
+        formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
+        names = _all_names_in(*(part for one in formulas for part in _parts_of(one)))
+        defined = [name for name in names if name.follow is not None]
+        if not defined:
+            return
+        if self.rule not in ("numbers", *NUMBERS_IN_RATES):
+            raise ChemError(
+                "a number that a motion defines is only for a claim about numbers, with `show`, "
+                f"and the rates of {', '.join(NUMBERS_IN_RATES)}, so far, and not for the rule "
+                f"'{self.rule}'"
+            )
+        if self.rule != "numbers":
+            claims = [claim.of for claim in said] + [
+                one
+                for jump in self.events
+                for one in (*jump.steps.values(), *(c.of for c in jump.when))
+            ]
+            _refuse_numbers_said(claims)
+            if any(name.follow.by is not None for name in defined):  # type: ignore[union-attr]
+                raise ChemError(
+                    "a derivative of a number that a motion defines is in no rate: it needs a "
+                    "motion of order 2, so far"
+                )
+        own = {
+            one.number
+            for name in defined
+            for one in (*name.follow.definition.unknowns, *name.follow.definition.arguments)  # type: ignore[union-attr]
+        }
+        if any(name.number in own for name in names):
+            raise ChemError(
+                "the unknowns and arguments of a motion that defines numbers are its own: speak of "
+                "its numbers at other formulas"
+            )
 
     def _ask_premises(self) -> None:
         """Refuse a premise at every point that this rule cannot write, or that is not fresh."""
@@ -271,6 +315,31 @@ class Shown:
 
 FIELDS_IN_MOTION = ("lasts", "happens", "hits", "eventually", "joined", "tells")
 """The rules about a motion that take a field in their rates and claims, as `certificates/` does."""
+
+
+def _refuse_numbers_said(formulas: Iterable[object]) -> None:
+    """Refuse a number that a motion defines in what a motion statement says, as `certificates/`.
+
+    It may be in the rates (ADR 119, Decision 5), but not in a claim, a start, or an event: no
+    exact start can be worked out at which such a claim holds, and nothing argues for it yet.
+    """
+    from totum.prover.core.claims import Claim
+    from totum.prover.core.unknowns import _all_names_in, _parts_of
+
+    parts = [
+        part
+        for one in formulas
+        for part in _parts_of(one.of if isinstance(one, Claim) else one)  # type: ignore[arg-type]
+    ]
+    if any(name.follow is not None for name in _all_names_in(*parts)):
+        raise ChemError(
+            "a number that a motion defines is in the rates of a motion, and not in what is said "
+            "of it, so far"
+        )
+
+
+NUMBERS_IN_RATES = ("lasts", "happens", "hits", "eventually", "joined")
+"""The rules whose rates may have numbers that a motion defines, as `certificates/` takes them."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")

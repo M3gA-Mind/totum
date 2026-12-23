@@ -243,6 +243,7 @@ def same_for_all(
     inner, choice, field_choice = _said_by(
         show, order, formulas, fields, witnesses, field_lists, lists
     )
+    _ask_no_defined_numbers(inner)
     _ask_said(inner, {one.number for one in order}, listed, choice, fields, field_choice)
     chosen = tuple(
         (one.number, tuple(member.number for member in lists[one.number])) for one in order
@@ -432,6 +433,22 @@ def _ask_witness(chosen: Field, witness: Unknown, members: Sequence[_Name]) -> N
             )
     if witness.dimension != chosen._dimension and not _is_plain_zero(witness):
         raise ChemError(f"field {chosen._name} has another unit than its witness '{witness}'")
+
+
+def _ask_no_defined_numbers(inner: Shown) -> None:
+    """Refuse a number that a motion defines in what numbers the same for all are said of.
+
+    `certificates/` reads such a number in no statement of "same_for_all" (ADR 119): a number
+    that a list is made of would then rest on a motion, and nothing argues for that yet.
+    """
+    said = [*inner.given, *inner.always, *inner.start, *inner.throughout, *inner.goal]
+    formulas = [*(inner.rates or {}).values(), *(claim.of for claim in said)]
+    parts = [part for one in formulas for part in _parts_of(one)]
+    if any(name.follow is not None for name in _all_names_in(*parts)):
+        raise ChemError(
+            "numbers the same for all are not said of what speaks of a number that a motion "
+            "defines, yet"
+        )
 
 
 def _ask_values(order: Sequence[_Name], formulas: Mapping[int, Unknown], listed: set[int]) -> None:

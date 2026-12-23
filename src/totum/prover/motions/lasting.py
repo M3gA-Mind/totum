@@ -21,10 +21,11 @@ from totum.prover.core.given import (
     _as_claims,
     _ask_for_a_start,
     _has_a_case,
+    _listed,
     _proof_with,
     _use_if_defined,
 )
-from totum.prover.core.placement import _help_from, _refuse_wave_placement, _wave_angles_in
+from totum.prover.core.placement import Help, _help_from, _refuse_wave_placement, _wave_angles_in
 from totum.prover.core.state import _PLAIN, _names, _now
 from totum.prover.core.unknowns import (
     Unknown,
@@ -38,7 +39,7 @@ from totum.prover.core.unknowns import (
 )
 from totum.prover.core.waves import wave
 from totum.prover.events import Event, _after, _events, _keep_through
-from totum.prover.motion import Jump, Shown, _about_motion
+from totum.prover.motion import Jump, Shown, _about_motion, _refuse_numbers_said
 from totum.prover.motions.eventually import InProportion, _in_proportion
 from totum.prover.motions.system import _rates, _said_of_fixed, _taken_as_fixed
 from totum.prover.proofs import ByRates, Proof
@@ -194,6 +195,11 @@ def _lasts(
         raise ChemError("`always` takes claims with > or <, and `never_falls` those with >= or <=")
     if not strict and not weak:
         raise ChemError("say what lasts, as in always=[x > 0]")
+    _refuse_numbers_said([*_as_claims(always, "always"), *_as_claims(never_falls, "never_falls")])
+    _refuse_numbers_said([*_as_claims(throughout, "throughout"), *_as_claims(so, "so")])
+    _refuse_numbers_said(_as_claims(when, "when"))
+    helps = [one for one in _listed(using, "using", "claims") if isinstance(one, Help)]
+    using = [one for one in _listed(using, "using", "claims") if not isinstance(one, Help)]
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     _choices_hold("lasts", changing, nature)
     helpers, divided_by = _not_zero_by_rates(helpers, changing)
@@ -251,6 +257,13 @@ def _lasts(
     _now.given[:] = [claim for claim in before if not _mentions(claim.of, changing)]
     fixed = _now.given[:]
     _now.moving = was_moving | changing.keys()
+    rated = _now.rated
+    _now.rated = rated | {
+        name.number
+        for rate in changing.values()
+        for name in _all_names_in(*_parts_of(rate))
+        if name.follow is not None
+    }
     both = (*strict, *weak)
     kept: list[Jump] = []
     value = None
@@ -272,10 +285,21 @@ def _lasts(
         proofs: list[Proof | InProportion] = []
         for claim in weak:
             rate = Claim(claim.of.change(changing, _field_partial=True), ">=")
+            # What `ends` says of the numbers at the state, from what is so at this moment. It
+            # may need a claim that comes later, and then it helps a later one.
+            told: list[Claim] = []
+            missing = ""
+            for help_ in helps:
+                try:
+                    told += help_.facts(caller)
+                except ChemError as error:
+                    missing = f"; `ends` does not fit there: {error}"
+            _now.given.extend(told)
             proof = _proof_with(rate, helpers) if _is_defined(claim.of) else None
+            del _now.given[len(_now.given) - len(told) :]
             if not proof:
                 raise ChemError(
-                    f"cannot show that '{claim}' does not fall: its change is {rate.of}"
+                    f"cannot show that '{claim}' does not fall: its change is {rate.of}{missing}"
                 )
             proofs.append(proof)
             _now.given.append(claim)
@@ -354,7 +378,7 @@ def _lasts(
                 jump = replace(jump, level=level, below=below[0], value=value, leaves=leaves)
             kept.append(jump)
     finally:
-        _now.given[:], _now.moving = before, was_moving
+        _now.given[:], _now.moving, _now.rated = before, was_moving, rated
     # A share is added up over time, so what is in it is followed as well. One that could be any
     # number at each moment could grow without bound, and the sum with it.
     followed += [proof.share for proof in proofs if isinstance(proof, InProportion)]
