@@ -723,3 +723,99 @@ def spectral_laws_refuse_turn_constants_and_masses_of_none():
         and isotopes_scale_with_mass.applies(*args)
         and not isotopes_scale_with_mass.applies(*args[:2], 0 * _mu_hcl, *args[3:])
     )
+
+
+# Fermi resonance: two levels of one symmetry that lie close mix and push each other apart.
+
+_FERMI = "mccluskey-stoker-2006"
+# Carbon dioxide's one bend-stretch link and the gap between 1000 and 0200 before they mix, as
+# Howard-Lock and Stoicheff give them; one unit in the last digit is assumed, as above.
+co2_fermi_link = measured("-51.232(1) cm^-1", _FERMI)
+co2_fermi_gap = measured("7.87(1) cm^-1", _FERMI)
+# The share of 1000 in the lower state that the source works out from them, a = 0.734.
+co2_fermi_mixing = measured("0.734(1)", _FERMI)
+
+
+def fermi_dyad(first, second, link):
+    """The two levels that two linked levels become: their middle, minus and plus
+    sqrt(((first - second) / 2)^2 + link^2), the roots of the 2x2 secular determinant."""
+    _above_zero(first=first, second=second)
+    middle = (first + second) / 2
+    reach = sqrt(((first - second) / 2) ** 2 + link**2)
+    return middle - reach, middle + reach
+
+
+def fermi_share(gap, link):
+    """How much of its own unperturbed level each of the two mixed states keeps: a^2, with
+    a^2 = (1 + |gap| / sqrt(gap^2 + 4 link^2)) / 2. The other state keeps the same amount of the
+    other level, and each takes the rest, b^2 = 1 - a^2, from its partner."""
+    if gap == 0 * gap and link == 0 * link:
+        raise ChemError("with no gap and no link there is nothing to mix")
+    return (1 + abs(gap) / sqrt(gap**2 + 4 * link**2)) / 2
+
+
+def _two_close_levels_above_the_ground(low, high, first, second, link):
+    """Both unperturbed levels are above zero, and the link is weaker than their geometric mean,
+    first * second > link^2, so that the lower of the two mixed levels stays above the ground
+    state."""
+    return first > 0 * _per_cm and second > 0 * _per_cm and first * second > link**2
+
+
+@law(when=_two_close_levels_above_the_ground, source=_FERMI)
+def fermi_resonance(low, high, first, second, link):
+    """Two vibrational levels of the same symmetry, at first and second before they mix, coupled
+    by an anharmonic link W, are seen at the two roots of the 2x2 secular determinant: the middle
+    plus and minus sqrt(((first - second) / 2)^2 + W^2). They keep their middle and are pushed
+    apart, by more the closer they started.
+
+    It treats only the two levels, so it holds while every other level of that symmetry is far
+    away compared with W. A link as strong as the geometric mean of the two levels would push
+    the lower one below the ground state: that is no longer two excited levels mixing, and the
+    law refuses it. With the constants above it puts carbon dioxide's pair 102.77 waves per
+    centimetre apart, against 102.72 seen; the two-level picture is not meant to do better.
+    """
+    expected_low, expected_high = fermi_dyad(first, second, link)
+    return agrees(low, expected_low) and agrees(high, expected_high)
+
+
+@theorem
+def linked_levels_repel_and_the_nearer_state_keeps_most_of_its_level():
+    """For any gap d >= 0 and link W, with r^2 = d^2/4 + W^2 and r > 0, the middle plus or
+    minus r solves the secular determinant (E1 - E)(E2 - E) = W^2. The share
+    (1 + d / (2 r)) / 2 lies between a half and one: the state nearer a level is mostly that
+    level, wholly so when the link is zero, and half and half when the levels start together."""
+    middle, half = unknown("middle", "cm^-1"), unknown("half gap", "cm^-1")
+    link, reach = unknown("link", "cm^-1"), unknown("reach", "cm^-1")
+    with given(reach > 0, half >= 0, reach**2 == half**2 + link**2):
+        roots = all(
+            show((middle + half - level) * (middle - half - level) == link**2)
+            for level in (middle + reach, middle - reach)
+        )
+        share = (1 + half / reach) / 2
+        mostly = show(share >= exact("1/2")) and show(share <= 1)
+        return roots and mostly
+
+
+@theorem
+def carbon_dioxide_s_stretch_and_double_bend_are_three_quarters_mixed():
+    """With Howard-Lock and Stoicheff's link and gap, 1000 starts 7.87 below 0200; the lower
+    mixed state, at 1285, is a = 0.734 of 1000 and the upper, at 1388, the same of 0200, as the
+    source works out (a^2 about 0.538, nearly half and half). Two levels 1000 cm^-1 apart with
+    that link barely mix."""
+    share = fermi_share(co2_fermi_gap, co2_fermi_link)
+    middle = quantity("1336.77 cm^-1")
+    first, second = middle + co2_fermi_gap / 2, middle - co2_fermi_gap / 2
+    low, high = fermi_dyad(first, second, co2_fermi_link)
+    far = fermi_share(quantity("1000 cm^-1"), co2_fermi_link)
+    strong = quantity("2000 cm^-1")
+    return (
+        agrees(sqrt(share), co2_fermi_mixing)
+        and far > exact("0.997")
+        and quantity("102.7 cm^-1") < high - low < quantity("102.8 cm^-1")
+        and fermi_resonance(low, high, first, second, co2_fermi_link)
+        # Unmixed levels are not where the law puts them.
+        and not fermi_resonance(second, first, first, second, co2_fermi_link)
+        and fermi_resonance.applies(low, high, first, second, co2_fermi_link)
+        # A link stronger than the levels themselves would push one below the ground state.
+        and not fermi_resonance.applies(low, high, first, second, strong)
+    )

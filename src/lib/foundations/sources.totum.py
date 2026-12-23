@@ -917,6 +917,15 @@ source("mauro-2021", "Mauro, Kurkjian, Gupta and Kob, J. Am. Ceram. Soc. 104", y
 source("mcgaugh-2012", "McGaugh 2012, AJ 143, 40", year=2012)
 
 source(
+    "mccluskey-stoker-2006",
+    "McCluskey and Stoker, Raman observations of quantum interference in the nu1/2nu2 Fermi dyad"
+    " region of carbon dioxide, arXiv:physics/0601182 (2006), section II.B and figure 1, quoting"
+    " Howard-Lock and Stoicheff, J. Mol. Spectrosc. 37, 321 (1971)",
+    year=2006,
+    url="https://arxiv.org/abs/physics/0601182",
+)
+
+source(
     "miladinovic-2007",
     "Miladinovic, Ninkovic, Todorovic, and Rard, J. Solution Chem. 2007",
     year=2007,
