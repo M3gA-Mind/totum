@@ -5,7 +5,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | Program | What it claims |
 | --- | --- |
 | [`angular_momentum`](angular_momentum.totum.py) | Angular momentum in steps: the turning algebra for spins of any size, and how two of them add. |
-| [`cold_atoms`](cold_atoms.totum.py) | Cold bosons condense when counted levels run out, laser cooling has a Doppler and a recoil floor, red-tuned beams drag atoms like syrup and a field gradient turns the drag into a trap, and a fluid whose excitations cost more than speed times momentum flows without friction, with whirls in steps of h / m. |
+| [`cold_atoms`](cold_atoms.totum.py) | Cold bosons condense when counted levels run out, laser cooling has a Doppler and a recoil floor, red-tuned beams drag atoms like syrup and a field gradient turns the drag into a trap, and a fluid whose excitations cost more than speed times momentum flows without friction, with whirls in steps of h / m, 2 m Omega / h of them to the square metre once it is spun; and one Rydberg atom shifts its neighbours out of the laser's reach inside a blockade radius, inside which the atoms are driven together as one. |
 | [`decoherence`](decoherence.totum.py) | Interference that fades: records in the surroundings, stripes against knowledge of the path, and a trembling phase. |
 | [`density_and_potential`](density_and_potential.totum.py) | The ground density fixes the potential up to a constant for spinless fermions on a partly filled open chain. |
 | [`dirac`](dirac.totum.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, spin, its certified free Schrödinger limit, and Klein step transmission. |
@@ -27,14 +27,14 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`path_integrals`](path_integrals.totum.py) | Every way counts: sums over paths, why Newton's path stands out, and energies without a wave. |
 | [`perturbation`](perturbation.totum.py) | Systems that cannot be solved exactly: small changes, and guaranteed bounds on the lowest level. |
 | [`quantum_electrodynamics`](quantum_electrodynamics.totum.py) | Light and charges as photon exchange: the magnetism of the electron, Klein-Nishina scattering, and muon pairs. |
-| [`quantum_light`](quantum_light.totum.py) | Photons counted one by one: pairs at a mirror, three kinds of light, an atom alone with light, and Dicke's superradiance of many atoms within a wavelength. |
+| [`quantum_light`](quantum_light.totum.py) | Photons counted one by one: pairs at a mirror, three kinds of light, an atom alone with light, and Dicke's superradiance of many atoms within a wavelength. In a cavity: the Purcell factor, and the 2 g sqrt(N) split of N emitters. |
 | [`unitary_gas`](unitary_gas.totum.py) | Fermions at infinite scattering length: the Bertsch parameter, the energy and speed of sound that follow from it, and the superfluid transition at T_c / T_F = 0.167. Tan's contact: the adiabatic and pressure relations at any scattering length. |
 | [`resonance_poles`](resonance_poles.totum.py) | Locate a complex elastic pole of constant radial shells, derive its width, and check the isolated line shape against matching and real-axis stepping. |
 | [`scattering`](scattering.totum.py) | Waves that bounce off a force: phase shifts of a hard ball and a square well, the low-energy area 4 pi a^2, the optical theorem, Born, Rutherford, Mott for identical charges, the Breit–Wigner pole and Levinson's square-well relation. |
 | [`schrodinger`](schrodinger.totum.py) | The equation for slow quantum particles, checked point by point: stationary states, motion, and the flow of probability. |
 | [`semiclassical`](semiclassical.totum.py) | WKB transmission from a barrier action, Bohr-Sommerfeld quantization, Morse levels, the quantum virial theorem, the Wigner function of an oscillator level, and the Poisson and Moyal brackets. |
 | [`self_polarizing_beams`](self_polarizing_beams.totum.py) | Sokolov–Ternov spin flips, the 92.4% limit and build-up time, and comparisons with storage-ring measurements. |
-| [`spin_chains`](spin_chains.totum.py) | Small magnets solved: flips that travel, the order that is lost in a strong field, and the wire whose ends keep an operator free. |
+| [`spin_chains`](spin_chains.totum.py) | Small magnets solved: flips that travel, the order that is lost in a strong field, and the wire whose ends keep an operator free. The Yang-Baxter equation, and the six-vertex transfer matrices that commute because of it. |
 | [`spin`](spin.totum.py) | Spin one half: measuring along any axis, the half-angle rule, and the local limit (CHSH) against the quantum limit. |
 | [`superposition`](superposition.totum.py) | The central rule: amplitudes add unless something records the alternative, then chances add. |
 | [`time_evolution`](time_evolution.totum.py) | States that change in time, with a proven error: constant Hamiltonians, ordered Dyson terms, the golden rule, and adiabatic sweeps. |

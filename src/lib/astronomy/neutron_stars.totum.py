@@ -19,6 +19,11 @@ the cold SLy4 equation of state, with nuclei in its crust. Built with protons
 and electrons, the heaviest star moves by less than 1%, and the radius of one of 1.4 suns shrinks by
 up to 3%. That was worked out once outside the library, and is not checked here.
 
+A star in a close pair is stretched by its partner's pull, and the waves of a merger carry how
+much: Lambda = (2/3) k_2 (R c^2 / G M)^5, with the Love number k_2 from the tidal part of the
+metric, followed out beside the structure (Hinderer). For a star of 1.4 suns, stiff matter gives
+519, inside what GW170817 allows, and soft matter 60, just below it.
+
 A separate model follows the spin of a rigid magnetic dipole in vacuum. It predicts a
 braking index of 3, above the Crab's timing result of 2.519(2) for six years up to the 1975 glitch.
 """
@@ -61,6 +66,32 @@ def _check(made):
         raise ChemError(f"the matter comes from `matter` in `nuclear_matter`, not {made!r}")
 
 
+# Steps go along the energy of motion of the fastest neutron, as crowd^(2/3). It falls evenly
+# to 0 at the surface, while the density there drops more and more steeply.
+def _layer(made, motion):
+    """The density, the pressure, and how fast the energy grows, at this energy of motion."""
+    grows = made.grows
+    if not motion > 0:
+        return exact(0), exact(0), 5 * made.moving / 3 / _rest
+
+    # The number of neutrons per volume goes as motion^(3/2). `each` times
+    # the motion is the energy of one beyond its rest: the motion, less the
+    # pull, plus the push.
+    root = sqrt(motion)
+    packed = motion * root
+    pulls = made.lone_pull * root
+    pushes = made.lone_push * exp((3 * grows / 2 - 1) * log(motion))
+    each = made.moving - pulls + pushes
+
+    # The pressure, and the density of energy with the rest energy in it.
+    push = (2 * made.moving / 3 - pulls + grows * pushes) * motion
+    dense = packed * (1 + each * motion / _rest)
+
+    # How the energy to add one more neutron grows, next to that energy itself.
+    steep = 5 * made.moving / 3 - 3 * pulls + 3 * grows * (grows + 1) * pushes / 2
+    return dense, packed * push / _rest, steep / (_rest + each * motion + push)
+
+
 def build(made, crowd, steps=48):
     """Build a star of neutrons from the middle outwards, with the gravity of Einstein.
 
@@ -84,31 +115,10 @@ def build(made, crowd, steps=48):
             f"at {float(exact(crowd)):g} times the density of nuclei sound would outrun light in "
             "this matter, so use a lower density in the middle"
         )
-    grows = made.grows
 
-    # Steps go along the energy of motion of the fastest neutron, as crowd^(2/3). It falls evenly
-    # to 0 at the surface, while the density there drops more and more steeply.
     def layer(motion):
         """The density, the pressure, and how fast the energy grows, here."""
-        if not motion > 0:
-            return exact(0), exact(0), 5 * made.moving / 3 / _rest
-
-        # The number of neutrons per volume goes as motion^(3/2). `each` times
-        # the motion is the energy of one beyond its rest: the motion, less the
-        # pull, plus the push.
-        root = sqrt(motion)
-        packed = motion * root
-        pulls = made.lone_pull * root
-        pushes = made.lone_push * exp((3 * grows / 2 - 1) * log(motion))
-        each = made.moving - pulls + pushes
-
-        # The pressure, and the density of energy with the rest energy in it.
-        push = (2 * made.moving / 3 - pulls + grows * pushes) * motion
-        dense = packed * (1 + each * motion / _rest)
-
-        # How the energy to add one more neutron grows, next to that energy itself.
-        steep = 5 * made.moving / 3 - 3 * pulls + 3 * grows * (grows + 1) * pushes / 2
-        return dense, packed * push / _rest, steep / (_rest + each * motion + push)
+        return _layer(made, motion)
 
     # Clocks run faster further out, by as much as that energy falls (Tolman).
     def outwards(state):
@@ -417,6 +427,150 @@ def a_middle_where_sound_outruns_light_is_refused():
     except ChemError:
         return True
     return False
+
+
+# How much a star stretches in the pull of its partner, the number a merger's waves carry.
+_HINDERER = (
+    "Hinderer, Tidal Love numbers of neutron stars, Astrophys. J. 677, 1216 (2008), erratum 697,"
+    " 964 (2009), arXiv:0711.2420v4, eqs. 15, 16 and 23-26; Flanagan and Hinderer, Phys. Rev. D"
+    " 77, 021502 (2008), doi:10.1103/PhysRevD.77.021502"
+)
+
+
+def love_number(compactness, ratio):
+    """Hinderer's k_2 of a star of compactness C = G M / (R c^2), from y = R H'(R) / H(R) of the
+    tidal part H of its metric at the surface (eq. 23)."""
+    c, y = compactness, ratio
+    top = 8 * c**5 / 5 * (1 - 2 * c) ** 2 * (2 + 2 * c * (y - 1) - y)
+    bottom = (
+        2 * c * (6 - 3 * y + 3 * c * (5 * y - 8))
+        + 4 * c**3 * (13 - 11 * y + c * (3 * y - 2) + 2 * c**2 * (1 + y))
+        + 3 * (1 - 2 * c) ** 2 * (2 - y + 2 * c * (y - 1)) * log(1 - 2 * c)
+    )
+    return top / bottom
+
+
+def deformability(love, compactness):
+    """Lambda = (2/3) k_2 / C^5: the quadrupole a star takes on in a tidal field, over G^4 M^5 /
+    c^10."""
+    return 2 * love / (3 * compactness**5)
+
+
+def deformed(made, crowd, steps=48):
+    """The star that `build` makes, with how much it stretches in a tidal field.
+
+    Beside the structure it follows y = r H' / H of the l = 2 part H of the metric, as Hinderer's
+    eq. 15 gives it, from y = 2 in the middle (eq. 16) to the surface, where the density has
+    fallen to zero. The speed of sound needs no new derivative: the number of neutrons goes as
+    the energy of motion to the 3/2, so dp/drho is 2/3 of that energy times how steeply the energy
+    of one more neutron grows.
+    """
+    shape = build(made, crowd, steps)
+
+    def outwards(state):
+        """How motion, distance squared, mass over distance cubed, and y change."""
+        motion, square, inside, ratio = state
+        here = max(motion, exact(0))
+        dense, push, steep = _layer(made, here)
+        further = -2 * (1 - 2 * square * inside) / (inside + push) * steep
+        stretch = 1 / (1 - 2 * square * inside)
+        heavy = (dense + push) / (2 * here * steep / 3) if here > 0 else exact(0)
+        bend = (
+            stretch * square * (5 * dense + 9 * push + heavy)
+            - 6 * stretch
+            - 4 * stretch**2 * square**2 * (inside + push) ** 2
+        )
+        turns = -(ratio**2 + ratio * stretch * (1 + square * (push - dense)) + bend)
+        return (
+            exact(1),
+            further,
+            (dense - 3 * inside) / (2 * square) * further,
+            turns * further / (2 * square),
+        )
+
+    top = _middle(exp(2 * log(exact(crowd)) / 3))
+    first = top / steps
+    dense, push, steep = _layer(made, top - first * exact("0.3"))
+    start = (
+        top - first,
+        2 * first * steep / (dense / 3 + push),
+        _layer(made, top - first * exact("0.6"))[0] / 3,
+        exact(2),
+    )
+    start = tuple(_middle(x) for x in start)
+    *_, (_, square, inside, ratio) = _simulation.follow(outwards, start, -start[0] / steps, steps)
+    compactness = square * inside
+    love = love_number(compactness, ratio)
+    return thing(
+        "stretched neutron star",
+        crowd=shape.crowd,
+        radius=shape.radius,
+        mass=shape.mass,
+        compactness=compactness,
+        love=love,
+        deformability=deformability(love, compactness),
+    )
+
+
+def _a_star_not_a_hole(stretch, love, compactness):
+    """The compactness is above zero and below a half, and the Love number is not below zero.
+
+    At C = 1/2 the surface is a horizon: a black hole has no matter to stretch, and the formula,
+    with its 1 - 2C, has nothing left to say."""
+    return 0 < compactness < exact("1/2") and love >= 0
+
+
+@law(when=_a_star_not_a_hole, source=_HINDERER)
+def tidal_deformability(stretch, love, compactness):
+    """A star's tidal deformability is Lambda = (2/3) k_2 (R c^2 / G M)^5."""
+    return agrees(stretch, deformability(love, compactness))
+
+
+@theorem
+def weak_gravity_gives_back_the_love_numbers_of_newton():
+    """For a star of small compactness Hinderer's k_2 goes to Newton's (2 - y) / (2 (y + 3)) (eq.
+    24): 3/4 for a ball of even density, whose y is -1, and -1/2 + 15 / (2 pi^2) = 0.2599 for a
+    polytrope of index one, whose y is (pi^2 - 9) / 3 (eq. 26, as Brooker and Olle found)."""
+    weak = exact("1e-4")
+    polytrope = (pi**2 - 9) / 3
+    newton = -exact("1/2") + 15 / (2 * pi**2)
+    return (
+        abs(love_number(weak, -1) - exact("3/4")) < exact("1e-3")
+        and abs(love_number(weak, polytrope) - newton) < exact("1e-3")
+        and abs(love_number(weak, 1) - exact("1/8")) < exact("1e-3")
+        and exact("0.2599") < newton < exact("0.2600")
+    )
+
+
+@theorem
+def the_waves_of_gw170817_allow_the_stiff_star_of_1_4_suns_and_not_the_soft():
+    """LIGO and Virgo read from GW170817 that a star of 1.4 suns has Lambda = 190, between 70 and
+    580 at 90%; the two sides are two measurements, as for the size of J0437-4715. Built from the
+    matter of nuclei alone, the star of 1.4 suns of stiff matter is 12.4 km across with k_2 = 0.099
+    and Lambda = 519, inside that range. Soft matter squeezes it to 9.3 km, k_2 = 0.049 and
+    Lambda = 60, just below it: the waves, like the pulsar of 2.08 suns, ask for matter stiffer
+    than the softest that nuclei allow. With 96 shells instead of 48 Lambda changes by less than
+    1%. A black hole, of compactness a half, is refused."""
+    up = measured("190(390)", "abbott-2018-gw170817")
+    down = measured("190(120)", "abbott-2018-gw170817")
+    low, high = _middle(down) - _one_error(down), _middle(up) + _one_error(up)
+    heavy = 14 * _solar / 10
+    soft, stiff = (
+        deformed(made, star_of(made, heavy).crowd) for made in (_matter.soft, _matter.stiff)
+    )
+    fine = deformed(_matter.stiff, stiff.crowd, 96)
+    law = tidal_deformability
+    return (
+        low < stiff.deformability < high
+        and soft.deformability < low
+        and exact("0.09") < stiff.love < exact("0.11")
+        and exact("0.04") < soft.love < exact("0.06")
+        and quantity("12.3 km") < stiff.radius < quantity("12.5 km")
+        and quantity("9.2 km") < soft.radius < quantity("9.4 km")
+        and abs(fine.deformability / stiff.deformability - 1) < exact("0.01")
+        and law(stiff.deformability, stiff.love, stiff.compactness)
+        and not law.applies(0, 0, exact("1/2"))
+    )
 
 
 _spin_rate = unknown("spin_rate", "s^-2")

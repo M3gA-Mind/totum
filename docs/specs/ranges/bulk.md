@@ -40,10 +40,13 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `nothing_piles_up` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
 | `navier_stokes` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
 | `btk_conductance` | `superconducting_contacts` | The gap is above zero, the energy and the barrier strength are not below zero. |
+| `a_short_junction_holds_one_andreev_level_for_each_channel` | `superconducting_contacts` | The junction is far shorter than the coherence length, which shows as a gap far below the correlation energy hbar / dwell time, and the transparency is a chance. |
+| `pairs_reach_the_thermal_length_in_a_dirty_metal` | `superconducting_contacts` | The pairs stay in step farther than an electron flies between collisions. |
 | `addition_energy` | `single_electron` | The capacitance is above zero and the spacing of the levels is not below zero. |
 | `linear_spin_waves` | `opposite_spins` | The coupling is above zero, the neighbours a whole number from 1 up, the spin 1/2, 1, 3/2, ..., and the neighbour average from -1 to 1. |
 | `hard_spheres_press_as_carnahan_and_starling_say` | `virial_coefficients` | The packing is at least 0 and below that of the fluid where it freezes, pi / 6 over 1.06448. |
 | `rouse_modes` | `polymers` | The friction, bond, and temperature are above zero; the chain has at least two beads, and the mode is a whole number from 1 to one less than the number of beads. |
+| `marko_siggia` | `polymers` | The lengths and the temperature are above zero, and the chain is held from 0 up to short of its full length. |
 | `longer_chains_are_slower` | `polymers` | The motion is rouse, zimm, or reptation, and the ratios are above zero. |
 | `snell_layers` | `seismic_rays` | Both speeds are above zero and both sines are from 0 to 1: the ray is in both layers. |
 | `travel_time_slope` | `seismic_rays` | The speed at the turning point is above zero. |

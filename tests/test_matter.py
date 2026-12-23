@@ -37,6 +37,27 @@ def test_graphenes_cone_ladder_and_barrier_are_refused_where_they_say_nothing() 
     assert agrees(bands.barrier_transmission(0 * pi, pi / 3), 1)
 
 
+def test_the_three_plasma_limits_need_something_to_measure() -> None:
+    """A beta needs a field, a runaway needs electrons, and a cutoff needs a colour."""
+    gas = use("plasma")
+    pressure, field = quantity("1 Pa"), quantity("1 T")
+    density, coulomb_log = quantity("1e20 m^-3"), exact("17.2")
+    leads = gas.the_field_leads_below_a_beta_of_one
+    assert leads.applies(True, pressure, field)
+    assert leads(True, pressure, field)
+    assert not leads.applies(True, pressure, 0 * field)
+    runs = gas.electrons_run_away_above_the_critical_field
+    strong = 10 * gas.connor_hastie_field(density, coulomb_log)
+    assert runs(True, strong, density, coulomb_log)
+    assert runs(False, strong / 100, density, coulomb_log)
+    assert not runs.applies(True, 0 * strong, density, coulomb_log)
+    stops = gas.light_stops_above_the_critical_density
+    micron = quantity("1 um")
+    assert stops(True, 10 * gas.critical_density(micron), micron)
+    assert stops(False, gas.critical_density(micron) / 10, micron)
+    assert not stops.applies(True, density, 0 * micron)
+
+
 def test_a_wake_needs_electrons_and_the_push_needs_a_frequency() -> None:
     """No electrons, no wave to break; no frequency, no light to push with."""
     laser = use("laser_plasma")
