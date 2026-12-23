@@ -40,6 +40,8 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `nothing_piles_up` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
 | `navier_stokes` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
 | `btk_conductance` | `superconducting_contacts` | The gap is above zero, the energy and the barrier strength are not below zero. |
+| `a_short_junction_holds_one_andreev_level_for_each_channel` | `superconducting_contacts` | The junction is far shorter than the coherence length, which shows as a gap far below the correlation energy hbar / dwell time, and the transparency is a chance. |
+| `pairs_reach_the_thermal_length_in_a_dirty_metal` | `superconducting_contacts` | The pairs stay in step farther than an electron flies between collisions. |
 | `addition_energy` | `single_electron` | The capacitance is above zero and the spacing of the levels is not below zero. |
 | `linear_spin_waves` | `opposite_spins` | The coupling is above zero, the neighbours a whole number from 1 up, the spin 1/2, 1, 3/2, ..., and the neighbour average from -1 to 1. |
 | `hard_spheres_press_as_carnahan_and_starling_say` | `virial_coefficients` | The packing is at least 0 and below that of the fluid where it freezes, pi / 6 over 1.06448. |
@@ -51,3 +53,5 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `gilbert_damping` | `remembering_magnets` | The moment is a direction, of length 1; gamma is above zero; the damping is not negative. |
 | `chiral_walls_cost_less` | `remembering_magnets` | A and K are above zero, and abs(D) is below D_c. Above D_c walls pay for themselves, crowd together, and the magnet is a cycloid, not uniform domains with one wall between. |
 | `a_chiral_magnet_twists_into_a_cycloid` | `remembering_magnets` | A is above zero, K is zero and D is not zero. With no D there is no twist: the magnet stays uniform, and its period would be endless. With an easy axis the turn is no longer steady, and below D_c the magnet does not twist at all but stays in domains. |
+| `bistable_front` | `reaction_diffusion` | The threshold a is between zero and one, and the diffusivity and the rate are above zero. |
+| `eckhaus_growth` | `reaction_diffusion` | The squared wavenumber of the stripe is below one, in units where the band of growing wavenumbers ends at one. |

@@ -5,7 +5,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | Program | What it claims |
 | --- | --- |
 | [`angular_momentum`](angular_momentum.totum.py) | Angular momentum in steps: the turning algebra for spins of any size, and how two of them add. |
-| [`cold_atoms`](cold_atoms.totum.py) | Cold bosons condense when counted levels run out, laser cooling has a Doppler and a recoil floor, red-tuned beams drag atoms like syrup and a field gradient turns the drag into a trap, and a fluid whose excitations cost more than speed times momentum flows without friction, with whirls in steps of h / m. |
+| [`cold_atoms`](cold_atoms.totum.py) | Cold bosons condense when counted levels run out, laser cooling has a Doppler and a recoil floor, red-tuned beams drag atoms like syrup and a field gradient turns the drag into a trap, and a fluid whose excitations cost more than speed times momentum flows without friction, with whirls in steps of h / m, 2 m Omega / h of them to the square metre once it is spun; and one Rydberg atom shifts its neighbours out of the laser's reach inside a blockade radius, inside which the atoms are driven together as one. |
 | [`decoherence`](decoherence.totum.py) | Interference that fades: records in the surroundings, stripes against knowledge of the path, and a trembling phase. |
 | [`density_and_potential`](density_and_potential.totum.py) | The ground density fixes the potential up to a constant for spinless fermions on a partly filled open chain. |
 | [`dirac`](dirac.totum.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, spin, its certified free Schrödinger limit, and Klein step transmission. |
@@ -27,7 +27,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`path_integrals`](path_integrals.totum.py) | Every way counts: sums over paths, why Newton's path stands out, and energies without a wave. |
 | [`perturbation`](perturbation.totum.py) | Systems that cannot be solved exactly: small changes, and guaranteed bounds on the lowest level. |
 | [`quantum_electrodynamics`](quantum_electrodynamics.totum.py) | Light and charges as photon exchange: the magnetism of the electron, Klein-Nishina scattering, and muon pairs. |
-| [`quantum_light`](quantum_light.totum.py) | Photons counted one by one: pairs at a mirror, three kinds of light, an atom alone with light, and Dicke's superradiance of many atoms within a wavelength. |
+| [`quantum_light`](quantum_light.totum.py) | Photons counted one by one: pairs at a mirror, three kinds of light, an atom alone with light, and Dicke's superradiance of many atoms within a wavelength. In a cavity: the Purcell factor, and the 2 g sqrt(N) split of N emitters. |
 | [`unitary_gas`](unitary_gas.totum.py) | Fermions at infinite scattering length: the Bertsch parameter, the energy and speed of sound that follow from it, and the superfluid transition at T_c / T_F = 0.167. Tan's contact: the adiabatic and pressure relations at any scattering length. |
 | [`resonance_poles`](resonance_poles.totum.py) | Locate a complex elastic pole of constant radial shells, derive its width, and check the isolated line shape against matching and real-axis stepping. |
 | [`scattering`](scattering.totum.py) | Waves that bounce off a force: phase shifts of a hard ball and a square well, the low-energy area 4 pi a^2, the optical theorem, Born, Rutherford, Mott for identical charges, the Breit–Wigner pole and Levinson's square-well relation. |

@@ -12,9 +12,9 @@ Planets and their moons, here and at other stars, and the fields that shield pla
 | [`exoplanets`](exoplanets.totum.py) | Planets of other stars, from how their star comes and goes and how its light dips: mass, size, and warmth. |
 | [`planet_air`](planet_air.totum.py) | How a planet's air thins with height, over one scale height k T / (m g), and how deep the ring of it around a transiting planet makes the transit. |
 | [`giants`](giants.totum.py) | What a star does when its hydrogen is gone: three heliums make carbon at a rate that grows as the 41st power of the heat, a core that pushes with electrons cannot cool and so runs away, and the white dwarf that each star leaves. The tip and the horizontal branch are read from models. |
-| [`magnetospheres`](magnetospheres.totum.py) | Where a planet's field holds off the solar wind: the nose sits at the exact balance of the two pushes, which puts the Earth's about ten Earth radii out, from 11% inside to 7% outside a fit to 553 crossings of the magnetopause. |
+| [`magnetospheres`](magnetospheres.totum.py) | Where a planet's field holds off the solar wind: the nose sits at the exact balance of the two pushes, which puts the Earth's about ten Earth radii out, from 11% inside to 7% outside a fit to 553 crossings of the magnetopause. A storm's ring current lowers the ground field by mu0 U / (2 pi B0 R^3), and Sweet-Parker reconnection is far too slow for the magnetotail. |
 | [`neutron_star_crust`](neutron_star_crust.totum.py) | A cold SLy4 star, with the radii of its core and neutron-drip boundary and the mass of its crust. |
-| [`neutron_stars`](neutron_stars.totum.py) | Neutron stars with the force between neutrons, taken from nuclei: how heavy and how large they are, next to pulsars. |
+| [`neutron_stars`](neutron_stars.totum.py) | Neutron stars with the force between neutrons, taken from nuclei: how heavy and how large they are, next to pulsars, and how much a star of 1.4 suns stretches, next to GW170817. |
 | [`solar_system`](solar_system.totum.py) | The Sun, its eight planets, and the large moons: where they are, what they weigh, and how they pull on each other. |
 | [`shock_acceleration`](shock_acceleration.totum.py) | How a shock front turns a few particles into a power law, with the index set by how much it compresses the gas. |
 | [`small_stars`](small_stars.totum.py) | Red dwarfs that boil all through, held to eclipsing binaries; why burning by protons stops near 0.07 to 0.083 suns; and lifetimes that outlast the universe. |
@@ -25,7 +25,7 @@ Planets and their moons, here and at other stars, and the fields that shield pla
 | [`starlight`](starlight.totum.py) | What light tells: brightness in magnitudes, colour, and which lines show at which heat. |
 | [`stars`](stars.totum.py) | Stars: brightness, temperature, lifetime, and what they leave behind; white dwarfs stay below the limit. |
 | [`tidal_friction`](tidal_friction.totum.py) | Tidal friction: the Moon moves out and the day grows as a lagging tide swaps turning, held to laser ranging and eclipses; the Moon locked; and why today's friction cannot be that of all time. |
-| [`solar_wind`](solar_wind.totum.py) | The solar wind: its field falls as 1 / R^2 and is wound into Parker's spiral, about 45 degrees at the Earth for a 400 km/s wind. |
+| [`solar_wind`](solar_wind.totum.py) | The solar wind: its field falls as 1 / R^2 and is wound into Parker's spiral, about 45 degrees at the Earth for a 400 km/s wind; the same wind holds back a coronal mass ejection, which reaches the Earth in about two and a half days, and sweeps galactic cosmic rays aside, hiding the slow ones. |
 | [`three_body_secular`](three_body_secular.totum.py) | A wide third body, averaged over many orbits, trades a tilted inner orbit's tilt for its stretch: the Lidov-Kozai cycle, what it keeps, how far it stretches an orbit that starts round, and the 39.2 degrees of tilt it needs to run. |
 | [`tides`](tides.totum.py) | Tides: the sea, comets and moons that break up, places of balance, and days that grow longer. |
 
