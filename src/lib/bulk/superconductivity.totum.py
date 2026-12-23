@@ -615,3 +615,223 @@ def a_skin_has_a_depth_above_zero():
         fields_stay_outside.applies(field, inside, depth)
         for depth in (quantity("0 nm"), quantity("-100 nm"))
     )
+
+
+# The mixed state. Above a field B_c1, a superconductor of type II lets the field in as vortices,
+# each a tube of normal metal about a coherence length xi across carrying one flux quantum,
+# and screened by currents out to the penetration depth lambda. As the field grows the vortices
+# crowd together on a triangular lattice (Abrikosov), until at B_c2 their cores fill the metal.
+_ABRIKOSOV = (
+    "Abrikosov, Rev. Mod. Phys. 76, 975 (2004), doi:10.1103/RevModPhys.76.975; "
+    "Kozhevnikov et al., J. Supercond. Nov. Magn. (2018): kappa = H_c2 / (sqrt 2 H_c) and "
+    "the hexagonal lattice b = (2 Phi_0 / (sqrt 3 H))^(1/2)"
+)
+
+
+def upper_critical_field(coherence):
+    """B_c2 = Phi_0 / (2 pi xi^2): the field at which the vortex cores, one coherence length
+    xi (of Ginzburg and Landau) across, fill the metal and the mixed state ends."""
+    return flux_quantum / (2 * pi * coherence**2)
+
+
+def thermodynamic_field(depth, coherence):
+    """B_c = Phi_0 / (2 sqrt 2 pi lambda xi): the field whose energy pays for the condensation,
+    written with the two Ginzburg-Landau lengths."""
+    return flux_quantum / (2 * sqrt(2) * pi * depth * coherence)
+
+
+def lower_critical_field(depth, coherence):
+    """B_c1 = Phi_0 ln(kappa) / (4 pi lambda^2), kappa = lambda / xi: the field at which the first
+    vortex gets in. Approximate: it needs kappa well above 1."""
+    return flux_quantum * log(depth / coherence) / (4 * pi * depth**2)
+
+
+def vortex_spacing(induction):
+    """a = sqrt(2 Phi_0 / (sqrt 3 B)): the distance between neighbouring vortices of a
+    triangular lattice at induction B, one flux quantum to each cell."""
+    return sqrt(2 * flux_quantum / (sqrt(3) * induction))
+
+
+def _type_two(field, depth, coherence):
+    """The two lengths are above zero and kappa = lambda / xi is above 1 / sqrt 2: type II.
+
+    A metal of type I has no mixed state: the whole field breaks in at B_c, above the B_c2 it
+    would have, so there is no upper field to find."""
+    return (
+        coherence > 0 * coherence and depth > 0 * depth and (depth / coherence) ** 2 > exact("1/2")
+    )
+
+
+@law(when=_type_two, source=_ABRIKOSOV)
+def vortices_fill_the_metal_at_the_upper_field(field, depth, coherence):
+    """The mixed state ends at B_c2 = Phi_0 / (2 pi xi^2), which is sqrt 2 kappa B_c.
+
+    Approximate: it uses the Ginzburg-Landau coherence length, so it holds near the transition;
+    a crystal whose lengths differ along its axes has a B_c2 for each direction."""
+    return agrees(field, upper_critical_field(coherence))
+
+
+def _a_mixed_state(spacing, induction):
+    """The induction is above zero: there are vortices to space. With none, the metal is in its
+    Meissner state and has no lattice."""
+    return induction > 0 * induction
+
+
+@law(when=_a_mixed_state, source=_ABRIKOSOV)
+def vortices_form_a_triangular_lattice(spacing, induction):
+    """Vortices sit on a triangular lattice with spacing sqrt(2 Phi_0 / (sqrt 3 B)).
+
+    Approximate: an ideal lattice, far from the edges and with no pinning; some crystals choose
+    a square lattice instead."""
+    return agrees(spacing, vortex_spacing(induction))
+
+
+@theorem
+def each_vortex_brings_one_flux_quantum():
+    """A cell of the triangular lattice, sqrt 3 / 2 times the spacing squared, holds exactly one
+    flux quantum. At B_c2 the spacing is sqrt(4 pi / sqrt 3) = 2.69 coherence lengths, so the cores
+    touch. With no field there is no lattice."""
+    induction = quantity("0.2 T")
+    spacing = vortex_spacing(induction)
+    coherence = quantity("10 nm")
+    crowded = vortex_spacing(upper_critical_field(coherence))
+    law = vortices_form_a_triangular_lattice
+    return (
+        agrees(induction * sqrt(3) / 2 * spacing**2, flux_quantum)
+        and exact("2.69") < crowded / coherence < exact("2.70")
+        and law(spacing, induction)
+        and not law.applies(spacing, quantity("0 T"))
+    )
+
+
+@theorem
+def the_upper_field_is_root_two_kappa_times_the_thermodynamic_field():
+    """B_c2 = sqrt 2 kappa B_c, so B_c2 is above B_c exactly for type II, and B_c1 B_c2 = B_c^2
+    ln kappa. A metal with kappa = 1/2, of type I, is refused: it has no mixed state."""
+    depth, coherence = quantity("200 nm"), quantity("2 nm")
+    kappa = depth / coherence
+    upper = upper_critical_field(coherence)
+    thermodynamic = thermodynamic_field(depth, coherence)
+    law = vortices_fill_the_metal_at_the_upper_field
+    return (
+        agrees(upper, sqrt(2) * kappa * thermodynamic)
+        and agrees(lower_critical_field(depth, coherence) * upper, thermodynamic**2 * log(kappa))
+        and law(upper, depth, coherence)
+        and not law.applies(upper, coherence / 2, coherence)
+    )
+
+
+@theorem
+def clean_niobium_ends_its_mixed_state_at_its_thermodynamic_field():
+    """McFadden et al. measure lambda_L = 29.1(10) nm and xi_0 = 39.9(25) nm in niobium; with
+    Gor'kov's kappa = 0.957 lambda_L / xi_0 they find kappa = 0.70(5). Then B_c2 / B_c = sqrt 2
+    kappa is 0.99. The errors are too wide to tell the types apart: 1 / sqrt 2 lies inside the
+    range of kappa, and 1 inside that of the ratio, so clean niobium sits on the boundary
+    between the types, where the upper field and the thermodynamic field meet."""
+    depth = measured("29.1(10)", "mcfadden-2511-02913")
+    coherence = measured("39.9(25)", "mcfadden-2511-02913")
+    kappa = exact("0.957") * depth / coherence
+    ratio = sqrt(2) * kappa
+    return (
+        exact("0.69") < kappa.value < exact("0.70")
+        and kappa.least < sqrt(exact("1/2")) < kappa.most
+        and ratio.least < 1 < ratio.most
+        and exact("0.98") < ratio.value < exact("0.99")
+    )
+
+
+# How deep a field gets in at low temperature. The superfluid density is lambda(0)^2 / lambda(T)^2;
+# warming breaks pairs, and how fast the depth grows tells whether the gap has nodes.
+_PROZOROV = (
+    "Prozorov and Giannetta, Supercond. Sci. Technol. 19, R41 (2006), "
+    "doi:10.1088/0953-2048/19/8/R01, eqs. 12, 19, 21, 22 and 24"
+)
+
+# The gap of a weak-coupling d-wave superconductor, in units of k T_c, at its largest; fits to
+# the copper oxides approximately obey it (Panagopoulos and Xiang, as cited by Prozorov and
+# Giannetta).
+_d_wave_gap_ratio = exact("2.14")
+
+
+def superfluid_density(zero_depth, depth):
+    """The share of the pairs still carrying the screening current: lambda(0)^2 / lambda(T)^2."""
+    return (zero_depth / depth) ** 2
+
+
+def full_gap_depth_change(gap, temperature):
+    """(lambda(T) - lambda(0)) / lambda(0) for a gap that is the same in every direction:
+    sqrt(pi Delta / (2 k T)) exp(-Delta / k T), exponentially small when cold."""
+    x = gap / (_boltzmann * temperature)
+    return sqrt(pi * x / 2) * exp(-x)
+
+
+def line_node_depth_change(gap, temperature):
+    """(lambda(T) - lambda(0)) / lambda(0) for a gap Delta_0 cos(2 phi), which vanishes along four
+    lines: ln 2 k T / Delta_0, growing in step with the temperature."""
+    return log(2) * _boltzmann * temperature / gap
+
+
+def _cold(change, gap, temperature, critical_temperature):
+    """The gap and T_c are above zero, and the temperature is above zero and at most T_c / 4.
+
+    Below T_c / 4 the gap itself has hardly changed (Prozorov and Giannetta, figure 1); warmer,
+    the gap shrinks and these forms no longer hold. A dirty sample also bends to T^2 below an
+    impurity temperature of its own, which no argument here gives."""
+    return (
+        gap > 0 * gap
+        and critical_temperature > quantity("0 K")
+        and quantity("0 K") < temperature <= critical_temperature / 4
+    )
+
+
+@law(when=_cold, source=_PROZOROV)
+def line_nodes_deepen_the_field_in_step_with_the_temperature(
+    change, gap, temperature, critical_temperature
+):
+    """With a d-wave gap Delta_0 cos(2 phi), lambda grows by lambda(0) ln 2 k T / Delta_0.
+
+    Approximate: a clean crystal with a cylindrical Fermi surface, at low temperature."""
+    return agrees(change, line_node_depth_change(gap, temperature))
+
+
+@law(when=_cold, source=_PROZOROV)
+def a_full_gap_hides_the_change_in_depth(change, gap, temperature, critical_temperature):
+    """With a gap the same in every direction, lambda grows by lambda(0) sqrt(pi Delta / (2 k T))
+    exp(-Delta / k T).
+
+    Approximate: the leading term when k T is well below the gap."""
+    return agrees(change, full_gap_depth_change(gap, temperature))
+
+
+@theorem
+def the_pairs_thin_twice_as_fast_as_the_depth_grows():
+    """When the depth grows by a small share x, the superfluid density falls by 2 x, to within
+    3 x^2: rho = (1 + x)^-2."""
+    x = exact("1/1000")
+    rho = superfluid_density(quantity("100 nm"), quantity("100 nm") * (1 + x))
+    error = rho - (1 - 2 * x)
+    return 0 < error < 3 * x**2
+
+
+@theorem
+def a_linear_depth_shows_nodes_in_the_gap():
+    """At a tenth of T_c, a full BCS gap of 1.764 k T_c lets the depth grow by only 1.2e-7 of
+    itself, while a d-wave gap of 2.14 k T_c lets it grow by 3.2e-2, and twice that at twice the
+    temperature. At half of T_c the gap itself has changed, and both laws refuse."""
+    critical = quantity("10 K")
+    cold, warm = critical / 10, critical / 5
+    full = gap_ratio * _boltzmann * critical
+    nodal = _d_wave_gap_ratio * _boltzmann * critical
+    s_change = full_gap_depth_change(full, cold)
+    d_change = line_node_depth_change(nodal, cold)
+    line = line_nodes_deepen_the_field_in_step_with_the_temperature
+    whole = a_full_gap_hides_the_change_in_depth
+    return (
+        exact("1.1e-7") < s_change < exact("1.2e-7")
+        and exact("0.032") < d_change < exact("0.033")
+        and agrees(line_node_depth_change(nodal, warm), 2 * d_change)
+        and line(d_change, nodal, cold, critical)
+        and whole(s_change, full, cold, critical)
+        and not line.applies(d_change, nodal, critical / 2, critical)
+        and not whole.applies(s_change, full, critical / 2, critical)
+    )

@@ -32,6 +32,8 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `boltzmann_distribution` | `statistical_mechanics` | The temperature is above zero, and each chance is from 0 to 1. |
 | `stefan_boltzmann` | `statistical_mechanics` | The area and the temperature are above zero. |
 | `fields_stay_outside` | `superconductivity` | The depth is above zero. |
+| `line_nodes_deepen_the_field_in_step_with_the_temperature` | `superconductivity` | The gap and T_c are above zero, and the temperature is above zero and at most T_c / 4. |
+| `a_full_gap_hides_the_change_in_depth` | `superconductivity` | The gap and T_c are above zero, and the temperature is above zero and at most T_c / 4. |
 | `spontaneous` | `thermodynamics` | The temperature is above zero. |
 | `carnot_limit` | `thermodynamics` | The cold side is above 0 K and colder than the hot side, and the heat in is not below zero. |
 | `nothing_piles_up` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
