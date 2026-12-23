@@ -157,6 +157,23 @@ source(
     year=2003,
 )
 
+source(
+    "adhikari-2021-prex-2",
+    "PREX Collaboration, Adhikari et al., Accurate determination of the neutron skin thickness of"
+    " 208Pb through parity-violation in electron scattering, PRL 126, 172502 (2021),"
+    " arXiv:2102.10767: Rn - Rp = 0.283 +- 0.071 fm",
+    year=2021,
+    doi="10.1103/PhysRevLett.126.172502",
+)
+source(
+    "adhikari-2022-crex",
+    "CREX Collaboration, Adhikari et al., Precision determination of the neutral weak form factor"
+    " of 48Ca, PRL 129, 042501 (2022), arXiv:2205.11593: Rn - Rp = 0.121 +- 0.026 (exp) +- 0.024"
+    " (model) fm",
+    year=2022,
+    doi="10.1103/PhysRevLett.129.042501",
+)
+
 source("al-ramadhan-gidley-1994", "Al-Ramadhan and Gidley, PRL 72, 1632", year=1994)
 
 source(
