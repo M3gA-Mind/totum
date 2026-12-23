@@ -11,6 +11,9 @@ These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, 
 | `whole_is_j_times_j_plus_one` | `angular_momentum` | The spin is a whole or half whole number, 0 or more. |
 | `degenerate_gas_condenses` | `cold_atoms` | The density, the mass, and the temperature are above zero. |
 | `landau_criterion` | `cold_atoms` | The spectrum lists at least one excitation, and the speed is not below zero. |
+| `optical_molasses` | `cold_atoms` | The light is tuned below the line, the line has a width, and 1, 2 or 3 pairs of beams cool along as many axes. |
+| `doppler_cooling_temperature` | `cold_atoms` | The light is tuned below the line, which has a width; tuned above it, it heats. |
+| `magneto_optical_trap` | `cold_atoms` | The field grows away from the middle, and the drag is a drag. With no gradient there is no trap, only molasses. |
 | `overlap_is_coherence` | `decoherence` | There is at least one way, and one record for each. |
 | `stripes_or_path` | `decoherence` | The visibility and the knowledge are each from 0 to 1. |
 | `coherence_dies_first` | `decoherence` | Both times are above zero. |

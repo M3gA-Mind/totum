@@ -738,3 +738,242 @@ def a_flow_needs_an_excitation_to_lose_energy_to_and_a_speed_not_below_zero():
         and not landau_criterion.applies(speed, [], False)
         and not landau_criterion.applies(-speed, spectrum, False)
     )
+
+
+# The force of light, which is what cools. Each photon an atom absorbs from a beam gives it the
+# photon's momentum hbar k along the beam, and each one it emits a kick in a random direction,
+# which averages away. So a beam pushes with hbar k times the rate of scattering. Two beams from
+# opposite sides, tuned below the line, push hardest against an atom that runs into one of them,
+# whose light it sees shifted toward the line: a drag (optical molasses). A field that grows away
+# from the middle shifts the line too, and the drag becomes a trap (Raab et al., 1987).
+_calculus = use("calculus")
+_driven = use("driven_atoms")
+_light = use("light")
+_magneton = _constants.elementary_charge * _hbar / (2 * use("particles").electron.mass)
+
+_LETT = (
+    "Lett et al., Optical molasses, J. Opt. Soc. Am. B 6, 2084 (1989), "
+    "doi:10.1364/JOSAB.6.002084, eqs. 1, 4, 12, 13, 14 and 16; Raab et al., Phys. Rev. Lett. "
+    "59, 2631 (1987), doi:10.1103/PhysRevLett.59.2631"
+)
+
+
+def beam_force(wavelength, saturation, detuning, decay):
+    """The push of one beam on a two-level atom:
+    hbar k (Gamma / 2) s / (1 + s + (2 delta / Gamma)^2).
+
+    `saturation` is s = I / I_sat = 2 (Omega / Gamma)^2; `detuning` delta is the laser's angular
+    frequency less the line's, as the atom sees it; `decay` is Gamma. At most hbar k Gamma / 2,
+    when the beam is far stronger than I_sat."""
+    x = 2 * detuning / decay
+    return _light.photon_momentum(wavelength) * decay / 2 * saturation / (1 + saturation + x**2)
+
+
+def molasses_force(wavelength, saturation, detuning, decay, speed):
+    """Two weak beams from opposite sides on an atom running at `speed` along them: each sees its
+    light shifted by k v, toward the line for the beam it runs into."""
+    shift = 2 * pi / wavelength * speed
+    return beam_force(wavelength, saturation, detuning - shift, decay) - beam_force(
+        wavelength, saturation, detuning + shift, decay
+    )
+
+
+def molasses_damping(wavelength, saturation, detuning, decay, axes=1):
+    """The drag coefficient of optical molasses, F = -alpha v:
+    -4 hbar k^2 s (2 delta / Gamma) / (1 + 2 N s + (2 delta / Gamma)^2)^2 for N pairs of beams.
+
+    The saturation term, 2 N s for the light of all 2 N beams, is Lett's simple guess; for weak
+    light it does not matter."""
+    x = 2 * detuning / decay
+    k = 2 * pi / wavelength
+    return -4 * _hbar * k**2 * saturation * x / (1 + 2 * axes * saturation + x**2) ** 2
+
+
+def molasses_temperature(detuning, decay):
+    """The temperature at which the heating of random kicks balances the drag of weak light:
+    k T = (hbar Gamma / 4) (1 + (2 delta / Gamma)^2) / (2 |delta| / Gamma)."""
+    x = 2 * detuning / decay
+    return _hbar * decay / 4 * (1 + x**2) / abs(x) / _k
+
+
+def trap_spring(damping, wavelength, moment_difference, gradient):
+    """The spring constant of a magneto-optical trap: kappa = alpha mu' b / (hbar k), where b is
+    the field's gradient and mu' the difference of the magnetic moments of the two levels along it,
+    so that a step x shifts the line by mu' b x / hbar."""
+    return damping * moment_difference * gradient / (_hbar * 2 * pi / wavelength)
+
+
+def _red_and_weak(damping, wavelength, saturation, detuning, decay, axes):
+    """The light is tuned below the line, the line has a width, and 1, 2 or 3 pairs of beams
+    cool along as many axes.
+
+    Tuned above the line, the same beams push the atom along its motion and heat it: there is
+    no drag. Approximate: light weak against I_sat, and the atom slow, k v below both delta and
+    Gamma."""
+    return (
+        detuning < 0 * detuning
+        and decay > 0 * decay
+        and saturation > 0
+        and axes in (1, 2, 3)
+        and not isinstance(axes, bool)
+    )
+
+
+@law(when=_red_and_weak, source=_LETT)
+def optical_molasses(damping, wavelength, saturation, detuning, decay, axes):
+    """Light tuned below the line drags an atom with F = -alpha v, alpha as in `molasses_damping`.
+
+    Approximate: a two-level atom, and the beams added as if they did not interfere; the standing
+    wave they make, and the sublevels of a real atom, change the drag and the temperature."""
+    return agrees(damping, molasses_damping(wavelength, saturation, detuning, decay, axes))
+
+
+def _cooled_by_red_light(temperature, detuning, decay):
+    """The light is tuned below the line, which has a width; tuned above it, it heats."""
+    return detuning < 0 * detuning and decay > 0 * decay
+
+
+@law(when=_cooled_by_red_light, source=_LETT)
+def doppler_cooling_temperature(temperature, detuning, decay):
+    """Weak red light cools two-level atoms to k T = (hbar Gamma / 4) (1 + (2 delta / Gamma)^2) /
+    (2 |delta| / Gamma), and no lower.
+
+    Approximate: weak light and a two-level atom, with each kick along the beams; atoms with
+    several ground sublevels go colder, as `doppler_floor` says."""
+    return agrees(temperature, molasses_temperature(detuning, decay))
+
+
+def _a_trap(spring, damping, wavelength, moment_difference, gradient):
+    """The field grows away from the middle, and the drag is a drag. With no gradient there is no
+    trap, only molasses."""
+    return gradient > 0 * gradient and damping > 0 * damping
+
+
+@law(when=_a_trap, source=_LETT)
+def magneto_optical_trap(spring, damping, wavelength, moment_difference, gradient):
+    """A field gradient turns molasses into a damped spring: F = -alpha v - kappa x with
+    kappa = alpha mu' b / (hbar k).
+
+    Approximate: near the middle, where the Zeeman shift mu' b x / hbar is small against the
+    detuning, as the Doppler shift is."""
+    return agrees(spring, trap_spring(damping, wavelength, moment_difference, gradient))
+
+
+# Sodium's D2 line (Steck): the light that cooled the first molasses.
+_na_wavelength = measured("589.1583264(15) nm", "steck-sodium")
+_sodium = _isotopes.isotope(Na, 23).mass
+# The same line as plain numbers, for the theorems that test the shape of a formula and not
+# nature: a slope taken through measured inputs would carry their errors into a ratio of 1.
+_NA_WAVELENGTH, _NA_LIFETIME = quantity("589.1583264 nm"), quantity("16.2492 ns")
+
+
+@theorem
+def a_beam_pushes_with_hbar_k_for_each_photon_scattered():
+    """One beam's push is the photon's momentum times the steady scattering rate of `driven_atoms`,
+    with s = 2 (Omega / Gamma)^2; it reaches half of hbar k Gamma / 2 on the line at s = 1, and
+    for sodium the most it gives is 9.1e5 m/s^2, about 10^6 as Lett et al. say."""
+    decay = 1 / _na_lifetime
+    drive = decay / 3
+    detuning = -decay / 2
+    s = 2 * (drive / decay) ** 2
+    push = beam_force(_na_wavelength, s, detuning, decay)
+    most = _light.photon_momentum(_na_wavelength) * decay / 2
+    return (
+        agrees(
+            push,
+            _light.photon_momentum(_na_wavelength)
+            * _driven.scattering_rate(drive, detuning, decay),
+        )
+        and agrees(beam_force(_na_wavelength, 1, 0 * decay, decay), most / 2)
+        and quantity("9.0e5 m/s^2") < most / _sodium < quantity("9.2e5 m/s^2")
+    )
+
+
+@theorem
+def two_weak_red_beams_drag_an_atom_like_syrup():
+    """The slope of the push of two weak beams at rest is -alpha: for s = 1/1000 and
+    delta = -Gamma / 2 it agrees with `molasses_damping` to 1 part in 500. Tuned above the line the
+    same slope pushes the atom along, and the law refuses it."""
+    decay = 1 / _NA_LIFETIME
+    s = exact("1/1000")
+    red = -decay / 2
+
+    def push(speed):
+        """The push of the two beams on a sodium atom at this speed."""
+        return molasses_force(_NA_WAVELENGTH, s, red, decay, speed)
+
+    slope = _calculus.slope(push, quantity("0 m/s"))
+    alpha = molasses_damping(_NA_WAVELENGTH, s, red, decay)
+    law = optical_molasses
+    return (
+        exact("0.998") < -slope / alpha < exact("1.002")
+        and alpha > 0 * alpha
+        and law(alpha, _NA_WAVELENGTH, s, red, decay, 1)
+        and not law.applies(alpha, _NA_WAVELENGTH, s, -red, decay, 1)
+    )
+
+
+@theorem
+def the_strongest_drag_on_sodium_stops_it_in_13_microseconds():
+    """With 2 delta / Gamma = -1 and s = 1 / N, Lett's alpha is hbar k^2 / 4 for one pair of beams,
+    and hbar k^2 / 12 for three: sodium's speed falls by e in M / alpha, 12.7 us and 38 us, which
+    Lett et al. give as 13 us and 40 us."""
+    decay = 1 / _na_lifetime
+    red = -decay / 2
+    k = 2 * pi / _na_wavelength
+    one = molasses_damping(_na_wavelength, 1, red, decay, 1)
+    three = molasses_damping(_na_wavelength, exact("1/3"), red, decay, 3)
+    return (
+        agrees(one, _hbar * k**2 / 4)
+        and agrees(three, _hbar * k**2 / 12)
+        and quantity("12.5 us") < _sodium / one < quantity("13 us")
+        and quantity("37.5 us") < _sodium / three < quantity("39 us")
+    )
+
+
+@theorem
+def molasses_is_coldest_at_half_a_linewidth_below_the_line():
+    """At delta = -Gamma / 2 weak molasses reaches hbar Gamma / (2 k), the Doppler limit; half or
+    twice as far from the line it is warmer. For sodium the limit is 235 uK, which Lett et al.
+    round to 240. Blue light is refused, as it heats."""
+    decay = 1 / _na_lifetime
+    best = molasses_temperature(-decay / 2, decay)
+    law = doppler_cooling_temperature
+    return (
+        agrees(best, doppler_limit(_na_lifetime))
+        and molasses_temperature(-decay / 4, decay) > best
+        and molasses_temperature(-decay, decay) > best
+        and quantity("233 uK") < best < quantity("237 uK")
+        and law(best, -decay / 2, decay)
+        and not law.applies(best, decay / 2, decay)
+    )
+
+
+@theorem
+def a_field_gradient_turns_the_drag_into_a_trap():
+    """In a field growing by b away from the middle, a step x shifts the line for the two beams by
+    -+ mu' b x / hbar, as a speed v shifts it by -+ k v; so the push's slope in x is the drag's
+    slope in v times mu' b / (hbar k): the spring kappa. With no gradient there is no trap."""
+    decay = 1 / _NA_LIFETIME
+    s = exact("1/1000")
+    red = -decay / 2
+    moment = _magneton  # mu' = g mu_B with g = 1, for a J = 0 to J = 1 line
+    gradient = quantity("0.1 T/m")
+    k = 2 * pi / _NA_WAVELENGTH
+
+    def push(step):
+        """The push of the two beams on an atom at rest a step from the middle."""
+        return molasses_force(_NA_WAVELENGTH, s, red, decay, moment * gradient * step / (_hbar * k))
+
+    def drag(speed):
+        """The push of the two beams on an atom running at the middle."""
+        return molasses_force(_NA_WAVELENGTH, s, red, decay, speed)
+
+    alpha = -_calculus.slope(drag, quantity("0 m/s"))
+    kappa = -_calculus.slope(push, quantity("0 m"))
+    law = magneto_optical_trap
+    return (
+        agrees(kappa, trap_spring(alpha, _NA_WAVELENGTH, moment, gradient))
+        and law(kappa, alpha, _NA_WAVELENGTH, moment, gradient)
+        and not law.applies(kappa, alpha, _NA_WAVELENGTH, moment, 0 * gradient)
+    )
