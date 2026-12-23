@@ -7,7 +7,7 @@ observations. `rotating_flow` adds the balance that sets the large-scale wind on
 | Program | What it covers |
 | --- | --- |
 | [`energy_balance`](energy_balance.totum.py) | Solar averaging over a sphere, albedo, blackbody emission, and the observed global mean budget. |
-| [`rotating_flow`](rotating_flow.totum.py) | The turning of the planet with latitude, the wind that balances a pressure gradient, the Rossby number that says when to trust it, and the thermal wind above a temperature contrast. |
+| [`rotating_flow`](rotating_flow.totum.py) | The turning of the planet with latitude, the wind that balances a pressure gradient, the Rossby number that says when to trust it, the thermal wind above a temperature contrast, Poincaré waves on a turning layer, and Rossby waves that move west. |
 | [`greenhouse`](greenhouse.totum.py) | The grey one-layer bound and the exact n-layer flux recurrence for identical opaque longwave layers in a global radiative balance. |
 
 ## How to check
