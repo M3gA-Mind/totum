@@ -820,3 +820,228 @@ def a_radio_wave_has_a_frequency_and_a_layer_has_electrons():
             radio_reflection.applies(True, quantity("5 MHz"), 0 * layer),
         )
     )
+
+
+# Three numbers that say where a plasma stops behaving as one expects: which of
+# the gas and the field is in charge, when the field pulls electrons clean out
+# of the thermal crowd, and how dense a plasma may be before light of a given
+# colour can no longer get in.
+_FORMULARY = (
+    "J. D. Huba, NRL Plasma Formulary (2013), Fundamental Plasma Parameters and Lasers, "
+    "https://library.psfc.mit.edu/catalog/online_pubs/NRL_FORMULARY_13.pdf"
+)
+_CONNOR = (
+    "Connor and Hastie, Nucl. Fusion 15, 415 (1975), doi:10.1088/0029-5515/15/3/007, the critical "
+    "field for runaway electrons, as written in Hoppe et al., arXiv:2101.02740, equation (1)"
+)
+
+
+def plasma_beta(pressure, field):
+    """The thermal push over the magnetic one, p/(B^2/2 mu_0).
+
+    Below 1 the field is in charge and the gas moves along the field lines it is given; above 1 the
+    gas carries the field about with it instead.
+    """
+    _in("Pa", pressure=pressure)
+    _in("T", field=field)
+    return pressure / magnetic_pressure(field)
+
+
+def _a_gas_in_a_field(led, pressure, field):
+    """The pressure is above zero and the field is not zero, so the ratio means something."""
+    return pressure > 0 * pressure and field != 0 * field
+
+
+@law(when=_a_gas_in_a_field, source=_FORMULARY)
+def the_field_leads_below_a_beta_of_one(led: bool, pressure, field):
+    """A magnetized plasma is led by its field exactly while its thermal pressure is under the
+    magnetic one, that is while beta is below 1.
+
+    A field of zero leads nothing, and a gas of no pressure is not a gas, so both are refused. The
+    ratio is the formulary's thermal-to-magnetic energy ratio; in a tokamak it is a few per cent,
+    in the solar wind about 1, and in a laser-driven plasma far above.
+    """
+    return led == (plasma_beta(pressure, field) < 1)
+
+
+def connor_hastie_field(density, coulomb_log):
+    """The field above which a relativistic electron can never be caught by friction:
+    n e^3 ln(Lambda)/(4 pi eps_0^2 m c^2).
+
+    Runaways appear well below the Dreicer field, at this one, because an electron that is already
+    fast feels a friction that falls with its speed.
+    """
+    _in("m^-3", density=density)
+    _in(None, coulomb_log=coulomb_log)
+    return density * _e**3 * coulomb_log / (4 * pi * _eps**2 * _m_e * _constants.speed_of_light**2)
+
+
+def dreicer_field(density, coulomb_log, temperature):
+    """The field at which even a thermal electron runs away: n e^3 ln(Lambda)/(4 pi eps_0^2 k T).
+
+    It is the critical field times m c^2/(k T), so in a hot plasma it is the larger by the ratio of
+    the electron's rest energy to its thermal energy: tens to thousands of times.
+    """
+    _in("K", temperature=temperature)
+    return (
+        connor_hastie_field(density, coulomb_log)
+        * _m_e
+        * _constants.speed_of_light**2
+        / (_k * temperature)
+    )
+
+
+def _a_field_in_a_plasma(running, field, density, coulomb_log):
+    """The field, the density and the Coulomb logarithm are above zero."""
+    return field > 0 * field and density > 0 * density and middle(coulomb_log) > 0
+
+
+@law(when=_a_field_in_a_plasma, source=_CONNOR)
+def electrons_run_away_above_the_critical_field(running: bool, field, density, coulomb_log):
+    """Electrons run away exactly when the field along them is above n e^3 ln(Lambda)/(4 pi eps_0^2
+    m c^2), the field at which friction can no longer catch an electron going at nearly light.
+
+    A field, a density or a Coulomb logarithm of zero is refused: with no field nothing accelerates,
+    with no electrons there is nothing to run, and the logarithm counts the collisions that do the
+    catching.
+    """
+    return running == (field > connor_hastie_field(density, coulomb_log))
+
+
+def critical_density(wavelength):
+    """eps_0 m omega^2/e^2 for light of that wavelength: the density at which the plasma swings as
+    fast as the light does, and above which the light cannot get in.
+
+    This is `plasma_frequency` read backwards. Laser-plasma work quotes densities as fractions of
+    it: under it the plasma is underdense and the light goes through, over it overdense and the
+    light turns back at the surface.
+    """
+    _in("m", wavelength=wavelength)
+    angular = 2 * pi * _constants.speed_of_light / wavelength
+    return _eps * _m_e * angular**2 / _e**2
+
+
+def _light_meeting_a_plasma(stopped, density, wavelength):
+    """The density and the wavelength are above zero."""
+    return density > 0 * density and wavelength > 0 * wavelength
+
+
+@law(when=_light_meeting_a_plasma, source=_FORMULARY)
+def light_stops_above_the_critical_density(stopped: bool, density, wavelength):
+    """Light of a given wavelength gets into a plasma exactly while the electron density is below
+    eps_0 m omega^2/e^2, and is turned back above it.
+
+    The same statement as `radio_reflection`, read as a density rather than a frequency, which is
+    the form laser-plasma work uses. Light of no wavelength and a plasma of no electrons are
+    refused.
+    """
+    return stopped == (density > critical_density(wavelength))
+
+
+@theorem
+def the_formularys_beta_coefficient_follows_from_the_constants():
+    """The formulary writes beta as 4.03e-11 n T/B^2 for electrons a cubic centimetre, electronvolts
+    and gauss. One electron a cubic centimetre at one electronvolt in one gauss gives just that.
+
+    A tokamak at 1e20 electrons a cubic metre and 10 keV in 5 tesla has a beta of 1.6%, so the field
+    is firmly in charge; the same gas in a hundredth of a tesla would carry the field with it.
+    """
+    one = plasma_beta(quantity("1 cm^-3") * _k * quantity("1 eV") / _k, quantity("1e-4 T"))
+    tokamak = plasma_beta(quantity("1e20 m^-3") * _k * quantity("10 keV") / _k, quantity("5 T"))
+    weak = plasma_beta(quantity("1e20 m^-3") * _k * quantity("10 keV") / _k, quantity("0.01 T"))
+    return (
+        abs(one - exact("4.03e-11")) < exact("0.02e-11")
+        and abs(tokamak - exact("0.016")) < exact("0.001")
+        and the_field_leads_below_a_beta_of_one(
+            True, quantity("1e20 m^-3") * _k * quantity("10 keV") / _k, quantity("5 T")
+        )
+        and the_field_leads_below_a_beta_of_one(
+            False, quantity("1e20 m^-3") * _k * quantity("10 keV") / _k, quantity("0.01 T")
+        )
+        and weak > 1
+    )
+
+
+@theorem
+def a_micron_laser_is_stopped_by_a_thousand_million_million_million_electrons():
+    """The formulary's critical density, 1.1e21 per cubic centimetre for light of a micron, comes
+    out of eps_0 m omega^2/e^2, and it follows the inverse square of the wavelength: ten times the
+    wavelength, a hundredth of the density.
+
+    So a solid-density plasma, some 1e23 electrons a cubic centimetre, is overdense to any laser,
+    and a gas jet at a tenth of the critical density lets the light through, which is why wakefield
+    accelerators run in gas and not in foil.
+    """
+    micron = critical_density(quantity("1 um"))
+    far = critical_density(quantity("10 um"))
+    return (
+        abs(micron - quantity("1.1e21 cm^-3")) < quantity("0.02e21 cm^-3")
+        and abs(far * 100 - micron) < micron / 1000
+        and light_stops_above_the_critical_density(True, quantity("1e23 cm^-3"), quantity("1 um"))
+        and light_stops_above_the_critical_density(False, micron / 10, quantity("1 um"))
+    )
+
+
+@theorem
+def the_four_tokamak_discharges_all_sit_above_the_critical_field():
+    """The four discharges tabulated for the runaway study - a low-density discharge, a start-up,
+    and the start and end of a disruption - have critical fields of 0.51, 0.42, 70 and 88 millivolts
+    a metre, each within a part in fifty of the published value, and every one of their fields is
+    above its own critical field, which is why all four make runaways.
+
+    The ratios the paper quotes, 5.55, 71, 52.5 and 5, come back the same way.
+    """
+    cases = (
+        (quantity("5e17 m^-3"), exact("19.9"), quantity("2.81e-3 V/m"), quantity("5.06e-4 V/m")),
+        (quantity("5e17 m^-3"), exact("16.3"), quantity("2.96e-2 V/m"), quantity("4.16e-4 V/m")),
+        (quantity("1e20 m^-3"), exact("13.7"), quantity("3.66 V/m"), quantity("6.98e-2 V/m")),
+        (quantity("1e20 m^-3"), exact("17.2"), quantity("4.38e-1 V/m"), quantity("8.77e-2 V/m")),
+    )
+    for density, coulomb_log, applied, published in cases:
+        ours = connor_hastie_field(density, coulomb_log)
+        if not abs(ours - published) < published / 50:
+            return False
+        if not electrons_run_away_above_the_critical_field(True, applied, density, coulomb_log):
+            return False
+    return True
+
+
+@theorem
+def the_dreicer_field_is_the_critical_one_by_the_rest_energy_over_the_heat():
+    """A thermal electron needs far more field than a fast one: at 10 keV the Dreicer field is 51
+    times the critical field, the ratio of the electron's 511 keV of rest energy to its heat, and at
+    300 eV it is 1700 times.
+    """
+    density, coulomb_log = quantity("1e20 m^-3"), exact("17.2")
+    critical = connor_hastie_field(density, coulomb_log)
+    hot = dreicer_field(density, coulomb_log, quantity("10 keV") / _k)
+    cool = dreicer_field(density, coulomb_log, quantity("300 eV") / _k)
+    return (
+        abs(hot / critical - exact(51)) < exact(1)
+        and abs(cool / critical - exact(1700)) < exact(20)
+        and hot > critical
+    )
+
+
+@theorem
+def a_plasma_with_no_field_no_electrons_or_no_colour_is_refused():
+    """Every one of the three limits needs something to measure: a field to lead with, electrons to
+    run, and a wavelength to be stopped at.
+    """
+    pressure, field = quantity("1 Pa"), quantity("1 T")
+    density, coulomb_log = quantity("1e20 m^-3"), exact("17.2")
+    applied = quantity("1 V/m")
+    return (
+        the_field_leads_below_a_beta_of_one.applies(True, pressure, field)
+        and not the_field_leads_below_a_beta_of_one.applies(True, pressure, 0 * field)
+        and not the_field_leads_below_a_beta_of_one.applies(True, 0 * pressure, field)
+        and electrons_run_away_above_the_critical_field.applies(True, applied, density, coulomb_log)
+        and not electrons_run_away_above_the_critical_field.applies(
+            True, 0 * applied, density, coulomb_log
+        )
+        and not electrons_run_away_above_the_critical_field.applies(
+            True, applied, density, exact(0)
+        )
+        and light_stops_above_the_critical_density.applies(True, density, quantity("1 um"))
+        and not light_stops_above_the_critical_density.applies(True, density, 0 * quantity("1 um"))
+    )
