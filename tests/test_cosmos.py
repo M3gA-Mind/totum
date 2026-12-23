@@ -279,6 +279,26 @@ def test_tully_fisher_constant_is_measured_so_the_factor_of_three_is_only_ruled_
         )
 
 
+def test_the_critical_surface_density_needs_the_lens_before_the_source() -> None:
+    g = use("galaxies")
+    d_lens, d_source, d_between = g.distances("0.1955", "0.6322")
+    near = g.critical_surface_density(d_lens, d_source, d_between)
+    assert near > 0 * near
+    assert agrees(g.convergence(near, d_lens, d_source, d_between), 1)
+    with pytest.raises(ChemError, match="above zero"):
+        g.critical_surface_density(d_lens, d_source, 0 * d_between)
+    with pytest.raises(ChemError, match="nearer than the source"):
+        g.distances("0.7", "0.6322")
+
+
+def test_the_tangential_shear_refuses_quantities_with_units() -> None:
+    g = use("galaxies")
+    assert g.tangential_shear(exact("1/4"), exact("3/4"), exact("1/2"))
+    assert not g.tangential_shear(exact("1/2"), exact("3/4"), exact("1/2"))
+    with pytest.raises(ChemError, match="the shear must be a plain number"):
+        g.tangential_shear(quantity("1 m"), exact("3/4"), exact("1/2"))
+
+
 @pytest.mark.parametrize("speed", ["49 km/s", "30 km/s", "-100 km/s"])
 def test_tully_fisher_is_refused_below_50_kilometres_a_second(speed: str) -> None:
     g = use("galaxies")
@@ -2309,3 +2329,28 @@ def test_plus_polarization_stretches_and_squeezes_a_ring(
         )
         >= 9
     )
+
+
+@pytest.mark.library_program("cosmos/gravitational_waves")
+def test_a_background_share_grows_as_the_square_of_frequency_and_strain() -> None:
+    waves, expansion = use("gravitational_waves"), use("expansion")
+    rate = expansion.hubble_constant
+    one = waves.background_share(quantity("1 Hz"), exact("1e-24"), rate)
+    double = waves.background_share(quantity("2 Hz"), exact("1e-24"), rate)
+    stronger = waves.background_share(quantity("1 Hz"), exact("3e-24"), rate)
+    assert agrees(double / one, 4)
+    assert agrees(stronger / one, 9)
+
+
+@pytest.mark.library_program("cosmos/gravitational_waves")
+def test_a_background_refuses_wrong_units_and_a_still_universe() -> None:
+    waves, expansion = use("gravitational_waves"), use("expansion")
+    rate = expansion.hubble_constant
+    with pytest.raises(ChemError, match="the frequency must be a quantity in Hz"):
+        waves.background_share(quantity("1 m"), exact("1e-24"), rate)
+    with pytest.raises(ChemError, match="the characteristic strain must be a plain number"):
+        waves.background_share(quantity("1 Hz"), quantity("1 m"), rate)
+    with pytest.raises(ChemError, match="above zero"):
+        waves.background_share(quantity("1 Hz"), exact("1e-24"), 0 * rate)
+    with pytest.raises(ChemError, match=r"spectral density must be a quantity in Hz\^-1"):
+        waves.strain_squared_from_spectral_density(quantity("1 Hz"), exact(1))

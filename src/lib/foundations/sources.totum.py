@@ -22,6 +22,12 @@ source(
     year=2015,
 )
 source(
+    "ensdf",
+    "Evaluated Nuclear Structure Data File, level energies, via the IAEA Live Chart of Nuclides",
+    url="https://nds.iaea.org/relnsd/vcharthtml/VChartHTML.html",
+)
+
+source(
     "esquerre-2014-growth",
     "Esquerré et al., Dual role of transcription and transcript stability in E. coli",
     url="https://doi.org/10.1093/nar/gkt1150",
@@ -735,6 +741,14 @@ source(
 )
 
 source(
+    "jun-2014",
+    "Jun, Gavrilov and Bechhoefer, High-precision test of Landauer's principle in a feedback "
+    "trap, Phys. Rev. Lett. 113, 190601 (2014), Table I, arXiv:1408.5089",
+    doi="10.1103/PhysRevLett.113.190601",
+    year=2014,
+)
+
+source(
     "keeffe-more-oferrall-2008",
     "Keeffe and More O'Ferrall, ARKIVOC 2008 (x) 183-204",
     year=2008,
@@ -782,6 +796,14 @@ source(
 source("kratsis-hefter-may-2001", "Kratsis, Hefter, and May 2001", year=2001)
 
 source("lancashire-hydration", "Lancashire, UC Davis Chem 124A")
+
+source(
+    "koski-2014",
+    "Koski, Maisi, Pekola and Averin, Experimental realization of a Szilard engine with a "
+    "single electron, Proc. Natl. Acad. Sci. 111, 13786 (2014), arXiv:1402.5907",
+    doi="10.1073/pnas.1406966111",
+    year=2014,
+)
 
 source(
     "lecuyer-2015",

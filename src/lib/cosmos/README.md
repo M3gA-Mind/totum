@@ -14,9 +14,9 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | [`first_atoms`](first_atoms.totum.py) | Atoms form slower than the universe cools, because the light of one tears the next apart. So the oldest light got out at redshift 1089, as Planck says. |
 | [`first_minutes`](first_minutes.totum.py) | Weak reactions sort neutrons and protons until the expansion outruns them, neutrons decay until photons are too few to split deuterium, and one simple rule for when helium starts gives 6% too much of it. |
 | [`galaxy_shapes`](galaxy_shapes.totum.py) | Sérsic profiles with bounded enclosed and total light, and held-out photometry from M 87 and NGC 4478. |
-| [`galaxies`](galaxies.totum.py) | Stars in the outskirts of galaxies move faster than visible matter holds, and gas clouds, lumps in the universe, and rings of lensed light follow from gravity, checked against SPARC, SLACS, and Coma. |
+| [`galaxies`](galaxies.totum.py) | Stars in the outskirts of galaxies move faster than visible matter holds, and gas clouds, lumps in the universe, rings of lensed light, and the weak shear of a round lens follow from gravity, checked against SPARC, SLACS, and Coma. |
 | [`geodesics`](geodesics.totum.py) | Turn a metric into affine rates and prove what stays constant along free fall. |
-| [`gravitational_waves`](gravitational_waves.totum.py) | Ripples from masses circling each other: orbits shrink at the rate the waves carry off. |
+| [`gravitational_waves`](gravitational_waves.totum.py) | Ripples from masses circling each other: orbits shrink at the rate the waves carry off; and the energy spectrum of a background of waves. |
 | [`kerr_modes`](kerr_modes.totum.py) | The spin-weighted Teukolsky equation separates on Kerr. One gravitational quadrupole is certified with common angular and radial eigenvalues and the quasinormal boundary conditions. |
 | [`hawking_quanta`](hawking_quanta.totum.py) | Mode mixing gives Hawking and Unruh temperatures. Together with the Kerr first law it fixes the entropy per unit area. Bekenstein's bound 2 pi k E R / (hbar c) caps the entropy of anything of a given energy and size, and a black hole meets it. |
 | [`hawking_scattering`](hawking_scattering.totum.py) | The exterior potential bounds massless scalar transmission and the s-wave Hawking power in a fixed frequency band. |

@@ -37,3 +37,4 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `nothing_piles_up` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
 | `navier_stokes` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
 | `btk_conductance` | `superconducting_contacts` | The gap is above zero, the energy and the barrier strength are not below zero. |
+| `addition_energy` | `single_electron` | The capacitance is above zero and the spacing of the levels is not below zero. |
