@@ -1098,3 +1098,80 @@ def a_chain_has_no_mode_that_bends_it_into_n_half_waves():
     return law.applies(quantity("1 s"), zeta, 3, b, t, 2) and not law.applies(
         quantity("1 s"), zeta, 3, b, t, 3
     )
+
+
+# The worm-like chain: a stiff thread with no bonds at all, only a bending stiffness, measured by
+# its persistence length l_p, the distance over which its direction is forgotten.
+
+_WORM = (
+    "Marko and Siggia, Macromolecules 28, 8759 (1995), as given by Norris, The worm-like chain"
+    " model at small and large stretch, arXiv:0707.3977 (2007), eqs. 1, 2, 9 and 11, and by"
+    " Flyvbjerg, arXiv:cond-mat/0103417 (2001), eq. 2"
+)
+
+
+def worm_force(extension, contour, persistence, temperature):
+    """Marko and Siggia's pull of a worm-like chain held at an extension z of its length L:
+    F = (k T / l_p) (1 / (4 (1 - z/L)^2) - 1/4 + z/L)."""
+    for name, value in (("contour", contour), ("persistence", persistence)):
+        if not value > 0 * value:
+            raise ChemError(f"the {name} length must be above zero: it is {value}")
+    share = extension / contour
+    if not 0 <= share < 1:
+        raise ChemError(f"a chain can be held from 0 up to short of its length: {extension}")
+    return _k * temperature / persistence * (1 / (4 * (1 - share) ** 2) - exact("1/4") + share)
+
+
+def _short_of_straight(force, extension, contour, persistence, temperature):
+    """The lengths and the temperature are above zero, and the chain is held from 0 up to short of
+    its full length."""
+    return (
+        contour > 0 * contour
+        and persistence > 0 * persistence
+        and temperature > 0 * temperature
+        and 0 <= extension / contour < 1
+    )
+
+
+@law(when=_short_of_straight, source=_WORM)
+def marko_siggia(force, extension, contour, persistence, temperature):
+    """A long worm-like chain, L much longer than l_p, held at extension z pulls with
+    F l_p / (k T) = 1 / (4 (1 - z/L)^2) - 1/4 + z/L.
+
+    It is an interpolation between the exact ends: at small stretch it is the spring
+    3 k T z / (2 l_p L), the chain of Kuhn steps 2 l_p; near full stretch it rises as
+    1 / (4 (1 - z/L)^2). Between, it differs from the exact worm-like chain by up to 17%
+    (Flyvbjerg). A chain held at its full length or beyond is refused: the force there is
+    infinite, and nothing in the model stretches the thread itself.
+    """
+    return agrees(force, worm_force(extension, contour, persistence, temperature))
+
+
+@theorem
+def the_worm_like_chain_starts_as_a_kuhn_spring_and_stiffens():
+    """For every stretch 0 <= s < 1, the Marko-Siggia force minus the spring 3 s / 2 is
+    s^2 (3 - 2 s) / (4 (1 - s)^2), never below zero: the chain is the Gaussian spring of
+    `spring_force` with Kuhn steps 2 l_p at first, and only stiffer after. A 16 um piece of
+    DNA-like thread with l_p = 50 nm held at a tenth of its length pulls with that spring
+    to within a fifteenth."""
+    s = unknown("stretch")
+    with given(s >= 0, s < 1):
+        pull = 1 / (4 * (1 - s) ** 2) - exact("1/4") + s
+        excess = pull - 3 * s / 2
+        shape = show(excess == s**2 * (3 - 2 * s) / (4 * (1 - s) ** 2))
+        stiffer = show(excess >= 0)
+    contour, persistence, warm = quantity("16 um"), quantity("50 nm"), quantity("300 K")
+    held = contour / 10
+    force = worm_force(held, contour, persistence, warm)
+    steps = int((contour / (2 * persistence)).value)
+    spring = spring_force(held, steps, 2 * persistence, warm, 3)
+    return (
+        shape
+        and stiffer
+        and spring < force < spring * exact("16/15")
+        and marko_siggia(force, held, contour, persistence, warm)
+        and not marko_siggia(spring / 2, held, contour, persistence, warm)
+        and marko_siggia.applies(force, held, contour, persistence, warm)
+        # Held at its full length, the thread would need an endless pull.
+        and not marko_siggia.applies(force, contour, contour, persistence, warm)
+    )
