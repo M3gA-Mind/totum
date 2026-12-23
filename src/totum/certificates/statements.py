@@ -133,7 +133,9 @@ class Statement:
       unknowns of its own list alone, with which all of `inner` is so. `inner` is a statement of
       another rule, read with the same atoms, which has the formula of each number among what it
       is given (at the places in `witnessed`, once that is checked). Its words leave the formulas
-      out: see `_check_same_for_all` and `in_words`.
+      out: see `_check_same_for_all` and `in_words`. It may say there are fields too, each made
+      of its coordinates and its own list alone, in `fields_chosen` (ADR 121): `inner` then holds
+      the witness of each as a premise at every point, at the place in `field_witnessed`.
     - "comes_back": all of it is made of plain unknowns, so `rates` are polynomials. Each unknown
       that changes is a clock or comes back. A clock changes at the rate 1 and is in no other rate;
       `start` says that it is 0, and `goal` that it is above 0. One that comes back begins at a
@@ -259,6 +261,12 @@ class Statement:
     """For "same_for_all": each number, in order, with the unknowns that it is made of."""
     witnessed: list[int] = field(default_factory=list)
     """For "same_for_all": where in the `given` of `inner` the formula of each number is, once
+    that is checked. A stated one has none."""
+    fields_chosen: dict[str, list[int]] = field(default_factory=dict)
+    """For "same_for_all": each field that it says there is, by its name, in order, with the
+    unknowns that it is made of beside its coordinates (ADR 121)."""
+    field_witnessed: list[int] = field(default_factory=list)
+    """For "same_for_all": where in the `everywhere` of `inner` the witness of each field is, once
     that is checked. A stated one has none."""
     everywhere: list[Premise] = field(default_factory=list)
     """What is taken for true at every point, of the fields of the statement (ADR 113)."""

@@ -63,7 +63,7 @@ These names are available to every program:
 
 `arrival`, `arrow`, `asks`, `balance`, `balanced`, `bond`, `by_parts`, `change`.
 
-`charge`, `clockwise`, `comes_back`, `conserved`, `cos`, `count`, `counted_geometric_sum`, `cross`.
+`charge`, `claimed_everywhere`, `clockwise`, `comes_back`, `conserved`, `cos`, `count`, `counted_geometric_sum`, `cross`.
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `emerges`, `encloses`.
 

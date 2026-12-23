@@ -57,6 +57,12 @@ numbers alone prints it too. A formula is made of sums, products, and divisions,
 the result yet. See [the claims page](language/claims.md#numbers-the-same-for-all), its
 [limits](language/limits.md#numbers-the-same-for-all), and [ADR 110](../adr/0110-numbers-the-same-for-all.md).
 
+It may choose a field too, with a witness that is a polynomial in the field's coordinates and its list: "there is a
+field U, made of k alone besides (q), with which at every point y: U'(y) == k y, and ...". Inside `show`,
+`claimed_everywhere(claims, at=[...], show=...)` says what is claimed of it at every point, which is shown with the
+witness put in. See [the claims page](language/claims.md#fields-that-are-known-to-exist) and
+[ADR 121](../adr/0121-fields-known-to-exist.md).
+
 ## Measurements in proofs
 
 `measured_unknown(name, value)` turns a measured `Quantity` into an unknown whose possible values

@@ -24,7 +24,7 @@ from totum.prover.proofs import Proof
 if TYPE_CHECKING:
     from totum.prover.complex_gamma import _ComplexRule
     from totum.prover.core.claims import Claim
-    from totum.prover.core.fields import _Jet
+    from totum.prover.core.fields import Field, _Jet
     from totum.prover.core.premises import Premise
     from totum.prover.core.unknowns import Unknown
     from totum.prover.integrals.records import _Integral, _Open
@@ -177,6 +177,12 @@ class _Now(threading.local):
         self.proved: list[tuple[Claim, Proof]] | None = None
         """Each claim that `show` shows, with its proof, while something listens: a help that is a
         function shows what it returns where it is called, and that proof is kept for the claim."""
+        self.chosen_fields: dict[int, tuple[Field, Unknown | None, frozenset[int]]] = {}
+        """While `same_for_all` runs what it says, each field that it chooses, by `id`, with its
+        witness (None in `stated`) and the unknowns of its list (ADR 121)."""
+        self.chosen_lists: dict[int, frozenset[int]] = {}
+        """While `same_for_all` runs what it says, each of its numbers with the unknowns of its
+        list, also in `stated` (ADR 121)."""
         self.formulas: dict[int, Unknown] = {}
         """While `same_for_all` runs what it says, each of its numbers with its formula, which is
         given then. A case that is tried works each number out from its formula."""

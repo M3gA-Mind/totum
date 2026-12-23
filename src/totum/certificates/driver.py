@@ -171,13 +171,17 @@ def check(data: Json) -> Checked:
             try:
                 statement = _read_statement(one)
                 if statement.open:
+                    rest = frozenset({number})
                     if statement.inner is not None:
-                        _check_open_same_for_all(statement)
+                        # What the statement inside takes for true at every point is checked
+                        # with its example, as for one that is shown (ADR 121).
+                        cited = _Cited(statements)
+                        _check_open_same_for_all(statement, one["inner"], cited)
+                        rest = rest.union(*(rests[n] for n in cited.read))
                     else:
                         _check_open(statement)
                     if statement.rule == "whether":
                         _ask_question(statement)
-                    rest = frozenset({number})
                     if statement.everywhere:
                         # What it takes for true at every point is checked as for one that is
                         # shown, with its example: so it can be met, though the rest is open.

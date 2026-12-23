@@ -59,7 +59,7 @@ from totum.prover.witness.statements import (
     _write_whether,
     _write_witness_terms,
 )
-from totum.prover.witness.table import NotWritten, _data, _Table
+from totum.prover.witness.table import NotWritten, Step, _data, _Table
 from totum.prover.witness.writer import (
     _one_of,
     _runner_number,
@@ -223,8 +223,16 @@ class Book:
             }
             for premise in shown.everywhere
         ]
-        shown_by = []
-        for where, proofs in _example_proofs(shown.everywhere, shown.given):
+        shown_by: list[list[list[Step]]] = []
+        # What is claimed at every point of `same_for_all` is shown with the witness put in, or is
+        # still to be shown in a stated one: it has no example proofs (ADR 121).
+        held = [p for p in shown.everywhere if not p.claimed]
+        proved = iter(_example_proofs(held, shown.given))
+        for premise in shown.everywhere:
+            if premise.claimed:
+                shown_by.append([])
+                continue
+            where, proofs = next(proved)
             whole = _one_of([*shown.given, *where])
             shown_by.append([_Writer(self, table, whole).end(proof) for proof in proofs])
         examples = _examples_of(shown.everywhere)
@@ -375,7 +383,10 @@ def _say(table: _Table, shown: Shown) -> None:
     if shown.inner is not None:
         witnessed = {id(claim) for _, claim in shown.choice}
         given = tuple(claim for claim in shown.inner.given if id(claim) not in witnessed)
-        _say(table, replace(shown.inner, given=given))
+        # Nor the premise that says the witness of a field, which is not printed either.
+        premises = {id(premise) for _, premise in shown.field_choice}
+        everywhere = tuple(p for p in shown.inner.everywhere if id(p) not in premises)
+        _say(table, replace(shown.inner, given=given, everywhere=everywhere))
         for number, members in shown.chosen:
             table.name(_names[number])
             for member in members:

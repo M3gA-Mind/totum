@@ -47,8 +47,10 @@ from totum.prover.core.cases import _a_case
 from totum.prover.core.domains import _is_defined
 from totum.prover.core.given import _listed
 from totum.prover.core.placement import _itself, _named, _need, _numbers_givens, _put_into
+from totum.prover.core.premises import Premise, _ask_polynomial, _met, _read_premise
 from totum.prover.core.show import _witness_bounds
 from totum.prover.core.state import _Name, _names, _now
+from totum.prover.core.substitution import _replaced
 from totum.prover.core.unknowns import (
     _all_names_in,
     _alone,
@@ -59,7 +61,8 @@ from totum.prover.core.unknowns import (
     _names_in,
     _parts_of,
 )
-from totum.prover.motion import Shown
+from totum.prover.core.unknowns import _named as _new_name
+from totum.prover.motion import FIELDS_IN_MOTION, Shown
 from totum.prover.proofs import Proof
 
 
@@ -193,34 +196,242 @@ def same_for_all(
     - A number, and what a list holds, is a plain unknown that does not move. A list holds no
       number: write out what an earlier one is made of.
     - What the theorem says cannot be used by another theorem yet.
+
+    A field may be chosen too, paired with its witness, a polynomial in its coordinates and its
+    list (ADR 121): `same_for_all([(U, k * q**2 / 2)], of=[k], show=...)` says that there is a
+    field U, made of k alone besides its coordinates. While `show` runs, U is its witness at every
+    point, and what `claimed_everywhere` says of U inside `show` is claimed, and shown with the
+    witness put in. The witness is not in the words. Inside `stated`, `numbers` takes the field
+    alone, as `[U]`.
     """
     why = stating()
     if not callable(show):
         raise ChemError(
             "`show` takes a function that says one claim, as in show=lambda: show(C * k >= 1)"
         )
-    if _now.formulas:
+    if _now.formulas or _now.chosen_fields or _now.chosen_lists:
         raise ChemError("numbers the same for all are not said inside what others are said of")
-    order, formulas = _numbers_of(numbers, bool(why))
-    lists = _lists_of(of, order)
+    items = _listed(numbers, "numbers", "numbers")
+    picked = [one for one in items if _names_a_field(one)]
+    order, formulas = _numbers_of(
+        [one for one in items if not _names_a_field(one)], bool(why), bool(picked)
+    )
+    fields, witnesses = _fields_of(picked, bool(why))
+    lists, field_lists = _lists_of(of, order, fields)
     listed = {member.number for members in lists.values() for member in members}
+    listed |= {member.number for members in field_lists.values() for member in members}
     for number in [*(one.number for one in order), *listed]:
         if number in _now.moving:
             raise ChemError(f"{_names[number].text} moves here, so it is not one number for all")
     for one in order:
         if one.number in formulas:
             _ask_formula(one, formulas[one.number], lists[one.number])
+    for chosen_field in fields:
+        if id(chosen_field) in witnesses:
+            _ask_witness(chosen_field, witnesses[id(chosen_field)], field_lists[id(chosen_field)])
     _ask_values(order, formulas, listed)
-    inner, choice = _said_by(show, order, formulas)
-    _ask_said(inner, {one.number for one in order}, listed, choice)
+    numbered = {one.number for one in order}
+    if fields and any(
+        any(_named_field(premise, chosen_field) for chosen_field in fields)
+        or any(_named(formula) & numbered for formula in premise.formulas())
+        for premise in _now.everywhere
+    ):
+        raise ChemError(
+            "a premise at every point around `same_for_all` names a field or a number that it "
+            "chooses: say what is claimed of them with `claimed_everywhere` inside `show`"
+        )
+    inner, choice, field_choice = _said_by(
+        show, order, formulas, fields, witnesses, field_lists, lists
+    )
+    _ask_said(inner, {one.number for one in order}, listed, choice, fields, field_choice)
     chosen = tuple(
         (one.number, tuple(member.number for member in lists[one.number])) for one in order
     )
-    shown = Shown("same_for_all", (), inner=inner, chosen=chosen, choice=choice, open=why)
+    picked_fields = tuple(
+        (one, tuple(member.number for member in field_lists[id(one)])) for one in fields
+    )
+    shown = Shown(
+        "same_for_all",
+        (),
+        inner=inner,
+        chosen=chosen,
+        choice=choice,
+        open=why,
+        fields_chosen=picked_fields,
+        field_choice=field_choice,
+        # The premises around it are the inner statement's, if it chooses a field: else they are
+        # refused here, as before (ADR 113).
+        everywhere=() if fields else tuple(_now.everywhere),
+    )
     proofs = () if why else _claimed(shown, order, formulas, listed)
+    field_proofs = () if why else _claimed_premises(shown, formulas, witnesses)
     forget_shown(len(shown_here()) - 1)
-    keep_shown(replace(shown, proofs=proofs))
+    keep_shown(replace(shown, proofs=proofs, field_proofs=field_proofs))
     return True
+
+
+def claimed_everywhere(
+    claims: Sequence[object],
+    *,
+    at: Sequence[object],
+    where: Sequence[object] = (),
+    show: Callable[[], object],
+) -> bool:
+    """Claim, inside the `show` of `same_for_all`, what holds at every point of what it chooses.
+
+    `same_for_all([(V, a**2 + b**2)], of=[c], show=lambda: claimed_everywhere([V(y, z) >= 0],
+    at=[y, z], show=lambda: lasts(...)))` says that there is a field V, made of c alone besides
+    its coordinates, which is at least 0 at every point, and with which what `lasts` says is so.
+    The claims are part of what is said to be there: they are shown with the witness put in for
+    the field, at every point at which all of `where` is true, from what is given of the lists
+    alone. Then what `show` says may use them, as it may use what `everywhere` takes for true.
+
+    Each claim, and each of `where`, is a polynomial in unknowns and in fields applied to them. It
+    names a field or a number that `same_for_all` chooses, and nothing else but its points, the
+    numbers that it names, and what their lists hold. The points are distinct unknowns with no
+    bound that the rest does not speak of. Inside `stated` the claims are not shown: they are what
+    is still to be shown.
+    """
+    chosen = _now.chosen_fields
+    if not chosen:
+        raise ChemError(
+            "`claimed_everywhere` is said inside the `show` of a `same_for_all` that chooses a "
+            "field"
+        )
+    if not callable(show):
+        raise ChemError(
+            "`show` takes a function that says one claim, as in show=lambda: lasts(...)"
+        )
+    premise = _claimed_premise(claims, at, where, chosen)
+    _now.everywhere.append(premise)
+    try:
+        said = show()
+    finally:
+        if premise in _now.everywhere:
+            _now.everywhere.remove(premise)
+    if said is not True:
+        raise ChemError(
+            f"the function in `show` gives what the word in it gives, True, not {said!r}"
+        )
+    return True
+
+
+def _claimed_premise(
+    claims: Sequence[object],
+    at: Sequence[object],
+    where: Sequence[object],
+    chosen: Mapping[int, tuple[Field, Unknown | None, frozenset[int]]],
+) -> Premise:
+    """Read what is claimed at every point, as `everywhere` reads it, and ask that it names what
+    is chosen and nothing outside the lists."""
+    points, inside, said = _read_premise(claims, at, where)
+    if any(point in premise.at for premise in _now.everywhere for point in points):
+        raise ChemError(
+            "a point of `claimed_everywhere` is a point of another premise at every point: give "
+            "each premise points of its own"
+        )
+    formulas = [claim.of for claim in (*inside, *said)]
+    names = _all_names_in(*(part for one in formulas for part in _parts_of(one)))
+    lists = _now.chosen_lists
+    named_fields: list[tuple[Field, Unknown | None, frozenset[int]]] = []
+    for name in names:
+        if name.jet is None:
+            continue
+        found = chosen.get(id(name.jet.field))
+        if found is None:
+            raise ChemError(
+                f"what is claimed at every point names field {name.jet.field._name}, which "
+                "`same_for_all` does not choose: take what is said of it for true around the word"
+            )
+        if all(found[0] is not one[0] for one in named_fields):
+            named_fields.append(found)
+    numbers = {name.number for name in names if name.jet is None} & lists.keys()
+    if not numbers and not named_fields:
+        raise ChemError(
+            "what is claimed at every point names no field or number that `same_for_all` chooses"
+        )
+    allowed = {one.number for one in points} | numbers
+    allowed |= {member for number in numbers for member in lists[number]}
+    allowed |= {member for _, _, members in named_fields for member in members}
+    for name in names:
+        if name.jet is None and name.number not in allowed:
+            raise ChemError(
+                f"what is claimed at every point names {name.text}, which is not in the list of "
+                "what it is claimed of, nor one of its points"
+            )
+    examples = tuple((one, witness) for one, witness, _ in named_fields if witness is not None)
+    premise = Premise(points, inside, said, examples, claimed=True)
+    _ask_polynomial(premise, examples=False)
+    return premise
+
+
+def _names_a_field(one: object) -> bool:
+    """Whether an item of `numbers` is a field, or a field with its witness."""
+    return isinstance(one, Field) or (
+        isinstance(one, tuple) and len(one) == 2 and isinstance(one[0], Field)
+    )
+
+
+def _named_field(premise: Premise, chosen: Field) -> bool:
+    """Whether a premise at every point names a field, as a jet of it."""
+    return any(
+        name.jet is not None and name.jet.field is chosen
+        for formula in premise.formulas()
+        for name in _all_names_in(*_parts_of(formula))
+    )
+
+
+def _fields_of(items: Sequence[object], stated: bool) -> tuple[list[Field], dict[int, Unknown]]:
+    """The fields of `same_for_all` in their order, and the witness of each, if it is shown."""
+    fields: list[Field] = []
+    witnesses: dict[int, Unknown] = {}
+    for one in items:
+        if stated:
+            if not isinstance(one, Field):
+                raise ChemError(
+                    "inside `stated`, `numbers` takes the fields alone, as in [V], and not a "
+                    "field with its witness"
+                )
+            chosen = one
+        else:
+            if not isinstance(one, tuple):
+                raise ChemError(
+                    "`numbers` takes pairs of a field and its witness, as in [(V, a**2 + b**2)], "
+                    f"not {one!r}; the fields alone are for `stated`"
+                )
+            chosen, value = one
+            formula = _formula(value)
+            if formula is None:
+                raise ChemError(f"the witness of field {chosen._name} is a formula, not {value!r}")
+            witnesses[id(chosen)] = formula
+        if any(chosen is other for other in fields):
+            raise ChemError(f"field {chosen._name} is named twice in `numbers`")
+        fields.append(chosen)
+    return fields, witnesses
+
+
+def _ask_witness(chosen: Field, witness: Unknown, members: Sequence[_Name]) -> None:
+    """A witness is a polynomial in the field's coordinates and its list, in the field's unit.
+
+    So it has a value, and every derivative, at every point, whatever the list is: it is a field
+    defined at every point, of any order (ADR 121). A division, a root, or another function waits
+    for a rule that shows where it has a value.
+    """
+    allowed = {one.number for one in (*chosen._coordinates, *members)}
+    names = _all_names_in(*_parts_of(witness))
+    if witness.below or any(not _is_ordinary_name(one) or one.whole for one in names):
+        raise ChemError(
+            f"the witness of field {chosen._name} is a polynomial in its coordinates and its list, "
+            f"so far, with no division, root, field, or other function, and not '{witness}'"
+        )
+    for one in names:
+        if one.number not in allowed:
+            raise ChemError(
+                f"'{witness}', the witness of field {chosen._name}, is made of {one.text}, which "
+                "is neither a coordinate of the field nor in its list"
+            )
+    if witness.dimension != chosen._dimension and not _is_plain_zero(witness):
+        raise ChemError(f"field {chosen._name} has another unit than its witness '{witness}'")
 
 
 def _ask_values(order: Sequence[_Name], formulas: Mapping[int, Unknown], listed: set[int]) -> None:
@@ -240,12 +451,20 @@ def _ask_values(order: Sequence[_Name], formulas: Mapping[int, Unknown], listed:
 
 
 def _ask_said(
-    inner: Shown, numbered: set[int], listed: set[int], choice: Sequence[tuple[Unknown, Claim]]
+    inner: Shown,
+    numbered: set[int],
+    listed: set[int],
+    choice: Sequence[tuple[Unknown, Claim]],
+    fields: Sequence[Field] = (),
+    field_choice: Sequence[tuple[Unknown, Premise]] = (),
 ) -> None:
     """What `show` said speaks of the numbers as `certificates/` asks. Each is one number for all
     of it: none moves or is where something settles, and in a motion each is fixed. Each number is
-    named by more than its formula. And what is taken for true of the motion and names a number
-    names what moves too, and so does what `first` says the moment is of."""
+    named by more than its formula, and each field by more than its witness. And what is taken for
+    true of the motion and names a number or a chosen field names what moves too, and so does
+    what `first` says the moment is of."""
+    if fields:
+        _ask_fields_said(inner, fields, field_choice)
     moving = set(inner.rates or ())
     top = numbered | listed
     wrong = sorted((top & (moving | set(inner.limits))) | (top - inner.fixed if moving else set()))
@@ -273,6 +492,14 @@ def _ask_said(
     said += [one.of for one in inner.so_when]
     # The words of a moment by a deadline, and of the first moment of something, name these too.
     said += [*(inner.by or ()), *([inner.first[0].of] if inner.first is not None else [])]
+    # And what is claimed at every point, which is printed with the numbers (ADR 121).
+    witnessed_premises = [premise for _, premise in field_choice]
+    said += [
+        one
+        for premise in inner.everywhere
+        if not any(premise is other for other in witnessed_premises)
+        for one in premise.formulas()
+    ]
     named = set().union(*(_named(one) for one in said))
     unnamed = sorted(numbered - named)
     if unnamed:
@@ -285,6 +512,12 @@ def _ask_said(
     # And what `goes` assumes of each motion, which is taken for true of it as `throughout` is.
     taken += assumed
     for claim in taken:
+        if _fields_in(claim.of, fields) and not _named(claim.of) & (moving | numbered):
+            raise ChemError(
+                f"'{claim}' is taken for true at every moment, at first, or at an event, and names "
+                "a field that `same_for_all` chooses and nothing that moves: claim it with "
+                "`claimed_everywhere`, where it is shown"
+            )
         if _named(claim.of) & numbered and not _named(claim.of) & moving:
             raise ChemError(
                 f"'{claim}' is taken for true at every moment, at first, or at an event, and names "
@@ -294,13 +527,106 @@ def _ask_said(
     firsts = [inner.first[0]] if inner.first is not None else []
     firsts += [part.first for one in inner.endings for part in one.parts if part.first is not None]
     for first in firsts:
-        if not _named(first.of) & numbered or _named(first.of) & moving:
+        if not (_named(first.of) & numbered or _fields_in(first.of, fields)) or (
+            _named(first.of) & moving
+        ):
             continue
         raise ChemError(
             f"'{first}' says which moment is the first, and names a number and nothing that moves, "
             "so the moment may never come: say it in a `given` around `same_for_all`, where it is "
             "claimed and shown"
         )
+
+
+def _fields_in(formula: Unknown, fields: Sequence[Field]) -> bool:
+    """Whether a formula names one of these fields, as a jet of it."""
+    return any(
+        name.jet is not None and any(name.jet.field is one for one in fields)
+        for name in _all_names_in(*_parts_of(formula))
+    )
+
+
+def _fields_in_premise(premise: Premise, fields: Sequence[Field]) -> bool:
+    """Whether a premise at every point names one of these fields."""
+    return any(_fields_in(formula, fields) for formula in premise.formulas())
+
+
+def _ask_fields_said(
+    inner: Shown, fields: Sequence[Field], field_choice: Sequence[tuple[Unknown, Premise]]
+) -> None:
+    """A field is chosen for a motion, is named by more than its witness, and a premise that is
+    claimed of what is chosen names a chosen field or number (ADR 121)."""
+    if inner.rates is None or inner.rule not in FIELDS_IN_MOTION:
+        raise ChemError(
+            "a field is said to be there only for a motion of "
+            f"{', '.join(FIELDS_IN_MOTION)}, so far, and not for '{inner.rule}'"
+        )
+    witnessed = [premise for _, premise in field_choice]
+    for premise in inner.everywhere:
+        # A premise that is neither a witness nor claimed is taken for true, and names no chosen
+        # field: `certificates/` would take it as claimed, and it has no proof as one.
+        if (
+            not premise.claimed
+            and not any(premise is other for other in witnessed)
+            and _fields_in_premise(premise, fields)
+        ):
+            raise ChemError(
+                "a premise at every point that is taken for true names a field that "
+                "`same_for_all` chooses: claim it with `claimed_everywhere`"
+            )
+    said = [*(inner.rates or {}).values()]
+    said += [c.of for c in (*inner.given, *inner.always, *inner.start, *inner.throughout)]
+    said += [c.of for c in inner.goal]
+    said += [c.of for e in inner.endings for part in e.parts for c in (*part.always, *part.once)]
+    said += [c.of for jump in inner.events for c in jump.when]
+    said += [c.of for c in inner.so_when]
+    said += [*(inner.by or ()), *([inner.first[0].of] if inner.first is not None else [])]
+    said += [
+        one
+        for premise in inner.everywhere
+        if not any(premise is other for other in witnessed)
+        for one in premise.formulas()
+    ]
+    for one in fields:
+        if not any(_fields_in(formula, [one]) for formula in said):
+            raise ChemError(f"what `show` says never names field {one._name}, beside its witness")
+
+
+def _claimed_premises(
+    shown: Shown, formulas: Mapping[int, Unknown], witnesses: Mapping[int, Unknown]
+) -> tuple[tuple[tuple[Claim, ...], tuple[Proof, ...]], ...]:
+    """Show each claim of each premise that is claimed of what is chosen, with the witnesses and
+    formulas put in, where its `where` holds, from what is given of the lists alone (ADR 121)."""
+    inner = shown.inner
+    assert inner is not None
+    about, _, _ = _numbers_givens(shown)
+    names = (
+        ", ".join(
+            sorted(
+                {
+                    _names[n].text
+                    for _, members in (*shown.chosen, *shown.fields_chosen)
+                    for n in members
+                }
+            )
+        )
+        or "nothing"
+    )
+    why = f"it is claimed at every point of what is chosen, from what is given of {names} alone"
+    found = []
+    around = _now.given[:]
+    try:
+        for premise in inner.everywhere:
+            if not premise.claimed:
+                continue
+            where, claims = _met(premise, dict(witnesses))
+            where = [_put_into(claim, formulas) for claim in where]
+            _now.given[:] = [*about, *where]
+            proofs = tuple(_need(_put_into(claim, formulas), why) for claim in claims)
+            found.append((tuple(where), proofs))
+    finally:
+        _now.given[:] = around
+    return tuple(found)
 
 
 def _claimed(
@@ -331,11 +657,14 @@ def _claimed(
         _now.given[:] = around
 
 
-def _numbers_of(numbers: Sequence[object], stated: bool) -> tuple[list[_Name], dict[int, Unknown]]:
-    """The numbers of `same_for_all` in their order, and the formula of each, if it is shown."""
+def _numbers_of(
+    numbers: Sequence[object], stated: bool, fields: bool = False
+) -> tuple[list[_Name], dict[int, Unknown]]:
+    """The numbers of `same_for_all` in their order, and the formula of each, if it is shown.
+    With `fields`, a field is chosen too, and there may be no number."""
     order: list[_Name] = []
     formulas: dict[int, Unknown] = {}
-    for one in _listed(numbers, "numbers", "numbers"):
+    for one in numbers:
         if stated:
             name = _alone(one) if isinstance(one, Unknown) else None
             if name is None:
@@ -359,25 +688,37 @@ def _numbers_of(numbers: Sequence[object], stated: bool) -> tuple[list[_Name], d
         if any(name.number == other.number for other in order):
             raise ChemError(f"{name.text} is named twice in `numbers`")
         order.append(name)
-    if not order:
+    if not order and not fields:
         raise ChemError("`numbers` names at least one number")
     return order, formulas
 
 
-def _lists_of(of: Sequence[object], order: Sequence[_Name]) -> dict[int, list[_Name]]:
-    """The list of each number: one for all, or one of its own for each."""
+def _lists_of(
+    of: Sequence[object], order: Sequence[_Name], fields: Sequence[Field] = ()
+) -> tuple[dict[int, list[_Name]], dict[int, list[_Name]]]:
+    """The list of each number, and of each field by its `id`: one for all, or one of its own
+    for each."""
     items = _listed(of, "of", "unknowns")
     pairs = [one for one in items if isinstance(one, tuple)]
     if not pairs:
         members = _members(items, order)
-        return {one.number: members for one in order}
+        for one in fields:
+            _ask_no_coordinate(one, members)
+        return {one.number: members for one in order}, {id(one): members for one in fields}
     if len(pairs) != len(items):
         raise ChemError(
             "`of` is one list for all the numbers, as in [k, m], or a pair of each number with "
             "its own list, as in [(C, [k]), (D, [k, m])], and not both"
         )
     found: dict[int, list[_Name]] = {}
+    found_fields: dict[int, list[_Name]] = {}
     for pair in pairs:
+        if len(pair) == 2 and isinstance(pair[0], Field) and any(pair[0] is f for f in fields):
+            if id(pair[0]) in found_fields:
+                raise ChemError(f"`of` gives field {pair[0]._name} two lists")
+            found_fields[id(pair[0])] = _members(_listed(pair[1], "of", "unknowns"), order)
+            _ask_no_coordinate(pair[0], found_fields[id(pair[0])])
+            continue
         number = _alone(pair[0]) if len(pair) == 2 and isinstance(pair[0], Unknown) else None
         if number is None or all(number.number != one.number for one in order):
             raise ChemError(f"`of` gives a list for {pair[0]!r}, which is not a number here")
@@ -385,9 +726,27 @@ def _lists_of(of: Sequence[object], order: Sequence[_Name]) -> dict[int, list[_N
             raise ChemError(f"`of` gives {number.text} two lists")
         found[number.number] = _members(_listed(pair[1], "of", "unknowns"), order)
     missing = [one.text for one in order if one.number not in found]
+    missing += [f"field {one._name}" for one in fields if id(one) not in found_fields]
     if missing:
         raise ChemError(f"`of` gives no list for {', '.join(missing)}")
-    return {one.number: found[one.number] for one in order}
+    return {one.number: found[one.number] for one in order}, found_fields
+
+
+def _ask_no_coordinate(chosen: Field, members: Sequence[_Name]) -> None:
+    """A field is made of its coordinates, always: its list holds what else it is made of. That
+    is plain unknowns, so far: an example of a field, which its witness is, is a polynomial in
+    its coordinates and plain unknowns that never change (ADR 113), so no whole number."""
+    for one in members:
+        if one.whole:
+            raise ChemError(
+                f"the list of field {chosen._name} holds {one.text}, a whole number: a field is "
+                "made of plain unknowns beside its coordinates, so far"
+            )
+        if any(one.number == axis.number for axis in chosen._coordinates):
+            raise ChemError(
+                f"the list of field {chosen._name} holds {one.text}, which is a coordinate of it: "
+                "a field is made of its coordinates, and its list says what else"
+            )
 
 
 def _plain_or_whole(name: _Name) -> bool:
@@ -444,24 +803,50 @@ def _inside(formula: Unknown) -> list[_Name]:
 
 
 def _said_by(
-    show: Callable[[], object], order: Sequence[_Name], formulas: Mapping[int, Unknown]
-) -> tuple[Shown, tuple[tuple[Unknown, Claim], ...]]:
+    show: Callable[[], object],
+    order: Sequence[_Name],
+    formulas: Mapping[int, Unknown],
+    fields: Sequence[Field] = (),
+    witnesses: Mapping[int, Unknown] | None = None,
+    field_lists: Mapping[int, Sequence[_Name]] | None = None,
+    number_lists: Mapping[int, Sequence[_Name]] | None = None,
+) -> tuple[Shown, tuple[tuple[Unknown, Claim], ...], tuple[tuple[Unknown, Premise], ...]]:
     """Run `show` with each formula given, and take the one claim that it says.
 
     Each number is worked out from its formula in the cases that are tried meanwhile. Each choice
     that was made then is asked again without the formulas, as the theorem says what it says
-    without them.
+    without them. Each field that is chosen, and shown, has its witness taken for true at every
+    point while `show` runs: `F(y) == W(y)` at fresh points y (ADR 121).
     """
+    witnesses = witnesses or {}
     choice = tuple(
         (formulas[one.number], Claim(_itself(one) - formulas[one.number], "=="))
         for one in order
         if one.number in formulas
+    )
+    field_choice = tuple(
+        (witnesses[id(one)], _witness_premise(one, witnesses[id(one)]))
+        for one in fields
+        if id(one) in witnesses
     )
     claims = [claim for _, claim in choice]
     before, path, case = len(shown_here()), _now.path[:], _now.given_case
     chose = len(_now.choices) if _now.choices is not None else 0
     _now.given.extend(claims)
     _now.formulas = dict(formulas)
+    _now.chosen_fields = {
+        id(one): (
+            one,
+            witnesses.get(id(one)),
+            frozenset(member.number for member in (field_lists or {})[id(one)]),
+        )
+        for one in fields
+    }
+    _now.chosen_lists = {
+        one.number: frozenset(member.number for member in (number_lists or {})[one.number])
+        for one in order
+    }
+    _now.everywhere.extend(premise for _, premise in field_choice)
     try:
         if claims:
             found = _a_case(_now.given, 5000)
@@ -473,7 +858,11 @@ def _said_by(
             _now.given_case = found
         said = show()
     finally:
-        _now.formulas, _now.given_case = {}, case
+        _now.formulas, _now.given_case, _now.chosen_fields = {}, case, {}
+        _now.chosen_lists = {}
+        for _, premise in field_choice:
+            if premise in _now.everywhere:
+                _now.everywhere.remove(premise)
         first = len(_now.given) - len(claims)
         if first >= 0 and all(a is b for a, b in zip(_now.given[first:], claims, strict=True)):
             del _now.given[first:]
@@ -521,7 +910,17 @@ def _said_by(
                 "Choose by what is given around `same_for_all`, or write a formula with no choice "
                 "in it"
             )
-    return inner, choice
+    return inner, choice, field_choice
+
+
+def _witness_premise(chosen: Field, witness: Unknown) -> Premise:
+    """`F(y) == W(y)` at every point y, at fresh points, one for each coordinate in order."""
+    points = tuple(_new_name(one.text, one.dimension) for one in chosen._coordinates)
+    at = {
+        axis.number: _itself(point) for axis, point in zip(chosen._coordinates, points, strict=True)
+    }
+    value = chosen(*(_itself(point) for point in points))
+    return Premise(points, (), (Claim(value - _replaced(witness, at), "=="),), ((chosen, witness),))
 
 
 @overload

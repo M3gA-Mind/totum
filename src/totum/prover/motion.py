@@ -17,6 +17,7 @@ if TYPE_CHECKING:
 
     from totum.prover.core.cases import _Case
     from totum.prover.core.claims import Claim
+    from totum.prover.core.fields import Field
     from totum.prover.core.premises import Premise
     from totum.prover.core.state import _Name
     from totum.prover.core.unknowns import Unknown
@@ -174,6 +175,16 @@ class Shown:
     """For `same_for_all` that is shown: the formula of each number, in the order of `chosen`,
     with the claim `number == formula` that `inner` is given. `proofs` shows what is claimed of
     the numbers, with the formulas put in."""
+    fields_chosen: tuple[tuple[Field, tuple[int, ...]], ...] = ()
+    """For `same_for_all`: each field that it says there is, in order, with the unknowns of its
+    list, beside its coordinates (ADR 121)."""
+    field_choice: tuple[tuple[Unknown, Premise], ...] = ()
+    """For `same_for_all` that is shown: the witness of each field, in the order of
+    `fields_chosen`, with the premise `F(y) == W(y)` at every point that `inner` takes for true."""
+    field_proofs: tuple[tuple[tuple[Claim, ...], tuple[Proof, ...]], ...] = ()
+    """For `same_for_all` that is shown: for each premise of `inner` that is claimed of what is
+    chosen, in order, where it holds with the witnesses put in, and a proof of each of its claims
+    so, from what is given of the lists alone and that."""
     everywhere: tuple[Premise, ...] = field(default_factory=_everywhere_now, kw_only=True)
     """What is taken for true at every point, of the fields of a motion (ADR 113)."""
     side: str = ""

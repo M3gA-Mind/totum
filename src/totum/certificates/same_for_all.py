@@ -14,12 +14,22 @@ from fractions import Fraction
 
 from .atoms import _atoms_in
 from .core import _SAME_FOR_ALL, Claim, Json, Polynomial, _ask
+from .fields_chosen import _ask_premises_claimed, _check_claimed_premises, _check_field_choice
 from .formulas import _reachable, _unknowns, _vanishes
 from .polynomials import _add, _atom, _polynomial, _put_atoms
+from .premises import _check_premises
 from .statements import Statement
 from .steps import Run
 from .witnesses import _allow, _check_open, _check_witness, _shows
-from .words import _free, _numbers_givens, _said, _witness_bound_claims
+from .words import (
+    _all_listed,
+    _fields_named,
+    _free,
+    _numbers_givens,
+    _premises_split,
+    _said,
+    _witness_bound_claims,
+)
 
 type Rule = Callable[[Statement, Json, Sequence[Statement]], None]
 """What checks one statement of a rule, as the table of `driver.py` holds it."""
@@ -32,8 +42,8 @@ at an exact point, and a whole number is a fraction."""
 
 
 def _listed(s: Statement) -> set[int]:
-    """All that the lists of the numbers hold."""
-    return {member for members in s.chosen.values() for member in members}
+    """All that the lists of the numbers, and of the fields, hold."""
+    return _all_listed(s)
 
 
 def _ask_formula(s: Statement, number: int, formula: Polynomial) -> None:
@@ -117,8 +127,16 @@ def _ask_numbers(s: Statement) -> None:
                 "a number, or what it is made of, is an axis of a field",
             )
     given = [claim for n, claim in enumerate(inner.given) if n not in s.witnessed]
-    named = _free(inner.atoms, *_said(replace(inner, given=given, bounds=set())))
-    _ask(numbers <= named, "a number that the statement never names")
+    premises = [p for n, p in enumerate(inner.everywhere) if n not in s.field_witnessed]
+    said = _said(replace(inner, given=given, bounds=set(), everywhere=premises))
+    _ask(numbers <= _free(inner.atoms, *said), "a number that the statement never names")
+    if s.fields_chosen:
+        # Each field is named by more than its witness: by a claim, a rate, or what is claimed.
+        _ask(
+            s.fields_chosen.keys() <= _fields_named(inner.atoms, *said),
+            "a field that the statement never names, beside its witness",
+        )
+        _ask_premises_claimed(s)
     # An assumption of "goes" is taken for true of each motion that it speaks of, as `throughout`
     # is: with only numbers in it, `always c <= 0` with a hidden c = 1 would leave no motion.
     assumed = [of for one in inner.assumed for part in one.says for _, of in part.goal]
@@ -153,15 +171,24 @@ def _moves(s: Statement, of: Polynomial) -> bool:
     inner = s.inner
     assert inner is not None
     names = _free(inner.atoms, of)
-    return not names & s.chosen.keys() or bool(names & inner.rates.keys())
+    chosen = names & s.chosen.keys() or _fields_named(inner.atoms, of) & s.fields_chosen.keys()
+    return not chosen or bool(names & inner.rates.keys())
 
 
 def _ask_moves(s: Statement, of: Polynomial) -> None:
-    """A claim that is taken for true of a motion, and names a number, names what moves too."""
+    """A claim that is taken for true of a motion, and names a number or a chosen field, names
+    what moves too."""
+    inner = s.inner
+    assert inner is not None
     _ask(
-        _moves(s, of),
+        _moves(s, of) or not _free(inner.atoms, of) & s.chosen.keys(),
         "what is taken for true at every moment, at first, or at an event names a number and "
         "nothing that moves: say it in `given`, where it is claimed and shown",
+    )
+    _ask(
+        _moves(s, of),
+        "what is taken for true at every moment, at first, or at an event names a field that is "
+        "chosen and nothing that moves: say it at every point, where it is claimed and shown",
     )
 
 
@@ -241,6 +268,17 @@ def _check_same_for_all(
     words of a method say of what it reads. By 6 what is given can be met, so the statement does
     not say nothing for want of a case. And no statement reads this one: each rule that reads
     another asks for its own rules by name, and none names this one.
+
+    **Fields (ADR 121).** It may say that there are fields too, each made of its coordinates and
+    its own list alone. `field_choice` gives each a witness, a polynomial in those, and the place
+    of the premise of `inner` that says the field is it at every point (`_check_field_choice`).
+    What names a chosen field or number at every point is claimed of them, and `field_claimed`
+    shows it with the witnesses and formulas put in, from what is given of the lists alone
+    (`_check_claimed_premises`). Then the premises of `inner` are checked with their example,
+    which for a chosen field is its witness. Take the witness for the field: it is defined, with
+    every derivative, at every point, and made of its list alone, so it is a field as the words
+    say. It meets its premise and each claimed one, so `inner`, true of every field that meets its
+    premises, is true of it.
     """
     inner = s.inner
     assert inner is not None and inner.rule in _SAME_FOR_ALL
@@ -267,6 +305,7 @@ def _check_same_for_all(
         _ask(kind == "==" and _vanishes(s.atoms, gap), "a given is not the formula of its number")
         formulas[number] = formula
         s.witnessed.append(index)
+    witnesses = _check_field_choice(s, data) if s.fields_chosen else {}
     _ask_numbers(s)
     lists, claimed, _ = _numbers_givens(s)
     defined = data["defined"]
@@ -298,6 +337,25 @@ def _check_same_for_all(
     )
     for (kind, of), steps in zip(wanted, proofs, strict=True):
         _shows(_about_the_lists(s, steps, before, lists), kind, of)
+    if s.fields_chosen:
+        _check_claimed_premises(
+            s,
+            data,
+            witnesses,
+            formulas,
+            lambda steps, where: _about_the_lists(s, steps, before, [*lists, *where]),
+        )
+        # The premises of the statement inside, the witnesses among them, can be met: the example
+        # of each chosen field is its witness, and of another field what the file gives.
+        # What is claimed was shown just now from what is given of the lists alone, which asks
+        # more than its example proof would, so it is not shown again.
+        claimed_here, _ = _premises_split(s)
+        _check_premises(inner, data["inner"], before, open_ones=set(claimed_here))
+    else:
+        _ask(
+            "field_choice" not in data and "field_claimed" not in data,
+            "a proof gives a field a witness, and no field is chosen",
+        )
     rules[inner.rule](inner, data["inner"], before)
     _ask(bool(inner.always or inner.goal or inner.endings), "it says nothing")
     # What `lasts` takes for true at events, at the moments of `so`, and in each flight before an
@@ -319,7 +377,7 @@ def _check_same_for_all(
     _check_witness(s.atoms, inner.given, values)
 
 
-def _check_open_same_for_all(s: Statement) -> None:
+def _check_open_same_for_all(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """A statement of numbers the same for all that is stated, and not shown.
 
     It has no formulas. What the statement inside says is asked as `_check_open` asks it of a
@@ -330,3 +388,8 @@ def _check_open_same_for_all(s: Statement) -> None:
     assert inner is not None
     _check_open(inner)
     _ask_numbers(s)
+    if inner.everywhere:
+        # What is claimed at every point is open with the rest. What is taken for true there is
+        # checked with its example, as for a shown one, so it can be met.
+        claimed, _ = _premises_split(s)
+        _check_premises(inner, data, before, open_ones=set(claimed))

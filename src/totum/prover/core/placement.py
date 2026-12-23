@@ -218,6 +218,8 @@ def _numbers_givens(shown: Shown) -> tuple[list[Claim], list[Claim], list[Claim]
     witnessed = {id(claim) for _, claim in shown.choice}
     lists = dict(shown.chosen)
     listed = {member for members in lists.values() for member in members}
+    # And what the lists of the fields hold (ADR 121).
+    listed |= {member for _, members in shown.fields_chosen for member in members}
     about: list[Claim] = []
     claimed: list[Claim] = []
     rest: list[Claim] = []

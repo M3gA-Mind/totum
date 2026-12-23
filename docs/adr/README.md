@@ -40,3 +40,5 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 117](0117-clocks-that-restart-at-events.md) records events that have to happen, with `first`, so that a clock they start again is the time since the last one, and `so` with `when`, said only at some moments.
 
 [ADR 118](0118-either-side-of-a-question.md) adds `whether`, a question about numbers that prints the same words whichever side is shown, with the side in a last line.
+
+[ADR 121](0121-fields-known-to-exist.md) lets `same_for_all` choose a field, with a polynomial witness in the proof file, and `claimed_everywhere` say what is claimed of it at every point.

@@ -11,7 +11,7 @@ of `steps.py` take for true, is in `points.py`.
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
-from collections.abc import Sequence
+from collections.abc import Container, Sequence
 
 from .atoms import Atom, _atoms_in
 from .core import _FIELDS_IN_MOTION, _KINDS, Claim, Json, Polynomial, _ask, _only
@@ -59,7 +59,9 @@ def _read_examples(data: Json, atoms: Sequence[Atom]) -> dict[str, Polynomial]:
     return examples
 
 
-def _check_premises(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+def _check_premises(
+    s: Statement, data: Json, before: Sequence[Statement], open_ones: Container[int] = ()
+) -> None:
     """What holds at every point means something, is about what never changes, and can be met.
 
     1. Each premise is a polynomial in unknowns and in jets, which have a value at every point. So
@@ -73,6 +75,11 @@ def _check_premises(s: Statement, data: Json, before: Sequence[Statement]) -> No
        meet all premises, at each start that meets what is given. A premise that no field meets,
        as `F(y)^2 + 1 <= 0`, would else make any claim follow. What is given is about no field,
        as the example says nothing of a value that is given.
+
+    `open_ones` are the places of premises that are claimed in a statement of "same_for_all" (ADR
+    121): in a shown one each is shown with the witness put in, from what is given of the lists
+    alone, and in an open one it is what is still to be shown. They have no example proofs here.
+    All else is asked of them.
     """
     _ask(s.rule in _FIELDS_IN_MOTION, "only a motion with a field takes what holds at every point")
     atoms = s.atoms
@@ -132,11 +139,15 @@ def _check_premises(s: Statement, data: Json, before: Sequence[Statement]) -> No
         all(atoms[n].jet is None for n in _reachable(atoms, *(of for _, of in s.given))),
         "with a premise at every point, what is given is about no field: say it in a premise",
     )
-    _check_examples(s, data, before, points)
+    _check_examples(s, data, before, points, open_ones)
 
 
 def _check_examples(
-    s: Statement, data: Json, before: Sequence[Statement], points: set[int]
+    s: Statement,
+    data: Json,
+    before: Sequence[Statement],
+    points: set[int],
+    open_ones: Container[int] = (),
 ) -> None:
     """4 of `_check_premises`: the example meets each premise, by a proof of each claim."""
     atoms = s.atoms
@@ -158,7 +169,14 @@ def _check_examples(
         isinstance(shown, list) and len(shown) == len(s.everywhere),
         "each premise needs proofs that the example meets it",
     )
-    for premise, proofs in zip(s.everywhere, shown, strict=True):
+    for place, (premise, proofs) in enumerate(zip(s.everywhere, shown, strict=True)):
+        if place in open_ones:
+            _ask(
+                proofs == [],
+                "what is claimed at every point has no proof that an example meets it: it is shown "
+                "with the witness put in, or it is open",
+            )
+            continue
         _ask(
             isinstance(proofs, list) and len(proofs) == len(premise.claims),
             "each claim of a premise needs a proof that the example meets it",

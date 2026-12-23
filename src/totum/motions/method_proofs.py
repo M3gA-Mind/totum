@@ -65,6 +65,7 @@ from totum.prover import (
     _wholes_in,
 )
 from totum.prover.core.placement import _builds_on_none
+from totum.prover.core.premises import _taken_here
 from totum.prover.motions.tangents import _in_the_start
 
 
@@ -324,7 +325,7 @@ class _Going:
                 raise ChemError(
                     f"theorem '{name}' may answer {one!r}, which is not in `endings` here"
                 )
-        if not all(any(one is here for here in _now.everywhere) for one in shown.everywhere):
+        if not all(_taken_here(one) for one in shown.everywhere):
             raise ChemError(
                 f"theorem '{name}' takes for true what holds at every point, which is not taken "
                 "here: put this claim in the same `everywhere` block"

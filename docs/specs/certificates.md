@@ -278,7 +278,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | `gene_reaction` | Mark the reaction disabled while its one gene is present | — |
 | `there_is` | Move the witness onto the excluded boundary | — |
 | `refutes` | Move the witness outside the givens | — |
-| `same_for_all` | Change the formula of a number, so that its given is another formula | — |
+| `same_for_all` | Change the formula of a number, so that its given is another formula; or the witness of a field, with its premise and its example, so that what is claimed of it fails ([test](../../tests/test_maps_known_to_exist.py)) | — |
 | `whether` | Put the proof of the claim under the side no | — |
 
 The motion tests sample rational coefficients and initial states with fixed seeds. They solve the

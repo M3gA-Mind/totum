@@ -151,7 +151,16 @@ _FIELDS = {
     "there_is": {"witness"},
     "there_is_by": {"terms", "proofs"},
     "refutes": {"witness", "of"},
-    "same_for_all": {"chosen", "inner", "choice", "defined", "claimed"},
+    "same_for_all": {
+        "chosen",
+        "chosen_fields",
+        "inner",
+        "choice",
+        "defined",
+        "claimed",
+        "field_choice",
+        "field_claimed",
+    },
     "whether": {"answer"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
@@ -177,7 +186,7 @@ _OPEN = {
     "numbers": frozenset({"proofs", "matrix_rank"}),
     "tells": frozenset({"method"}),
     "goes": frozenset({"by"}),
-    "same_for_all": frozenset({"choice", "defined", "claimed"}),
+    "same_for_all": frozenset({"choice", "defined", "claimed", "field_choice", "field_claimed"}),
     "whether": frozenset({"answer"}),
 }
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
@@ -593,10 +602,13 @@ def _read_statement(data: Json) -> Statement:
     # The atoms are those of the statement inside, so they are asked to fit its rule.
     statement = _read_claims(data, atoms, inner["rule"])
     statement.inner = _read_claims(inner, atoms, inner["rule"])
+    statement.chosen = _read_chosen(data.get("chosen"), atoms)
+    statement.fields_chosen = _read_chosen_fields(data.get("chosen_fields", []), atoms, statement)
     # The driver checks what holds at every point of a statement that it is given, and not of
-    # one inside it, and the prover never writes one there: `with everywhere` is not in a lambda.
+    # one inside it. `_check_same_for_all` checks it of one inside that says there is a field,
+    # as the witness of the field is such a premise there (ADR 121), and only then.
     _ask(
-        not statement.inner.everywhere,
+        not statement.inner.everywhere or bool(statement.fields_chosen),
         "numbers the same for all are not said of what takes something for true at every point, "
         "yet",
     )
@@ -607,13 +619,12 @@ def _read_statement(data: Json) -> Statement:
         {field: getattr(statement.inner, field) for field in _CLAIM_FIELDS},
         variable_inverses=inner["rule"] in ("numbers", "partials"),
     )
-    statement.chosen = _read_chosen(data.get("chosen"), atoms)
     return statement
 
 
 def _read_chosen(data: Json, atoms: Sequence[Atom]) -> dict[int, list[int]]:
     """The numbers of "same_for_all", in order, each with the list of what it is made of."""
-    _ask(isinstance(data, list) and bool(data), "numbers the same for all name at least one")
+    _ask(isinstance(data, list), "numbers the same for all name at least one")
     chosen: dict[int, list[int]] = {}
     for pair in data:
         _ask(
@@ -636,6 +647,46 @@ def _read_chosen(data: Json, atoms: Sequence[Atom]) -> dict[int, list[int]]:
         "a list holds a number, so far: list what that number is made of instead",
     )
     return chosen
+
+
+def _read_chosen_fields(
+    data: Json, atoms: Sequence[Atom], statement: Statement
+) -> dict[str, list[int]]:
+    """The fields of "same_for_all", in order, each with the list of what it is made of beside
+    its coordinates (ADR 121). Each is a field of the statement inside, which is about a motion.
+    With no number, there is at least one field."""
+    _ask(isinstance(data, list), "the fields of numbers the same for all are not a list")
+    inner = statement.inner
+    assert inner is not None
+    names = {atom.name for atom in atoms if atom.jet is not None}
+    fields: dict[str, list[int]] = {}
+    for pair in data:
+        _ask(
+            isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], list),
+            "a field is named with the list of what it is made of",
+        )
+        name, members = pair
+        _ask(type(name) is str and name in names, "a field that is chosen is not a field here")
+        _ask(name not in fields, "a field is named twice")
+        _ask(
+            all(
+                type(atom) is int and 0 <= atom < len(atoms) and atoms[atom].kind == "unknown"
+                for atom in members
+            ),
+            "each unknown that a field is made of is a plain unknown",
+        )
+        _ask(len(set(members)) == len(members), "a list names an unknown twice")
+        _ask(
+            not set(members) & statement.chosen.keys(),
+            "a list holds a number, so far: list what that number is made of instead",
+        )
+        fields[name] = list(members)
+    _ask(bool(statement.chosen or fields), "numbers the same for all name at least one")
+    _ask(
+        not fields or (inner.rule in _FIELDS_IN_MOTION and bool(inner.rates)),
+        "a field is said to be there only for a motion, so far",
+    )
+    return fields
 
 
 def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:

@@ -55,11 +55,11 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 
 | Module | Lines | What it is |
 | --- | --- | --- |
-| `core.py` | 76 | Types of a formula (`Polynomial`, `Claim`, `Interval`), the file format, `Refused`, `_ask` |
+| `core.py` | 86 | Types of a formula (`Polynomial`, `Claim`, `Interval`), the file format, `Refused`, `_ask` |
 | `names.py` | 105 | Plain names for theorems and unknowns; refuses hidden and mixed-alphabet text |
 | `stream.py` | 221 | Reading plain or gzip JSON as a stream, spooling motion steps; `read` |
 | `atoms.py` | 140 | `Atom` and `Jet`: what an atom is, as data |
-| `polynomials.py` | 138 | Exact arithmetic on polynomials in atoms |
+| `polynomials.py` | 148 | Exact arithmetic on polynomials in atoms |
 | `intervals.py` | 166 | Exact interval arithmetic, and bounds on `exp` and `log` |
 | `rational.py` | 98 | Exact rational lists and matrices for the standalone certificates |
 
@@ -67,18 +67,18 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 
 | Module | Lines | What it is |
 | --- | --- | --- |
-| `formulas.py` | 647 | When two formulas are the same (`_vanishes`), their change along a motion, their value at an end |
+| `formulas.py` | 658 | When two formulas are the same (`_vanishes`), their change along a motion, their value at an end |
 | `wave_integrals.py` | 222 | Waves split where they change sign, and the end of a wave |
 | `box_roots.py` | 172 | The Krawczyk test that a box holds one root, for `box_root` atoms |
 | `atom_reader.py` | 880 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed |
-| `statements.py` | 273 | `Statement`, `Premise`, `Ending`, `Says`, `Emergence`, and `_Cited` (what a proof reads) |
-| `tangents.py` | 133 | Derivatives in the start: that each tangent of a `joined` is the derivative of its unknown in the start |
-| `steps.py` | 1,435 | The steps of a proof: `Run`, which goes through them, and `Placed`; the largest part to trust |
-| `points.py` | 186 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
-| `premises.py` | 181 | What holds of fields at every point: reading it, and the example fields that meet it |
-| `words.py` | 608 | What a statement says, in words, from the checked data |
-| `statement_reader.py` | 983 | Reads a statement: its fields, claims, and construction |
-| `witnesses.py` | 221 | What every rule shares: running a proof, bounds of unknowns, and witnesses |
+| `statements.py` | 330 | `Statement`, `Premise`, `Ending`, `Says`, `Emergence`, and `_Cited` (what a proof reads) |
+| `tangents.py` | 134 | Derivatives in the start: that each tangent of a `joined` is the derivative of its unknown in the start |
+| `steps.py` | 1,500 | The steps of a proof: `Run`, which goes through them, and `Placed`; the largest part to trust |
+| `points.py` | 193 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
+| `premises.py` | 217 | What holds of fields at every point: reading it, and the example fields that meet it |
+| `words.py` | 765 | What a statement says, in words, from the checked data |
+| `statement_reader.py` | 1,166 | Reads a statement: its fields, claims, and construction |
+| `witnesses.py` | 222 | What every rule shares: running a proof, bounds of unknowns, and witnesses |
 
 ### Rules
 
@@ -87,15 +87,16 @@ A rule is one kind of statement. Its function is `_check_<rule>`, and `driver.py
 | Module | Lines | Rules |
 | --- | --- | --- |
 | `rules_numbers.py` | 504 | `numbers`, `partials` |
-| `rules_cases.py` | 217 | `there_is`, `there_is_by`, `refutes`, `cases`, `each_n` |
-| `rules_motion.py` | 1,272 | `lasts`, `eventually`, `happens`, `returns`, `hits`, `root`, `settles`, `settles_at`, `no_closed_orbit`, `repeats`, `joined` |
+| `rules_cases.py` | 220 | `there_is`, `there_is_by`, `refutes`, `cases`, `each_n` |
+| `rules_motion.py` | 1,443 | `lasts`, `eventually`, `happens`, `returns`, `hits`, `root`, `settles`, `settles_at`, `no_closed_orbit`, `repeats`, `joined` |
 | `tubes.py` | 684 | `reaches`, `periodic_orbit`, with the `Tube` it follows |
-| `rounds.py` | 274 | `handover`, `comes_back` |
+| `rounds.py` | 275 | `handover`, `comes_back` |
 | `questions.py` | 122 | `whether`: a question about numbers, and the earlier statement that shows its side |
-| `rules_methods.py` | 320 | `tells`, with a method that follows the motion (`move_on`) |
-| `stretches.py` | 166 | `lasts_for` |
-| `rules_goes.py` | 222 | `goes` |
-| `same_for_all.py` | 299 | `same_for_all`, which checks the statement inside it by that one's rule, from the table |
+| `rules_methods.py` | 646 | `tells`, with a method that follows the motion (`move_on`) |
+| `stretches.py` | 191 | `lasts_for` |
+| `rules_goes.py` | 225 | `goes` |
+| `same_for_all.py` | 395 | `same_for_all`, which checks the statement inside it by that one's rule, from the table |
+| `fields_chosen.py` | 209 | a field in `same_for_all`: its witness, the premise that says it, and what is claimed of it |
 | `encloses.py` | 225 | `encloses` |
 | `emerges.py` | 368 | `emerges` |
 | `laws.py` | 304 | Laws derived from other laws |
@@ -122,10 +123,10 @@ a JSON-safe record, and they replay it.
 
 | Module | Lines | What it is |
 | --- | --- | --- |
-| `driver.py` | 219 | `check`, which goes through a file in order, and `_check`, the table of rules; `Checked` |
+| `driver.py` | 238 | `check`, which goes through a file in order, and `_check`, the table of rules; `Checked` |
 | `files.py` | 177 | `check_file`: the bytes of a file, the on-disk cache of verdicts |
 | `cli.py` | 35 | `main`, which prints what each theorem says |
-| `__main__.py` | 5 | `python -m certificates` |
+| `__main__.py` | 19 | `python -m certificates` |
 | `__init__.py` | 101 | The package docstring (what a formula and a proof are), and the public names |
 
 ## Reading order

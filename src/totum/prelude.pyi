@@ -218,6 +218,7 @@ from totum import check_routh_hurwitz_certificate as check_routh_hurwitz_certifi
 from totum import check_stability_certificate as check_stability_certificate
 from totum import check_state_certificate as check_state_certificate
 from totum import chlorine as chlorine
+from totum import claimed_everywhere as claimed_everywhere
 from totum import clockwise as clockwise
 from totum import comes_back as comes_back
 from totum import complex_gamma as complex_gamma
