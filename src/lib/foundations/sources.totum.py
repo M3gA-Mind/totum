@@ -378,6 +378,14 @@ source(
 )
 
 source(
+    "clisby-mccoy-2006",
+    "N. Clisby and B. M. McCoy, J. Stat. Phys. 122, 15 (2006), table 1, hard spheres in three "
+    "dimensions, arXiv:cond-mat/0503525",
+    year=2006,
+    doi="10.1007/s10955-005-8080-0",
+)
+
+source(
     "codata-key-values-1989",
     "Cox, Wagman and Medvedev, CODATA Key Values for Thermodynamics",
     year=1989,
