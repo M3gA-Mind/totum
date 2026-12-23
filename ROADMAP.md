@@ -68,6 +68,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [first-order parts at zero](docs/specs/language.md#first-order-parts), with replay of differentiation, evaluation, and the domain at zero
 - [theorems reused as premises](docs/specs/every-case/joining.md#what-each-proof-contributes),
   including indexed claims, induction starts, and facts about a motion at certified moments
+- [moments by a deadline, and the first moment of something](docs/specs/every-case/joining.md#by-a-deadline-and-the-first-moment-of-something):
+  a ball that is at the floor by the end of a window, and how fast a pendulum is when it first gets to the bottom
 - roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
   momentum of three bodies from the law of gravity, Carter’s constant from Kerr geodesic rates, and

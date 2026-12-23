@@ -214,3 +214,112 @@ def the_shear_scales_exactly_with_the_contrast_and_against_the_turning():
         and thermal_wind_shear(gradient, warmth, 2 * turning) == once / 2
         and thermal_wind_shear(gradient, 2 * warmth, turning) == once / 2
     )
+
+
+# Waves on a turning planet: a layer of depth H, gravity g, turning f, and beta = df/dy.
+
+_WAVES = (
+    "ICTP, Physical oceanography lecture notes, chapter 5, Waves in the ocean, eqs. 5.11-5.13,"
+    " 5.42 and 5.52, https://www.ictp.it/sites/default/files/%5Bteaching-materials%5D/PDO_notes_ch5.pdf;"
+    " Gill, Atmosphere-Ocean Dynamics (1982), chapters 7 and 12"
+)
+_per_m, _per_ms = quantity("1 m^-1"), quantity("1 m^-1 s^-1")
+
+
+def deformation_radius(depth, turning, gravity=_g):
+    """L_d = sqrt(g H) / f: the distance over which rotation and gravity balance."""
+    _need_above_zero(_m, depth=depth)
+    _need_above_zero(_per_s, turning=turning)
+    return sqrt(gravity * depth) / turning
+
+
+def poincare_frequency(turning, depth, east, north, gravity=_g):
+    """omega = sqrt(f^2 + g H (k^2 + l^2)): a gravity wave on a turning layer (eq. 5.13)."""
+    _need_above_zero(_m, depth=depth)
+    return sqrt(turning**2 + gravity * depth * (east**2 + north**2))
+
+
+def _a_layer_with_water(frequency, turning, depth, east, north):
+    """The layer has water in it: its depth is above zero."""
+    return depth > 0 * _m
+
+
+@law(when=_a_layer_with_water, source=_WAVES)
+def poincare_waves(frequency, turning, depth, east, north):
+    """A small wave on a layer of depth H turning at f has omega^2 = f^2 + g H (k^2 + l^2).
+
+    It comes from the linear shallow-water equations with the Coriolis terms, on an f-plane, for
+    waves small against the depth. No such wave is slower than f: the longest ones are inertial
+    oscillations, the shortest are gravity waves at sqrt(g H) that do not feel the turning.
+    """
+    return agrees(frequency**2, turning**2 + _g * depth * (east**2 + north**2))
+
+
+def rossby_frequency(beta, east, north, radius):
+    """omega = -beta k / (k^2 + l^2 + 1 / L_d^2): a quasi-geostrophic Rossby wave (eq. 5.42)."""
+    _need_above_zero(_per_ms, beta=beta)
+    _need_above_zero(_m, radius=radius)
+    return -beta * east / (east**2 + north**2 + 1 / radius**2)
+
+
+def _a_beta_plane(frequency, beta, east, north, radius):
+    """f grows northward, beta above zero, and the deformation radius is above zero."""
+    return beta > 0 * _per_ms and radius > 0 * _m
+
+
+@law(when=_a_beta_plane, source=_WAVES)
+def rossby_waves(frequency, beta, east, north, radius):
+    """A Rossby wave on a beta-plane at rest has omega = -beta k / (k^2 + l^2 + 1 / L_d^2).
+
+    It holds for quasi-geostrophic flow, slow against f, on a plane where f changes by beta per
+    unit distance north. Its crests move west. A mean flow U would add U k; that is not included.
+    """
+    return agrees(frequency, rossby_frequency(beta, east, north, radius))
+
+
+@theorem
+def no_wave_on_a_turning_layer_is_slower_than_f():
+    """omega^2 - f^2 = g H K^2 is never negative, and it is zero only for the longest waves:
+    inertial oscillations at f. The ocean's deformation radius with H = 4 km and f = 1e-4 per
+    second is about 2000 km."""
+    f, gh = unknown("turning", "s^-1"), unknown("g H", "m^2/s^2")
+    east, north = unknown("k", "m^-1"), unknown("l", "m^-1")
+    with given(gh > 0):
+        superinertial = show(f**2 + gh * (east**2 + north**2) >= f**2)
+    turning, depth = quantity("1e-4 s^-1"), quantity("4 km")
+    zero = 0 * _per_m
+    radius = deformation_radius(depth, turning)
+    return (
+        superinertial
+        and agrees(poincare_frequency(turning, depth, zero, zero), turning)
+        and quantity("1900 km") < radius < quantity("2100 km")
+        and poincare_waves(turning, turning, depth, zero, zero)
+        and not poincare_waves(turning / 2, turning, depth, zero, zero)
+        and poincare_waves.applies(turning, turning, depth, zero, zero)
+        # A dry bed carries no wave.
+        and not poincare_waves.applies(turning, turning, 0 * depth, zero, zero)
+    )
+
+
+@theorem
+def rossby_crests_move_west_and_no_rossby_wave_is_faster_than_beta_l_d_over_two():
+    """For every eastward wavenumber k > 0, omega / k < 0: the crests move west. Along x alone,
+    |omega| <= beta L_d / 2 for every k, the largest at k = 1 / L_d (eq. 5.49)."""
+    beta, radius = unknown("beta", "m^-1 s^-1"), unknown("radius", "m")
+    east, north = unknown("k", "m^-1"), unknown("l", "m^-1")
+    with given(beta > 0, radius > 0, east > 0):
+        westward = show(-beta / (east**2 + north**2 + 1 / radius**2) < 0)
+        capped = show(beta * east / (east**2 + 1 / radius**2) <= beta * radius / 2)
+    b, r = quantity("2e-11 m^-1 s^-1"), quantity("50 km")
+    zero = 0 * _per_m
+    peak = rossby_frequency(b, 1 / r, zero, r)
+    return (
+        westward
+        and capped
+        and agrees(peak, -b * r / 2)
+        and rossby_waves(peak, b, 1 / r, zero, r)
+        and not rossby_waves(-peak, b, 1 / r, zero, r)
+        and rossby_waves.applies(peak, b, 1 / r, zero, r)
+        # Where f does not change northward there is no Rossby wave.
+        and not rossby_waves.applies(peak, 0 * b, 1 / r, zero, r)
+    )

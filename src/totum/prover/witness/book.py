@@ -319,6 +319,10 @@ def _say(table: _Table, shown: Shown) -> None:
         table.formula(shown.weight)
     for formula in (shown.limits or {}).values():
         table.formula(formula)
+    for formula in shown.by or ():
+        table.formula(formula)
+    if shown.first is not None:
+        table.formula(shown.first[0].of)
     if shown.root is not None:
         table.name(_names[_runner_number(shown.root.runner)])
         table.name(_names[_runner_number(shown.root.at)])

@@ -601,6 +601,13 @@ source(
     url="https://web.lemoyne.edu/Giunta/classicalcs/grahameff.html",
 )
 
+source(
+    "grilli-di-cortona-2016",
+    "Grilli di Cortona, Hardy, Pardo Vega and Villadoro, JHEP 2016(1), 034",
+    year=2016,
+    doi="10.1007/JHEP01(2016)034",
+)
+
 source("gravity-2021", "GRAVITY Collaboration, A&A 647, A59", year=2021)
 
 source(
@@ -1205,6 +1212,13 @@ source(
     "stephenson-2016",
     "Stephenson, Morrison and Hohenkerk, Proc. R. Soc. A 472, 20160404",
     year=2016,
+)
+
+source(
+    "steigman-2012",
+    "Steigman, Dasgupta and Beacom, Phys. Rev. D 86, 023506 (2012), arXiv:1204.3622",
+    year=2012,
+    doi="10.1103/PhysRevD.86.023506",
 )
 
 source("straumanis-yu-1969", "Straumanis and Yu 1969, a(25 C) = 3.61491 A", year=1969)

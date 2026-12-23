@@ -264,6 +264,74 @@ def two_sites(hop, push):
     return mixed(moves + pairs)
 
 
+_EXCHANGE = (
+    "Anderson, Phys. Rev. 115, 2 (1959), doi:10.1103/PhysRev.115.2; the two-site spectrum and"
+    " its large-U limit as in Koch, Exchange mechanisms, in Correlated Electrons (Forschungszentrum"
+    " Julich, 2012), sections 3.1-3.2"
+)
+
+
+def exchange_splitting(hop, push):
+    """How far the singlet of two electrons on two atoms lies below their triplet.
+
+    The triplet cannot hop and has energy zero; the singlet has (U - sqrt(U^2 + 16 t^2)) / 2. So
+    the splitting is (sqrt(U^2 + 16 t^2) - U) / 2, exactly, for the operator `two_sites`.
+    """
+    return (sqrt(push**2 + 16 * hop**2) - push) / 2
+
+
+def _repulsive(splitting, hop, push):
+    """Two electrons on one atom cost energy: the push is above zero."""
+    return push > 0
+
+
+@law(when=_repulsive, source=_EXCHANGE)
+def superexchange(splitting, hop, push):
+    """Two electrons on two atoms, one each, prefer opposite spins by J = 4 t^2 / U when the push
+    U is strong: the singlet lowers its energy by hopping over and back, the triplet cannot.
+
+    4 t^2 / U is the large-U limit, not the exact splitting: for any U > 0 the exact splitting
+    lies between 4 t^2 / U - 16 t^4 / U^3 and 4 t^2 / U. Without a push (U <= 0) the electrons
+    do not keep to one atom each and there is no exchange of this kind. Which sign a bond
+    through an anion takes with its angle (Goodenough and Kanamori) is not described here.
+    """
+    coupling = 4 * hop**2 / push
+    return coupling - 16 * hop**4 / push**3 <= splitting <= coupling
+
+
+@theorem
+def the_exact_splitting_lies_within_the_superexchange_bounds():
+    """For every hop t and every push U > 0, the exact splitting is at most 4 t^2 / U and at
+    least 4 t^2 / U - 16 t^4 / U^3: 4 t^2 / U is its limit for a strong push."""
+    t, u = unknown("hop"), unknown("push")
+    with given(u > 0):
+        gap = exchange_splitting(t, u)
+        below = show(gap <= 4 * t**2 / u)
+        above = show(gap >= 4 * t**2 / u - 16 * t**4 / u**3)
+        return below and above
+
+
+@theorem
+def the_two_site_operator_splits_singlet_and_triplet_by_the_exchange():
+    """With t = 1 and U = 20 the operator's lowest level, the singlet, lies
+    (sqrt(416) - 20) / 2, about 0.198, below the next, the triplet at zero; 4 t^2 / U = 0.2.
+    """
+    hop, push = exact(1), exact(20)
+    matrix = as_matrix(two_sites(hop, push), fillings(4, 2))
+    singlet = _m.eigenvalue(matrix, 0, exact(-1), exact("-1/10"))
+    triplet = _m.eigenvalue(matrix, 1, exact("-1/20"), exact("1/20"))
+    gap = exchange_splitting(hop, push)
+    return (
+        abs(triplet) < exact("1e-9")
+        and abs(triplet - singlet - gap) < exact("1e-9")
+        and superexchange(gap, hop, push)
+        and not superexchange(4 * hop**2 / push * exact("1.1"), hop, push)
+        and superexchange.applies(gap, hop, push)
+        # With no push the electrons spread over both atoms; there are no fixed spins to couple.
+        and not superexchange.applies(gap, hop, 0 * push)
+    )
+
+
 # Two one-particle waves to test with, each with chances that add up to 1: one
 # spread over the first two places, one spread evenly over all three.
 _waves = (

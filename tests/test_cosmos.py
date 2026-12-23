@@ -2379,3 +2379,14 @@ def test_a_background_refuses_wrong_units_and_a_still_universe() -> None:
         waves.background_share(quantity("1 Hz"), exact("1e-24"), 0 * rate)
     with pytest.raises(ChemError, match=r"spectral density must be a quantity in Hz\^-1"):
         waves.strain_squared_from_spectral_density(quantity("1 Hz"), exact(1))
+
+
+def test_a_thermal_relic_holds_only_with_a_weak_cross_section_and_a_cold_mass() -> None:
+    e = use("expansion")
+    x, dof = exact("22.2"), (exact("22.2") / exact("2.4")) ** 2
+    weak, heavy = quantity("2.2e-26 cm^3/s"), quantity("100 GeV")
+    assert e.thermal_relic(exact("0.11"), weak, x, dof, heavy)
+    assert not e.thermal_relic(exact("0.05"), weak, x, dof, heavy)
+    assert e.thermal_relic.applies(exact("0.11"), weak, x, dof, quantity("1e4 GeV"))
+    assert not e.thermal_relic.applies(exact("0.11"), weak, x, dof, quantity("2e4 GeV"))
+    assert not e.thermal_relic.applies(exact("0.11"), weak, exact(1), dof, heavy)
