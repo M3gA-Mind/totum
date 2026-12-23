@@ -234,6 +234,22 @@ def test_hawking_flux_violates_the_null_energy_condition_on_outgoing_rays(
             flux(exact(radius), exact(mass_rate), exact(advanced_rate), exact(-1))
 
 
+def test_a_detonation_front_needs_a_strength_and_a_speed_that_mean_something() -> None:
+    """Below the speed of sound it is a deflagration, which the strength does not fix."""
+    bubbles = use("phase_transitions")
+    front = bubbles.jouguet_front
+    one = exact(1)
+    assert front.applies(bubbles.jouguet_speed(one), one)
+    assert front(bubbles.jouguet_speed(one), one)
+    # A deflagration, a front faster than light, and a transition of no strength.
+    assert not front.applies(exact("1/2"), one)
+    assert not front.applies(exact(2), one)
+    assert not front.applies(bubbles.jouguet_speed(one), exact(0))
+    # The strength is a plain ratio of two energy densities.
+    held = bubbles.radiation_density(quantity("100 GeV"), 100)
+    assert agrees(bubbles.strength(held, quantity("100 GeV"), 100), one)
+
+
 def test_gravity_slows_time_is_derived_from_the_schwarzschild_metric() -> None:
     curved = use("curved_spacetime")
     metric, clock = curved.schwarzschild_metric, curved.gravity_slows_time
