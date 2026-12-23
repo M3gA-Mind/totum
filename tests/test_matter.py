@@ -5,11 +5,33 @@ from typing import Any
 
 import pytest
 
-from totum import Ar, ChemError, agrees, exact, measured, pi, quantity, source, tan, use
+from totum import Ar, ChemError, agrees, exact, measured, pi, quantity, source, sqrt, tan, use
 
 NM = quantity("1 nm")
 EV = quantity("1 eV")
 ROOM = quantity("300 K")
+
+
+def test_a_mott_lobe_needs_atoms_a_coupling_and_a_chemical_potential_in_range() -> None:
+    """No lobe for an empty well, none at a coupling of 1, and no expansion about a well at a
+    chemical potential that would empty or fill it."""
+    lattice = use("lattice_bosons")
+    closes = lattice.a_mott_lobe_reaches_down_to_this_coupling
+    edge = lattice.the_lobe_edge_is_where_order_costs_nothing
+    first = 3 + 2 * sqrt(exact(2))
+    assert closes.applies(first, 1)
+    assert closes(first, 1)
+    assert not closes(first, 2)
+    assert not closes.applies(first, 0)
+    assert not closes.applies(exact(1), 1)
+    assert not closes.applies(first, exact("3/2"))
+    spread = sqrt(exact(41)) / 2
+    assert edge.applies(exact(10), exact("9/2") - spread, 1)
+    assert edge(exact(10), exact("9/2") - spread, 1)
+    assert not edge(exact(10), exact("9/2"), 1)
+    assert not edge.applies(exact(10), exact(-1), 1)
+    assert not edge.applies(exact(10), exact(12), 1)
+    assert 1 - lattice.order_parameter_weight(exact(10), exact("9/2"), 1) > 0
 
 
 def test_the_three_plasma_limits_need_something_to_measure() -> None:
