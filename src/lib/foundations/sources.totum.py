@@ -1879,6 +1879,12 @@ source(
     doi="10.1017/jfm.2011.313",
     year=2011,
 )
+source(
+    "jhtdb-isotropic1024",
+    "Johns Hopkins Turbulence Databases, forced isotropic turbulence on a 1024^3 grid (Wan, "
+    "Chen, Eyink, Meneveau), README-isotropic: statistics averaged from t = 0 to 10.056",
+    url="https://turbulence.idies.jhu.edu/docs/isotropic/README-isotropic.pdf",
+)
 
 keio_glucose_2006 = source(
     "baba-2006-keio-glucose",

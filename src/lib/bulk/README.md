@@ -68,7 +68,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`uneven_flow`](uneven_flow.totum.py) | A small ball in slow, uneven flow feels the drag of the flow averaged over its surface (the speed at its centre plus a^2/6 of its curving) and a torque from half the curl (Faxén), shown from the Stokes flows around a moving and a turning ball, so a free ball in a pipe lags the water at its centre by 2/3 (a/R)^2. |
 | [`virial_coefficients`](virial_coefficients.totum.py) | The second virial coefficient of a classical Lennard-Jones gas, bounded by integrating the pair weight and compared with argon measurements.; hard spheres press as Carnahan and Starling's closed form says, up to freezing. |
 | [`boundary_layers`](boundary_layers.totum.py) | Prandtl's thin-layer equations and the Blasius wall shear enclosed between 0.3315 and 0.3325. |
-| [`turbulent_flow`](turbulent_flow.totum.py) | Kolmogorov's four-fifths law, inertial spectra, and vortex shedding from a cylinder. |
+| [`turbulent_flow`](turbulent_flow.totum.py) | Kolmogorov's four-fifths law, the Kolmogorov microscales and the Re^(3/4) spread of eddy sizes, inertial spectra, and vortex shedding from a cylinder. |
 | [`viscous_flow`](viscous_flow.totum.py) | Navier–Stokes, lubrication in a round gap, Stokes and Oseen drag, Purcell's scallop theorem for swimming without inertia, and dimensionless flow ratios. |
 | [`waves_of_atoms`](waves_of_atoms.totum.py) | Waves along atoms on springs give the speed of sound, a gap between two kinds of atoms, the Debye heat capacity of a solid (T^3 when cold, 3R when warm), and thermal expansion from lopsided bonds. |
 
