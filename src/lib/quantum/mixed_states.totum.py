@@ -255,6 +255,68 @@ def arrow(rho):
     return tuple(average(s, rho) for s in _m.pauli)
 
 
+def _one_qubit(rho, sigma):
+    """Both are states of one qubit."""
+    return all(isinstance(x, _m.Matrix) and x.shape == (2, 2) and is_state(x) for x in (rho, sigma))
+
+
+def fidelity(rho, sigma):
+    """How alike two states are, from 0 for states that no measurement confuses to 1 for the
+    same state (Uhlmann and Jozsa): (Tr sqrt(sqrt(rho) sigma sqrt(rho)))^2.
+
+    If either state is fully known, this is Tr(rho sigma), the chance that the other passes a
+    test for it. For one qubit, it is Tr(rho sigma) + sqrt(1 - Tr rho^2) sqrt(1 - Tr sigma^2)
+    (Hubner; Liang et al., Rep. Prog. Phys. 82, 076001 (2019), eq. 2.9), as the matrix square
+    root is not exact in general. Other mixed states are refused.
+    """
+    must_be_state(rho)
+    must_be_state(sigma)
+    overlap = _number((rho @ sigma).trace)
+    if rho.shape == sigma.shape == (2, 2):
+        return overlap + sqrt(1 - purity(rho)) * sqrt(1 - purity(sigma))
+    if purity(rho) == 1 or purity(sigma) == 1:
+        return overlap
+    raise ChemError(
+        "the fidelity of two mixed states is given here only for one qubit, or when one of "
+        "them is fully known"
+    )
+
+
+def trace_distance(rho, sigma):
+    """Half the sum of the sizes of the eigenvalues of rho - sigma: the most by which any test
+    can tell the two states apart. For one qubit it is half the distance between their arrows.
+    Larger states are refused."""
+    if not _one_qubit(rho, sigma):
+        raise ChemError("the trace distance is given here only for two states of one qubit")
+    gaps = (a - b for a, b in zip(arrow(rho), arrow(sigma), strict=True))
+    return sqrt(sum((gap**2 for gap in gaps), exact(0))) / 2
+
+
+@law(
+    when=_one_qubit,
+    source=(
+        "Fuchs and van de Graaf, Cryptographic distinguishability measures for quantum "
+        "mechanical states, IEEE Trans. Inf. Theory 45, 1216 (1999), eq. 46, "
+        "arXiv:quant-ph/9712042"
+    ),
+)
+def fidelity_bounds_the_distance(rho, sigma):
+    """The trace distance of two states lies between 1 - sqrt(F) and sqrt(1 - F), where F is
+    their `fidelity`. Two states that are alike cannot be told apart well, and the reverse.
+
+    It holds for states of any size; it is checked here for one qubit, where both can be
+    computed without a matrix square root.
+    The upper bound is reached by two states that are fully known.
+    """
+    alike, apart = fidelity(rho, sigma), trace_distance(rho, sigma)
+
+    def at_most(x, y):
+        """Whether x is below y, or equal to it within a millionth."""
+        return agrees(x, y, within=exact("1e-6")) or x < y
+
+    return at_most(1 - sqrt(alike), apart) and at_most(apart, sqrt(1 - alike))
+
+
 # Spin up and down, as columns, and the two sideways states halfway between
 # them.
 _up, _down = _m.column(turn(0), 0), _m.column(0, turn(0))
@@ -380,3 +442,44 @@ def only_a_matrix_can_be_a_state_and_entropies_are_not_below_zero():
         and whole_and_parts.applies(exact(1), exact(1), exact(0))
         and not whole_and_parts.applies(exact(-1), exact(1), exact(0))
     )
+
+
+@theorem
+def fidelity_is_the_chance_a_known_state_passes():
+    """Up and down never pass for each other, up passes for sideways half of the time, and so
+    does any fully known state for the state of which nothing is known."""
+    up, down, right = pure(_up), pure(_down), pure(_right)
+    nothing = mixture((_half, _up), (_half, _down))
+    return (
+        fidelity(up, down) == 0
+        and fidelity(up, right) == _half
+        and agrees(fidelity(right, nothing), _half)
+        and agrees(fidelity(nothing, nothing), 1)
+    )
+
+
+@theorem
+def fidelity_bounds_how_well_two_qubits_can_be_told_apart():
+    """For up and sideways, F = 1/2 and D = sqrt(1/2), which reaches the upper bound. For two
+    mixed states with arrows (1/3, 2/3, 1/3) and (0, 0, 1/2), D lies strictly between."""
+    up, right = pure(_up), pure(_right)
+    first = from_arrow(*(exact(x) for x in ("1/3", "2/3", "1/3")))
+    second = from_arrow(exact(0), exact(0), _half)
+    apart = trace_distance(first, second)
+    alike = fidelity(first, second)
+    return (
+        agrees(trace_distance(up, right) ** 2, _half)
+        and fidelity_bounds_the_distance(up, right)
+        and fidelity_bounds_the_distance(first, second)
+        and 1 - sqrt(alike) < apart < sqrt(1 - alike)
+    )
+
+
+@theorem
+def the_bound_is_refused_beyond_one_qubit():
+    """Two qubits, and a matrix that is no state, are outside the range."""
+    two = pure(_pair)
+    bad = from_arrow(exact(1), exact(1), exact(0))
+    up = pure(_up)
+    law = fidelity_bounds_the_distance
+    return law.applies(up, up) and not (law.applies(two, two) or law.applies(bad, up))

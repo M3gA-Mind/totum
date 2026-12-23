@@ -30,6 +30,17 @@ def _unknowns(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
     return {atom for atom in _reachable(atoms, *formulas) if atoms[atom].kind == "unknown"}
 
 
+def _unknowns_and_wholes(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
+    """Every unknown and every whole number in some formulas, found as `_unknowns` finds them.
+
+    A step that puts formulas in for what a statement speaks of, as an event or a method does, has
+    to leave a whole number that never changes where it is, as it does a plain one.
+    """
+    return {
+        atom for atom in _reachable(atoms, *formulas) if atoms[atom].kind in ("unknown", "whole")
+    }
+
+
 def _reachable(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
     """Every atom in some formulas, and in what each of them is made of, all the way down."""
     found, waiting = set(), [atom for one in formulas for atom in _atoms_in(one)]

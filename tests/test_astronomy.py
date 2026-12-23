@@ -18,6 +18,21 @@ def solar_mass() -> Quantity:
     return mass
 
 
+def test_the_magnetopause_fit_is_refused_outside_the_crossings_it_was_made_from() -> None:
+    magnetospheres = use("magnetospheres")
+    push = quantity("2 nPa")
+    assert magnetospheres.shue_nose(push, quantity("0 nT")) > 5 * magnetospheres.earth_radius
+    for outside in ("0.3 nPa", "10 nPa"):
+        with pytest.raises(ChemError, match="the fit covers a push of"):
+            magnetospheres.shue_nose(quantity(outside), quantity("0 nT"))
+    # The law is the balance itself, so it holds where the balance puts the nose and nowhere else.
+    field, radius = magnetospheres.earth_field, magnetospheres.earth_radius
+    nose = magnetospheres.nose(field, radius, push)
+    assert magnetospheres.nose_balances_the_wind(nose, field, radius, push)
+    assert not magnetospheres.nose_balances_the_wind(2 * nose, field, radius, push)
+    assert not magnetospheres.nose_balances_the_wind.applies(nose, field, radius, 0 * push)
+
+
 def close(a: Quantity | Fraction | int, b: Quantity | Fraction | int, share: str) -> bool:
     """Whether two numbers differ by at most a share of the second, leaving out their bounds."""
     one, two = (x.value if isinstance(x, Quantity) else Fraction(x) for x in (a, b))
@@ -1054,3 +1069,37 @@ def test_a_medium_cannot_make_light_grow() -> None:
         attenuation.depth_of_share(exact(2))
     back = attenuation.share_left(attenuation.depth_of_share(exact("1/3")))
     assert close(back, exact("1/3"), "1e-9")
+
+
+def test_the_spiral_unwinds_in_a_faster_wind_and_towards_the_pole() -> None:
+    wind = use("solar_wind")
+    turning, near = quantity("2.86e-6 s^-1"), quantity("1 au")
+    slow = wind.spiral_tangent(turning, near, exact("3/2"), quantity("400 km/s"))
+    fast = wind.spiral_tangent(turning, near, exact("3/2"), quantity("800 km/s"))
+    pole = wind.spiral_tangent(turning, near, exact(0), quantity("400 km/s"))
+    assert close(slow / fast, 2, "1e-9")
+    assert pole == 0 * pole
+
+
+def test_the_spiral_refuses_cases_inside_the_source_surface_or_without_a_wind() -> None:
+    wind, sun = use("solar_wind"), use("orbits").sun
+    turning, speed = quantity("2.86e-6 s^-1"), quantity("400 km/s")
+    with pytest.raises(ChemError, match=r"at least 2\.5 solar radii"):
+        wind.spiral_tangent(turning, 2 * sun.radius, exact("3/2"), speed)
+    with pytest.raises(ChemError, match="above zero"):
+        wind.spiral_tangent(turning, quantity("1 au"), exact("3/2"), 0 * speed)
+    with pytest.raises(ChemError, match="colatitude from 0"):
+        wind.spiral_tangent(turning, quantity("1 au"), exact(4), speed)
+    with pytest.raises(ChemError, match="the speed must be a quantity in m/s"):
+        wind.spiral_tangent(turning, quantity("1 au"), exact("3/2"), quantity("400 km"))
+
+
+def test_the_radial_field_is_followed_only_outwards_from_the_source_surface() -> None:
+    wind = use("solar_wind")
+    field = quantity("1e-4 T")
+    twice = wind.radial_field(field, wind.source_surface, 2 * wind.source_surface)
+    assert close(twice / field, exact("1/4"), "1e-12")
+    with pytest.raises(ChemError, match="followed out from the source surface"):
+        wind.radial_field(field, quantity("1 au"), wind.source_surface)
+    with pytest.raises(ChemError, match="the field_at_source must be a quantity in T"):
+        wind.radial_field(exact(1), wind.source_surface, quantity("1 au"))
