@@ -1937,6 +1937,23 @@ source(
     url="https://turbulence.idies.jhu.edu/docs/isotropic/README-isotropic.pdf",
 )
 
+source(
+    "peterson-2006",
+    "Peterson, Hummel, Pauls, Armstrong, Benson, Gilbreath, Hindsley, Hutter, Johnston, "
+    "Mozurkewich and Schmitt, Astrophys. J. 636, 1087, Table 2: Altair as a turning star, "
+    "resolved with long-baseline interferometry",
+    year=2006,
+    doi="10.1086/497981",
+)
+source(
+    "monnier-2007",
+    "Monnier, Zhao, Pedretti, Thureau, Ireland, Muirhead, Berger, Millan-Gabet, Van Belle, ten "
+    "Brummelaar, McAlister, Ridgway, Turner, Sturmann, Sturmann and Berger, Science 317, 342, "
+    "Table 1: an image of Altair's surface, and the turning star fitted to it",
+    year=2007,
+    doi="10.1126/science.1143205",
+)
+
 keio_glucose_2006 = source(
     "baba-2006-keio-glucose",
     "Baba et al., Construction of Escherichia coli K-12 in-frame, single-gene knockout mutants",

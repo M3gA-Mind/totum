@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, H, Quantity, exact, exp, quantity, use
+from totum import ChemError, H, Quantity, exact, exp, quantity, sqrt, use
 from totum.checking.checker import check
 from totum.numbers.units import middle
 
@@ -1175,3 +1175,37 @@ def test_the_pulsation_constant_fixes_the_density_only_for_delta_scuti_masses() 
     assert not law.applies(period, exact(2), exact(0))
     with pytest.raises(ChemError, match="mass is a share of the Sun's"):
         oscillations.pulsation_constant(period, exact(-2), exact(3))
+def test_a_sun_like_star_that_barely_turns_is_hardly_flattened_or_darkened() -> None:
+    """The Sun turns once in 25.4 days, which flattens it by a part in 100,000 and leaves its
+    poles 3 mK hotter, so a sphere at one temperature still sits on its level surface."""
+    stars = use("stars")
+    pull, radius = stars.sun.pull, stars.sun.radius
+    rotation = 2 * quantity("3.14159265358979 rad") / (exact("25.4") * quantity("86400 s"))
+    flattening = rotation**2 * radius**3 / (2 * pull)
+    assert quantity("1e-5") < flattening < quantity("1.1e-5")
+    equatorial = radius * (1 + flattening)
+    assert stars.a_turning_star_sits_on_one_level_surface(pull, radius, equatorial, rotation)
+    hot = stars.polar_gravity(pull, radius)
+    cool = stars.equatorial_gravity(pull, equatorial, rotation)
+    assert hot > cool
+    warmer = stars.sun.temperature * sqrt(sqrt(hot / cool))
+    assert warmer - stars.sun.temperature < quantity("0.1 K")
+
+
+def test_a_star_with_no_size_and_one_spun_past_break_up_are_refused() -> None:
+    """Break-up needs a polar radius, and past it no level surface holds the gas."""
+    stars = use("stars")
+    pull, polar = stars.sun.pull, stars.sun.radius
+    with pytest.raises(ChemError, match="polar radius above zero"):
+        stars.break_up_rotation(pull, 0 * polar)
+    fastest = stars.break_up_rotation(pull, polar)
+    edge, hot = 3 * polar / 2, stars.sun.temperature
+    assert not stars.a_turning_star_sits_on_one_level_surface.applies(
+        pull, polar, edge, fastest * exact("101/100")
+    )
+    assert not stars.a_radiative_surface_darkens_with_its_gravity.applies(
+        pull, polar, edge, fastest * exact("101/100"), hot, hot
+    )
+    assert not stars.a_radiative_surface_darkens_with_its_gravity.applies(
+        pull, polar, edge, fastest / 2, hot, 0 * hot
+    )
