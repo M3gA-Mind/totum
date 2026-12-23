@@ -891,8 +891,8 @@ def without_microwaves_there_are_no_steps():
     )
 
 
-# The Pauli (Clogston-Chandrasekhar) limit: a field that acts on spin alone breaks the pairs once its
-# Zeeman energy reaches gap / sqrt 2.
+# The Pauli (Clogston-Chandrasekhar) limit: a field that acts on spin alone breaks the pairs
+# once its Zeeman energy reaches gap / sqrt 2.
 _bohr = use("magnetic_moments").bohr_magneton
 
 
