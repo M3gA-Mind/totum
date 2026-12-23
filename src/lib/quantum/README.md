@@ -18,7 +18,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`klein_gordon`](klein_gordon.totum.py) | The free scalar equation and its certified free Schrödinger limit. |
 | [`ladder_states`](ladder_states.totum.py) | Quanta added and taken away one at a time: why place and momentum do not commute, and steady and squeezed states. |
 | [`magnetic_moments`](magnetic_moments.totum.py) | Spins as magnets: level splitting in a field, resonance, and the turning of a spin. |
-| [`many_particles`](many_particles.totum.py) | Particles of one kind, counted state by state: why fermions exclude each other, and how electrons become qubits. |
+| [`many_particles`](many_particles.totum.py) | Particles of one kind, counted state by state: why fermions exclude each other, how electrons become qubits, and the superexchange 4 t^2 / U between two atoms. |
 | [`matter_waves`](matter_waves.totum.py) | Moving particles as waves: de Broglie wavelength and the uncertainty principle. |
 | [`measurement`](measurement.totum.py) | What a measurement finds and leaves behind: sharp and unsharp ones, uncertainty for any two observables, and watched spins. |
 | [`mixed_states`](mixed_states.totum.py) | Systems that are not fully known: mixtures, parts of something larger, entropy in bits, and how alike two states are (fidelity) against how well they can be told apart. |
