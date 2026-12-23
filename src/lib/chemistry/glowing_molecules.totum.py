@@ -6,7 +6,9 @@ excitation. An excited molecule can step down one rung of the same spin, emit a 
 decay without a photon, or cross to either of two triplet states. A crossing ends the walk.
 The model assumes no excitation from below, no return from a triplet, and constant rates.
 Kasha's rule bounds upper-state fluorescence. El-Sayed's rule compares two competing
-crossings from the same singlet, with and without a change of orbital type.
+crossings from the same singlet, with and without a change of orbital type. Foerster
+transfer to a nearby acceptor is one more exit, with a rate that falls as the sixth power of
+the distance.
 """
 
 from bisect import bisect_right as _bisect_right
@@ -414,3 +416,84 @@ def quinine_and_the_red_dye_have_different_excitation_dependence():
 # by Rai-Constapel et al. (doi:10.1021/jp401755j). The thioxanthone study
 # doi:10.1039/C5CP06849E compares transient spectra with computed channel rates.
 # Neither supplies two measured competing orbital-specific rates from the same singlet.
+
+
+# Handing the excitation to a neighbour (Foerster 1948). An excited donor can also give its
+# energy, without light, to an acceptor whose absorption overlaps the donor's glow. The two
+# oscillating dipoles couple as 1/r^3, so the rate goes as 1/r^6: k_T = (1/tau)(R0/r)^6, where
+# tau is the donor's lifetime alone and R0, the Foerster radius, is the distance at which
+# transfer is as fast as everything else the donor does. It is one more exit in the race above.
+
+
+def forster_rate(lifetime, forster_radius, distance):
+    """The rate of transfer from a donor of `lifetime` to an acceptor `distance` away:
+    (1/tau)(R0/r)^6."""
+    return (forster_radius / distance) ** 6 / lifetime
+
+
+def transfer_efficiency(forster_radius, distance):
+    """The share of excitations handed over: R0^6 / (R0^6 + r^6)."""
+    return forster_radius**6 / (forster_radius**6 + distance**6)
+
+
+def _two_dyes_apart(efficiency, forster_radius, distance):
+    """The Foerster radius and the distance are above zero, and the efficiency is from 0 to 1."""
+    return forster_radius > quantity("0 m") and distance > quantity("0 m") and 0 <= efficiency <= 1
+
+
+@law(
+    when=_two_dyes_apart,
+    source=(
+        "Foerster, Zwischenmolekulare Energiewanderung und Fluoreszenz, Ann. Phys. 437, 55 "
+        "(1948), doi:10.1002/andp.19484370105"
+    ),
+)
+def forster_transfer(efficiency, forster_radius, distance):
+    """The share of a donor's excitations that pass to an acceptor `distance` away agrees with
+    `transfer_efficiency`, R0^6 / (R0^6 + r^6).
+
+    Approximate: the two dyes are point dipoles, so they must be farther apart than their own
+    size, which is about a nanometre; R0 holds for one average of their orientations, kappa^2
+    = 2/3 when both turn freely, and for one medium. Closer than a nanometre the orbitals
+    touch and transfer by exchange takes over (Dexter 1953, doi:10.1063/1.1699044), falling
+    off exponentially instead.
+    """
+    return agrees(efficiency, transfer_efficiency(forster_radius, distance))
+
+
+@theorem
+def half_is_handed_over_at_the_forster_radius_and_little_at_twice_it():
+    """At R0 half the excitations pass; at half R0, 64 in 65; at twice R0, 1 in 65. The ruler
+    reads only within a factor of two of R0."""
+    r0 = quantity("5 nm")
+    law = forster_transfer
+    return (
+        law(exact("1/2"), r0, r0)
+        and law(exact("64/65"), r0, r0 / 2)
+        and law(exact("1/65"), r0, 2 * r0)
+    )
+
+
+@theorem
+def transfer_is_one_more_exit_from_the_donor():
+    """A donor that glows at 4e7 per second and loses 6e7 per second otherwise has a lifetime
+    of 10 ns. With an acceptor at R0, at half R0, or at twice R0, the transfer rate joins its
+    other losses, and the share of its glow that it loses is the efficiency."""
+    glow, other = quantity("4e7 s^-1"), quantity("6e7 s^-1")
+    lifetime = 1 / (glow + other)
+    r0 = quantity("5 nm")
+    for distance in (r0, r0 / 2, 2 * r0):
+        transfer = forster_rate(lifetime, r0, distance)
+        alone = fluorescence_yield(ladder(state(_ZERO, glow, other)))
+        paired = fluorescence_yield(ladder(state(_ZERO, glow, other + transfer)))
+        if not forster_transfer(1 - paired / alone, r0, distance):
+            return False
+    return True
+
+
+@theorem
+def dyes_in_the_same_place_are_refused():
+    """At zero distance the rate is infinite and the dipoles are not points: out of the law."""
+    law = forster_transfer
+    r0 = quantity("5 nm")
+    return law.applies(exact("1/2"), r0, r0) and not law.applies(1, r0, quantity("0 nm"))

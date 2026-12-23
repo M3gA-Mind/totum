@@ -316,3 +316,122 @@ def weak_waves_are_the_limit_of_exact_ones():
     # The exact wave, with a shape that grows in step with time.
     far = _einstein.Curvature(_einstein.wave(lambda u: u), (3, 1, 1, 1))
     return far.riemann[1][0][1][0] == -far.riemann[2][0][2][0] and _einstein.empty_space(far)
+
+
+# A background of waves from many sources, or from the early universe, is told by how its energy
+# spreads over frequency. Maggiore, Gravitational wave experiments and early universe cosmology,
+# Phys. Rep. 331, 283 (2000), doi:10.1016/S0370-1573(99)00102-7, arXiv:gr-qc/9909001, section 2.
+_MAGGIORE = (
+    "Maggiore, Gravitational wave experiments and early universe cosmology, Phys. Rep. 331, "
+    "283 (2000), doi:10.1016/S0370-1573(99)00102-7, section 2.1, equations 16 and 17"
+)
+_PLAIN = pi.dimension  # the dimension of a number with no unit
+
+
+def _plain(x):
+    """Whether `x` is a number with no unit."""
+    whole = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
+    return whole or (isinstance(x, Quantity) and x.dimension == _PLAIN)
+
+
+def _per_second(x):
+    """Whether `x` is a rate, such as a frequency in Hz or an expansion rate."""
+    return isinstance(x, Quantity) and x.dimension == quantity("1 s^-1").dimension
+
+
+def _check_background(frequency, strain, rate=None):
+    """Refuse a frequency or a rate that is not per time, or a strain that is not a plain number."""
+    if not _per_second(frequency):
+        raise ChemError(f"the frequency must be a quantity in Hz or its kind: it is {frequency!r}")
+    if rate is not None and not _per_second(rate):
+        raise ChemError(f"the expansion rate must be a quantity per time: it is {rate!r}")
+    if not _plain(strain):
+        raise ChemError(f"the characteristic strain must be a plain number: it is {strain!r}")
+
+
+def background_energy_per_log_frequency(frequency, strain):
+    """d rho_gw / d ln f = pi f^2 h_c^2 / (4 G), as a mass density, Maggiore's equation 16.
+
+    It follows from the energy of the waves, the time average of the square of their rate of
+    stretch over 32 pi G, spread over frequency with `strain` the characteristic strain h_c(f).
+    """
+    _check_background(frequency, strain)
+    return pi * frequency**2 * strain**2 / (4 * _gravity)
+
+
+def background_share(frequency, strain, rate):
+    """Omega_gw(f): the energy per unit of ln f over the critical density for the expansion rate.
+
+    The critical density is `expansion.critical_density`, 3 H0^2 / (8 pi G).
+    """
+    _check_background(frequency, strain, rate)
+    if not (frequency > 0 * frequency and rate > 0 * rate):
+        raise ChemError("the frequency and the expansion rate must be above zero")
+    energy = background_energy_per_log_frequency(frequency, strain)
+    return energy / _expansion.critical_density(rate)
+
+
+def strain_squared_from_spectral_density(frequency, density):
+    """h_c(f)^2 = 2 f S_h(f), from the one-sided spectral density of the strain, equation 12."""
+    if not _per_second(frequency) or not frequency > 0 * frequency:
+        raise ChemError(f"the frequency must be a quantity in Hz above zero: it is {frequency!r}")
+    if not (isinstance(density, Quantity) and density.dimension == quantity("1 s").dimension):
+        raise ChemError(f"the spectral density must be a quantity in Hz^-1: it is {density!r}")
+    return 2 * frequency * density
+
+
+def _a_background(share, frequency, strain, rate):
+    """The frequency and the expansion rate are above zero, and the share and the strain are
+    not below zero."""
+    _check_background(frequency, strain, rate)
+    if not _plain(share):
+        raise ChemError(f"the share must be a plain number: it is {share!r}")
+    return frequency > 0 * frequency and rate > 0 * rate and share >= 0 and strain >= 0
+
+
+@law(when=_a_background, source=_MAGGIORE)
+def background_spectrum(share, frequency, strain, rate):
+    """Omega_gw(f) = 2 pi^2 f^2 h_c(f)^2 / (3 H0^2): the share of the critical density in waves
+    per unit of ln f, from the characteristic strain.
+
+    `share` is Omega_gw(f), `frequency` f, `strain` h_c(f), and `rate` the Hubble rate H0. It
+    holds for a background that is the same in every direction, steady and unpolarised, with
+    wavelengths short enough that its energy can be averaged over several of them.
+    """
+    return agrees(share, 2 * pi**2 * frequency**2 * strain**2 / (3 * rate**2))
+
+
+@theorem
+def a_share_of_one_at_one_hertz_strains_space_by_1_263e_minus_18():
+    """Maggiore's equation 19: h_c(f) ~ 1.263e-18 (1 Hz / f) sqrt(h0^2 Omega_gw(f)), with
+    H0 = h0 x 100 km/s/Mpc. So at 1 Hz, with h0 = 1 and a share of 1, h_c^2 is (1.263e-18)^2 to
+    within the rounding of the last digit. This is the source's own number, worked from the
+    formula, and not an independent measurement."""
+    rate = quantity("100 km/s") / _expansion.megaparsec
+    frequency = quantity("1 Hz")
+    strain_squared = 3 * rate**2 / (2 * pi**2 * frequency**2)
+    return abs(strain_squared / exact("1.263e-18") ** 2 - 1) < exact("1e-3")
+
+
+@theorem
+def the_share_from_the_critical_density_keeps_the_spectrum():
+    """Equation 16 over the critical density of `expansion` gives equation 17, at a background
+    of h_c = 1e-24 at 1 Hz with today's measured expansion rate."""
+    frequency, strain, rate = quantity("1 Hz"), exact("1e-24"), _expansion.hubble_constant
+    share = background_share(frequency, strain, rate)
+    density = exact("1e-48") / quantity("2 Hz")
+    return background_spectrum(share, frequency, strain, rate) and agrees(
+        strain_squared_from_spectral_density(frequency, density), strain**2
+    )
+
+
+@theorem
+def a_spectrum_needs_a_frequency_and_an_expansion_above_zero():
+    """A case on each side of the range: the law applies to a background at 1 Hz in an
+    expanding universe, and not at zero frequency or with no expansion."""
+    frequency, rate = quantity("1 Hz"), _expansion.hubble_constant
+    return (
+        background_spectrum.applies(exact(0), frequency, exact(0), rate)
+        and not background_spectrum.applies(exact(0), 0 * frequency, exact(0), rate)
+        and not background_spectrum.applies(exact(0), frequency, exact(0), 0 * rate)
+    )
