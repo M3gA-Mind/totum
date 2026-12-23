@@ -37,3 +37,6 @@ These laws continue the [ranges catalog](../ranges.md#ranges-that-are-checked).
 | `cylinder_safety_factor` | `magnetic_confinement` | The radii, the field, and the current are above zero, and the column is thinner than the ring is wide: a below R. |
 | `wave_breaking_caps_the_wake` | `laser_plasma` | The density of electrons and the field are above zero. |
 | `light_holds_an_electron_at_this_energy` | `laser_plasma` | The field and the frequency of the light are above zero, the energy is not below zero, and the normalized amplitude a_0 is below 1, so the electron quivers slower than light. |
+| `the_field_leads_below_a_beta_of_one` | `plasma` | The pressure is above zero and the field is not zero, so the ratio means something. |
+| `electrons_run_away_above_the_critical_field` | `plasma` | The field, the density and the Coulomb logarithm are above zero. |
+| `light_stops_above_the_critical_density` | `plasma` | The density and the wavelength are above zero. |
