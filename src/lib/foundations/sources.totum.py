@@ -601,6 +601,13 @@ source(
     url="https://web.lemoyne.edu/Giunta/classicalcs/grahameff.html",
 )
 
+source(
+    "grilli-di-cortona-2016",
+    "Grilli di Cortona, Hardy, Pardo Vega and Villadoro, JHEP 2016(1), 034",
+    year=2016,
+    doi="10.1007/JHEP01(2016)034",
+)
+
 source("gravity-2021", "GRAVITY Collaboration, A&A 647, A59", year=2021)
 
 source(
