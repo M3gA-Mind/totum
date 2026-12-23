@@ -1582,6 +1582,14 @@ source(
 )
 
 source(
+    "xie-2005",
+    "Xie and Pfister, Low-frequency measurements of electro-optic coefficients of Na:KTP and RTA,"
+    " arXiv:physics/0507123, the KTP value it quotes",
+    year=2005,
+    url="https://arxiv.org/abs/physics/0507123",
+)
+
+source(
     "ciocca-1992",
     "Ciocca et al., Phys. Rev. A 45, 4720, as tabulated by Sansonetti",
     year=1992,
