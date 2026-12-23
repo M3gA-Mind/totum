@@ -667,3 +667,259 @@ def more_plane_waves_only_lower_the_levels_and_the_gap_is_not_yet_converged():
     now = _ev(level("Si", _BRANCH, 4, _CUT, halvings=13) - valence_top("Si"))
     before = _gap_estimate("Si", _ZERO)
     return all(drops) and middle(before) - middle(now) > exact("0.1")
+
+
+# Graphene, whose bands this program's machinery is not built for - a honeycomb
+# is not an fcc crystal - but whose answer near the corner of the zone is simple
+# enough to state on its own. Two carbon atoms a cell, one orbital each, and the
+# two bands touch at the corner, so near there the energy is linear in the
+# momentum instead of quadratic, and the ladder a magnetic field makes goes as
+# the square root of the level number instead of straight up it.
+_GRAPHENE = (
+    "A. H. Castro Neto, F. Guinea, N. M. R. Peres, K. S. Novoselov and A. K. Geim, The electronic "
+    "properties of graphene, Rev. Mod. Phys. 81, 109 (2009), arXiv:0709.1163: the conical "
+    "dispersion E = +- v_F |q| with v_F = 3 t a/2 ~ 1e6 m/s, the Landau levels E = +- w_c sqrt(N) "
+    "with w_c = sqrt(2) v_F/l_B, and the transmission through a barrier at |V_0| >> |E|"
+)
+
+_constants = use("constants")
+_particles = use("particles")
+_h_bar = _constants.reduced_planck
+_charge = _constants.elementary_charge
+
+
+def _like(x, unit):
+    """A quantity in that unit or one of its kind."""
+    return isinstance(x, Quantity) and x.dimension == quantity(f"1 {unit}").dimension
+
+
+def _in(unit, **values):
+    """Refuse a value that is not a quantity in that unit or one of its kind."""
+    for name, x in values.items():
+        if not _like(x, unit):
+            raise ChemError(f"the {name} must be a quantity in {unit} or its kind: it is {x!r}")
+
+
+# The Fermi velocity of graphene, quoted as about 1e6 m/s; the review's own
+# cyclotron energies, 0.14 eV at 12 T and 0.1 eV at 6 T, want a slightly larger
+# value, so the theorem below tests the ratio of the two and not either alone.
+fermi_velocity = quantity("1e6 m/s")
+
+
+def dirac_energy(velocity, wavenumber):
+    """hbar v_F |q|: the energy of an electron a little way from the corner of the zone.
+
+    Linear, not quadratic, so the carriers have no mass to speak of and a speed that does not
+    depend on how fast they are going: about a three-hundredth of light's, whatever the energy.
+    """
+    _in("m/s", velocity=velocity)
+    _in("m^-1", wavenumber=wavenumber)
+    return _h_bar * velocity * wavenumber
+
+
+def _near_the_corner(energy, velocity, wavenumber):
+    """The momentum is measured from the corner of the zone and is above zero but well inside it:
+    under a tenth of 1/(0.142 nm), the carbon-carbon distance that sets the zone's size.
+    """
+    return (
+        _like(wavenumber, "m^-1")
+        and wavenumber > 0 * wavenumber
+        and wavenumber < quantity("1 nm^-1") / exact("1.42")
+        and velocity > 0 * velocity
+    )
+
+
+@law(when=_near_the_corner, source=_GRAPHENE)
+def the_bands_of_graphene_meet_in_a_cone(energy, velocity, wavenumber):
+    """Near the corner of graphene's zone the two bands meet and the energy is hbar v_F |q|, a cone
+    rather than a bowl, with v_F = 3 t a / 2 about 1e6 m/s.
+
+    Stated only near the corner: a tenth of the way out the conical form already carries a
+    correction of order (q/K)^2, and at the zone's edge the bands are nothing like a cone. A
+    momentum of zero is refused rather than called a cone: that is the touching point itself, where
+    the two bands are one and the slope is undefined.
+    """
+    return agrees(energy, dirac_energy(velocity, wavenumber))
+
+
+def squared_landau_energy(velocity, field, level_number):
+    """2 e hbar v_F^2 B N, the square of the N-th Landau level of graphene.
+
+    Squared, to stay exact: the level itself is E = v_F sqrt(2 e hbar B N), which for N above zero
+    is not an exact quantity. Written this way it also says plainly what is strange about it - the
+    energy grows as the square root of the field and of the level, where an ordinary band gives
+    hbar e B/m times a whole number.
+    """
+    _in("T", field=field)
+    return 2 * _charge * _h_bar * velocity**2 * field * exact(level_number)
+
+
+def _a_landau_level(squared, velocity, field, level_number):
+    """The field and the Fermi velocity are above zero, and the level is a whole number, zero or
+    more: graphene has a level at zero energy, which an ordinary band does not.
+    """
+    plain = isinstance(level_number, int | type(exact(1))) and not isinstance(level_number, bool)
+    return (
+        _like(field, "T")
+        and field > 0 * field
+        and velocity > 0 * velocity
+        and plain
+        and level_number == int(level_number)
+        and int(level_number) >= 0
+    )
+
+
+@law(when=_a_landau_level, source=_GRAPHENE)
+def a_magnetic_field_stacks_graphene_as_the_root_of_the_level(
+    squared, velocity, field, level_number
+):
+    """In a field B graphene's levels sit at E = +- v_F sqrt(2 e hbar B N), so E^2 = 2 e hbar
+    v_F^2 B N, with N = 0, 1, 2, ... and a level at exactly zero energy.
+
+    The zero mode is the whole of the anomaly: it is shared between electrons and holes, which is
+    why graphene's Hall plateaus come at half-odd multiples of 4 e^2/h rather than whole ones. A
+    field of zero is refused, there being no ladder to climb then; a negative or fractional level
+    is refused too.
+    """
+    return agrees(squared, squared_landau_energy(velocity, field, level_number))
+
+
+def barrier_transmission(angle, barrier_phase):
+    """cos^2(phi)/(1 - cos^2(D q_x) sin^2(phi)): how much of a Dirac electron goes through a tall
+    barrier, with phi the angle of approach and D q_x the phase it picks up inside.
+
+    At phi = 0 this is 1 whatever the barrier, which is Klein's paradox: a barrier taller than the
+    electron's own energy stops nothing at all coming straight at it. A non-relativistic electron
+    at normal incidence always gets through less than all of the way.
+    """
+    return cos(angle) ** 2 / (1 - cos(barrier_phase) ** 2 * sin(angle) ** 2)
+
+
+def _a_tall_barrier(transmission, angle, barrier_phase):
+    """The approach is from the front, within a quarter turn of straight on, and the barrier is far
+    taller than the electron's energy, which is what this form of the transmission assumes.
+    """
+    return abs(middle(angle)) < middle(pi) / 2
+
+
+@law(when=_a_tall_barrier, source=_GRAPHENE)
+def a_tall_barrier_lets_a_dirac_electron_straight_through(transmission, angle, barrier_phase):
+    """For a barrier far taller than the electron's energy, the share that gets through is
+    cos^2(phi)/(1 - cos^2(D q_x) sin^2(phi)), which is 1 at normal incidence for any barrier.
+
+    An approach of a quarter turn or more is refused: the electron is then not coming at the
+    barrier at all, and the formula would call that transmission zero rather than undefined.
+    """
+    return agrees(transmission, barrier_transmission(angle, barrier_phase))
+
+
+@theorem
+def graphenes_carriers_run_at_a_three_hundredth_of_light():
+    """A Fermi velocity of 1e6 m/s is light's speed over 300, and at that speed an electron a tenth
+    of a reciprocal nanometre from the corner carries 66 meV, which is what makes graphene's
+    electrons reach optical energies at momenta a semiconductor would call nothing.
+    """
+    energy = dirac_energy(fermi_velocity, quantity("0.1 nm^-1"))
+    return (
+        abs(fermi_velocity * 300 - _constants.speed_of_light)
+        < _constants.speed_of_light / exact(20)
+        and abs(energy - quantity("65.8 meV")) < quantity("0.5 meV")
+        and the_bands_of_graphene_meet_in_a_cone(energy, fermi_velocity, quantity("0.1 nm^-1"))
+        and not the_bands_of_graphene_meet_in_a_cone(
+            2 * energy, fermi_velocity, quantity("0.1 nm^-1")
+        )
+    )
+
+
+@theorem
+def the_ladder_goes_as_the_root_of_the_field_and_not_as_the_field():
+    """Doubling the field from 6 to 12 tesla raises graphene's first level by sqrt(2), which is the
+    ratio of the review's own cyclotron energies, 0.1 and 0.14 eV. An ordinary parabolic band would
+    have doubled instead.
+
+    At 12 tesla that first level is 0.126 eV above the zero mode with a Fermi velocity of 1e6 m/s -
+    about 1,460 kelvin, which is why graphene's quantum Hall steps survive at room temperature,
+    where silicon's, at hbar e B/m = 1.4 meV, do not.
+    """
+    low = squared_landau_energy(fermi_velocity, quantity("6 T"), 1)
+    high = squared_landau_energy(fermi_velocity, quantity("12 T"), 1)
+    parabolic = _h_bar * _charge * quantity("12 T") / _particles.electron.mass
+    return (
+        agrees(high, 2 * low)
+        and abs(exact("0.14") / exact("0.1") - exact("1.414")) < exact("0.02")
+        and abs(sqrt(high) - quantity("126 meV")) < quantity("1 meV")
+        and abs(sqrt(high) / _constants.boltzmann - quantity("1460 K")) < quantity("10 K")
+        and abs(parabolic - quantity("1.39 meV")) < quantity("0.02 meV")
+        and sqrt(high) > 50 * parabolic
+        and a_magnetic_field_stacks_graphene_as_the_root_of_the_level(
+            high, fermi_velocity, quantity("12 T"), 1
+        )
+    )
+
+
+@theorem
+def graphene_has_a_level_at_no_energy_and_the_levels_crowd_as_they_climb():
+    """The zero mode sits at no energy at all, and above it the levels crowd together: the gap from
+    the first to the second is 0.414 of the first, from the ninth to the tenth only 0.162 of it, a
+    sixth. An ordinary ladder is evenly spaced, so the crowding is the square root seen in the
+    spectrum rather than in the field.
+    """
+    field = quantity("12 T")
+    squares = [squared_landau_energy(fermi_velocity, field, n) for n in range(0, 11)]
+    first = squares[1]
+    levels = [sqrt(square) for square in squares]
+    return (
+        middle(squares[0] / first) == 0
+        and a_magnetic_field_stacks_graphene_as_the_root_of_the_level(
+            0 * first, fermi_velocity, field, 0
+        )
+        and all(agrees(squares[n], exact(n) * first) for n in (2, 4, 9, 10))
+        and 2 * (levels[10] - levels[9]) < levels[2] - levels[1]
+        and abs((levels[2] - levels[1]) / levels[1] - exact("0.4142")) < exact("0.001")
+        and abs((levels[10] - levels[9]) / levels[1] - exact("0.1623")) < exact("0.001")
+    )
+
+
+@theorem
+def a_tall_barrier_is_no_barrier_at_all_to_an_electron_coming_straight_on():
+    """Straight on, every barrier lets a Dirac electron through entirely, whatever phase it picks
+    up inside: the transmission is 1 at phi = 0 for a barrier phase of a quarter, half or whole
+    turn alike. At a quarter turn off axis and a quarter-turn phase only half gets through.
+
+    Klein's paradox is this: making the barrier taller does not help, because an electron that
+    cannot go over it goes through as a hole instead, and at normal incidence there is no way to
+    turn a Dirac electron around without flipping something it cannot flip.
+    """
+    quarter, half = pi / 2, pi
+    slant = barrier_transmission(pi / 4, quarter)
+    return (
+        agrees(barrier_transmission(0 * pi, quarter), 1)
+        and agrees(barrier_transmission(0 * pi, half), 1)
+        and agrees(barrier_transmission(0 * pi, pi / 7), 1)
+        and abs(slant - exact("1/2")) < exact("0.001")
+        and a_tall_barrier_lets_a_dirac_electron_straight_through(slant, pi / 4, quarter)
+        and not a_tall_barrier_lets_a_dirac_electron_straight_through(1, pi / 4, quarter)
+    )
+
+
+@theorem
+def a_momentum_of_zero_a_field_of_zero_and_a_sideways_approach_are_refused():
+    """The cone says nothing at the touching point, the ladder says nothing with no field, and the
+    transmission says nothing about an electron travelling along the barrier instead of at it.
+    """
+    wavenumber, field = quantity("0.1 nm^-1"), quantity("12 T")
+    energy = dirac_energy(fermi_velocity, wavenumber)
+    squared = squared_landau_energy(fermi_velocity, field, 1)
+    cone = the_bands_of_graphene_meet_in_a_cone
+    ladder = a_magnetic_field_stacks_graphene_as_the_root_of_the_level
+    through = a_tall_barrier_lets_a_dirac_electron_straight_through
+    return (
+        cone.applies(energy, fermi_velocity, wavenumber)
+        and not cone.applies(energy, fermi_velocity, 0 * wavenumber)
+        and not cone.applies(energy, fermi_velocity, quantity("10 nm^-1"))
+        and ladder.applies(squared, fermi_velocity, field, 1)
+        and not ladder.applies(squared, fermi_velocity, 0 * field, 1)
+        and not ladder.applies(squared, fermi_velocity, field, exact("1/2"))
+        and through.applies(exact(1), 0 * pi, pi / 2)
+        and not through.applies(exact(1), pi / 2, pi / 2)
+    )
