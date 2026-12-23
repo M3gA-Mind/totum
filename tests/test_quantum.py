@@ -183,6 +183,7 @@ def test_a_driven_junction_steps_by_whole_flux_quanta_times_the_frequency() -> N
         metals.shapiro_step(exact("3/2"), drive)
 
 
+@pytest.mark.library_program("bulk/superconductivity")
 def test_the_pauli_field_breaks_the_pairs_only_when_there_is_a_gap() -> None:
     """A gap of one meV breaks its pairs near 12 T; twice that field breaks them too, and a
     metal with no gap has no pairs to break."""
