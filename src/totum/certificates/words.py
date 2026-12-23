@@ -249,6 +249,9 @@ def in_words(s: Statement) -> list[str]:
     said += [of for pair in s.steps.values() for of in pair]
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
     said += [_atom(atom) for atom in s.bounds]
+    if s.rule == "joined":
+        # The words of a moment by a deadline, or of the first moment of something, name these.
+        said += [*(s.by or ()), *([s.first[1]] if s.first is not None else [])]
     if s.matrix_rank is not None:
         source, _ = s.matrix_rank
         said += [entry for row in source for entry in row]
@@ -351,6 +354,21 @@ def in_words(s: Statement) -> list[str]:
         goal = f"so, at the moment {e.until}"
     elif s.rule == "root":
         goal = f"so, there is exactly one number {s.atoms[s.root_at].name} with"
+    elif s.rule == "joined" and s.by is not None:
+        # The moment may be the one at which the clock is at the deadline. A motion that ends
+        # before then, or is cut before then by `throughout`, is not still going on then.
+        clock, deadline = (_formula_in_words(s.atoms, one) for one in s.by)
+        goal = (
+            f"so, if the motion is still going on at the moment {clock} is {deadline}, then at a "
+            "moment, at the start or later"
+        )
+    elif s.rule == "joined" and s.first is not None:
+        # Nothing shows that the moment comes, so the words say what is so if it does.
+        kind, of = s.first
+        goal = (
+            f"so, if at some moment, at the start or later, {_formula_in_words(s.atoms, of)} "
+            f"{kind} 0, then at the first such moment"
+        )
     elif s.at_once:
         goal = "so, at that moment too"
     elif s.rule == "comes_back":
