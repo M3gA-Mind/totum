@@ -234,6 +234,26 @@ def test_hawking_flux_violates_the_null_energy_condition_on_outgoing_rays(
             flux(exact(radius), exact(mass_rate), exact(advanced_rate), exact(-1))
 
 
+def test_a_detonation_front_needs_a_strength_and_a_speed_that_mean_something() -> None:
+    """A wall that meets the plasma at rest runs at least at the Jouguet speed; nothing is said of
+    one with plasma already moving ahead of it."""
+    bubbles = use("phase_transitions")
+    front = bubbles.jouguet_front
+    one = exact(1)
+    floor = bubbles.jouguet_speed(one)
+    assert front.applies(floor, 0, one)
+    assert front(floor, 0, one)
+    assert front(exact("0.99"), 0, one)
+    assert not front(exact("0.9"), 0, one)
+    # Plasma moving ahead of the wall, a wall faster than light, and a transition of no strength.
+    assert not front.applies(exact("1/2"), exact("1/10"), one)
+    assert not front.applies(exact(2), 0, one)
+    assert not front.applies(floor, 0, exact(0))
+    # The strength is a plain ratio of two energy densities.
+    held = bubbles.radiation_density(quantity("100 GeV"), 100)
+    assert agrees(bubbles.strength(held, quantity("100 GeV"), 100), one)
+
+
 def test_gravity_slows_time_is_derived_from_the_schwarzschild_metric() -> None:
     curved = use("curved_spacetime")
     metric, clock = curved.schwarzschild_metric, curved.gravity_slows_time
