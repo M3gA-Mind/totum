@@ -299,7 +299,7 @@ def a_sixty_degree_prism_can_deviate_light_by_thirty_degrees():
     )
 
 
-_silica_bands = (
+silica_bands = (
     (exact("0.6961663"), quantity("0.0684043 um")),
     (exact("0.4079426"), quantity("0.1162414 um")),
     (exact("0.8974794"), quantity("9.896161 um")),
@@ -319,7 +319,7 @@ def fused_silica_index(wavelength):
         raise ChemError("the fused silica wavelength must be a length")
     if wavelength.least < low.least or wavelength.most > high.most:
         raise ChemError("the fused silica fit needs a wavelength from 0.21 to 3.71 um")
-    return use("dielectrics").sellmeier_index(wavelength, _silica_bands)
+    return use("dielectrics").sellmeier_index(wavelength, silica_bands)
 
 
 @theorem

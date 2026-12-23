@@ -4,6 +4,10 @@ A photon carries away a whole number L, of at least 1, of units of angular momen
 is electric or magnetic, and the change of parity decides which. The more angular momentum, the
 slower the decay, by a factor of about a million for each unit. That is why some excited
 states last for hours.
+
+A deformed nucleus gives out quadrupole light far faster than one proton would: samarium-152 a
+hundred and forty times faster. The measured strength B(E2) gives its deformation and its
+intrinsic quadrupole moment.
 """
 
 # Neighbours in a list, two at a time: (a, b), (b, c), and so on.
@@ -106,25 +110,38 @@ def _odd_product(n):
     return result
 
 
-def single_particle_rate(order, kind, energy, mass_number):
-    """How often one proton would emit such a photon (Weisskopf's estimate)."""
-    _counting.no_truth_values(order=order, mass_number=mass_number)
-    # The radius of the nucleus, and the photon's wavenumber, 2 pi over its
-    # wavelength. The nucleus is far smaller than the wavelength, so each unit
-    # of order costs (wave * size)^2.
-    size = _tunnelling.radius(mass_number)
+def electric_rate(order, energy, strength):
+    """How often a nucleus gives out electric radiation of this order, from its strength.
+
+    The `strength` is the reduced transition probability B(EL) of the step down, over e^2, so an
+    area to the power `order`. The rate is 8 pi (L + 1) / (L ((2L + 1)!!)^2) alpha c k^(2L + 1)
+    B(EL) / e^2, with k the photon's wavenumber. The nucleus must be far smaller than the
+    wavelength.
+    """
+    _counting.no_truth_values(order=order)
+    # The photon's wavenumber, 2 pi over its wavelength.
     wave = energy / (_hbar * _c)
-    common = (
+    return (
         8
         * pi
         * (order + 1)
         / (order * exact(_odd_product(2 * order + 1)) ** 2)
         * _alpha
         * _c
-        * wave
-        * (wave * size) ** (2 * order)
-        * exact(9)
-        / ((order + 3) ** 2 * 4 * pi)
+        * wave ** (2 * order + 1)
+        * strength
+    )
+
+
+def single_particle_rate(order, kind, energy, mass_number):
+    """How often one proton would emit such a photon (Weisskopf's estimate)."""
+    _counting.no_truth_values(order=order, mass_number=mass_number)
+    # The radius of the nucleus. One proton moving within it has the strength
+    # (3 / (L + 3))^2 R^(2L) / (4 pi). The nucleus is far smaller than the
+    # wavelength, so each unit of order costs (wave * size)^2.
+    size = _tunnelling.radius(mass_number)
+    common = electric_rate(
+        order, energy, exact(9) * size ** (2 * order) / ((order + 3) ** 2 * 4 * pi)
     )
     if kind == ELECTRIC:
         return common
@@ -268,3 +285,194 @@ def recoil_is_the_photon_s_own_momentum():
     wavelength = _constants.planck * _c / energy
     push = _light.photon_momentum(wavelength)
     return agrees(push**2 / (2 * mass_), recoil(energy, mass_))
+
+
+# Raman, Nestor and Tikkanen, Atomic Data and Nuclear Data Tables 78, 1 (2001): the radius of the
+# charge is R0 = 1.2 A^(1/3) fm, as in their Table I.
+_RAMAN = (
+    "Raman, Nestor and Tikkanen, Transition probability from the ground to the first-excited 2+"
+    " state of even-even nuclides, At. Data Nucl. Data Tables 78, 1 (2001),"
+    " doi:10.1006/adnd.2001.0858"
+)
+
+
+def _even_even(protons, mass_number):
+    """Whether the nucleus has a positive, even number of protons and of neutrons."""
+    whole = all(isinstance(n, int) and not isinstance(n, bool) for n in (protons, mass_number))
+    return whole and protons > 0 and mass_number > protons and protons % 2 == 0 == mass_number % 2
+
+
+def _charge_radius_squared(mass_number):
+    """R0^2 for R0 = 1.2 A^(1/3) fm, kept exact as 1.44 A^(2/3) fm^2."""
+    return quantity("1.44 fm^2") * exp(2 * log(exact(mass_number)) / 3)
+
+
+def first_2_strength_up(strength_down):
+    """B(E2) up from a 0+ ground state to a 2+ state: five states of 2+ to one of 0+, so five
+    times B(E2) down.
+    """
+    return 5 * strength_down
+
+
+def deformation(strength_up, protons, mass_number):
+    """The quadrupole deformation beta = 4 pi / (3 Z R0^2) sqrt(B(E2) up / e^2).
+
+    The `strength_up` is B(E2; 0+ to 2+) over e^2, an area squared.
+    """
+    if not _even_even(protons, mass_number):
+        raise ChemError(
+            f"the nucleus needs an even, positive number of protons and of neutrons:"
+            f" {protons} protons in {mass_number} nucleons"
+        )
+    _counting.no_truth_values(strength_up=strength_up)
+    if not strength_up > 0 * quantity("1 fm^4"):
+        raise ChemError(f"the strength must be above zero: it is {strength_up}")
+    return 4 * pi * sqrt(strength_up) / (3 * protons * _charge_radius_squared(mass_number))
+
+
+def _even_even_with_strength(beta, strength_up, protons, mass_number):
+    """The nucleus has an even, positive number of protons and of neutrons, and the strength is
+    above zero.
+    """
+    return _even_even(protons, mass_number) and strength_up > 0 * strength_up
+
+
+@law(when=_even_even_with_strength, source=_RAMAN + ", eq. 2")
+def quadrupole_deformation(beta, strength_up, protons, mass_number):
+    """The charge of the nucleus, spread evenly out to R(theta, phi) and none beyond, has
+    beta = 4 pi / (3 Z R0^2) sqrt(B(E2) up / e^2), with R0 = 1.2 A^(1/3) fm.
+
+    It depends on that model, and it is a guide to, not the same as, the deformation beta_2 of
+    the nuclear potential.
+    """
+    return agrees(beta, deformation(strength_up, protons, mass_number))
+
+
+def _positive_strength(moment, strength_up):
+    """The strength is above zero."""
+    return strength_up > 0 * strength_up
+
+
+@law(when=_positive_strength, source=_RAMAN + ", eq. 14 and Table I")
+def intrinsic_quadrupole(moment, strength_up):
+    """A rotating deformed nucleus has B(E2) up = (5 / (16 pi)) e^2 Q0^2."""
+    return agrees(moment, sqrt(16 * pi * strength_up / 5))
+
+
+def first_2_gamma_lifetime(energy, strength_up):
+    """The mean life of the first 2+ state of an even-even nucleus, if it only gave out light.
+
+    The E2 rate down uses B(E2) down, which is a fifth of B(E2) up. Electrons of the atom can
+    take the energy instead, so the mean life is this over 1 + alpha, the conversion coefficient.
+    """
+    _counting.no_truth_values(strength_up=strength_up)
+    if not (energy > 0 * energy and strength_up > 0 * strength_up):
+        raise ChemError(f"the energy and strength must be above zero: {energy}, {strength_up}")
+    return 1 / electric_rate(2, energy, strength_up / 5)
+
+
+def _positive_energy_and_strength(time, energy, strength_up):
+    """The energy and the strength are above zero."""
+    return energy > 0 * energy and strength_up > 0 * strength_up
+
+
+@law(when=_positive_energy_and_strength, source=_RAMAN + ", eq. 1")
+def first_2_lifetime(time, energy, strength_up):
+    """tau (1 + alpha) = 40.81e13 E^-5 [B(E2) up / e^2 b^2]^-1 ps, with E in keV.
+
+    `time` is the mean life tau times 1 + alpha. The number comes from the rate of electric
+    quadrupole light, for a nucleus far smaller than the wavelength.
+    """
+    return agrees(time, first_2_gamma_lifetime(energy, strength_up))
+
+
+# Samarium-152 and uranium-238 in Table I of Raman, Nestor and Tikkanen: the energy of the first
+# 2+ state, B(E2) up in e^2 b^2 (1 b = 100 fm^2), its mean life, beta and Q0. The conversion
+# coefficient of samarium, 1.141, is calculated (code ICCDF), and the table takes it as exact.
+# Uranium's mean life, 303(8) ps, is too uncertain for `agrees`, and its conversion coefficient
+# of 609 leaves light a share of 1 in 610, so only its beta and Q0 are used.
+_SAMARIUM = {
+    "energy": measured("121.7817(2) keV", "raman-2001-be2"),
+    "strength": measured("3.46(6)", "raman-2001-be2") * quantity("1e4 fm^4"),
+    "life": measured("2060(25) ps", "raman-2001-be2"),
+    "beta": measured("0.3064(27)", "raman-2001-be2"),
+    "moment": measured("5.90(5)", "raman-2001-be2") * quantity("100 fm^2"),
+    "conversion": exact("1.141"),
+}
+_URANIUM = {
+    "strength": measured("12.09(20)", "raman-2001-be2") * quantity("1e4 fm^4"),
+    "beta": measured("0.2863(24)", "raman-2001-be2"),
+    "moment": measured("11.02(9)", "raman-2001-be2") * quantity("100 fm^2"),
+}
+
+
+@theorem
+def samarium_152_and_uranium_238_match_their_table():
+    """Raman, Nestor and Tikkanen list beta, Q0 and the mean life with B(E2) up.
+
+    They worked out beta and Q0 from B(E2) with these formulas, and B(E2) partly from the mean
+    lives, so this checks the formulas and the rate of quadrupole light, and not a model of the
+    nucleus.
+    """
+    checks = []
+    for case, protons, mass_number in ((_SAMARIUM, 62, 152), (_URANIUM, 92, 238)):
+        strength = case["strength"]
+        beta = deformation(strength, protons, mass_number)
+        moment = sqrt(16 * pi * strength / 5)
+        checks += [
+            quadrupole_deformation(case["beta"], strength, protons, mass_number),
+            agrees(beta, case["beta"]),
+            intrinsic_quadrupole(case["moment"], strength),
+            agrees(moment, case["moment"]),
+        ]
+    samarium = _SAMARIUM["strength"]
+    light = first_2_gamma_lifetime(_SAMARIUM["energy"], samarium)
+    share = 1 + _SAMARIUM["conversion"]
+    return (
+        all(checks)
+        and first_2_lifetime(_SAMARIUM["life"] * share, _SAMARIUM["energy"], samarium)
+        and agrees(light / share, _SAMARIUM["life"])
+    )
+
+
+@theorem
+def the_quadrupole_rate_gives_the_tables_40_81e13():
+    """Eq. 1 of Raman, Nestor and Tikkanen: 40.81e13 ps at 1 keV and 1 e^2 b^2, to four digits.
+
+    Their single-particle B(E2) up, 2.97e-5 A^(4/3) e^2 b^2 (eq. 3), is five times Weisskopf's
+    strength down with R = 1.2 A^(1/3) fm, so samarium-152 is about 144 times one proton.
+    """
+    unit = quantity("1e4 fm^4")
+    life = first_2_gamma_lifetime(quantity("1 keV"), unit)
+    one = first_2_strength_up(exact(9) * _tunnelling.radius(152) ** 4 / (25 * 4 * pi))
+    table = exact("2.97e-5") * unit * exp(4 * log(exact(152)) / 3)
+    collective = _SAMARIUM["strength"] / one
+    return (
+        abs(life / quantity("40.81e13 ps") - 1) < exact("1/4000")
+        and abs(one / table - 1) < exact("1/500")
+        and 130 < collective < 160
+        and agrees(
+            electric_rate(2, quantity("1 MeV"), one / 5),
+            single_particle_rate(2, ELECTRIC, quantity("1 MeV"), 152),
+        )
+    )
+
+
+@theorem
+def only_an_even_even_nucleus_with_a_strength_has_a_deformation():
+    """Odd protons or neutrons, a strength of zero, and a missing energy are outside the ranges."""
+    strength = _SAMARIUM["strength"]
+    zero = 0 * strength
+    return (
+        quadrupole_deformation.applies(exact("0.3"), strength, 62, 152)
+        and not quadrupole_deformation.applies(exact("0.3"), strength, 63, 152)
+        and not quadrupole_deformation.applies(exact("0.3"), strength, 62, 153)
+        and not quadrupole_deformation.applies(exact("0.3"), zero, 62, 152)
+        and not quadrupole_deformation.applies(exact("0.3"), strength, 62, 62)
+        and not quadrupole_deformation.applies(exact("0.3"), strength, True, 152)
+        and intrinsic_quadrupole.applies(_SAMARIUM["moment"], strength)
+        and not intrinsic_quadrupole.applies(_SAMARIUM["moment"], zero)
+        and first_2_lifetime.applies(_SAMARIUM["life"], _SAMARIUM["energy"], strength)
+        and not first_2_lifetime.applies(_SAMARIUM["life"], 0 * _SAMARIUM["energy"], strength)
+        and not first_2_lifetime.applies(_SAMARIUM["life"], _SAMARIUM["energy"], zero)
+    )

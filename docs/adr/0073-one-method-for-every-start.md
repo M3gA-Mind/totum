@@ -1,6 +1,7 @@
 # 73. One method for every start
 
-- **Status:** Accepted
+- **Status:** Accepted. A later change ([ADR 108](0108-whole-numbers-in-motions.md), 2026-12-22): a
+  whole number may be an exact number of the start, and a proof may use that it is whole.
 - **Date:** 2026-12-18
 
 ## Context

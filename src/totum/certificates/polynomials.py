@@ -132,6 +132,16 @@ def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
         _ask(atoms[atom].kind == "unknown", "only an unknown changes or is fixed by itself")
 
 
+def _ask_fixed(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
+    """What a motion takes as fixed: plain unknowns, and whole numbers, which never change."""
+    for atom in numbers:
+        _ask(type(atom) is int and 0 <= atom < len(atoms), "there is no such unknown")
+        _ask(
+            atoms[atom].kind in ("unknown", "whole"),
+            "only an unknown or a whole number is fixed by itself",
+        )
+
+
 def _says(claims: Sequence[Claim], kind: str, of: Polynomial) -> bool:
     """Whether one of the claims is this one. `a == 0` and `-a == 0` are one claim."""
     sides = [of, _add({}, of, -1)] if kind == "==" else [of]

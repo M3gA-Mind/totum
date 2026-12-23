@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from .atoms import Atom, _atoms_in
 from .core import _KINDS, _OPPOSITE, Claim, Json, Polynomial, _ask, _only
-from .formulas import _reachable, _unknowns, _vanishes
+from .formulas import _reachable, _unknowns, _unknowns_and_wholes, _vanishes
 from .polynomials import _add, _ask_unknowns, _atom, _polynomial
 from .rules_motion import _check_joined
 from .statement_reader import _PARTS
@@ -50,11 +50,14 @@ class _Method:
         return run
 
     def computes(self, names: set[int], *formulas: Polynomial) -> None:
-        """Only what adds, subtracts, multiplies, and divides these numbers can be worked out."""
+        """Only what adds, subtracts, multiplies, and divides these numbers can be worked out.
+
+        A whole number of the start is one of them: it is a fraction, and it never changes.
+        """
         for atom in _reachable(self.s.atoms, *formulas):
             kind = self.s.atoms[atom].kind
             _ask(
-                kind == "inverse" or (kind == "unknown" and atom in names),
+                kind == "inverse" or (kind in ("unknown", "whole") and atom in names),
                 "a method works only with sums, products, and divisions of the numbers that it has",
             )
 
@@ -73,7 +76,7 @@ class _Method:
         _only(proof, ("into", "steps"), "a proof has a field that is not read")
         run = self.about(proof["steps"], facts)
         placed = Placed(run, self.s, proof["into"])
-        for atom in _unknowns(self.s.atoms, of):
+        for atom in _unknowns_and_wholes(self.s.atoms, of):
             _ask(placed.by[atom] == to.get(atom, _atom(atom)), "a step is another one")
         return run, placed.put(of), {atom for one in to.values() for atom in _atoms_in(one)}
 
@@ -141,7 +144,11 @@ class _Method:
         _ask(all(one in here for one in there), "that method gives an answer that is not one here")
         run = self.about(node["steps"], facts)
         placed = Placed(run, other, node["into"])
-        for atom in _unknowns(other.atoms, *(of for _, of in other.given)) | other.bounds:
+        # A whole number of the start too: `Placed` would take any whole formula for it, and the
+        # other method was shown for its own number, not for another one.
+        for atom in (
+            _unknowns_and_wholes(other.atoms, *(of for _, of in other.given)) | other.bounds
+        ):
             value = placed.by[atom]
             _ask(
                 value is not None and _same_atom(run, other, atom, value),

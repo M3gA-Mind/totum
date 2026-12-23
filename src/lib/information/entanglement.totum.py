@@ -4,6 +4,8 @@ Two systems are entangled if their state is not made by preparing each on its ow
 shared dice to decide how. If the whole is fully known, this shows in the parts: each is then a
 mixture. If the whole is itself a mixture, it takes more to tell.
 
+`are_entangled` says whether two qubits are entangled, and `negativity` how much.
+
 `matched_pairs` writes a known whole as one qubit and the rest, in states that always go together.
 It does not split a whole into two parts of several qubits each.
 
@@ -120,6 +122,59 @@ def pair_tangle(rho):
     if not all(agrees(x, 0) for x in rest):
         raise ChemError("this mixture has more than two states, which is not covered here")
     return once - 2 * _m.best_root(twice)
+
+
+_VIDAL_WERNER = (
+    "Guifre Vidal and Reinhard F. Werner, Computable measure of entanglement, Physical Review A "
+    "65, 032314 (2002), doi:10.1103/PhysRevA.65.032314"
+)
+
+# Mirroring the state of two qubits keeps its chances adding up to 1, and the lowest one it can
+# reach is -1/2, so every chance of the mirrored matrix lies between these two.
+_LOWEST, _HIGHEST = exact("-501/1000"), exact("1001/1000")
+
+
+def negativity(rho):
+    """How much two qubits are entangled, by how far mirroring their state reaches below zero.
+
+    The sizes of the negative chances of `mirrored`, added up, which is the same as half of what
+    its chances add up to in size, less a half (Vidal and Werner). It is zero for a state that
+    was prepared apart, a half for each of the four fully entangled ones, and nothing in between
+    is left out, which is what `are_entangled` cannot say. Each chance is searched for, so the
+    answer carries the bound of that search unless it is zero.
+    """
+    _mixed.must_be_state(rho)
+    mirror = mirrored(rho)
+    found = (_m.eigenvalue(mirror, k, _LOWEST, _HIGHEST) for k in range(4))
+    return sum((abs(chance) - chance) / 2 for chance in found)
+
+
+def log_negativity(rho):
+    """What the negativity says in bits (Vidal and Werner).
+
+    The chances of `mirrored`, added up in size, in bits: one bit for a fully entangled pair and
+    nothing for a state prepared apart. Many copies of a state cannot be distilled into more
+    fully entangled pairs than this, per copy.
+    """
+    return log(1 + 2 * negativity(rho)) / log(2)
+
+
+def _a_pair_in_a_known_state(state):
+    """Exactly two qubits, in a state whose chances add up to 1."""
+    return (
+        isinstance(state, dict) and _superposition.state_is_complete(state) and _q.count(state) == 2
+    )
+
+
+@law(when=_a_pair_in_a_known_state, source=_VIDAL_WERNER)
+def a_known_pair_mirrors_its_tangle(state):
+    """For two qubits in a known state, the tangle is four times the negativity squared.
+
+    Mirroring a known pair takes one chance below zero, whose size is the root of the product of
+    the two chances that either side sees on its own; the tangle is four times that product. So
+    the two measures say the same thing here, while away from a known whole they need not.
+    """
+    return agrees(tangle(state, 0), 4 * negativity(density(state)) ** 2)
 
 
 def _surely(x, what):
@@ -366,6 +421,43 @@ def noise_destroys_entanglement_below_a_third():
         and not are_entangled(noisy_singlet(exact(0)))
         and are_entangled(noisy_singlet(exact(1)))
     )
+
+
+@theorem
+def a_fully_entangled_pair_is_worth_one_whole_bit():
+    """Each of the four has a negativity of a half, which is one bit, and two side by side none."""
+    apart = density(_q.start(2))
+    return (
+        all(agrees(negativity(density(state)), _half) for state in bell_states.values())
+        and all(agrees(log_negativity(density(state)), 1) for state in bell_states.values())
+        and negativity(apart) == 0
+        and log_negativity(apart) == 0
+    )
+
+
+@theorem
+def noise_leaves_a_quarter_of_what_is_over_a_third():
+    """A noisy singlet has a negativity of (3 share - 1) / 4 where that is above zero.
+
+    Mirroring leaves three chances at (1 + share) / 4 and takes one to (1 - 3 share) / 4, so the
+    measure vanishes at a third of a singlet. That is the same threshold as the one
+    `noise_destroys_entanglement_below_a_third` finds from the criterion alone, and here it comes
+    with how much is left on either side of it.
+    """
+    return (
+        agrees(negativity(noisy_singlet(exact("1/2"))), exact("1/8"))
+        and agrees(negativity(noisy_singlet(exact("3/4"))), exact("5/16"))
+        and negativity(noisy_singlet(exact("1/3"))) == 0
+        and negativity(noisy_singlet(exact(0))) == 0
+    )
+
+
+@theorem
+def the_mirrored_tangle_asks_for_exactly_two_qubits():
+    """It holds for each fully entangled pair, and three qubits are outside its range."""
+    return all(
+        a_known_pair_mirrors_its_tangle(state) for state in bell_states.values()
+    ) and not a_known_pair_mirrors_its_tangle.applies(cat(3))
 
 
 @theorem
