@@ -80,7 +80,9 @@ so, from then on: -(1/2) * v**2 + E - U(x) >= 0
 - **What is taken for true of the motion** (`throughout`, `start`, an event's `when`, the moment of `first`) and
   names a chosen field also names something that moves, as for a number. Otherwise `throughout=[U(0) - 1 > 0]` with
   U = 0 would make the statement say nothing. This guards only the plain case, as ADR 110's rule for numbers does:
-  `throughout=[U(x) - x**2 - 1 > 0]` with the witness 0 is still taken, and says nothing, which is true.
+  `throughout=[U(x) - x**2 - 1 > 0]` with the witness 0 is still taken, and says nothing, which is true. So is a
+  factor that cancels, as `U(0) * (x**2 + 1) / (x**2 + 1)`: the check reads only the names in a formula. The
+  statement is then empty, but true.
 - **The words.** First what is given of the lists alone, then the "there is" line, with what is claimed, then the
   rest, as ADR 110. The "there is a field" line takes the place of the plain line "field U of (q) through order 2,
   defined at every point", which is not printed beside it. The coordinates are always allowed; the list says what

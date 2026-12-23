@@ -67,6 +67,10 @@ The rule table of `driver.py` hands the rules to `_check_same_for_all`, which ch
   `throughout=[C k - 1 > 0]` would make the statement say nothing. So does the comparison of `first`
   ([ADR 109](0109-moments-by-a-deadline-and-the-first-one.md)), as the moment is taken to be one at which it is so:
   with c = -1 hidden, `first=c >= 0` names a moment that never comes.
+  The check reads only which names a formula has, and not whether the number is in it in the end. So a factor
+  that cancels gets past it: `first=c * (x**2 + 1) / (x**2 + 1) >= 0` names x, and is taken. The statement is
+  then empty for a bad choice of c, but it is still true, as every statement of this word is: the check is
+  against a goal that says nothing by mistake, not against one that is false.
 
 **The words.** First what the lists hold, and what is given of them; then the numbers, with what is claimed of them;
 then the rest, as the statement inside says it, without the formulas:
