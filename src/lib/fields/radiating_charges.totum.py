@@ -3,7 +3,8 @@
 The power goes as the charge squared and the acceleration squared (Larmor). Fast charges
 radiate far more (Lienard), which is why electron rings lose so much energy. This program has
 electric and magnetic dipole power, the pattern on the sky, antennas, classical atomic collapse,
-synchrotron loss, and the scattering of light by a free electron (Thomson).
+synchrotron loss, power, cooling and spectrum, and the scattering of light by a free electron
+(Thomson).
 """
 
 # `middle` is the middle of a quantity's error bound, for a range that must
@@ -1087,4 +1088,193 @@ def the_rest_frame_flux_integral_has_the_larmor_factor():
     rates = [(cosine, 1)]
     return show(change(primitive, rates) == _scale * (1 - cosine**2)) and show(
         integral(primitive, rates, by=cosine, start=-1, end=1) == _integrated_power(_scale)
+    )
+
+
+_SYNCHROTRON_SOURCE = (
+    "Rybicki and Lightman, Radiative Processes in Astrophysics (Wiley, 1979), section 6.1,"
+    " eqs. 6.5-6.7b"
+)
+
+
+def _lorentz_factor(gamma):
+    """Refuse a Lorentz factor below one."""
+    if not gamma >= 1:
+        raise ChemError(f"the Lorentz factor must be at least one: it is {gamma}")
+
+
+def synchrotron_mean_power(gamma, field):
+    """The power an electron radiates in a magnetic field, averaged over its pitch angle.
+
+    It is (4/3) sigma_T c beta^2 gamma^2 U_B, where sigma_T is the Thomson area and
+    U_B = B^2 / (2 mu0) is the energy per volume of the field. beta^2 gamma^2 is gamma^2 - 1.
+    """
+    _lorentz_factor(gamma)
+    _need(field=field)
+    _in("T", field=field)
+    density = _electromagnetism.energy_density(quantity("0 V/m"), field)
+    return exact("4/3") * _electrodynamics.thomson_area * _c * (gamma**2 - 1) * density
+
+
+def _electron_in_a_field(power, gamma, field):
+    """The Lorentz factor is at least one and the field is above zero."""
+    return not isinstance(gamma, bool) and gamma >= 1 and field > 0 * field
+
+
+@law(when=_electron_in_a_field, source=_SYNCHROTRON_SOURCE)
+def synchrotron_power(power, gamma, field):
+    """An electron whose pitch angles are spread evenly radiates (4/3) sigma_T c beta^2 gamma^2 U_B.
+
+    At one pitch angle alpha the power is (2/3) r_e^2 c beta^2 gamma^2 B^2 sin^2 alpha in the
+    book's units (eq. 6.5b), Lienard's power for a push across the motion. The mean of sin^2 alpha
+    over all directions is 2/3 (eq. 6.6). It holds at any speed below that of light, for a classical
+    electron that loses little of its energy in one turn and to one photon. A proof from `lienard`
+    waits on the prover for the mean over directions: the theorem
+    `an_electron_in_a_field_radiates_two_thirds_of_lienards_power_across_it` checks it by number.
+    """
+    return agrees(power, synchrotron_mean_power(gamma, field))
+
+
+def synchrotron_cooling_time(gamma, field_across):
+    """The time an ultrarelativistic electron takes to radiate half its energy, 1 / (A gamma).
+
+    With the part of the field across the motion B_perp = B sin(alpha) held fixed, the electron
+    loses its energy as d gamma / dt = -A gamma^2, with A = e^4 B_perp^2 / (6 pi eps0 m^3 c^3) in SI
+    units. That is the energy gamma m c^2 over the power it radiates now.
+    """
+    _lorentz_factor(gamma)
+    _need(field_across=field_across)
+    _in("T", field_across=field_across)
+    rate = _e**4 * field_across**2 / (6 * pi * _eps * _electron**3 * _c**3)
+    return 1 / (rate * gamma)
+
+
+def _ultrarelativistic(time, gamma, field_across):
+    """The Lorentz factor is at least ten and the field across the motion is above zero."""
+    return not isinstance(gamma, bool) and gamma >= 10 and field_across > 0 * field_across
+
+
+@law(
+    when=_ultrarelativistic,
+    source=(
+        "Rybicki and Lightman, Radiative Processes in Astrophysics (Wiley, 1979), Problem 6.1,"
+        " from eq. 6.5b"
+    ),
+)
+def synchrotron_cooling(time, gamma, field_across):
+    """An electron loses half its energy in 1 / (A gamma0), and gamma = gamma0 / (1 + A gamma0 t).
+
+    A is e^4 B_perp^2 / (6 pi eps0 m^3 c^3): 5.1e8 s / (gamma0 B_perp^2) with B_perp in gauss. The
+    pitch angle stays fixed and nothing feeds the electron energy. It takes beta as 1: the
+    loss is truly A (gamma^2 - 1), which at gamma = 10 makes the half time 2.4% longer, and less
+    above.
+    """
+    return agrees(time, synchrotron_cooling_time(gamma, field_across))
+
+
+def _broad_power_law(index, electron_index):
+    """The electron index p is above 1/3."""
+    return not isinstance(electron_index, bool) and electron_index > exact("1/3")
+
+
+@law(
+    when=_broad_power_law,
+    source=(
+        "Rybicki and Lightman, Radiative Processes in Astrophysics (Wiley, 1979), section 6.3,"
+        " eq. 6.22b; the range from eqs. 6.34a and 6.36"
+    ),
+)
+def synchrotron_spectral_index(index, electron_index):
+    """Electrons with N(gamma) ~ gamma^-p radiate a power that falls as nu^-s, with s = (p - 1)/2.
+
+    It needs the electrons to span energies wide enough that their own limits leave the spectrum
+    alone, which this law does not check. Below p = 1/3 the sum over energies diverges: the
+    spectrum of one electron rises as x^(1/3) at low frequency (eq. 6.34a), and Gamma(p/4 - 1/12)
+    of eq. 6.36 is infinite at p = 1/3. Losses steepen the spectrum, which this does not follow.
+    """
+    return agrees(2 * index, electron_index - 1)
+
+
+@theorem
+def an_electron_in_a_field_radiates_two_thirds_of_lienards_power_across_it():
+    """The power averaged over pitch angles is 2/3 of Lienard's for a field across the motion.
+
+    The push across the motion is e v B / (gamma m), from the Lorentz force. Lienard's power for
+    it does not use the Thomson area, and the 2/3 is the mean of sin^2 over all directions, found
+    by adding up sin^3 from 0 to pi.
+    """
+    field = quantity("1 uT")
+    gamma = 1000
+    speed = _c * sqrt(1 - exact(1) / gamma**2)
+    push = _e * speed * field / (gamma * _electron)
+    across = lienard_power(_e, (speed, _none, _none), (_no_push, push, _no_push))
+    mean_square = _calculus.integral(lambda x: _calculus.sine(x) ** 3, exact(0), pi) / 2
+    slow = synchrotron_mean_power(exact("5/4"), field)
+    slow_speed = _c * exact("3/5")
+    slow_push = _e * slow_speed * field / (exact("5/4") * _electron)
+    slow_across = lienard_power(_e, (slow_speed, _none, _none), (_no_push, slow_push, _no_push))
+    return (
+        agrees(mean_square, exact("2/3"))
+        and agrees(synchrotron_mean_power(gamma, field), mean_square * across)
+        and agrees(slow, slow_across * exact("2/3"))
+        and synchrotron_power(slow, exact("5/4"), field)
+        and not synchrotron_power(2 * slow, exact("5/4"), field)
+        and agrees(synchrotron_mean_power(1, field), quantity("0 W"))
+        and not synchrotron_power.applies(slow, exact("1/2"), field)
+        and not synchrotron_power.applies(slow, exact("5/4"), -field)
+    )
+
+
+@theorem
+def an_electron_in_one_gauss_loses_half_its_energy_in_5_1e8_seconds_over_gamma():
+    """Rybicki and Lightman, Problem 6.1: t_half = 5.1e8 / (gamma0 B_perp^2) s, B_perp in gauss.
+
+    The book works that number out from the same formula, so it checks the units and constants,
+    and not nature. The cooling time is also gamma m c^2 over the power at a pitch angle of 90
+    degrees, which is 3/2 of the mean over pitch angles.
+    """
+    gauss = quantity("1e-4 T")
+    gamma = 1000
+    time = synchrotron_cooling_time(gamma, gauss)
+    energy = gamma * _electron * _c**2
+    mean = synchrotron_mean_power(gamma, gauss)
+    return (
+        abs(time * gamma - quantity("5.1e8 s")) < quantity("0.1e8 s")
+        and agrees(synchrotron_cooling_time(gamma, 2 * gauss), time / 4)
+        and agrees(synchrotron_cooling_time(2 * gamma, gauss), time / 2)
+        and abs(energy / (time * mean) - exact("3/2")) < exact("1e-5")
+        and synchrotron_cooling(time, gamma, gauss)
+        and not synchrotron_cooling(2 * time, gamma, gauss)
+        and synchrotron_cooling.applies(time, 10, gauss)
+        and not synchrotron_cooling.applies(time, 9, gauss)
+        and not synchrotron_cooling.applies(time, gamma, 0 * gauss)
+    )
+
+
+@theorem
+def an_electron_loses_energy_as_one_over_one_plus_a_gamma_t():
+    """gamma0 / (1 + A gamma0 t) has d gamma / dt = -A gamma^2.
+
+    It is half of gamma0 at t = 1 / (A gamma0).
+    """
+    start = unknown("initial_lorentz_factor")
+    rate = unknown("loss_rate", "s^-1")
+    time = unknown("time", "s")
+    with given(start >= 10, rate > 0, time >= 0):
+        lorentz = start / (1 + rate * start * time)
+        return show(change(lorentz, [(time, 1)]) == -rate * lorentz**2) and show(
+            start / (1 + rate * start / (rate * start)) == start / 2
+        )
+
+
+@theorem
+def electrons_of_index_p_radiate_a_spectrum_of_index_p_minus_one_over_two():
+    """p = 3 gives s = 1 and p = 2.4 gives s = 0.7; p of 1/3 and below are outside the range."""
+    return (
+        synchrotron_spectral_index(1, 3)
+        and synchrotron_spectral_index(exact("0.7"), exact("2.4"))
+        and not synchrotron_spectral_index(exact("0.7"), 3)
+        and synchrotron_spectral_index.applies(exact("-0.3"), exact("0.4"))
+        and not synchrotron_spectral_index.applies(exact("-1/3"), exact("1/3"))
+        and not synchrotron_spectral_index.applies(-1, -1)
     )

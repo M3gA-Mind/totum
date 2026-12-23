@@ -26,6 +26,10 @@ k = unknown("k", whole=True)
 assert x >= quantity("1 m") and x <= quantity("3 m")
 ```
 
+A whole unknown has one fact that a real one has not: none lies above 0 and below 1, so from `k > 0` a proof takes
+`k - 1 >= 0`. It may be a fixed number of a motion, as in "for every whole n, x' = -n x ...": it never changes, and
+the words say so ([ADR 108](../adr/0108-whole-numbers-in-motions.md)).
+
 Give an unknown a role and a short meaning when declaring it. `state` is a value that changes in a
 motion, `parameter` is chosen freely for a claim, `constant` names a fixed value, and `tolerance`
 names an allowed error. `--evidence` groups unknowns by role and includes their descriptions.

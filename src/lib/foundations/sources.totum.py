@@ -22,6 +22,12 @@ source(
     year=2015,
 )
 source(
+    "ensdf",
+    "Evaluated Nuclear Structure Data File, level energies, via the IAEA Live Chart of Nuclides",
+    url="https://nds.iaea.org/relnsd/vcharthtml/VChartHTML.html",
+)
+
+source(
     "esquerre-2014-growth",
     "Esquerré et al., Dual role of transcription and transcript stability in E. coli",
     url="https://doi.org/10.1093/nar/gkt1150",
@@ -80,6 +86,14 @@ nubase_2020 = source(
     doi="10.1088/1674-1137/abddae",
 )
 
+source(
+    "raman-2001-be2",
+    "Raman, Nestor and Tikkanen, Transition probability from the ground to the first-excited 2+"
+    " state of even-even nuclides, Table I",
+    year=2001,
+    doi="10.1006/adnd.2001.0858",
+)
+
 
 source(
     "3b-helmholtz-d1000644",
@@ -97,7 +111,23 @@ source(
 
 source("adelberger-2011", "Adelberger et al., Rev. Mod. Phys. 83, 195", year=2011)
 
+source(
+    "agrait-2003",
+    "Agrait, Levy Yeyati and van Ruitenbeek, Quantum properties of atomic-sized conductors, "
+    "Phys. Rep. 377, 81 (2003), arXiv:cond-mat/0208239",
+    doi="10.1016/S0370-1573(02)00633-6",
+    year=2003,
+)
+
 source("al-ramadhan-gidley-1994", "Al-Ramadhan and Gidley, PRL 72, 1632", year=1994)
+
+source(
+    "agiotis-2021",
+    "Agiotis and Meunier, Optical power limiter in the femtosecond filamentation regime, Sci. "
+    "Rep. 11, 14270 (2021), Table 1",
+    doi="10.1038/s41598-021-93683-x",
+    year=2021,
+)
 
 source(
     "anderson-1995",
@@ -131,6 +161,14 @@ source(
 )
 
 source(
+    "chin-2010",
+    "Chin, Grimm, Julienne and Tiesinga, Feshbach resonances in ultracold gases, Rev. Mod. Phys. "
+    "82, 1225 (2010), arXiv:0812.1496",
+    doi="10.1103/RevModPhys.82.1225",
+    year=2010,
+)
+
+source(
     "colvin-1952-lysozyme-transport-quoted",
     "Colvin's lysozyme transport coefficients as reproduced in Physical Chemistry of Food Process",
     edition="Vol. 2, Table 7-3",
@@ -146,11 +184,27 @@ source(
 )
 
 source(
+    "bouchy-carrier-2002",
+    "Bouchy and Carrier, The acoustic spectrum of alpha Cen A, A&A 390, 205 (2002), "
+    "arXiv:astro-ph/0206051",
+    year=2002,
+    url="https://arxiv.org/abs/astro-ph/0206051",
+)
+
+source(
     "brulle-schneider-stimming-2012",
     "Brülle, Schneider and Stimming, Fundamental Investigation of the HER on a Pt(111) Surface",
     edition="Zeitschrift für Physikalische Chemie 226, 919, Figure 2",
     year=2012,
     doi="10.1524/zpch.2012.0249",
+)
+
+source(
+    "goldsmith-2012",
+    "Goldsmith, Langer, Pineda and Velusamy, Collisional excitation of the [C II] fine structure "
+    "transition in interstellar clouds, Astrophys. J. Suppl. 203, 13 (2012), arXiv:1209.4536",
+    doi="10.1088/0067-0049/203/1/13",
+    year=2012,
 )
 
 source(
@@ -303,6 +357,14 @@ source(
     "Chen, Guo and Hao, Applied Optics 52, 3655, Table 1",
     year=2013,
     url="https://opg.optica.org/ao/abstract.cfm?uri=ao-52-16-3655",
+)
+
+source(
+    "chirikov-shepelyansky-2008",
+    "B. V. Chirikov and D. L. Shepelyansky, Chirikov standard map, Scholarpedia 3, 3550 (2008), "
+    "the golden curve breaks at K = 0.971635...",
+    year=2008,
+    doi="10.4249/scholarpedia.3550",
 )
 
 source("choudhury-2024", "Choudhury et al., ApJL 971, L20", year=2024)
@@ -583,6 +645,14 @@ source(
 )
 
 source(
+    "huber-2011",
+    "Huber et al., Testing scaling relations for solar-like oscillations from the main sequence "
+    "to red giants using Kepler data, ApJ 743, 143 (2011), arXiv:1109.3460",
+    year=2011,
+    url="https://arxiv.org/abs/1109.3460",
+)
+
+source(
     "huber-herzberg-1979",
     "Huber and Herzberg, Constants of Diatomic Molecules (1979), via NIST Chemistry WebBook",
     year=1979,
@@ -657,6 +727,14 @@ source(
 )
 
 source(
+    "jun-2014",
+    "Jun, Gavrilov and Bechhoefer, High-precision test of Landauer's principle in a feedback "
+    "trap, Phys. Rev. Lett. 113, 190601 (2014), Table I, arXiv:1408.5089",
+    doi="10.1103/PhysRevLett.113.190601",
+    year=2014,
+)
+
+source(
     "keeffe-more-oferrall-2008",
     "Keeffe and More O'Ferrall, ARKIVOC 2008 (x) 183-204",
     year=2008,
@@ -666,6 +744,14 @@ source(
     "keilhacker-jet-p9836",
     "Keilhacker et al., JET-P(98)36",
     url="https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf",
+)
+
+source(
+    "kervella-2017",
+    "Kervella et al., The radii and limb darkenings of alpha Centauri A and B, A&A 597, A137 "
+    "(2017), Table 3, arXiv:1610.06185",
+    year=2017,
+    url="https://arxiv.org/abs/1610.06185",
 )
 
 source("kibedi-2020", "Kibedi et al., Phys. Rev. Lett. 125, 182701", year=2020)
@@ -704,6 +790,14 @@ source(
 )
 
 source("lancashire-hydration", "Lancashire, UC Davis Chem 124A")
+
+source(
+    "koski-2014",
+    "Koski, Maisi, Pekola and Averin, Experimental realization of a Szilard engine with a "
+    "single electron, Proc. Natl. Acad. Sci. 111, 13786 (2014), arXiv:1402.5907",
+    doi="10.1073/pnas.1406966111",
+    year=2014,
+)
 
 source(
     "lecuyer-2015",
@@ -951,6 +1045,14 @@ source(
 source("pietrzynski-2019", "Pietrzynski and others", year=2019)
 
 source(
+    "pollack-2009",
+    "Pollack et al., Extreme tunability of interactions in a 7Li Bose-Einstein condensate, "
+    "Phys. Rev. Lett. 102, 090402 (2009), arXiv:0811.4456",
+    doi="10.1103/PhysRevLett.102.090402",
+    year=2009,
+)
+
+source(
     "puchalski-2308-04907",
     "Puchalski et al., arXiv 2308.04907",
     url="https://arxiv.org/abs/2308.04907",
@@ -1028,6 +1130,14 @@ source(
 source(
     "serway-jewett",
     "Serway and Jewett, Physics for Scientists and Engineers, coefficients of friction",
+)
+
+source(
+    "shue-1997",
+    "Shue et al., A new functional form to study the solar wind control of the magnetopause "
+    "size and shape, J. Geophys. Res. 102, 9497 (1997), eq. 12 and Table 1",
+    doi="10.1029/97JA00196",
+    year=1997,
 )
 
 source("skomski-2001", "Skomski, Lecture Notes in Physics 569 (2001), pp. 204-231", year=2001)
@@ -1296,6 +1406,13 @@ source(
     "Paños and Pérez, calorimetric argon",
     year=2015,
     doi="10.1088/0143-0807/36/5/055033",
+)
+
+source(
+    "refsdal-1964",
+    "Refsdal, The gravitational lens effect, MNRAS 128, 295",
+    doi="10.1093/mnras/128.4.295",
+    year=1964,
 )
 
 source(

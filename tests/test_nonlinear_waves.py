@@ -66,3 +66,24 @@ def test_traveling_profiles_keep_their_limits_far_from_the_front() -> None:
         assert waves.kdv_soliton(0 * speed, dispersion, width, centre, place, time)
     assert waves.burgers_shock(3 * speed, viscosity, 3 * speed, speed, centre, -far, time)
     assert waves.burgers_shock(speed, viscosity, 3 * speed, speed, centre, far, time)
+
+
+def test_the_nls_soliton_certificate_replays_and_ripples_need_a_band() -> None:
+    result = check_once(LIBRARY / "motion" / "nonlinear_waves.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name == "nls_soliton_solves_the_focusing_equation":
+            assert book.add(theorem)
+    data = book.data()
+    replay = certificates.check(data)
+    assert not replay.problems, replay.problems
+    assert [name for name, _ in replay.theorems] == ["nls_soliton_solves_the_focusing_equation"]
+    laws = {law.name: law for law in result.laws}
+    growth = laws["modulational_instability"]
+    assert not growth.applies(1, 1, 3)
+    assert not growth.applies(1, -1, 1)
+    soliton = laws["nls_soliton"]
+    assert soliton(1, 1, 0, 0, 0, 0)
+    for far in (1000, -1000):
+        assert not soliton(1, 1, 0, 0, far, 0)

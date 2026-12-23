@@ -10,6 +10,12 @@ these operations in reverse order. States are even under time reversal.
 The weights encode exp(-energy / (k T)), so their ratio at the occupied state
 is exp(-work / (k T)). No evaluation of a logarithm or exponential is needed.
 See Crooks, Physical Review E 60, 2721 (1999), doi:10.1103/PhysRevE.60.2721.
+
+The thermodynamic uncertainty relation is about a different process: a Markov jump process in
+continuous time, run in its steady state, and a current that counts jumps. Its relative spread
+after a time t, epsilon^2, times the entropy it produces in that time, in units of k_B, is at least
+2 (`thermodynamic_uncertainty_relation`). `biased_walk_uncertainty` and `biased_walk_production`
+give both for the simplest such process, a walk that steps forwards and backwards at fixed rates.
 """
 
 from fractions import Fraction as _Fraction
@@ -233,4 +239,114 @@ def work_on_a_reversible_chain():
         and not crooks.applies(weights, chains, (0, 1))
         and not jarzynski.applies(((1, 3), (1, 2), weights[-1]), chains)
         and not detailed_balance.applies(0, 1, 0, 0)
+    )
+
+
+# The thermodynamic uncertainty relation. Barato and Seifert, Thermodynamic Uncertainty Relation for
+# Biomolecular Processes, Phys. Rev. Lett. 114, 158101 (2015), doi:10.1103/PhysRevLett.114.158101,
+# arXiv:1502.05944, equations 1 to 4. Entropy is counted in units of k_B, so k_B = 1.
+
+
+def _rates(forward, backward):
+    """Refuse jump rates that are not both quantities per time above zero."""
+    for name, rate in (("forward", forward), ("backward", backward)):
+        if not (isinstance(rate, Quantity) and rate.dimension == quantity("1 s^-1").dimension):
+            raise ChemError(f"the {name} rate must be a quantity per time: it is {rate!r}")
+        if not rate > 0 * rate:
+            raise ChemError(f"the {name} rate must be above zero: it is {rate}")
+
+
+def biased_walk_uncertainty(forward, backward, time):
+    """epsilon^2 = (k+ + k-) / ((k+ - k-)^2 t): the squared relative spread of the net number of
+    steps of a walk after a time t, equation 1. It needs k+ and k- to differ."""
+    _rates(forward, backward)
+    if forward == backward:
+        raise ChemError("a walk with equal rates goes nowhere on average: its spread is unbounded")
+    if not time > 0 * time:
+        raise ChemError(f"the time must be above zero: it is {time}")
+    return (forward + backward) / ((forward - backward) ** 2 * time)
+
+
+def biased_walk_production(forward, backward):
+    """sigma = (k+ - k-) ln(k+ / k-): the entropy that the walk produces per time, in units of k_B.
+
+    Local detailed balance makes k+ / k- = exp(A / k_B T) for the affinity A, so this is
+    (k+ - k-) A / T, equations 2 and 3. It is zero only when the walk is at rest on average."""
+    _rates(forward, backward)
+    return (forward - backward) * log(forward / backward)
+
+
+def _a_spread_and_a_cost(dissipation, uncertainty):
+    """The entropy produced and the squared relative spread are both above zero."""
+    for name, x in (("dissipation", dissipation), ("uncertainty", uncertainty)):
+        plain = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
+        if not (plain or (isinstance(x, Quantity) and x.dimension == pi.dimension)):
+            raise ChemError(f"the {name} must be a plain number: it is {x!r}")
+    return dissipation > 0 and uncertainty > 0
+
+
+@law(
+    when=_a_spread_and_a_cost,
+    source=(
+        "Barato and Seifert, Phys. Rev. Lett. 114, 158101 (2015), "
+        "doi:10.1103/PhysRevLett.114.158101, equation 4; derived for every Markov jump process "
+        "in a steady state by Gingrich, Horowitz, Perunov and England, Phys. Rev. Lett. 116, "
+        "120601 (2016), doi:10.1103/PhysRevLett.116.120601"
+    ),
+)
+def thermodynamic_uncertainty_relation(dissipation, uncertainty):
+    """A precise current costs entropy: sigma t epsilon^2 >= 2, in units of k_B.
+
+    `dissipation` is the entropy sigma t produced in a time t, and `uncertainty` the squared
+    relative spread epsilon^2 of a current that counts jumps, over the same time. It holds for a
+    Markov jump process with finitely many states in its steady state, whose rates are each zero
+    only with their reverse. Barato and Seifert proved it near equilibrium and for one cycle of
+    states, and Gingrich et al. for every such process. It does not hold for a count of the time
+    spent in a state, nor for a process that is driven in time.
+    """
+    return dissipation * uncertainty >= 2
+
+
+@theorem
+def a_biased_walk_pays_a_coth_a_over_two():
+    """Barato and Seifert's equation 4: for the walk, sigma t epsilon^2 = A coth(A / 2) >= 2, with
+    A = ln(k+ / k-). At k+ = 2 per second and k- = 1 per second, after any time, it is 3 ln 2,
+    about 2.079, and coth(A / 2) is (k+ + k-) / (k+ - k-) = 3."""
+    forward, backward = quantity("2 s^-1"), quantity("1 s^-1")
+    affinity = log(forward / backward)
+    costs = []
+    for time in (quantity("1 s"), quantity("7 s")):
+        dissipation = biased_walk_production(forward, backward) * time
+        costs.append(dissipation * biased_walk_uncertainty(forward, backward, time))
+    coth = (exp(affinity) + 1) / (exp(affinity) - 1)
+    return (
+        agrees(costs[0], costs[1])
+        and agrees(costs[0], affinity * coth)
+        and agrees(costs[0], 3 * log(2))
+        and thermodynamic_uncertainty_relation(costs[0], exact(1))
+    )
+
+
+@theorem
+def one_percent_costs_at_least_20000_kt():
+    """ "Reaching an uncertainty of, e.g., one percent requires at least 20000 k_B T of free
+    energy" (Barato and Seifert): an epsilon of 1/100 is allowed with 20000 k_B of entropy and
+    refused with less. A walk close to equilibrium comes within 0.01% of the bound."""
+    near = biased_walk_production(quantity("101 s^-1"), quantity("100 s^-1")) * quantity("1 s")
+    spread = biased_walk_uncertainty(quantity("101 s^-1"), quantity("100 s^-1"), quantity("1 s"))
+    return (
+        thermodynamic_uncertainty_relation(20000, exact("1/10000"))
+        and not thermodynamic_uncertainty_relation(19999, exact("1/10000"))
+        and near * spread < 2 + exact("1e-4")
+    )
+
+
+@theorem
+def a_walk_at_rest_has_no_cost_and_no_bound():
+    """A case on each side of the range: the law applies to a walk that moves on average, and not
+    to one with no entropy produced or no spread."""
+    return (
+        thermodynamic_uncertainty_relation.applies(exact("3/2"), exact("3/2"))
+        and not thermodynamic_uncertainty_relation.applies(0, exact("3/2"))
+        and not thermodynamic_uncertainty_relation.applies(exact("3/2"), 0)
     )

@@ -231,6 +231,10 @@ claim that it cannot show, with a case if it finds one.
   in the theorem and in functions it calls. An unknown reached only through an attribute, as in
   `state.x is not state.y`, is not seen. See [ADR 67](../../adr/0067-a-theorem-has-to-show-what-it-speaks-of.md)
   and [examples for unknowns](../language.md#examples-for-unknowns).
+- A whole unknown is a fixed number of a motion only by `lasts`, `happens`, `hits`, `settles`, `eventually`,
+  `returns`, `joined` and `tells`, and never has a rate. A floor is in no motion. The prover uses one fact of whole
+  numbers by itself, `P - 1 >= 0` from `P > 0`; floors and divisors are written by hand. See
+  [ADR 108](../../adr/0108-whole-numbers-in-motions.md).
 - A root or a log that cancels is still asked to have a value, as a division that cancels is. See
   [what cancels still counts](../every-case-trust.md#what-cancels-still-counts).
 - The rate added up by [`returns`](../returns.md) must be a polynomial in the countdown with

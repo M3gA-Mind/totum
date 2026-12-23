@@ -1,4 +1,5 @@
-"""Light counted photon by photon: mirrors, pairs, and an atom alone with light.
+"""Light counted photon by photon: mirrors, pairs, an atom alone with light, and many atoms that
+give out their light together.
 
 A state is a dictionary from the number of photons in each beam, such as (1, 1), to an amplitude, as
 in `many_particles`. Photons are bosons, and that alone makes two of them leave a half-silvered
@@ -7,6 +8,8 @@ mirror together.
 
 from totum.numbers.units import as_quantity
 
+_angular = use("angular_momentum")
+_counting = use("counting")
 _evolution = use("time_evolution")
 _identical = use("identical_particles")
 _ladder = use("ladder_states")
@@ -366,4 +369,95 @@ def only_chances_of_some_light_have_a_g2():
         and not could_be_a_wave.applies({1: exact(2)})
         and not could_be_a_wave.applies({1: exact(2), 2: exact(-1)})
         and not could_be_a_wave.applies({0: exact(1)})
+    )
+
+
+# Many atoms of two levels, closer together than a wavelength, give out light together (Dicke).
+# A state of n of them is named like an angular momentum: the cooperation number r, from 0 or 1/2
+# up to n / 2, and m, half the excited atoms less half those in the ground state.
+
+_DICKE = (
+    "Dicke, Coherence in Spontaneous Radiation Processes, Phys. Rev. 93, 99 (1954), eq. 24,"
+    " doi:10.1103/PhysRev.93.99"
+)
+
+
+def _dicke_state(r, m):
+    """Refuse an r that is not 0, 1/2, 1, ..., or an m that is not one of its steps."""
+    _counting.no_truth_values(r=r, m=m)
+    if m not in _angular.directions(r):
+        raise ChemError(f"m runs from -r to r in whole steps; with r = {r} it cannot be {m}")
+
+
+def dicke_rate(r, m):
+    """How many times faster than one excited atom the gas gives out light: (r + m)(r - m + 1).
+
+    It is the square of the step down from m to m - 1 in the matrices of `angular_momentum`.
+    """
+    _dicke_state(r, m)
+    return (r + m) * (r - m + 1)
+
+
+def brightest(atoms):
+    """The largest rate n atoms can reach, in units of one atom's: r = n / 2 and m at 0 or 1/2."""
+    _counting.no_truth_values(atoms=atoms)
+    if not (isinstance(atoms, int) and atoms >= 1):
+        raise ChemError(f"there must be a whole number of atoms, at least one: not {atoms}")
+    top = exact(atoms) / 2
+    return max(dicke_rate(top, m) for m in _angular.directions(top))
+
+
+def _a_dicke_state(rate, r, m):
+    """r is 0, 1/2, 1, ... and m runs from -r to r in whole steps."""
+    if isinstance(r, bool) or isinstance(m, bool) or r < 0 or (2 * r) % 1:
+        return False
+    return m in _angular.directions(r)
+
+
+@law(when=_a_dicke_state, source=_DICKE)
+def dicke_ladder(rate, r, m):
+    """A gas smaller than a wavelength radiates at (r + m)(r - m + 1) times one atom's rate.
+
+    Each state of the gas leads by light to only one below it, from m to m - 1 with r kept. All n
+    atoms excited (r = m = n / 2) radiate n times as fast as one; at m = 0 an even number reach
+    (n / 2)(n / 2 + 1), which grows as n^2. r = m = 0 does not radiate at all. The gas must be
+    smaller than a wavelength, which the law does not check, and the atoms must not push each
+    other's levels apart.
+    """
+    return agrees(rate, dicke_rate(r, m))
+
+
+@theorem
+def the_dicke_ladder_is_the_ladder_of_angular_momentum():
+    """For n = 6 atoms (r = 3), each rate is the square of the lowering step from m to m - 1."""
+    r = exact(3)
+    steps = _angular.directions(r)
+    up = _angular.raising(r)
+    return (
+        all(agrees(dicke_rate(r, m), up.rows[k][k + 1] ** 2) for k, m in enumerate(steps[:-1]))
+        and dicke_rate(r, -r) == 0
+    )
+
+
+@theorem
+def all_excited_atoms_radiate_n_times_one_and_half_excited_reach_n_squared_over_four():
+    """Dicke, eqs. 26 and 27: n I0 with all excited, and (n / 2)(n / 2 + 1) I0 at m = 0."""
+    checks = []
+    for atoms in (1, 2, 10, 100):
+        top = exact(atoms) / 2
+        checks.append(dicke_ladder(atoms, top, top))
+        if atoms % 2 == 0:
+            checks.append(dicke_ladder(top * (top + 1), top, exact(0)))
+            checks.append(brightest(atoms) == top * (top + 1))
+    return (
+        all(checks)
+        and brightest(100) == 50 * 51
+        and brightest(3) == 4
+        and dicke_rate(exact(0), exact(0)) == 0
+        and dicke_ladder(1, exact("1/2"), exact("1/2"))
+        and not dicke_ladder(2, exact("1/2"), exact("1/2"))
+        and dicke_ladder.applies(1, exact("1/2"), exact("-1/2"))
+        and not dicke_ladder.applies(1, exact("1/2"), exact(0))
+        and not dicke_ladder.applies(1, exact(1), exact(2))
+        and not dicke_ladder.applies(1, exact("-1/2"), exact("-1/2"))
     )
