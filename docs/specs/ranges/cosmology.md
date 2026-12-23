@@ -35,6 +35,8 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `schutz_will_peak_height` | `black_hole_fields` | The frequency, damping rate, peak height and barrier term are positive. |
 | `schutz_will_damping_product` | `black_hole_fields` | The frequency, damping rate, peak height and barrier term are positive. |
 | `schutz_will_frequency_quartic` | `black_hole_fields` | The frequency, damping rate, peak height and barrier term are positive. |
+| `blandford_znajek` | `rotating_black_holes` | The mass and the shape factor are above zero and the spin is from 0 to 0.95. |
+| `penrose_inequality` | `rotating_black_holes` | The slice holds a horizon, of area above zero. |
 | `round_mass_sets_the_speed` | `galaxies` | The speed, the radius, and the pull are above zero. |
 | `settled_cluster_weighs_what_its_galaxies_say` | `galaxies` | The velocity spread and the radius are above zero, and the range of masses is above zero and runs from low up to high. |
 | `tangential_shear` | `galaxies` | The shear and both convergences are plain numbers, and neither convergence is negative. |

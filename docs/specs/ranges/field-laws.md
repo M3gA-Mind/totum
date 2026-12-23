@@ -15,6 +15,7 @@ These laws cover charges in fields, coils, magnetic circuits, lasers, light at s
 | `shot_noise` | `noise` | The Fano factor for the shot noise is 1 throughout the band. |
 | `balance_with_heat` | `lasers` | The shares are from 0 to 1, and the glow rate, wavelength, and temperature are above zero. |
 | `lasers_need_an_upside_down_gas` | `lasers` | The numbers of atoms in the high state and in the low state are not below zero. |
+| `a_line_absorbs_as_strongly_as_it_glows` | `lasers` | The atom is in empty space (refractive index 1), the rate and the wavelength are above zero, and the numbers of states are whole and positive. |
 | `inductance_from_reluctance` | `magnetic_circuits` | The turns and the reluctance are above zero. |
 | `empty_space` | `maxwell` | The argument is the fields of a potential at an event, made by `Fields`. |
 | `energy_is_conserved` | `maxwell` | The argument is the fields of a potential at an event, and they need no current there. |

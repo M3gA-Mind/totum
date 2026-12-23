@@ -14,7 +14,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`dielectrics`](dielectrics.totum.py) | Electric response to an oscillating field: Lorentz oscillators, Clausius–Mossotti, Lorentz–Lorenz, Sellmeier dispersion, AC Drude, and Debye relaxation. |
 | [`electromagnetism`](electromagnetism.totum.py) | Electric and magnetic fields as Maxwell's equations describe them: Gauss, Faraday, and Ampere-Maxwell laws, light as a wave, Maxwell stress, and its pressure on an absorber. |
 | [`electrostatics`](electrostatics.totum.py) | Electric charges at rest: Coulomb's law, fields of charges and shells, and exterior electric multipoles. |
-| [`lasers`](lasers.totum.py) | How atoms glow and how light makes more light: balance with heat, and why lasers need an upside-down gas. |
+| [`lasers`](lasers.totum.py) | How atoms glow and how light makes more light: balance with heat, why lasers need an upside-down gas, and how a line's oscillator strength follows from its Einstein A coefficient. |
 | [`flicker_noise`](flicker_noise.totum.py) | Why some noise grows towards low frequencies: traps that flip at random, 1/f from many of them, and Hooge's law. |
 | [`least_time`](least_time.totum.py) | Light takes a path whose time does not change for small shifts (Fermat), which gives reflection, Snell's law, an ellipse mirror, a lens, and a mirage in assumed layers of air. It is what adding the waves of all paths off a mirror leaves. |
 | [`light`](light.totum.py) | Light and its energy: wave speed, and the photoelectric effect. |
