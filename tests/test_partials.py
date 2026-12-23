@@ -97,6 +97,8 @@ def exact_modes():
         "a_growing_mode_requires_both_signs",
         "both_signs_give_a_growing_mode",
         "a_plane_wave_has_curvature_minus_its_squared_wave_number",
+        "a_tanh_front_solves_the_cubic_reaction",
+        "the_growth_rate_is_the_larger_root_of_the_linearised_stripe",
     }
 
 

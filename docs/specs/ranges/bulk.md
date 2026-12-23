@@ -53,3 +53,5 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `gilbert_damping` | `remembering_magnets` | The moment is a direction, of length 1; gamma is above zero; the damping is not negative. |
 | `chiral_walls_cost_less` | `remembering_magnets` | A and K are above zero, and abs(D) is below D_c. Above D_c walls pay for themselves, crowd together, and the magnet is a cycloid, not uniform domains with one wall between. |
 | `a_chiral_magnet_twists_into_a_cycloid` | `remembering_magnets` | A is above zero, K is zero and D is not zero. With no D there is no twist: the magnet stays uniform, and its period would be endless. With an easy axis the turn is no longer steady, and below D_c the magnet does not twist at all but stays in domains. |
+| `bistable_front` | `reaction_diffusion` | The threshold a is between zero and one, and the diffusivity and the rate are above zero. |
+| `eckhaus_growth` | `reaction_diffusion` | The squared wavenumber of the stripe is below one, in units where the band of growing wavenumbers ends at one. |
