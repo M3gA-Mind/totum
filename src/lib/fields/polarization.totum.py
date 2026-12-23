@@ -457,3 +457,184 @@ def straight_on_the_two_shares_are_equal():
     # (1/5)^2 = 1/25.
     across, within = reflected(one, glass, one, one)
     return across == within == _optics.reflected_share(one, glass) == exact("1/25")
+
+
+# Turning the plane with a magnet. A magnetic field along the beam makes a
+# medium answer differently to the two circular polarizations, so a line of
+# shaking turns as it goes: phi = V B l, with V the Verdet constant of the
+# medium at that wavelength. The turn follows the field, not the beam, so light
+# sent back along its path turns further in the same lab direction instead of
+# turning back. That is why a magnet and two polarizers make an isolator and a
+# sugar solution, which turns by chirality, cannot.
+_constants = use("constants")
+_particles = use("particles")
+_FARADAY = (
+    "D. Phelps et al., A sensitive Faraday rotation setup using triple modulation, "
+    "arXiv:1502.06151, the Faraday effect and the measured Verdet constants"
+)
+_SCREEN = (
+    "R. Beck, Magnetic fields in spiral galaxies, Astron. Astrophys. Rev. 24, 4 (2016), "
+    "arXiv:1509.04522, the Faraday rotation measure and the Faraday depth, after Burn, "
+    "Mon. Not. R. Astron. Soc. 133, 67 (1966), doi:10.1093/mnras/133.1.67"
+)
+
+# Flint glass turns the plane 20.259(50) radians per tesla per metre at 632 nm,
+# which is the 2.0259(50)e-5 rad/(G cm) the paper measures; air turns it ten
+# thousand times less.
+flint_verdet = measured("20.259(50) rad/T/m", "phelps-2015")
+air_verdet = measured("1.414(5)e-3 rad/T/m", "phelps-2015")
+
+
+def faraday_angle(verdet, field, length):
+    """V B l: how far the plane of shaking turns along a path in a field."""
+    return verdet * field * length
+
+
+def _a_path_in_a_field(angle, verdet, field, length):
+    """The path through the medium is longer than nothing."""
+    return length > 0 * length
+
+
+@law(when=_a_path_in_a_field, source=_FARADAY)
+def faraday_rotation(angle, verdet, field, length):
+    """A magnetic field along the beam turns the plane of shaking by V B l, with V the medium's
+    Verdet constant at that wavelength.
+
+    The sign goes with the field: reverse the field and the plane turns the other way, but reverse
+    the beam and it does not, which is what `a_return_pass_turns_the_plane_further` says. A path of
+    no length is refused, there being no medium to turn in.
+    """
+    return agrees(angle, faraday_angle(verdet, field, length))
+
+
+def rotation_measure_of_a_screen(density, field, depth):
+    """The rotation measure of a uniform screen of plasma: e^3 n_e B_par L/(8 pi^2 eps_0 m^2 c^3).
+
+    Astronomy quotes this as 0.812 rad/m^2 for an electron a cubic centimetre, a microgauss (a
+    tenth of a nanotesla) along the line of sight, and a parsec of path, which
+    `the_radio_constant_is_three_powers_of_the_electron_charge` derives from the constants.
+    """
+    charge = _constants.elementary_charge
+    mass = _particles.electron.mass
+    return (
+        charge**3
+        * density
+        * field
+        * depth
+        / (8 * pi**2 * _constants.vacuum_permittivity * mass**2 * _constants.speed_of_light**3)
+    )
+
+
+def _a_screen_in_front(angle, intrinsic, measure, wavelength):
+    """The wavelength is above zero."""
+    return wavelength > 0 * wavelength
+
+
+@law(when=_a_screen_in_front, source=_SCREEN)
+def faraday_screen_turns_the_plane(angle, intrinsic, measure, wavelength):
+    """Radio light that has crossed a magnetized plasma arrives with its plane turned by the
+    rotation measure times the square of the wavelength: chi = chi_0 + RM lambda^2.
+
+    This is why the rotation measure is read off as a slope against lambda squared rather than
+    measured at one wavelength: the intrinsic angle is unknown. It holds for a screen in front of
+    the source; where the light is made inside the rotating gas the turn is only half as much, and
+    where the gas is patchy the line in lambda squared bends and the measure is no longer one
+    number. A wavelength of zero is refused.
+    """
+    return agrees(angle, intrinsic + measure * wavelength**2)
+
+
+@theorem
+def the_radio_constant_is_three_powers_of_the_electron_charge():
+    """An electron a cubic centimetre, a microgauss along the line of sight and a parsec of path
+    turn the plane by 0.81 radians a square metre, which is the 0.812 that radio astronomy quotes.
+
+    It is e^3/(8 pi^2 eps_0 m^2 c^3) in disguise: three powers of the charge, because the light
+    answers the field through the electrons it shakes, and two powers of the electron's mass,
+    because a heavy charge hardly shakes at all.
+    """
+    one = rotation_measure_of_a_screen(quantity("1 cm^-3"), quantity("0.1 nT"), _constants.parsec)
+    return abs(one - quantity("0.812 rad/m^2")) < quantity("0.01 rad/m^2")
+
+
+@theorem
+def a_milky_way_screen_turns_metre_waves_right_around():
+    """Take the Milky Way's warm gas: 0.03 electrons a cubic centimetre and a microgauss of regular
+    field along 1000 parsecs gives a rotation measure of 24 radians a square metre. At 20 cm that
+    turns the plane by about a radian, which is measurable; at 2 metres it is nearly a hundred
+    radians, so the plane has wound round many times and the measure must be unwrapped.
+    """
+    measure = rotation_measure_of_a_screen(
+        quantity("0.03 cm^-3"), quantity("0.1 nT"), 1000 * _constants.parsec
+    )
+    intrinsic = quantity("0 rad")
+    near = faraday_screen_turns_the_plane
+    short, long_ = quantity("20 cm"), quantity("2 m")
+    turned, wound = measure * short**2, measure * long_**2
+    return (
+        abs(measure - quantity("24 rad/m^2")) < quantity("1 rad/m^2")
+        and near(intrinsic + turned, intrinsic, measure, short)
+        and abs(turned - quantity("1 rad")) < quantity("0.1 rad")
+        and wound > 50 * quantity("1 rad")
+    )
+
+
+@theorem
+def a_return_pass_turns_the_plane_further_instead_of_undoing_it():
+    """Light sent through a magnet, reflected, and sent back turns twice as far, not back to where
+    it began: the turn follows the field and the field has not changed.
+
+    That one-way sum is the whole of an isolator. A chiral medium, which turns by its own handedness
+    rather than by a field, undoes its turn on the way back, which is why no amount of sugar
+    solution makes one. Checked for flint glass in a tenth of a tesla over a centimetre: 0.0203
+    radians, a degree and a fifth, each way, and twice that there and back.
+    """
+    verdet, field, length = flint_verdet, quantity("0.1 T"), quantity("1 cm")
+    one_way = faraday_angle(verdet, field, length)
+    there_and_back = faraday_angle(verdet, field, length) + faraday_angle(verdet, field, length)
+    chiral = one_way - one_way
+    return (
+        faraday_rotation(one_way, verdet, field, length)
+        and agrees(there_and_back, 2 * one_way)
+        and abs(one_way - quantity("0.0203 rad")) < quantity("0.0002 rad")
+        and chiral == 0 * one_way
+    )
+
+
+@theorem
+def glass_turns_the_plane_far_more_than_air_and_less_at_longer_waves():
+    """Flint glass at 632 nm turns the plane fourteen thousand times as far as air does, which is
+    why a magneto-optic isolator is a piece of glass and not a gap.
+
+    The paper's own figures also show the Verdet constant falling with wavelength: between 1500 and
+    1547 nm it agrees with the inverse square of the wavelength within the two per cent its own
+    errors allow, but from 632 nm to 1547 nm it falls about 1.5 times more steeply than that,
+    because near its own
+    absorption the glass's dispersion carries the rest, as V = (e lambda/2 m c) dn/dlambda. So the
+    inverse square is the long-wavelength tail of the behaviour, not the law itself.
+    """
+    long_pair = (measured("2.39(5) rad/T/m", "phelps-2015"), quantity("1500 nm"))
+    longest = (measured("2.298(8) rad/T/m", "phelps-2015"), quantity("1547 nm"))
+    near_square = (long_pair[0] / longest[0]) / (longest[1] / long_pair[1]) ** 2
+    steeper = (flint_verdet / longest[0]) / (longest[1] / quantity("632 nm")) ** 2
+    return (
+        flint_verdet > 10000 * air_verdet
+        and agrees(near_square, exact(1))
+        and exact("1.3") < steeper < exact("1.7")
+    )
+
+
+@theorem
+def a_path_of_no_length_and_a_wave_of_no_length_are_refused():
+    """There is nothing to turn in a medium of no depth, and no slope to read at zero wavelength."""
+    verdet, field, length = flint_verdet, quantity("0.1 T"), quantity("1 cm")
+    angle = faraday_angle(verdet, field, length)
+    measure = quantity("24 rad/m^2")
+    wave = quantity("20 cm")
+    turned = measure * wave**2
+    return (
+        faraday_rotation.applies(angle, verdet, field, length)
+        and not faraday_rotation.applies(angle, verdet, field, 0 * length)
+        and faraday_screen_turns_the_plane.applies(turned, 0 * turned, measure, wave)
+        and not faraday_screen_turns_the_plane.applies(turned, 0 * turned, measure, 0 * wave)
+    )

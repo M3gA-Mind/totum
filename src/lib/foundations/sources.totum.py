@@ -655,6 +655,13 @@ source(
 )
 
 source(
+    "phelps-2015",
+    "Phelps, Averett, Clark, Jones, Kelleher, Tobias and Yan, Rev. Sci. Instrum. 86, 073101, a "
+    "sensitive Faraday rotation setup using triple modulation",
+    year=2015,
+    doi="10.1063/1.4923356",
+)
+source(
     "napoletano-2018",
     "Napoletano, Forte, Del Moro, Pietropaolo, Giovannelli and Berrilli, J. Space Weather Space "
     "Clim. 8, A11, a probabilistic approach to the drag-based model",

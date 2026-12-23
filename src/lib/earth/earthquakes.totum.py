@@ -129,7 +129,7 @@ def the_stress_drop_of_a_circle_is_seven_pi_over_sixteen_of_the_strain():
     (7/16) M0 / R^3 = (7 pi / 16) mu D / R. A moment of 10^18 N m over a circle 3 km across drops
     about 16 MPa; spread over 30 km it drops a thousandth of that."""
     mu, slip = unknown("rigidity", "Pa"), unknown("slip", "m")
-    radius, circle = unknown("radius", "m"), unknown("pi")
+    radius, circle = unknown("radius", "m"), unknown("circle constant")
     with given(mu > 0, slip > 0, radius > 0, circle > 0):
         moment = mu * slip * circle * radius**2
         strain = show(exact("7/16") * moment / radius**3 == 7 * circle / 16 * mu * slip / radius)
