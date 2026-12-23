@@ -1188,6 +1188,17 @@ def _atom_key(atoms: Sequence[Atom], atom: int, known: dict[int, Key] | None = N
             tuple((_atom_key(atoms, axis, known), unit) for axis, unit in jet.coordinates),
             tuple(_formula_key(atoms, arg, known) for arg in one.members),
         )
+    elif one.follow is not None:
+        # A number that a motion defines is one of the whole definition, as written (ADR 119).
+        follow = one.follow
+        _ask(bool(follow.key), "a number that a motion defines has no definition yet")
+        found = (
+            one.kind,
+            follow.key,
+            follow.unknown,
+            follow.by,
+            tuple(_formula_key(atoms, arg, known) for arg in one.members),
+        )
     elif one.kind == "integral":
         # Two integrals of the same integrand may still differ in their ends, so all is kept.
         assert one.by is not None

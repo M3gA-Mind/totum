@@ -209,7 +209,11 @@ def _check_definitions(s: Statement) -> None:
             "a derivative of a number that a motion defines is in no rate: it needs a motion of "
             "order 2, so far",
         )
-    for atom in atoms:
+    for number, atom in enumerate(atoms):
+        if atom.follow is not None:
+            # Read across statements as the whole definition (`steps._atom_key`), as in `Placed`.
+            key = _key(atoms, s.follows[atom.follow.definition])
+            atoms[number] = atom = replace(atom, follow=replace(atom.follow, key=key))
         follow = atom.follow
         if follow is None or follow.by is None:
             continue

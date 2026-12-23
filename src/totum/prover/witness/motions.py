@@ -120,10 +120,17 @@ def _next_jets(table: _Table, atom: int, rates: dict[int, Polynomial]) -> None:
             table.name(higher)
 
 
-def _asked(shown: Shown, rates: dict[int, Polynomial]) -> set[int]:
-    """The atoms of the rates, if a proof was asked to lean on their values, and else none."""
+def _asked(shown: Shown, rates: dict[int, Polynomial], table: _Table) -> set[int]:
+    """The atoms of the rates, if a proof was asked to lean on their values, and else none.
+
+    A number that a motion defines in a rate has a value at a moment only as the motion obeys its
+    rates there (ADR 120), so then a proof may lean on them too.
+    """
     proofs = [one.rest if isinstance(one, InProportion) else one for one in shown.proofs]
     used = any(isinstance(claim.shown_by, ByRates) for one in proofs for claim in one.given)
+    used = used or any(
+        table.atoms[atom].kind == "follow" for atom in _reachable(table.atoms, *rates.values())
+    )
     return {atom for rate in rates.values() for atom in _atoms_in(rate)} if used else set()
 
 
@@ -139,7 +146,7 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     moving = frozenset(shown.rates or {})
     lasting = shown.start
     weak = [claim for claim in lasting if claim.kind == ">="]
-    asked = _asked(shown, rates)
+    asked = _asked(shown, rates, table)
     flight = _in_flight(shown)
     proofs: list[Any] = []
     for n, proof in enumerate(shown.proofs):
@@ -255,7 +262,7 @@ def _in_proportion(
     _, needed = _rate_of(table, table.formula(proof.claim.of), rates)
     flight = _in_flight(shown)
     whole = _one_of([*shown.given, *flight, *shown.start])
-    asked = _asked(shown, rates)
+    asked = _asked(shown, rates, table)
     rest = _Writer(book, table, whole, moving, asked).end(proof.rest, needed | _atoms_in(share))
     value = _Writer(book, table, _one_of([*shown.given, *flight]), moving, asked)
     value.let_exist(_atoms_in(share), proof.given)

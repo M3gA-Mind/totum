@@ -150,6 +150,9 @@ class Follow:
     unknown: int
     by: int | None = None
     by_name: str = ""
+    key: tuple[object, ...] = ()
+    """The whole of the definition, as written (`follows._key`), once it is checked. Two such
+    numbers of two statements are one only if their keys, unknowns, `by` and arguments are."""
 
 
 def _jet_dependencies(atom: Atom) -> set[int]:

@@ -312,6 +312,19 @@ def the_time_in_the_air_adds_up():
             never_falls=[w >= 0, z >= 0],
             using=[ends(flight, at=[w, h], first=where_it_lands, goes=it_is_down_in_time)],
         )
+
+
+waved = [(w, 1), (z, sin(flight.end(s)(w, h)) ** 2)]
+
+
+@theorem
+def a_wave_of_the_time_in_the_air_adds_up():
+    return lasts(waved, always=[], never_falls=[z >= 0])
+
+
+@theorem
+def it_adds_up_from_nothing():
+    return joined([a_wave_of_the_time_in_the_air_adds_up], waved, always=[z >= 0], start=[z == 0])
 """
 
 
@@ -826,7 +839,87 @@ def test_the_second_checker_asks_for_facts_at_the_moment(ball: Data) -> None:
                 steps[n] = ["sum", "==", [], []]
 
     problems = forged(ball, "the_time_in_the_air_adds_up", change)
-    assert why(problems, "the_time_in_the_air_adds_up") == "it uses what may have no value"
+    assert why(problems, "the_time_in_the_air_adds_up") == "the parts do not add up to the goal"
+
+
+def a_number(statement: Data, unknown: int, by: int | None = None) -> int:
+    """The atom of the number of the definition's unknown at that place, in a statement."""
+    [found] = [
+        n
+        for n, one in enumerate(statement["atoms"])
+        if "follow" in one and one["follow"][1] == unknown and one["follow"][3] == by
+    ]
+    return found
+
+
+def test_the_second_checker_takes_a_wave_of_a_number_only_for_one_of_the_same(ball: Data) -> None:
+    """Review K1: cos(flight.s(u, h)) there may not stand for cos(flight.y(u, h)) here.
+
+    A shows sin(T)^2 + cos(T)^2 == 1, which is true. B uses it with cos(flight.s) put in for
+    cos(flight.y): it would say sin(T)^2 + cos(Y)^2 == 1, and Y is 0 at the landing, so sin(T) == 0,
+    which is false at u = 0 and h = 2, where T = 2.
+    """
+    data = copy.deepcopy(ball)
+    base = numbers(data, "the_flight_time")
+    flown, height = a_number(base, 2), a_number(base, 0)
+    [steps] = base["proofs"]
+    ended = next(n for n, step in enumerate(steps) if step[0] == "ends")
+
+    def with_waves(sine: int, cosine: int) -> tuple[Data, list[Any]]:
+        statement = copy.deepcopy(base)
+        statement["atoms"] += [
+            {"sin": plain(("1", [[sine, 1]]))},
+            {"cos": plain(("1", [[cosine, 1]]))},
+        ]
+        last = len(statement["atoms"]) - 1
+        claim = plain(("1", [[last - 1, 2]]), ("1", [[last, 2]]), ("-1", []))
+        statement["always"] = [["==", claim]]
+        statement["construction"] = [
+            *statement["construction"][:2],
+            ["always", 0, [["normalized", claim]]],
+        ]
+        return statement, claim
+
+    circle, claim = with_waves(flown, flown)
+    circle["proofs"] = [[*steps[: ended + 1], ["sum", "==", claim, []]]]
+    wrong, _ = with_waves(flown, height)
+    into: list[Any] = [None] * len(circle["atoms"])
+    into[atom(base, "u")], into[atom(base, "h")] = (
+        plain(("1", [[atom(base, "u"), 1]])),
+        plain(("1", [[atom(base, "h"), 1]])),
+    )
+    into[-2] = plain(("1", [[len(wrong["atoms"]) - 2, 1]]))
+    into[-1] = plain(("1", [[len(wrong["atoms"]) - 1, 1]]))
+    number = len(data["statements"])
+    wrong["proofs"] = [[*steps[: ended + 1], ["use", number, 0, into, steps[ended][5], []]]]
+    data["statements"] += [circle, wrong]
+    data["theorems"] += [
+        {"name": "circle", "file": "", "shows": [number]},
+        {"name": "false_circle", "file": "", "shows": [number + 1]},
+    ]
+    problems = certificates.check(data).problems
+    assert not any(one.startswith("circle: ") for one in problems)
+    assert why(problems, "false_circle") == "a cosine may stand only for itself"
+
+
+def test_the_second_checker_takes_a_wave_in_a_link_only_for_one_of_the_same(ball: Data) -> None:
+    """Review K1 in a link: cos(flight.s(w, h)) there may not stand for cos(flight.y(w, h))."""
+
+    def change(statement: Data, _: Data) -> None:
+        w, h, z = atom(statement, "w"), atom(statement, "h"), atom(statement, "z")
+        at = [plain(("1", [[w, 1]])), plain(("1", [[h, 1]]))]
+        statement["atoms"].append({"follow": [0, 0, at, None]})
+        statement["atoms"].append({"cos": plain(("1", [[len(statement["atoms"]) - 1, 1]]))})
+        wave = len(statement["atoms"]) - 1
+        rate = plain(("1", []), ("-1", [[wave, 2]]))
+        statement["rates"] = [[x, rate if x == z else of] for x, of in statement["rates"]]
+        [link] = statement["links"]
+        there = numbers(ball, "a_wave_of_the_time_in_the_air_adds_up")
+        [old] = [n for n, one in enumerate(there["atoms"]) if "cos" in one]
+        link["into"][old] = plain(("1", [[wave, 1]]))
+
+    problems = forged(ball, "it_adds_up_from_nothing", change)
+    assert why(problems, "it_adds_up_from_nothing") == "a cosine may stand only for itself"
 
 
 def test_refuses_such_a_number_in_what_a_motion_says() -> None:

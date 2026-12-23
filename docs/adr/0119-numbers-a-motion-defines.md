@@ -106,9 +106,12 @@ value, as the motion obeys them there, and each atom that the derivative of g ne
 one.
 
 **Readers.** An atom is read only as one of the same whole definition, so a fact about one definition is never used
-of another. A claim of `show` is used by `use` with its numbers put in for the same numbers here; they then have a
-value, which its proof there showed wherever what it is given holds. Every other rule refuses a statement with these
-atoms at read time: a definition is read only by "numbers", and an atom of the kind only there.
+of another: in `Placed` its own entry is the same number at the arguments put in, and an atom made of it, such as
+its sine, is the same only if the key of the number (`_atom_key`, with the whole definition as written) is.
+A claim of `show` is used by `use` with its numbers put in for the same numbers here; they then have a value, which
+its proof there showed wherever what it is given holds. Every other rule refuses a statement with these atoms at
+read time: a definition is read only by "numbers", and an atom of the kind only there, but for the rates of the five
+rules of [ADR 120](0120-numbers-a-motion-defines-in-rates.md).
 
 ## The words
 

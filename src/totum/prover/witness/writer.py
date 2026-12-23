@@ -918,7 +918,7 @@ class _Writer:
                 continue
             wanted.add(atom)
             one = table.atoms[atom]
-            if one.kind in _COMPLEX_GAMMA or (motion and one.jet is not None):
+            if one.kind in (*_COMPLEX_GAMMA, "follow") or (motion and one.jet is not None):
                 waiting.extend(part for arg in one.members for part in _atoms_in(arg))
             else:
                 parts = one.value if one.kind == "integral" and _total_integral(one) else one.of
