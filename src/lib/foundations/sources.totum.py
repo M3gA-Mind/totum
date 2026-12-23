@@ -93,6 +93,13 @@ planck_2018_vi = source(
     doi="10.1051/0004-6361/201833910",
 )
 
+source(
+    "planck-2018-x",
+    "Planck 2018 results X, Constraints on inflation, arXiv:1807.06211",
+    year=2020,
+    doi="10.1051/0004-6361/201833887",
+)
+
 ame_2020 = source(
     "ame-2020",
     "Atomic mass evaluation",

@@ -24,6 +24,7 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `slow_roll_friction` | `inflation` | The universe expands. |
 | `quadratic_roll_rate` | `inflation` | The universe expands on the positive-field branch with positive squared mass. |
 | `efolds` | `inflation` | The positive field rolls downhill and both diagnostics stay within the stated tolerance. |
+| `slow_roll_observables` | `inflation` | Epsilon is above zero and below one, and eta between minus one and one: the field still rolls slowly. At epsilon = 1 inflation ends, and these first-order forms no longer hold. |
 | `superhorizon_matter` | `cmb_perturbations` | The dimensionless gravitational potential has magnitude under one hundredth. |
 | `adiabatic_photons` | `cmb_perturbations` | The dimensionless gravitational potential has magnitude under one hundredth. |
 | `emission_temperature` | `cmb_perturbations` | The dimensionless gravitational potential has magnitude under one hundredth. |

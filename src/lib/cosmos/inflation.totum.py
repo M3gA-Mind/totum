@@ -5,7 +5,10 @@ background dominated by the field and reduced Planck units (c = hbar = 8 pi G = 
 The positive-field branch rolls towards smaller field values. The potential slow-roll
 parameters diagnose where the approximation is plausible. The e-fold count is exact
 in the leading-order slow-roll equations, which drop the field's kinetic energy in
-Friedmann's equation and its acceleration in the field equation.
+Friedmann's equation and its acceleration in the field equation. The same parameters give
+what the sky shows: the tilt n_s - 1 = 2 eta - 6 epsilon of the curvature spectrum and the
+tensor-to-scalar ratio r = 16 epsilon, which Planck's n_s matches for this potential and its
+bound on r rules out.
 
 See David Tong, Cosmology, chapter 1, "Slow Roll Solutions".
 https://www.damtp.cam.ac.uk/user/tong/cosmo/cosmohtml/S1.html
@@ -197,4 +200,87 @@ def sixty_e_folds_on_the_positive_branch():
         and not quadratic_roll_rate.applies(1, -1, -2, 3 / 2)
         and efolds(60, 17, 7, 1 / 20)
         and not efolds.applies(60, 17, 7, 1 / 30)
+    )
+
+
+# What the sky shows of inflation. Quantum ripples of the field, stretched past the horizon,
+# leave a spectrum of curvature that is nearly the same at every scale:
+# P(k) = A_s (k / k0)^(n_s - 1).
+# The tilt n_s - 1, and the strength r of the gravitational waves made alongside, are set by the
+# slow-roll parameters where the scales we see left the horizon.
+_BAUMANN = (
+    "Baumann, TASI Lectures on Inflation, arXiv:0907.5424, eqs. 225, 233, 236, 239 and 89; "
+    "Liddle and Lyth, Cosmological Inflation and Large-Scale Structure (2000), chapter 7"
+)
+
+
+def scalar_tilt(epsilon, eta):
+    """n_s - 1 = 2 eta - 6 epsilon: how far the curvature spectrum leans from the same at every
+    scale."""
+    return 2 * eta - 6 * epsilon
+
+
+def tensor_ratio(epsilon):
+    """r = 16 epsilon: the power in gravitational waves over the power in curvature."""
+    return 16 * epsilon
+
+
+def tensor_tilt(epsilon):
+    """n_t = -2 epsilon: the lean of the spectrum of gravitational waves."""
+    return -2 * epsilon
+
+
+def _slowly_rolling(tilt, ratio, epsilon, eta):
+    """Epsilon is above zero and below one, and eta between minus one and one: the field still
+    rolls slowly. At epsilon = 1 inflation ends, and these first-order forms no longer hold."""
+    return 0 < epsilon < 1 and -1 < eta < 1
+
+
+@law(when=_slowly_rolling, source=_BAUMANN)
+def slow_roll_observables(tilt, ratio, epsilon, eta):
+    """At first order in slow roll, n_s - 1 = 2 eta - 6 epsilon and r = 16 epsilon.
+
+    Approximate: first order, the parameters taken where the scale left the horizon, and one
+    field with the usual kinetic term."""
+    return tilt == scalar_tilt(epsilon, eta) and ratio == tensor_ratio(epsilon)
+
+
+@theorem
+def the_waves_obey_the_consistency_relation():
+    """r = -8 n_t for every epsilon: one field leaves no freedom between how strong its
+    gravitational waves are and how their spectrum leans."""
+    epsilon = unknown("epsilon")
+    return show(tensor_ratio(epsilon) == -8 * tensor_tilt(epsilon))
+
+
+def quadratic_observables(folds):
+    """For V = m^2 phi^2 / 2, with the scales leaving `folds` e-folds before the end:
+    n_s - 1 and r. The field there has phi^2 = 4 N + 2, as the e-fold count from phi^2 = 2,
+    where epsilon reaches one, gives, and epsilon = eta = 2 / phi^2."""
+    field_squared = 4 * folds + 2
+    epsilon = 2 / exact(field_squared)
+    return scalar_tilt(epsilon, epsilon), tensor_ratio(epsilon)
+
+
+@theorem
+def a_mass_term_alone_tilts_the_spectrum_right_but_makes_too_many_waves():
+    """Sixty e-folds before the end, the quadratic potential gives n_s = 117 / 121 = 0.967 and
+    r = 16 / 121 = 0.13; fifty give 0.960 and 0.16. Planck finds n_s = 0.9649(42), which both
+    agree with, but with BICEP2 and Keck it bounds r below 0.056 at 95%: the mass term alone is
+    ruled out. Epsilon = 1, where inflation ends, is refused."""
+    planck_tilt = measured("0.9649(42)", "planck-2018-x")
+    r_bound = exact("0.056")
+    law = slow_roll_observables
+    tilt, ratio = quadratic_observables(60)
+    tilt_50, ratio_50 = quadratic_observables(50)
+    epsilon = exact("1/121")
+    return (
+        tilt == -exact("4/121")
+        and ratio == exact("16/121")
+        and law(tilt, ratio, epsilon, epsilon)
+        and agrees(1 + tilt, planck_tilt)
+        and agrees(1 + tilt_50, planck_tilt)
+        and ratio > r_bound
+        and ratio_50 > r_bound
+        and not law.applies(scalar_tilt(1, 1), tensor_ratio(1), 1, 1)
     )
