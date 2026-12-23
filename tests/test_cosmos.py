@@ -2410,3 +2410,42 @@ def test_a_thermal_relic_holds_only_with_a_weak_cross_section_and_a_cold_mass() 
     assert e.thermal_relic.applies(exact("0.11"), weak, x, dof, quantity("1e4 GeV"))
     assert not e.thermal_relic.applies(exact("0.11"), weak, x, dof, quantity("2e4 GeV"))
     assert not e.thermal_relic.applies(exact("0.11"), weak, exact(1), dof, heavy)
+
+
+@pytest.mark.library_program("cosmos/gravitational_waves")
+def test_the_lasting_strain_is_zero_on_the_axis_and_largest_in_the_plane() -> None:
+    waves = use("gravitational_waves")
+
+    assert waves.memory_tilt(1) == 0
+    assert waves.memory_tilt(-1) == 0
+    assert waves.memory_tilt(0) == 17
+    assert waves.memory_tilt(exact("1/2")) == exact("207/16")
+    # The oscillating strain runs the other way: loudest on the axis, half as strong in the plane.
+    assert waves.wave_tilt(1) == 1
+    assert waves.wave_tilt(0) == exact("1/2")
+
+
+@pytest.mark.library_program("cosmos/gravitational_waves")
+def test_the_lasting_strain_follows_the_angle_and_refuses_two_views_down_the_axis() -> None:
+    waves = use("gravitational_waves")
+    law = waves.memory_sits_on_the_sky
+    plane, middle = 0, exact("1/2")
+
+    assert law(17 * exact("1e-22"), exact("207/16") * exact("1e-22"), plane, middle, True)
+    assert not law(exact("1e-22"), exact("1e-22"), plane, middle, True)
+    with pytest.raises(ChemError, match="off the axis"):
+        law(0, 0, 1, -1, True)
+    with pytest.raises(ChemError, match="between -1 and 1"):
+        law(exact("1e-22"), exact("1e-22"), 2, middle, True)
+
+
+@pytest.mark.library_program("cosmos/gravitational_waves")
+def test_the_lasting_strain_doubles_only_when_the_time_left_falls_sixteenfold() -> None:
+    waves = use("gravitational_waves")
+    law = waves.memory_builds_as_the_meeting_nears
+    offset, left = exact("1e-22"), quantity("0.2 s")
+
+    assert law(offset, 2 * offset, left, left / 16, True)
+    assert not law(offset, 2 * offset, left, left / 8, True)
+    with pytest.raises(ChemError, match="less time left"):
+        law(offset, 2 * offset, left / 16, left, True)

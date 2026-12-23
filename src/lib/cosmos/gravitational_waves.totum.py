@@ -435,3 +435,157 @@ def a_spectrum_needs_a_frequency_and_an_expansion_above_zero():
         and not background_spectrum.applies(exact(0), 0 * frequency, exact(0), rate)
         and not background_spectrum.applies(exact(0), frequency, exact(0), 0 * rate)
     )
+
+
+# What the waves leave behind. A detector that the waves have passed does not return to the length
+# it started at: the strain long after differs from the strain long before, and that difference is
+# the memory. Unbound pieces flying off leave one (Braginsky and Thorne, 1987), and so do the waves
+# themselves, through the energy they carry away (Christodoulou, 1991), which is the larger effect
+# for a merging pair. The size in front depends on the whole history of the source, so the laws
+# below state the two things that do not: how the memory sits on the sky, and how it grows.
+_MEMORY = (
+    "Christodoulou, Nonlinear nature of gravitation and gravitational-wave experiments, "
+    "Phys. Rev. Lett. 67, 1486 (1991), doi:10.1103/PhysRevLett.67.1486; the linear memory of "
+    "Braginsky and Thorne, Nature 327, 123 (1987), doi:10.1038/327123a0; in the forms of "
+    "equations (1), (19a) and (21) of Favata, The gravitational-wave memory effect, "
+    "Class. Quantum Grav. 27, 084036 (2010), doi:10.1088/0264-9381/27/8/084036"
+)
+
+
+def memory_tilt(cosine):
+    """sin^2 x (17 + cos^2 x): how the lasting strain depends on the angle to the orbit's axis.
+
+    Zero along the axis and 17 in the plane of the orbit, the opposite way round from the
+    oscillating strain, which is loudest along the axis and half as strong in the plane.
+    """
+    return (1 - cosine**2) * (17 + cosine**2)
+
+
+def wave_tilt(cosine):
+    """(1 + cos^2 x) / 2: how the oscillating strain of a circling pair depends on that angle."""
+    return (1 + cosine**2) / 2
+
+
+def _two_views_of_one_pair(first_offset, second_offset, first_cosine, second_cosine, circling):
+    """Two views of one pair on a nearly circular orbit, from the same distance.
+
+    Use cosines of the angle to the orbit's axis between -1 and 1, with at least one of the two
+    off the axis, and offsets that are not below zero.
+    """
+    return (
+        circling is True
+        and -1 <= first_cosine <= 1
+        and -1 <= second_cosine <= 1
+        and (memory_tilt(first_cosine) > 0 or memory_tilt(second_cosine) > 0)
+        and first_offset >= 0
+        and second_offset >= 0
+    )
+
+
+@law(when=_two_views_of_one_pair, source=_MEMORY)
+def memory_sits_on_the_sky(
+    first_offset, second_offset, first_cosine, second_cosine, circling: bool
+):
+    """The lasting strain follows sin^2 x (17 + cos^2 x) with the angle to the orbit's axis.
+
+    Approximate: this is the leading piece, which comes from the loudest mode of the waves alone,
+    and higher modes add to it. The law compares two views of one source rather than giving the
+    size of either, because the size depends on the whole history of the source, while the shape
+    on the sky does not. Seen down the axis the lasting strain is exactly zero, which is where the
+    oscillating strain is loudest. The caller attests the nearly circular orbit.
+    """
+    return agrees(
+        first_offset * memory_tilt(second_cosine), second_offset * memory_tilt(first_cosine)
+    )
+
+
+def _a_pair_still_spiralling_in(first_offset, second_offset, first_left, second_left, circling):
+    """A pair still spiralling in, seen twice, with less time left to the meeting at the second.
+
+    Use offsets above zero and times to the meeting above zero, the second shorter than the first.
+    """
+    return (
+        circling is True
+        and first_offset > 0
+        and second_offset > 0
+        and second_left > 0 * second_left
+        and first_left > second_left
+    )
+
+
+@law(when=_a_pair_still_spiralling_in, source=_MEMORY)
+def memory_builds_as_the_meeting_nears(
+    first_offset, second_offset, first_left, second_left, circling: bool
+):
+    """The lasting strain grows as the fourth root of one over the time left: h^4 t is kept.
+
+    Approximate, and for the spiralling-in part only: the memory grows like (t_c - t)^(-1/4) while
+    the two still circle, and then stops growing through the merger and the ringing that follow,
+    which this does not describe. The fourth power is written out because a fourth root is not
+    exact. The caller attests the nearly circular orbit.
+    """
+    return agrees(first_offset**4 * first_left, second_offset**4 * second_left)
+
+
+@theorem
+def a_pair_seen_down_its_axis_leaves_nothing_behind():
+    """The lasting strain is zero on the axis and largest in the plane; the shaking is the reverse.
+
+    sin^2 x (17 + cos^2 x) is 0 at either pole and 17 at the equator, while (1 + cos^2 x) / 2 is 1
+    at the poles and 1/2 at the equator. So the memory is hardest to see exactly where a merger is
+    loudest, which is part of why no single event has shown one. Two views both down the axis
+    leave nothing to compare and are refused.
+    """
+    pole, middle, plane = 1, exact("1/2"), 0
+    law = memory_sits_on_the_sky
+    return (
+        memory_tilt(pole) == 0
+        and memory_tilt(-pole) == 0
+        and memory_tilt(plane) == 17
+        and memory_tilt(middle) == exact("207/16")
+        and wave_tilt(pole) == 1
+        and wave_tilt(plane) == exact("1/2")
+        and memory_tilt(plane) > memory_tilt(middle) > memory_tilt(pole)
+        and wave_tilt(plane) < wave_tilt(middle) < wave_tilt(pole)
+        and law(17 * exact("1e-22"), exact("207/16") * exact("1e-22"), plane, middle, True)
+        and not law(exact("1e-22"), exact("2e-22"), plane, middle, True)
+        and not law.applies(0, 0, pole, -pole, True)
+    )
+
+
+@theorem
+def the_lasting_strain_doubles_as_the_time_left_falls_sixteenfold():
+    """h^4 t is kept, so the memory doubles only when sixteen times less time remains.
+
+    GW150914 rose from 35 Hz, which the rule for the shrinking orbit puts about 0.2 s from the
+    meeting. A quarter of a second of spiralling in doubles the memory once; doubling it again
+    would take fifteen sixteenths of what was left.
+    """
+    chirp = exact("30.4") * solar_mass
+    early = time_left(chirp, quantity("35 Hz"))
+    late = early / 16
+    offset = exact("1e-22")
+    law = memory_builds_as_the_meeting_nears
+    return (
+        law(offset, 2 * offset, early, late, True)
+        and not law(offset, 2 * offset, early, early / 8, True)
+        and not law.applies(offset, 2 * offset, late, early, True)
+    )
+
+
+@theorem
+def three_suns_of_energy_set_the_scale_of_what_was_left_behind():
+    """What GW150914 left behind is set by G E / (c^4 R), between a tenth of its shaking and all.
+
+    The lasting strain is this scale times a number of order one, which depends on the angle and
+    on the whole history of the source and is not claimed here. What the comparison gives is the
+    size: the scale is above a tenth of the strain the waves swung the detector by, and below all
+    of it, so whatever was left behind hides inside the same signal rather than standing apart
+    from it. The scale comes out at 3.5e-22, but the radiated energy is measured to a tenth, so
+    only the comparison with the swing is decided, not that figure.
+    """
+    lost = measured("3.0(3)", "abbott-2016") * solar_mass * _c**2
+    distance = 410 * _expansion.megaparsec
+    scale = _gravity * lost / (_c**4 * distance)
+    shaking = stretch(exact("30.4") * solar_mass, quantity("150 Hz"), distance)
+    return shaking / 10 < scale < shaking
