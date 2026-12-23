@@ -318,7 +318,7 @@ Each in `some` is a list of three: the unknown, the formula for it, and the one 
 checker asks that the last two fit.
 
 A method that follows the motion also has `place`, `so_far`, `tau`, and `placed`, a proof of each claim of the first two
-of the start. Then each `go_on` has proofs of the `place` and `so_far` with its new numbers. An answer with `later` is
+of the start, which takes the claims of `start` for true only once what is in them has a value from `given`. Then each `go_on` has proofs of the `place` and `so_far` with its new numbers. An answer with `later` is
 shown from the place, and each part of it without a goal has `before`: a proof from `so_far` of each claim.
 
 ## How a motion goes

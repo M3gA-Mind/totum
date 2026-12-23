@@ -57,7 +57,10 @@ so, the motion goes on at least until s is h, and at that moment: x > 0 and -x +
 Beside its numbers, a method may keep `place`, claims about the state at the method's own moment; `so_far`, claims of the
 same kind that held at every moment up to then; and `tau`, a number that it keeps, for the time of that moment, which
 begins at 0. They are made of what moves, the exact numbers of the start, and the method's numbers, and not of an
-ending's numbers. At first both are shown of the state that `start` names, with the first numbers put in. A proof about
+ending's numbers. At first both are shown of the state that `start` names, with the first numbers put in. The claims of `start` are
+taken for true there only once what is in them was shown to have a value from `given`: `x == 1 / a` has none at
+a = 0, and a place copied from it would give `1 / a` a value in every proof about the method's numbers. (A review of
+the combined pull request forged that certificate, and it was accepted before this was asked.) A proof about
 the method's numbers may take the place for true. Nothing about the motion does: the place is not in what is given to
 the `joined` statements that an answer is checked as.
 

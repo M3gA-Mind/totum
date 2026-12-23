@@ -1386,3 +1386,103 @@ def test_a_step_takes_only_what_its_lasts_says_at_every_moment(
     data = _the_file(ran(AHEAD))
     monkeypatch.undo()
     assert why(data) == "a proof assumes what it may not"
+
+
+# --- OA start whose value nothing shows (a review of the combined pull request). ---
+
+OX, OA, OT, OINV = 0, 1, 2, 3
+START = [["1", [[OX, 1]]], ["-1", [[OINV, 1]]]]  # x - 1/a
+
+
+def one_over(given: bool, placed: list[Any]) -> dict[str, Any]:
+    """OA method for x' = x from x = 1 / a, written by hand, as the prover writes no such start."""
+    statement = {
+        "rule": "tells",
+        "atoms": [{"name": "x"}, {"name": "a"}, {"name": "t0"}, {"inverse": [["1", [[OA, 1]]]]}],
+        "rates": [[OX, [["1", [[OX, 1]]]]]],
+        "fixed": [OA],
+        "given": [["!=", [["1", [[OA, 1]]]]]] if given else [],
+        "start": [["==", START]],
+        "witness": [[OA, "1"]] if given else [],
+        "construction": [
+            *([["given", 0, [["normalized", [["1", [[OA, 1]]]]]]]] if given else []),
+            ["start", 0, [["normalized", START]]],
+        ],
+        "endings": [
+            {
+                "name": "it starts at one over a",
+                "some": [],
+                "says": [{"each": [], "goal": [["==", START]], "always": []}],
+            }
+        ],
+        "method": {
+            "starts": [[OT, []]],
+            "value": [],
+            "keeps": [],
+            "first": [],
+            "count": None,
+            "sure": [],
+            "place": [["==", START]],
+            "so_far": [],
+            "tau": OT,
+            "placed": [
+                {
+                    "into": [[["1", [[OX, 1]]]], [["1", [[OA, 1]]]], None, [["1", [[OINV, 1]]]]],
+                    "steps": placed,
+                }
+            ],
+            "tree": {
+                "say": 0,
+                "some": [],
+                "value": [],
+                "later": True,
+                "says": [
+                    {
+                        "at_once": True,
+                        "links": [],
+                        "limits": [],
+                        "proofs": [[["given", "==", START, True]]],
+                    }
+                ],
+            },
+        },
+    }
+    return {"format": 2, "statements": [statement], "theorems": [{"name": "it", "shows": [0]}]}
+
+
+def test_the_second_checker_takes_the_start_for_true_only_once_it_has_a_value() -> None:
+    """Else the place, shown of the start, gives 1 / a a value at a = 0, and proofs about the
+    method's numbers take the place for true: a method could then divide by zero there."""
+    honest = [
+        ["given", "!=", [["1", [[OA, 1]]]], True],
+        ["exists", OINV, 0],
+        ["given", "==", START, False],
+    ]
+    assert certificates.check(one_over(True, honest)).problems == []
+    assert why(one_over(False, [["given", "==", START, True]])) == "a proof assumes what it may not"
+    assert why(one_over(True, [["given", "==", START, True]])) == "a proof assumes what it may not"
+    assert (
+        why(one_over(False, [["given", "==", START, False]])) == "what is given may have no value"
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "message"),
+    [
+        ("place", {"x": 1}, "`place` is a list of claims"),
+        ("so_far", [[">", [], 1]], "a claim of `so_far` is a kind and a formula"),
+        ("placed", "none", "`placed` is a list of proofs"),
+        ("placed", [7], "a proof is not written as its fields"),
+    ],
+)
+def test_the_second_checker_refuses_where_a_method_is_written_wrongly(
+    field: str, value: Any, message: str
+) -> None:
+    honest = [
+        ["given", "!=", [["1", [[OA, 1]]]], True],
+        ["exists", OINV, 0],
+        ["given", "==", START, False],
+    ]
+    data = one_over(True, honest)
+    data["statements"][0]["method"][field] = value
+    assert why(data) == message

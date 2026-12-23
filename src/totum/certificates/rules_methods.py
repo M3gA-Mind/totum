@@ -48,12 +48,16 @@ class _Method:
     tau: int | None = None
     """The number of the method that is the time of its own moment, if one is."""
 
-    def about(self, steps: Json, facts: Sequence[Claim]) -> Run:
-        """A proof about exact numbers. No motion is at hand, so it gives nothing a value."""
+    def about(self, steps: Json, facts: Sequence[Claim], taken: Sequence[Claim] = ()) -> Run:
+        """A proof about exact numbers. No motion is at hand, so it gives nothing a value.
+
+        What is in `taken` may be taken for true only once all in it has a value by the steps
+        before: it gives nothing a value either.
+        """
         run = Run(self.s.atoms, self.before)
         run.premises = self.s.everywhere
         run.go(steps)
-        _allow(run, facts)
+        _allow(run, facts, taken)
         self.s.bounds |= run.bounds
         return run
 
@@ -75,14 +79,20 @@ class _Method:
         _ask(all(_atoms_in(one) <= run.exist for one in formulas), "a method divides by zero")
 
     def put_in(
-        self, proof: Json, facts: Sequence[Claim], to: Mapping[int, Polynomial], of: Polynomial
+        self,
+        proof: Json,
+        facts: Sequence[Claim],
+        to: Mapping[int, Polynomial],
+        of: Polynomial,
+        taken: Sequence[Claim] = (),
     ) -> tuple[Run, Polynomial, set[int]]:
         """A proof, with a formula in which each number in `to` is what it says there.
 
         It gives the proof, the formula after that, and the atoms that have to have a value too.
         """
+        _ask(isinstance(proof, dict), "a proof is not written as its fields")
         _only(proof, ("into", "steps"), "a proof has a field that is not read")
-        run = self.about(proof["steps"], facts)
+        run = self.about(proof["steps"], facts, taken)
         placed = Placed(run, self.s, proof["into"])
         for atom in _unknowns_and_wholes(self.s.atoms, of):
             _ask(placed.by[atom] == to.get(atom, _atom(atom)), "a step is another one")
@@ -312,10 +322,22 @@ def _where_it_is(one: _Method, method: Json) -> None:
 
     At first the method's moment is the start, and the time is 0. So the place and `so_far` are
     shown of the state that `start` names, with the first numbers put in.
+
+    That state is made of the exact numbers, and nothing says that it has a value where `given` is
+    true: `x == 1 / a` has none at a = 0. So the claims of `start` are taken for true only once
+    what is in them was shown to have a value, from `given`. Else the place would give `1 / a` a
+    value, every proof about the method's numbers could take it, and the method could divide by
+    zero at a = 0, where it still has to stop.
     """
     s, n = one.s, len(one.s.atoms)
     for word in ("place", "so_far"):
-        found = [(kind, _polynomial(of, n)) for kind, of in method.get(word, [])]
+        written = method.get(word, [])
+        _ask(isinstance(written, list), f"`{word}` is a list of claims")
+        _ask(
+            all(isinstance(claim, list) and len(claim) == 2 for claim in written),
+            f"a claim of `{word}` is a kind and a formula",
+        )
+        found = [(kind, _polynomial(of, n)) for kind, of in written]
         _ask(all(kind in _KINDS for kind, _ in found), "a claim is of no known kind")
         # A whole number too: one that the method does not have may be any number at each moment.
         inside = _unknowns_and_wholes(s.atoms, *(of for _, of in found))
@@ -328,9 +350,10 @@ def _where_it_is(one: _Method, method: Json) -> None:
         one.tau = tau
     claims = [*one.place, *one.so_far]
     proofs = method.get("placed", [])
+    _ask(isinstance(proofs, list), "`placed` is a list of proofs")
     _ask(len(proofs) == len(claims), "each claim of where the method is needs a proof")
     for (kind, of), proof in zip(claims, proofs, strict=True):
-        run, after, needed = one.put_in(proof, [*s.given, *s.start], one.starts, of)
+        run, after, needed = one.put_in(proof, s.given, one.starts, of, taken=s.start)
         _shows(run, kind, after, needed)
 
 

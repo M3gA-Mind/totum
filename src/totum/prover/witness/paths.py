@@ -283,10 +283,17 @@ def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         return one.steps
 
     def put_in(
-        known: Sequence[Claim], of: Unknown, to: Mapping[int, Unknown], proof: Proof
+        known: Sequence[Claim],
+        of: Unknown,
+        to: Mapping[int, Unknown],
+        proof: Proof,
+        whole: Sequence[Claim] | None = None,
     ) -> dict[str, Any]:
-        """A proof about a formula, once each number is what a step makes it."""
-        one = writer(known)
+        """A proof about a formula, once each number is what a step makes it.
+
+        Only what is in `whole`, if it is given, may be taken for true without its value shown.
+        """
+        one = writer(known if whole is None else whole)
         into = one.into(table, [table.formula(of)], to, proof.given, motion=True)
         needed = {atom for new in to.values() for atom in _atoms_in(table.formula(new))}
         needed |= _atoms_in(table.formula(proof.claim.of))
@@ -421,7 +428,8 @@ def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         told["so_far"] = [table.claim(claim) for claim in method.so_far]
         told["tau"] = None if method.tau is None else table.name(_names[method.tau])
         told["placed"] = [
-            put_in(method.placed_known, claim.of, method.begins, proof)
+            # The start gives nothing a value: what is in it is shown to have one from `given`.
+            put_in(method.placed_known, claim.of, method.begins, proof, shown.given)
             for claim, proof in zip([*method.place, *method.so_far], method.placed, strict=True)
         ]
     return {**data, "endings": _endings(table, shown.endings), "method": told}
