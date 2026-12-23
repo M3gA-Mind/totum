@@ -25,6 +25,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`noise`](noise.totum.py) | What makes readings tremble: thermal noise, shot noise, the luck of counting, and hum, which is not noise. |
 | [`optics`](optics.totum.py) | Light at surfaces, lenses, slits, and gratings: reflection, Snell's law, the thin lens, and gratings. Bounded fused silica indices and prism minimum deviation. |
 | [`nonlinear_optics`](nonlinear_optics.totum.py) | Light bright enough to change an index: the Kerr effect, its phase, and the power above which a beam focuses itself into collapse, compared with water. |
+| [`short_pulses`](short_pulses.totum.py) | Group-velocity dispersion from the index, and how an unchirped Gaussian pulse widens; fused silica spreads a 10 fs pulse to 37 fs in a centimetre. |
 | [`photocurrents`](photocurrents.totum.py) | The current that light frees from a metal goes with its power and its wavelength (Stoletov), stops below the threshold, and leaves the stopping voltage alone. Held against a calibrated silicon detector and Millikan's slope, and its space-charge limit against Poisson's equation. |
 | [`photon_scattering`](photon_scattering.totum.py) | A photon meets matter: Compton and Rayleigh scattering. |
 | [`polarization`](polarization.totum.py) | Polarization, filters, and plates, with tangential Maxwell jumps and certified Fresnel amplitudes, power balance, and Brewster tangent. |

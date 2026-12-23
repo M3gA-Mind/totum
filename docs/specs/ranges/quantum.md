@@ -30,3 +30,4 @@ print(atoms.ramsey_width(quantity("2 s")).show("Hz"))  # 0.25 Hz
 | `light_shift` | `driven_atoms` | The detuning is nonzero and the drive magnitude is at most the detuning magnitude. |
 | `ramsey_fringe` | `driven_atoms` | The dark time is nonnegative. |
 | `ramsey_linewidth` | `driven_atoms` | The dark time is positive. |
+| `rashba_bands` | `spin_orbit` | The wavenumber and alpha are not below zero, the mass is above zero, and the branch is +1 or -1. |

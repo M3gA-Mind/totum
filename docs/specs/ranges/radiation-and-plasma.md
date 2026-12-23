@@ -34,3 +34,4 @@ These laws continue the [ranges catalog](../ranges.md#ranges-that-are-checked).
 | `bohm_gross` | `plasma_waves` | The cold plasma frequency is positive and 0 < k λ_D ≤ 0.1. |
 | `landau_damping` | `plasma_waves` | The cold plasma frequency is positive and 0 < k λ_D ≤ 0.1. |
 | `bennett_pinch` | `plasma_waves` | Integrated excess pressure is nonnegative and permeability is positive. |
+| `cylinder_safety_factor` | `magnetic_confinement` | The radii, the field, and the current are above zero, and the column is thinner than the ring is wide: a below R. |
