@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from totum import ChemError, exact, show, unknown, use
+from totum import ChemError, agrees, exact, pi, show, unknown, use
 from totum.certificates import read
 from totum.checking.checker import check
 from totum.checking.library import LIBRARY
@@ -133,3 +133,54 @@ def test_the_proofs_about_areas_hold_the_motion_and_not_only_zero(tmp_path: Path
             # The leapfrog moves by events, and the others by rates.
             assert statement.get("rates"), name
             assert statement["always"] or statement["start"], name
+
+
+def test_an_orbit_needs_a_turn_rate_above_zero() -> None:
+    """Motion that never comes back encloses no area, so there is no action to speak of."""
+    motion = use("hamiltonian_motion")
+    for rate in ("0", "-1"):
+        with pytest.raises(ChemError, match="a turn rate must be above zero"):
+            motion.action(exact(1), exact(rate))
+
+
+def test_a_turn_rate_must_be_a_number_and_not_a_truth_value() -> None:
+    motion = use("hamiltonian_motion")
+    with pytest.raises(ChemError, match="must be a number, not True"):
+        motion.action(exact(1), True)
+
+
+def test_the_action_scales_the_way_the_area_does() -> None:
+    """Twice the energy is twice the action; twice the turn rate is half of it."""
+    motion = use("hamiltonian_motion")
+    one = motion.action(exact(1), exact(1))
+    assert motion.action(exact(2), exact(1)) == 2 * one
+    assert motion.action(exact(1), exact(2)) == one / 2
+
+    # The area carries pi, so it is not exact and `==` would refuse to tell the two apart.
+    assert agrees(motion.orbit_area(exact(1), exact(1)) / one, 2 * pi)
+
+
+def test_the_slowness_boundary_is_one_orbit_in_a_hundred() -> None:
+    """The adiabatic law takes a change of a hundredth of the turn rate squared, and no more.
+
+    The program's own theorem shows a fast change refused; this pins the boundary itself, which is
+    where a range is easiest to get wrong.
+    """
+    motion = use("hamiltonian_motion")
+    law = motion.an_action_stays_when_its_parameter_changes_slowly
+    half, turn = exact(1) / 2, exact(1)
+    assert law.applies(half, half, turn / 100, turn)
+    assert not law.applies(half, half, turn / 99, turn)
+
+    # A change of nothing at all is as slow as it gets, and is inside.
+    assert law.applies(half, half, exact(0), turn)
+
+    # Slowness is set against the square of the turn rate: an orbit turning ten times more slowly
+    # is refused the same hundredth, which would change it by a tenth of itself in each radian.
+    slow = turn / 10
+    assert law.applies(half, half, slow**2 / 100, slow)
+    assert not law.applies(half, half, slow / 100, slow)
+
+    # The action is kept to a hundredth, not exactly.
+    assert law(half, half * exact("1.009"), turn / 100, turn)
+    assert not law(half, half * exact("1.02"), turn / 100, turn)
