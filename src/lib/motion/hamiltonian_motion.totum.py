@@ -146,6 +146,110 @@ def double_pendulum(angle, bend, whole, outer):
     return moving - 2 * cos(angle) - cos(angle + bend)
 
 
+def action(energy, frequency):
+    """The action of a bounded orbit in one direction: its energy over its turn rate.
+
+    This is `(1/2 pi) integral p dq` around the orbit, which for any such orbit is a function of the
+    energy alone. For a spring the orbit in phase space is an ellipse of area `2 pi E / omega`, and
+    the action is that area over `2 pi`. Its unit is momentum times distance, as for `area`.
+    """
+    if not frequency > 0 * frequency:
+        raise ChemError(f"a turn rate must be above zero, not {frequency}")
+    return energy / frequency
+
+
+def orbit_area(energy, frequency):
+    """The area of phase space that a bounded orbit encloses: `2 pi` times its action."""
+    return 2 * pi * action(energy, frequency)
+
+
+def _a_turning_orbit(enclosed, energy, frequency):
+    """The energy and the turn rate are above zero, so that the orbit closes."""
+    return energy > 0 * energy and frequency > 0 * frequency
+
+
+@law(
+    when=_a_turning_orbit,
+    source=(
+        "Tong, Classical Dynamics (Cambridge Part II lecture notes, 2004-2005), section 4.5.3, "
+        "equation (4.136): the action is the area of phase space enclosed by an orbit, divided "
+        "by 2 pi, and is a function of the energy alone"
+    ),
+)
+def a_closed_orbit_encloses_two_pi_times_its_action(enclosed, energy, frequency):
+    """A bounded orbit encloses `2 pi E / omega` of phase space, which is `2 pi` actions.
+
+    The same area that `patches_keep_their_area` says is never lost, here for one orbit rather than
+    a patch of starts. It is refused for an orbit that does not close, which has no area to enclose:
+    a turn rate of zero is motion that never comes back.
+    """
+    return agrees(enclosed, orbit_area(energy, frequency))
+
+
+def _slowly(before, after, rate, frequency):
+    """The parameter changes far more slowly than the system turns: many orbits per change.
+
+    Tong's condition is that the particle performs many periods before the potential alters
+    appreciably, so the rate at which the turn rate itself changes is held to a hundredth of it.
+    """
+    return frequency > 0 * frequency and rate >= 0 and rate * 100 <= frequency
+
+
+@law(
+    when=_slowly,
+    source=(
+        "Tong, Classical Dynamics (Cambridge Part II lecture notes, 2004-2005), section 4.6, "
+        "equations (4.150) and (4.158): the action is an adiabatic invariant, its averaged rate of "
+        "change being zero when the parameter changes slowly"
+    ),
+)
+def an_action_stays_when_its_parameter_changes_slowly(before, after, rate, frequency):
+    """Change a spring's stiffness slowly and the action keeps its value, so the energy follows the
+    turn rate: shorten a pendulum and it gains energy in exact proportion to how much faster it
+    swings.
+
+    Only on average over an orbit, and only while the change is slow. Refused for a change as fast
+    as the motion itself, where the energy given to the system depends on when in the swing it
+    arrives and no combination of the two is kept.
+    """
+    return agrees(after, before)
+
+
+def _stretched_spring(rate, time):
+    """Follow a mass on a spring whose turn rate rises steadily, and compare the energy at the end
+    with the energy at the start.
+
+    The stiffness is `(1 + rate t)^2` and the mass is one, so the turn rate is exactly `1 + rate t`
+    and no root is needed anywhere. The mass starts at rest one length from the middle. Time is
+    carried along as a third coordinate so that the rule can read it. Nothing here knows of the
+    action: it is Hamilton's equations followed in 2000 steps.
+    """
+
+    def rule(state):
+        """The speed, the pull of the spring at this moment, and the clock."""
+        place, momentum, clock = state
+        return (momentum, -((1 + rate * clock) ** 2) * place, 1)
+
+    steps = 2000
+    end = _follow(rule, (exact(1), exact(0), exact(0)), exact(time) / steps, steps)[-1]
+    place, momentum, clock = end
+    started = exact(1) / 2
+    ended = (momentum**2 + (1 + rate * clock) ** 2 * place**2) / 2
+    return ended / started
+
+
+def energy_follows_the_turn_rate(rate, time):
+    """How much the energy grows while the turn rate does: by the same factor, `1 + rate time`.
+
+    This is the action `E / omega` keeping its value. The error falls with the rate, as the orbit
+    averaging it rests on becomes exact only in the limit, and a hundredth of the energy covers
+    every stretch where the turn rate rises by at most a hundredth per unit of time, over at most
+    200 of them. `_stretched_spring` follows the motion itself, and the theorem below holds this
+    against it over that whole range.
+    """
+    return 1 + rate * time
+
+
 def _loop(rubbing, time):
     """Follow 32 pendulums whose starts lie on a loop in phase space, step by step, and compare the
     area inside the loop at the end with that at the start.
@@ -473,3 +577,71 @@ def the_shortcut_is_refused_where_it_was_not_compared():
         and not area_left.applies(exact("-1/10"), exact(3))
         and not area_left.applies(exact(1), exact(3))
     )
+
+
+@theorem
+def a_springs_orbit_encloses_two_pi_times_its_action():
+    """A spring turning once per unit of time with half a unit of energy encloses pi of phase space.
+
+    The ellipse has area `2 pi E / omega`, so with `E = 1/2` and `omega = 1` that is exactly pi, and
+    the action is a half. Doubling the energy doubles both. An orbit that never comes back is
+    refused: with no turn rate there is no closed curve and no area inside it.
+    """
+    energy, turn = exact(1) / 2, exact(1)
+    enclosed = orbit_area(energy, turn)
+    return (
+        agrees(enclosed, pi)
+        and agrees(action(energy, turn), exact(1) / 2)
+        and agrees(orbit_area(2 * energy, turn), 2 * pi)
+        and a_closed_orbit_encloses_two_pi_times_its_action(enclosed, energy, turn)
+        and a_closed_orbit_encloses_two_pi_times_its_action.applies(enclosed, energy, turn)
+        and not a_closed_orbit_encloses_two_pi_times_its_action.applies(enclosed, energy, 0 * turn)
+    )
+
+
+@theorem
+def the_action_is_kept_only_while_the_change_is_slow():
+    """The adiabatic law takes a change a hundred times slower than the motion, and refuses one as
+    fast as the motion itself.
+
+    A spring whose turn rate creeps up by a hundredth per unit of time is inside; one wrenched at
+    the speed it swings is outside, and there the energy given to it depends on when in the swing
+    the change arrives, so no combination of energy and turn rate is kept.
+    """
+    half = exact(1) / 2
+    return (
+        an_action_stays_when_its_parameter_changes_slowly(half, half, exact("1/100"), exact(1))
+        and an_action_stays_when_its_parameter_changes_slowly.applies(
+            half, half, exact("1/100"), exact(1)
+        )
+        and not an_action_stays_when_its_parameter_changes_slowly.applies(
+            half, half, exact(1), exact(1)
+        )
+    )
+
+
+@theorem
+def the_energy_follows_the_turn_rate_over_every_slow_stretch():
+    """`energy_follows_the_turn_rate` is within a hundredth of the followed motion.
+
+    The raw side is `_stretched_spring`, which follows Hamilton's equations in 2000 steps and knows
+    nothing of the action, so this holds the shortcut against the motion it stands for. Seven
+    stretches are checked across the range where the turn rate rises by at most a hundredth per
+    unit of time: the fastest and longest at the corners, and five inside. The error falls with the
+    rate, which the slowest of them shows.
+    """
+    stretches = [
+        (exact("1/100"), exact(100)),
+        (exact("1/200"), exact(200)),
+        (exact("1/1000"), exact(100)),
+        (exact("1/400"), exact(80)),
+        (exact("1/500"), exact(150)),
+        (exact("1/2000"), exact(200)),
+        (exact("1/10000"), exact(50)),
+    ]
+    for rate, time in stretches:
+        followed = _stretched_spring(rate, time)
+        claimed = energy_follows_the_turn_rate(rate, time)
+        if not abs(followed - claimed) < exact("1e-2"):
+            return False
+    return True

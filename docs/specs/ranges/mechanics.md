@@ -15,6 +15,8 @@ See [the range catalog](../ranges.md) for the two bounded path searches.
 | `jacobi_metric` | `fixed_energy_paths` | The potential is time independent, E is strictly above V, and the tangent is nonzero. |
 | `path_without_time` | `fixed_energy_paths` | The potential is time independent, E is strictly above V, the tangent is nonzero, and the parameter changes at a positive rate. |
 | `patches_keep_their_area` | `hamiltonian_motion` | Nothing rubs: the share of its momentum that a body loses each second is zero. |
+| `a_closed_orbit_encloses_two_pi_times_its_action` | `hamiltonian_motion` | The energy and the turn rate are above zero, so that the orbit closes. |
+| `an_action_stays_when_its_parameter_changes_slowly` | `hamiltonian_motion` | The parameter changes far more slowly than the system turns: many orbits per change. |
 | `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
 | `power_law_virial` | `mechanics` | Mean kinetic energy is nonnegative, all energies have matching units, and the degree is dimensionless. |
 | `collinear_balance` | `collinear_orbits` | The three masses and the ratio are all above zero. |
@@ -39,3 +41,4 @@ See [the range catalog](../ranges.md) for the two bounded path searches.
 | `kicked_rotor_fixed_points` | `chaos` | The kick is above zero, and the side is 0 for the fixed point at theta = 0 or 1 for the one at theta = pi, where cos(theta) is (-1)^side. |
 | `kuramoto_onset` | `coupled_oscillators` | The density of the natural frequencies at their mean is above zero. |
 | `lorentzian_synchrony` | `coupled_oscillators` | The half-width is above zero and the coupling is above twice it. |
+
