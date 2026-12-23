@@ -9,6 +9,7 @@ These laws cover charges in fields, coils, magnetic circuits, lasers, light at s
 | --- | --- | --- |
 | `ohm` | `circuits` | The resistance has zero slope with respect to current throughout the current interval. |
 | `relativistic_cyclotron` | `charges_in_fields` | The mass and the field are above zero, and the charge is not zero. |
+| `stays_in_the_source` | `charges_in_fields` | The energy, the field, and the size are above zero, and the charge is not zero. |
 | `ideal_transformer` | `coils` | Both numbers of turns are above zero. |
 | `wave_obeys_maxwell` | `electromagnetism` | The wave gives its wave number, its turning, and the peaks of its two fields. |
 | `shot_noise` | `noise` | The Fano factor for the shot noise is 1 throughout the band. |
@@ -19,6 +20,7 @@ These laws cover charges in fields, coils, magnetic circuits, lasers, light at s
 | `energy_is_conserved` | `maxwell` | The argument is the fields of a potential at an event, and they need no current there. |
 | `reflection` | `optics` | Each angle is from 0 to a right angle, measured from the line at right angles to the surface. |
 | `snell` | `optics` | Both indices are above zero, and each angle is from 0 to a right angle from the normal. |
+| `no_beam_collapses_below_the_townes_power` | `nonlinear_optics` | The power, the wavelength, and the two indices are above zero, so that light focuses itself. |
 | `grating` | `optics` | The wavelength and the spacing are above zero, and the angle is within a right angle of straight ahead. |
 | `gaussian_pulse_spreads` | `short_pulses` | The half width is above zero, the dispersion is not zero, and the distance is not below zero. |
 | `compton` | `photon_scattering` | Both wavelengths are above zero, and the angle is from 0 to a half turn. |
