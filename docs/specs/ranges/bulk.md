@@ -26,6 +26,8 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `critical_point` | `lined_up_spins` | The temperature is above zero. |
 | `latent_heat` | `phases` | The sample has a mass above zero. |
 | `radio_reflection` | `plasma` | The frequency and the peak density are above zero. |
+| `sheath_forms` | `plasma_sheaths` | The speed, the temperature and the mass are above zero. |
+| `space_charge_limit` | `plasma_sheaths` | The current, the gap, the voltage and the mass are above zero. |
 | `bragg` | `solids` | The order is a whole number from 1, and the wavelength and the spacing are above zero. |
 | `boltzmann_distribution` | `statistical_mechanics` | The temperature is above zero, and each chance is from 0 to 1. |
 | `stefan_boltzmann` | `statistical_mechanics` | The area and the temperature are above zero. |
@@ -34,4 +36,6 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `carnot_limit` | `thermodynamics` | The cold side is above 0 K and colder than the hot side, and the heat in is not below zero. |
 | `nothing_piles_up` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
 | `navier_stokes` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
+| `btk_conductance` | `superconducting_contacts` | The gap is above zero, the energy and the barrier strength are not below zero. |
+| `addition_energy` | `single_electron` | The capacitance is above zero and the spacing of the levels is not below zero. |
 | `hard_spheres_press_as_carnahan_and_starling_say` | `virial_coefficients` | The packing is at least 0 and below that of the fluid where it freezes, pi / 6 over 1.06448. |

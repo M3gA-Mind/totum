@@ -3,6 +3,11 @@
 Moseley's K-alpha model subtracts one unit from nuclear charge to represent screening. Sodium's
 Rydberg model instead shifts the principal number by a defect inferred from one measured level.
 The fitted defect is for the sodium s series. Its remaining errors vary with the level.
+
+A forbidden line comes from an upper level that decays so slowly that collisions can empty it
+first. With two levels, the share in the upper one is set by collisions up, collisions down, and
+decay. Above the critical density, decay rate over collision rate, collisions win and the levels
+take their thermal shares; below it, almost every excitation ends in a photon.
 """
 
 use("sources")
@@ -166,3 +171,127 @@ def the_sodium_defect_agrees_with_an_independent_laser_spectrum():
         agrees(sodium_s_wavenumber(n), measured(observed, source), within=quantity("1.4 cm^-1"))
         for n, observed in ((9, "39574.95(35) cm^-1"), (12, "40482.37(35) cm^-1"))
     )
+
+
+# Two levels, a slow decay, and collisions.
+
+
+def critical_density(decay, down_rate):
+    """The density of colliders at which collisions empty the upper level as fast as it decays:
+    A / q_down (Osterbrock and Ferland 2006, section 3.5; Goldsmith et al. 2012, eq. 37)."""
+    return decay / down_rate
+
+
+def thermal_ratio(upper_weight, lower_weight, gap, temperature):
+    """The ratio of upper to lower populations in thermal balance, g_u / g_l exp(-E / k T). By
+    detailed balance it is also the ratio of the rates of collisions up and down."""
+    return upper_weight / lower_weight * exp(-gap / (_constants.boltzmann * temperature))
+
+
+def upper_to_lower(density, decay, down_rate, upper_weight, lower_weight, gap, temperature):
+    """The ratio of the populations of two levels in steady state, n q_up / (A + n q_down), with
+    q_up = q_down times the thermal ratio, for colliders of `density` and no light coming in."""
+    crowd = density / critical_density(decay, down_rate)
+    return thermal_ratio(upper_weight, lower_weight, gap, temperature) * crowd / (1 + crowd)
+
+
+def _two_levels(ratio, density, decay, down_rate, upper_weight, lower_weight, gap, temperature):
+    """The ratio and the density are not below zero, and the decay, the collision rate, the
+    weights, the gap, and the temperature are above zero."""
+    return (
+        ratio >= 0
+        and density >= quantity("0 m^-3")
+        and decay > quantity("0 s^-1")
+        and down_rate > quantity("0 m^3/s")
+        and upper_weight > 0
+        and lower_weight > 0
+        and gap > quantity("0 J")
+        and temperature > quantity("0 K")
+    )
+
+
+@law(
+    when=_two_levels,
+    source=(
+        "Osterbrock and Ferland, Astrophysics of Gaseous Nebulae and Active Galactic Nuclei, 2nd "
+        "ed. (2006), section 3.5; Goldsmith, Langer, Pineda and Velusamy, Astrophys. J. Suppl. "
+        "203, 13 (2012), eqs. 11 and 37, doi:10.1088/0067-0049/203/1/13"
+    ),
+)
+def two_levels_balance(
+    ratio, density, decay, down_rate, upper_weight, lower_weight, gap, temperature
+):
+    """The ratio of the upper to the lower population of two levels agrees with
+    `upper_to_lower`: collisions up balance collisions down and spontaneous decay.
+
+    Approximate: it holds in steady state for an optically thin line with no light from outside
+    to excite it, with collisions up and down related by detailed balance at one temperature, and
+    with no other level fed or emptied. At the critical density the upper level holds half its
+    thermal share.
+    """
+    return agrees(
+        ratio,
+        upper_to_lower(density, decay, down_rate, upper_weight, lower_weight, gap, temperature),
+    )
+
+
+# Ionized carbon's 158 micron line, from 2P3/2 (weight 4) to 2P1/2 (weight 2), as given by
+# Goldsmith et al. 2012: its decay rate, its measured frequency (Cooksy et al. 1986), and the rate
+# at which electrons de-excite it, 8.7e-8 (T / 2000 K)^-0.37 cm^3/s from 100 K to 20000 K (eq.
+# 40). No uncertainties are printed: one unit of the last digit.
+_carbon_decay = measured("2.3(1)e-6 s^-1", "goldsmith-2012")
+_carbon_gap = _constants.planck * measured("1900.537(1) GHz", "goldsmith-2012")
+
+
+def _carbon_electron_rate(temperature):
+    """How fast electrons de-excite ionized carbon's upper level (Goldsmith et al. 2012, eq. 40)."""
+    return quantity("8.7e-8 cm^3/s") * exp(exact("-0.37") * log(temperature / quantity("2000 K")))
+
+
+@theorem
+def ionized_carbon_turns_thermal_above_a_few_tens_of_electrons():
+    """The critical density of ionized carbon's 158 micron line for electrons is 9 per cubic
+    centimetre at 100 K and 44 at 8000 K, as in Table 2 of Goldsmith et al. (2012)."""
+    cold, warm = (
+        critical_density(_carbon_decay, _carbon_electron_rate(quantity(t)))
+        for t in ("100 K", "8000 K")
+    )
+    # The table prints no uncertainty: one unit of the last digit. With two-digit inputs the
+    # densities are known only to about 15%, so they are compared within the sum of the bounds of
+    # the two sides, not more closely.
+    table = (measured("9(1) cm^-3", "goldsmith-2012"), measured("44(1) cm^-3", "goldsmith-2012"))
+    return agrees(cold, table[0], within=quantity("5 cm^-3")) and agrees(
+        warm, table[1], within=quantity("9 cm^-3")
+    )
+
+
+@theorem
+def at_the_critical_density_the_upper_level_holds_half_its_thermal_share():
+    """At the critical density, the upper level of ionized carbon at 100 K holds half its thermal
+    share; a thousand times denser it holds all but a thousandth of it, and a thousand times
+    thinner its share grows with the density. Its numbers are taken as exact here, as the
+    claim is about the balance, not about them."""
+    temperature = quantity("100 K")
+    decay, rate = quantity("2.3e-6 s^-1"), quantity("2.6e-7 cm^3/s")
+    gap = _constants.planck * quantity("1900.537 GHz")
+    critical = critical_density(decay, rate)
+    line = (decay, rate, 4, 2, gap, temperature)
+    full = thermal_ratio(4, 2, gap, temperature)
+    thin = upper_to_lower(critical / 1000, *line)
+    return (
+        two_levels_balance(full / 2, critical, *line)
+        and agrees(upper_to_lower(1000 * critical, *line), full * exact("1000/1001"))
+        and agrees(thin / full, exact("1/1001"))
+        and not two_levels_balance(full, critical, *line)
+    )
+
+
+@theorem
+def a_line_with_no_decay_is_refused():
+    """A level that does not decay has no critical density, and is outside the law."""
+    temperature = quantity("100 K")
+    rate = _carbon_electron_rate(temperature)
+    law = two_levels_balance
+    return not law.applies(
+        0, quantity("1 cm^-3"), quantity("0 s^-1"), rate, 4, 2, _carbon_gap, temperature
+    ) and law.applies(0, quantity("0 cm^-3"), _carbon_decay, rate, 4, 2, _carbon_gap, temperature)
