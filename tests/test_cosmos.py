@@ -279,6 +279,26 @@ def test_tully_fisher_constant_is_measured_so_the_factor_of_three_is_only_ruled_
         )
 
 
+def test_the_critical_surface_density_needs_the_lens_before_the_source() -> None:
+    g = use("galaxies")
+    d_lens, d_source, d_between = g.distances("0.1955", "0.6322")
+    near = g.critical_surface_density(d_lens, d_source, d_between)
+    assert near > 0 * near
+    assert agrees(g.convergence(near, d_lens, d_source, d_between), 1)
+    with pytest.raises(ChemError, match="above zero"):
+        g.critical_surface_density(d_lens, d_source, 0 * d_between)
+    with pytest.raises(ChemError, match="nearer than the source"):
+        g.distances("0.7", "0.6322")
+
+
+def test_the_tangential_shear_refuses_quantities_with_units() -> None:
+    g = use("galaxies")
+    assert g.tangential_shear(exact("1/4"), exact("3/4"), exact("1/2"))
+    assert not g.tangential_shear(exact("1/2"), exact("3/4"), exact("1/2"))
+    with pytest.raises(ChemError, match="the shear must be a plain number"):
+        g.tangential_shear(quantity("1 m"), exact("3/4"), exact("1/2"))
+
+
 @pytest.mark.parametrize("speed", ["49 km/s", "30 km/s", "-100 km/s"])
 def test_tully_fisher_is_refused_below_50_kilometres_a_second(speed: str) -> None:
     g = use("galaxies")

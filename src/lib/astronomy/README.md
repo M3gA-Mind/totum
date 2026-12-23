@@ -25,6 +25,7 @@ Planets and their moons, here and at other stars, and the fields that shield pla
 | [`stars`](stars.totum.py) | Stars: brightness, temperature, lifetime, and what they leave behind; white dwarfs stay below the limit. |
 | [`tidal_friction`](tidal_friction.totum.py) | Tidal friction: the Moon moves out and the day grows as a lagging tide swaps turning, held to laser ranging and eclipses; the Moon locked; and why today's friction cannot be that of all time. |
 | [`solar_wind`](solar_wind.totum.py) | The solar wind: its field falls as 1 / R^2 and is wound into Parker's spiral, about 45 degrees at the Earth for a 400 km/s wind. |
+| [`three_body_secular`](three_body_secular.totum.py) | A wide third body, averaged over many orbits, trades a tilted inner orbit's tilt for its stretch: the Lidov-Kozai cycle, what it keeps, how far it stretches an orbit that starts round, and the 39.2 degrees of tilt it needs to run. |
 | [`tides`](tides.totum.py) | Tides: the sea, comets and moons that break up, places of balance, and days that grow longer. |
 
 Gravity itself, black holes, and the universe as a whole are in [`cosmos`](../cosmos/README.md).
