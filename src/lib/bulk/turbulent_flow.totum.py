@@ -244,3 +244,195 @@ def a_simulated_cascade_runs_over_five_hundred_to_one():
         and exact("480") < ratio.value < exact("495")
         and exact(595) ** 4 < (reynolds**3).value < exact(605) ** 4
     )
+
+
+# Magnetised turbulence. A magnetic field gives the cascade a second clock. Eddies pass their
+# energy on only where oppositely travelling Alfvén packets overlap, and the field carries a packet
+# out of an eddy in the time 1 / (k_par v_A). Iroshnikov (1963) and Kraichnan (1965) took those
+# collisions to stay isotropic, which slows the cascade and flattens the spectrum from -5/3 to
+# -3/2. Goldreich and Sridhar (1995) instead kept the two clocks equal at every scale, which leaves
+# the spectrum across the field at -5/3 and stretches the eddies along it.
+_IROSHNIKOV_KRAICHNAN = (
+    "Kraichnan, Inertial-Range Spectrum of Hydromagnetic Turbulence, Phys. Fluids 8, 1385 (1965), "
+    "doi:10.1063/1.1761412, and Iroshnikov, Astron. Zh. 40, 742 (1963), translated in Sov. Astron. "
+    "7, 566 (1964); as equations (28) and (29) of Bruno and Carbone (2013), "
+    "doi:10.12942/lrsp-2013-2"
+)
+_GOLDREICH_SRIDHAR = (
+    "Goldreich and Sridhar, Toward a Theory of Interstellar Turbulence. II. Strong Alfvénic "
+    "Turbulence, ApJ 438, 763 (1995), doi:10.1086/175121; its reduced spectra as reported by "
+    "Bruno and Carbone (2013), doi:10.12942/lrsp-2013-2, section 3.1.1"
+)
+
+
+def alfven_crossing_rate(parallel_wavenumber, alfven_speed):
+    """k_par v_A: how fast the field carries a wave packet out of an eddy of that length."""
+    return parallel_wavenumber * alfven_speed
+
+
+def eddy_turnover_rate(perpendicular_wavenumber, increment):
+    """k_perp u: how fast an eddy of that width turns over."""
+    return perpendicular_wavenumber * increment
+
+
+def spectral_index(increment_exponent):
+    """-(1 + 2h): the slope of E(k) when the increment over a separation ell grows as ell^h.
+
+    The energy in a band is E(k) k, and it is the increment squared, so E(k) ~ ell^(2h) / k.
+    Kolmogorov's h = 1/3 gives -5/3 and the Iroshnikov-Kraichnan h = 1/4 gives -3/2.
+    """
+    return -(1 + 2 * increment_exponent)
+
+
+def parallel_index(perpendicular_index, anisotropy_exponent):
+    """(p + 1) / a - 1: the reduced spectrum along the field when k_par ~ k_perp^a.
+
+    The energy in a band is the same counted either way, so E(k_par) = E(k_perp) dk_perp/dk_par.
+    Critical balance has a = 2/3, which turns the -5/3 across the field into -2 along it.
+    """
+    return (perpendicular_index + 1) / anisotropy_exponent - 1
+
+
+def _a_strong_field_cascade(
+    parallel_wavenumber, perpendicular_wavenumber, alfven_speed, increment, inertial_limit
+):
+    """An Alfvénic cascade in the inertial limit, turning over no faster than the field carries it.
+
+    Use positive wavenumbers and a positive Alfvén speed, and an increment above zero and at most
+    the Alfvén speed: where the eddies turn over faster than that the field is too weak to order
+    the cascade, and the hydrodynamic laws above apply instead.
+    """
+    return (
+        inertial_limit is True
+        and parallel_wavenumber > 0 * parallel_wavenumber
+        and perpendicular_wavenumber > 0 * perpendicular_wavenumber
+        and alfven_speed > 0 * alfven_speed
+        and 0 * increment < increment <= alfven_speed
+    )
+
+
+@law(when=_a_strong_field_cascade, source=_GOLDREICH_SRIDHAR)
+def critical_balance(
+    parallel_wavenumber, perpendicular_wavenumber, alfven_speed, increment, inertial_limit: bool
+):
+    """A packet crosses an eddy in the time the eddy turns over: k_par v_A = k_perp u.
+
+    Approximate, and an assumption about the cascade rather than a consequence of the MHD
+    equations: a cascade out of balance is driven back towards it, because a packet that turns
+    over faster than the field carries it away cascades in width alone, and one that turns over
+    slower is sheared coherently until it catches up. No constant in front is fixed by that
+    argument, so the equality holds to an order of magnitude. The Alfvén speed is the parallel
+    root that `plasma_waves.alfven_dispersion` certifies. The caller attests the inertial limit.
+    """
+    return agrees(
+        alfven_crossing_rate(parallel_wavenumber, alfven_speed),
+        eddy_turnover_rate(perpendicular_wavenumber, increment),
+    )
+
+
+def _an_isotropic_alfvenic_cascade(
+    increment, dissipation, alfven_speed, separation, isotropic, inertial_limit
+):
+    """An Alfvénically slowed cascade taken to stay isotropic, in the inertial limit.
+
+    Use a positive separation, a positive mean dissipation per mass, a positive Alfvén speed, and
+    an increment above zero and at most the Alfvén speed. The solar wind does not satisfy that
+    isotropy, so it has to be attested rather than assumed.
+    """
+    return (
+        isotropic is True
+        and inertial_limit is True
+        and separation > 0 * separation
+        and dissipation > 0 * dissipation
+        and alfven_speed > 0 * alfven_speed
+        and 0 * increment < increment <= alfven_speed
+    )
+
+
+@law(when=_an_isotropic_alfvenic_cascade, source=_IROSHNIKOV_KRAICHNAN)
+def iroshnikov_kraichnan_increment(
+    increment, dissipation, alfven_speed, separation, isotropic: bool, inertial_limit: bool
+):
+    """The increment to the fourth is epsilon v_A ell, which is a k^(-3/2) spectrum.
+
+    Approximate. Each collision of two packets transfers only the fraction (u / v_A) of an eddy's
+    energy that the crossing allows, and the collisions are taken to add as a random walk, so the
+    cascade takes v_A / u times longer than Kolmogorov's and the increment grows as the fourth root
+    of the separation rather than the cube root. The fourth power is written out because a fourth
+    root is not exact. No constant in front is fixed by the argument, so the equality holds to an
+    order of magnitude. The caller attests isotropy and the inertial limit.
+    """
+    return agrees(increment**4, dissipation * alfven_speed * separation)
+
+
+@theorem
+def the_eddies_stretch_along_the_field_as_the_two_thirds_power():
+    """Eight times narrower is four times shorter: k_par grows as k_perp^(2/3), exactly.
+
+    Take one cascade rate epsilon = u^3 k_perp, as Kolmogorov's phenomenology has it across the
+    field, at two widths a factor of eight apart. The narrower eddies turn over at half the speed,
+    which keeps epsilon the same, and critical balance then puts their length at a quarter.
+    Both scales satisfy (k_par v_A)^3 = epsilon k_perp^2, the whole-power form of the 2/3 law.
+    An eddy that turns over faster than the field carries it is refused.
+    """
+    speed, alfven = quantity("4 km/s"), quantity("50 km/s")
+    across = quantity("1e-9 m^-1")
+    dissipation = speed**3 * across
+    lengths = []
+    for width, turnover in ((across, speed), (8 * across, speed / 2)):
+        along = width * turnover / alfven
+        lengths.append(along)
+        if not critical_balance(along, width, alfven, turnover, True):
+            return False
+        if not agrees((along * alfven) ** 3, dissipation * width**2):
+            return False
+    wide, narrow = lengths
+    return narrow == 4 * wide and not critical_balance.applies(
+        narrow, 8 * across, alfven, 2 * alfven, True
+    )
+
+
+@theorem
+def the_two_cascades_part_by_a_sixth_in_the_spectral_index():
+    """-3/2 against -5/3, and -2 along the field; the measured background spectrum is -1.64.
+
+    The two phenomenologies differ only in how fast the increment grows, 1/4 against 1/3, which
+    parts their spectra by exactly 1/6. Critical balance keeps -5/3 across the field and predicts
+    -2 along it, which Horbury et al. (2008) report for wave vectors within about 45 degrees of
+    the field. Tu and Marsch read a slope of -1.64 for the inward Alfvénic spectrum, the one that
+    does not evolve with distance; it is quoted to two decimals with no error, so one unit of the
+    last place is taken as the error, which is an assumption and not their number. It lands on
+    Kolmogorov's side of -19/12, the midpoint of the two predictions, so this measurement tells
+    the isotropic cascade of Iroshnikov and Kraichnan against the critically balanced one.
+    """
+    kolmogorov, kraichnan = spectral_index(exact("1/3")), spectral_index(exact("1/4"))
+    observed = measured("-1.64(1)", "bruno-carbone-2013-solar-wind")
+    return (
+        kolmogorov == exact("-5/3")
+        and kraichnan == exact("-3/2")
+        and kraichnan - kolmogorov == exact("1/6")
+        and parallel_index(kolmogorov, exact("2/3")) == -2
+        and observed < (kolmogorov + kraichnan) / 2
+    )
+
+
+@theorem
+def the_isotropic_cascade_refuses_the_wind_it_was_written_for():
+    """The fourth-power law holds where it is granted isotropy, and is refused without it.
+
+    Iroshnikov and Kraichnan wrote this for the interplanetary field, and Russell's composite
+    spectrum did show the -3/2 range they predict between 1e-4 and 1e-1 Hz. The anisotropy that
+    Horbury et al. (2008) later measured is the reason the range asks for isotropy rather than
+    assuming it: the slope in the wind depends on the angle to the mean field, which an isotropic
+    cascade cannot produce. The law is stated here for the case it was derived for, not for the
+    wind. The dissipation below is read off the law itself, so this checks the range and not the
+    law against nature; the measurement that does judge it is the theorem above.
+    """
+    alfven, separation = quantity("50 km/s"), quantity("1e9 m")
+    increment = quantity("5 km/s")
+    dissipation = increment**4 / (alfven * separation)
+    return iroshnikov_kraichnan_increment(
+        increment, dissipation, alfven, separation, True, True
+    ) and not iroshnikov_kraichnan_increment.applies(
+        increment, dissipation, alfven, separation, False, True
+    )
