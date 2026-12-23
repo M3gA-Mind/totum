@@ -497,3 +497,126 @@ def dyes_in_the_same_place_are_refused():
     law = forster_transfer
     r0 = quantity("5 nm")
     return law.applies(exact("1/2"), r0, r0) and not law.applies(1, r0, quantity("0 nm"))
+
+
+# Handing it over by swapping electrons instead (Dexter 1953). Where the two
+# molecules are close enough for their orbitals to overlap, the donor and the
+# acceptor can exchange two electrons outright. That needs wavefunction overlap,
+# which falls off exponentially, so the rate does too: k = K J exp(-2 R/L),
+# with J the normalized overlap of the donor's glow and the acceptor's
+# absorption, K an experimental factor, and L the sum of the two van der Waals
+# radii. It carries a triplet, which the dipole mechanism cannot, and it is dead
+# beyond about a nanometre.
+_DEXTER = (
+    "Dexter, A Theory of Sensitized Luminescence in Solids, J. Chem. Phys. 21, 836 (1953), "
+    "doi:10.1063/1.1699044, as stated in LibreTexts, Physical and Theoretical Chemistry, "
+    "Dexter Energy Transfer, the rate constant of exchange energy transfer"
+)
+
+# Beyond this the orbitals no longer reach, and the dipole mechanism above is
+# the only one left.
+exchange_reach = quantity("1 nm")
+
+
+def dexter_rate(strength, distance, radii):
+    """K J exp(-2R/L): the rate of exchange transfer at a separation `distance`.
+
+    `strength` is K J, the experimental factor times the normalized spectral overlap, which
+    carries the units of a rate; `radii` is L, the sum of the two van der Waals radii.
+    """
+    return strength * exp(-2 * distance / radii)
+
+
+def _orbitals_that_still_touch(rate, strength, distance, radii):
+    """The strength and the sum of the radii are above zero, and the separation is above zero and
+    no more than a nanometre, where the orbitals still reach.
+    """
+    return (
+        strength > 0 * strength
+        and radii > quantity("0 nm")
+        and quantity("0 nm") < distance <= exchange_reach
+    )
+
+
+@law(when=_orbitals_that_still_touch, source=_DEXTER)
+def exchange_transfer_falls_off_exponentially(rate, strength, distance, radii):
+    """Where the orbitals of donor and acceptor overlap, the excitation passes by a swap of two
+    electrons at a rate K J exp(-2R/L), falling exponentially with the separation.
+
+    This is the channel that carries a triplet, which `forster_transfer` cannot: a swap needs no
+    dipole and conserves the total spin of the pair. Beyond about a nanometre the orbitals no
+    longer reach and the rate is refused, because there the dipole mechanism is the one that acts;
+    a separation of zero is refused too, as the two molecules cannot be in the same place.
+    """
+    return agrees(rate, dexter_rate(strength, distance, radii))
+
+
+@theorem
+def the_two_mechanisms_part_company_over_a_few_nanometres():
+    """Give a pair a Foerster radius of 5 nm and a sum of radii of 400 picometres, and set the two
+    rates equal at 1 nm. By 2 nm the dipole rate has fallen to a 64th but the exchange rate to a
+    148th, and by 5 nm the dipole rate is some four powers of ten the larger.
+
+    That is how the two are told apart in practice: not by their size at any one separation, where
+    either can be the faster, but by how they fall as the pair is pulled apart.
+    """
+    radii, lifetime = quantity("400 pm"), quantity("10 ns")
+    near = quantity("1 nm")
+    strength = forster_rate(lifetime, quantity("5 nm"), near) / exp(-2 * near / radii)
+    pairs = [
+        (
+            forster_rate(lifetime, quantity("5 nm"), r)
+            / forster_rate(lifetime, quantity("5 nm"), near),
+            dexter_rate(strength, r, radii) / dexter_rate(strength, near, radii),
+        )
+        for r in (2 * near, 5 * near)
+    ]
+    dipole_far, exchange_far = pairs[1]
+    return (
+        all(exchange < dipole for dipole, exchange in pairs)
+        and abs(pairs[0][0] - exact("1/64")) < exact("1e-6")
+        and abs(1 / pairs[0][1] - 148) < 1
+        and dipole_far > 10000 * exchange_far
+    )
+
+
+@theorem
+def a_swap_beats_the_donors_other_exits_only_while_the_orbitals_touch():
+    """A donor that glows at 4e7 per second and loses 6e7 per second otherwise lives 10 ns. With
+    K J of 1e9 per second, an acceptor at 400 picometres, the sum of two carbon-sized radii, takes
+    0.58 of its excitations; at twice that separation 0.15, and at a nanometre, the edge of the
+    range, 0.063. Half a nanometre of extra room costs the channel most of its share.
+
+    The share is k/(k + 1/tau), the same race `fluorescence_yield` runs, written out here because
+    an exponential rate is not one of the exact rates a ladder takes.
+    """
+    radii, strength = quantity("400 pm"), quantity("1e9 s^-1")
+    alone = quantity("4e7 s^-1") + quantity("6e7 s^-1")
+    shares = []
+    for distance in (radii, 2 * radii, exchange_reach):
+        rate = dexter_rate(strength, distance, radii)
+        if not exchange_transfer_falls_off_exponentially(rate, strength, distance, radii):
+            return False
+        shares.append(rate / (rate + alone))
+    return (
+        abs(shares[0] - exact("0.58")) < exact("0.01")
+        and abs(shares[1] - exact("0.15")) < exact("0.01")
+        and abs(shares[2] - exact("0.063")) < exact("0.005")
+    )
+
+
+@theorem
+def dyes_too_far_apart_to_touch_are_refused():
+    """Past a nanometre the orbitals no longer overlap, so there is nothing left to swap and the
+    exponential says nothing; the dipole law above is the one that holds there.
+    """
+    radii, strength = quantity("400 pm"), quantity("1e12 s^-1")
+    inside = dexter_rate(strength, radii, radii)
+    law = exchange_transfer_falls_off_exponentially
+    return (
+        law.applies(inside, strength, radii, radii)
+        and law(inside, strength, radii, radii)
+        and not law.applies(inside, strength, quantity("2 nm"), radii)
+        and not law.applies(inside, strength, quantity("0 nm"), radii)
+        and forster_transfer.applies(exact("1/2"), quantity("5 nm"), quantity("5 nm"))
+    )
