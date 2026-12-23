@@ -29,6 +29,7 @@ These laws cover how reactions settle and how fast they go, and the shapes, bond
 | `raman_stokes_shift` | `molecular_spectra` | The turn constant is above zero, and J is a whole number from 0 up. |
 | `isotopes_scale_with_mass` | `molecular_spectra` | The swings, the turns, and the reduced masses are all above zero. |
 | `shift_follows_shielding` | `molecular_spectra` | The shielding of the reference nucleus is under 1. |
+| `fermi_resonance` | `molecular_spectra` | Both unperturbed levels are above zero, and the link is weaker than their geometric mean, first * second > link^2, so that the lower of the two mixed levels stays above the ground state. |
 | `bonds_give_the_heat` | `molecules` | All species are gases, and the drawn reaction matches one of the five benchmark equations. |
 | `octet_rule` | `molecules` | The central atom is carbon, nitrogen, oxygen, or fluorine. |
 | `heat_of_a_step` | `radical_chains` | The energies of the bond that breaks and of the one that forms are above zero. |
