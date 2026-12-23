@@ -5,6 +5,8 @@ nobody knows whether a smooth flow always stays smooth in three dimensions. A fe
 known exactly, and each of them is put into the equations here.
 """
 
+from itertools import pairwise as _pairwise
+
 _calculus = use("calculus")
 _fluids = use("fluids")
 _mechanics = use("mechanics")
@@ -195,6 +197,63 @@ def _creeping(force, density, viscosity, radius, speed):
 def stokes_drag(force, density, viscosity, radius, speed):
     """Approximate: to 2%, as the ball must creep."""
     return abs(force / slow_drag(viscosity, radius, speed) - 1) < exact("0.02")
+
+
+# Swimming at low Reynolds number. Purcell, Life at low Reynolds number, Am. J. Phys. 45, 3 (1977),
+# doi:10.1119/1.10903, figures 4 to 7. With inertia gone, a body's speed is linear in the rate at
+# which it changes shape, so how far it moves over a change of shape does not depend on how fast.
+
+
+def stroke_displacement(primitives, stroke):
+    """How far a body swims through a list of (shape, duration) steps, in units of its length.
+
+    A shape is a tuple of angles. Each step changes one angle, with the others held. Along angle i
+    the body moves m_i(shape) per radian, and `primitives[i]` is a function whose slope along angle
+    i is m_i, so a step moves the body by the change of that function. The durations are checked
+    and never used: in Stokes flow time does not matter, only the path in shapes.
+    """
+    if len(stroke) < 2:
+        raise ChemError("a stroke needs at least two shapes")
+    for shape, duration in stroke:
+        if len(shape) != len(primitives):
+            raise ChemError(f"each shape needs one angle per primitive: {shape} has {len(shape)}")
+        if not (isinstance(duration, Quantity) and duration.dimension == quantity("1 s").dimension):
+            raise ChemError(f"each step needs a time: it is {duration!r}")
+        if not duration > 0 * duration:
+            raise ChemError(f"each step must take some time: it takes {duration}")
+    moved = 0
+    for (before, _), (after, _) in _pairwise(stroke):
+        changed = [i for i, (a, b) in enumerate(zip(before, after, strict=True)) if a != b]
+        if len(changed) > 1:
+            raise ChemError(f"a step may change one angle at a time: {before} to {after}")
+        for i in changed:
+            moved += primitives[i](*after) - primitives[i](*before)
+    return moved
+
+
+def _one_hinge_and_back(primitives, stroke):
+    """The body has one angle to change, and the stroke ends in the shape it started from."""
+    return len(primitives) == 1 and len(stroke) >= 2 and stroke[0][0] == stroke[-1][0]
+
+
+@law(
+    when=_one_hinge_and_back,
+    source=(
+        "Purcell, Life at low Reynolds number, Am. J. Phys. 45, 3 (1977), doi:10.1119/1.10903, "
+        "figure 6, the scallop theorem"
+    ),
+)
+def scallop_theorem(primitives, stroke):
+    """A body with one hinge that ends where it began in shape has swum nowhere, however fast it
+    opened and closed.
+
+    In Stokes flow, at a Reynolds number far below 1, inertia is gone, and "time doesn't matter.
+    The pattern of motion is the same, whether slow or fast, whether forward or backward in time."
+    One hinge can only open and close again, a reciprocal motion, so the body retraces its path. It
+    does not hold once inertia counts, nor for two or more hinges, which can go around a loop in
+    shapes and swim.
+    """
+    return stroke_displacement(primitives, stroke) == 0
 
 
 def _oseen_range(coefficient, reynolds):
@@ -454,4 +513,63 @@ def the_laws_of_a_flow_are_for_a_flow_at_a_place_and_a_time():
         nothing_piles_up.applies(found)
         and navier_stokes.applies(found)
         and not any((nothing_piles_up.applies(exact(1)), navier_stokes.applies(still)))
+    )
+
+
+@theorem
+def a_scallop_that_opens_slowly_and_shuts_fast_goes_nowhere():
+    """A hinge that moves the body 1 + theta^2 per radian. Opening from 0 to 1 radian over ten
+    seconds moves it 4/3 of its length; snapping shut in a tenth of a second brings it back. Any
+    paces, and any number of strokes, give zero.
+    """
+    primitives = (lambda theta: theta + theta**3 / 3,)
+    slow, fast = quantity("10 s"), quantity("0.1 s")
+    opened = ((exact(0),), slow), ((exact(1),), fast)
+    stroke = (*opened, ((exact(0),), slow))
+    twice = (*stroke, ((exact("1/2"),), fast), ((exact(1),), fast), ((exact(0),), slow))
+    return (
+        stroke_displacement(primitives, opened) == exact("4/3")
+        and scallop_theorem(primitives, stroke)
+        and scallop_theorem(primitives, twice)
+        and not scallop_theorem.applies(primitives, opened)
+    )
+
+
+@theorem
+def two_hinges_going_around_a_loop_swim():
+    """Purcell's figure 7: a body with two hinges takes shapes S1 to S5 around a square in
+    (theta_1, theta_2) and swims. When the first hinge moves the body theta_2 per radian and the
+    second does not move it, the loop moves the body by the area it encloses, 4, and the loop run
+    the other way moves it back by 4. The scallop theorem does not apply, as there are two hinges.
+    """
+    primitives = (lambda one, two: one * two, lambda one, two: 0)
+    second = quantity("1 s")
+    corners = ((1, -1), (-1, -1), (-1, 1), (1, 1), (1, -1))
+    loop = tuple(((exact(a), exact(b)), second) for a, b in corners)
+    return (
+        stroke_displacement(primitives, loop) == 4
+        and stroke_displacement(primitives, loop[::-1]) == -4
+        and not scallop_theorem.applies(primitives, loop)
+    )
+
+
+@theorem
+def a_bacterium_lives_far_below_a_reynolds_number_of_1():
+    """Purcell's figures 2 and 4. A body 1 micron across, at 30 microns a second in water (1
+    centipoise, 1 g per cm^3), has a Reynolds number of 3 x 10^-5. For water, viscosity^2 / density
+    is 10^-4 dyne, and Stokes' drag at a Reynolds number of 1, from the ball's radius, is 6 pi
+    times that for a ball of any size.
+    """
+    water, density = quantity("1e-3 Pa s"), quantity("1 g/cm^3")  # 1 centipoise
+    scale = water**2 / density
+    held = True
+    for radius in (quantity("1 um"), quantity("1 m")):
+        speed = water / (density * radius)
+        # Without pi, the drag's viscosity x radius x speed is exactly the scale at any size.
+        held = held and water * radius * speed == scale
+        held = held and agrees(slow_drag(water, radius, speed), 6 * pi * scale)
+    return (
+        held
+        and _fluids.reynolds(density, quantity("30 um/s"), quantity("1 um"), water) == exact("3e-5")
+        and scale == quantity("1e-9 N")  # 10^-4 dyne
     )

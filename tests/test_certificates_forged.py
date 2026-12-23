@@ -427,6 +427,12 @@ r, s = box.coordinates
 
 # Source, path to the operand (empty removes the step), forged value, and replay error.
 _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
+    "whole": (
+        _theorem_source("q = unknown('q', whole=True)", "show(q - 1 >= 0)", "q > 0"),
+        (1,),
+        [["1/2", [[0, 1]]]],
+        "that may not be a whole number",
+    ),
     "given": (
         _theorem_source(_X, "show(x >= 0)", "x >= 0"),
         (1,),
@@ -673,7 +679,7 @@ def test_refuses_a_forged_writer_proof_step(kind: str) -> None:
     assert expected in problem
 
 
-# These three steps have no writer. Replay a valid handwritten certificate before mutating it.
+# These two steps have no writer. Replay a valid handwritten certificate before mutating it.
 _A = [["1", [[0, 1]]]]
 _K = [["1", [[1, 1]]]]
 _AK = [["1", [[0, 1], [1, 1]]]]
@@ -687,18 +693,6 @@ _CHECKER_STEPS: dict[str, tuple[dict[str, Any], int, Any, str]] = {
         2,
         "above",
         "a proof shows something else",
-    ),
-    "whole": (
-        {
-            "atoms": [{"whole": "a"}],
-            "given": [[">", _A]],
-            "witness": [[0, "1"]],
-            "always": [[">=", [*_A, ["-1", []]]]],
-            "proofs": [[["given", ">", _A, False], ["whole", _A, 0]]],
-        },
-        1,
-        [["1/2", [[0, 1]]]],
-        "that may not be a whole number",
     ),
     "multiple": (
         {

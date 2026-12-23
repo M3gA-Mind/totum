@@ -28,6 +28,8 @@ of those phases, the wave is stationary for as long as both phases stay in those
 | `water_dispersion_relation` | `waves` | Angular frequency, wavenumber, depth and gravity are positive. |
 | `kdv_soliton` | `nonlinear_waves` | The dispersion coefficient and inverse width are positive. |
 | `burgers_shock` | `nonlinear_waves` | Viscosity is positive and the velocity on the left exceeds that on the right. |
+| `nls_soliton` | `nonlinear_waves` | The amplitude is above zero. |
+| `modulational_instability` | `nonlinear_waves` | The background is above zero and the ripple's wave number lies between 0 and 2 a. |
 | `interface_dispersion` | `nonlinear_waves` | Both densities and the wave number are positive, and gravity and growth are nonnegative. |
 | `kelvin_helmholtz_growth` | `nonlinear_waves` | Both densities and the wave number are positive, growth is nonnegative, and speeds differ. |
 | `rayleigh_taylor_growth` | `nonlinear_waves` | The upper density exceeds the positive lower density, gravity and wave number are positive, and growth is nonnegative. |

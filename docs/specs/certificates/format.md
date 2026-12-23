@@ -205,13 +205,18 @@ A formula is a whole number if each number in it is whole and each atom in it is
 Sums and products of whole numbers are whole, so that is all the checker asks.
 
 - The one thing a whole number has that a number does not is that none lies above 0 and below 1. That is the step
-  `whole`, and nothing else uses it.
+  `whole`, and nothing else uses it. The prover writes it from a given `P > 0` in which P is a whole number.
 - A real unknown is never taken for a whole number: `x > 0` gives `x >= 1` only for a `whole` unknown, and for
   `x` a refusal.
 - `multiple` carries the witness `k` of `a | b` in the file. The checker asks that `a * k` and `b` are the same
   formula, that the three are whole, and that `a` and `b` are above 0. Then `k` is above 0, as `a * k` is, so it is
   not below 1, and `b - a = a (k - 1)` is not below 0.
-- A statement that has a `whole` or a `floor` is of the rule `numbers` or `cases` only.
+- A statement that has a `floor` is about numbers only: `numbers`, `cases`, `partials`, `there_is`,
+  `there_is_by` or `refutes`. A `whole` unknown may be in those, and may also be a fixed
+  number of a motion by `lasts`, `happens`, `hits`, `settles`, `eventually`, `returns`, `joined` or `tells`. Each
+  whole number that such a statement speaks of is in its `fixed`, and none has a rate. An event of `lasts` and a step
+  of a method leave it where it is, and a method that goes by another holds each whole number of its start to itself
+  ([ADR 108](../../adr/0108-whole-numbers-in-motions.md)).
 - A statement may be used for other formulas in its whole unknowns only if they are whole numbers. A `floor`
   cannot be put in for another value yet.
 

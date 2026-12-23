@@ -922,3 +922,116 @@ def comparing_granite_wave_speeds_with_static_moduli():
         and abs(p_gap.value) <= p_gap.error
         and abs(s_gap.value) <= s_gap.error
     )
+
+
+# Two elastic balls pressed together (Hertz 1882). They touch over a small circle of radius a,
+# and the pressure in it is a dome, p0 sqrt(1 - r^2 / a^2). The two bodies count as one ball of
+# radius 1/R = 1/R1 + 1/R2 against a rigid flat, with one modulus 1/E* = (1 - nu1^2)/E1 +
+# (1 - nu2^2)/E2. Then a^3 = 3 F R / (4 E*), the centres approach by d = a^2 / R, and the force
+# grows as d^(3/2): the contact grows stiffer as it is pressed, though each solid obeys Hooke.
+
+
+def contact_modulus(young_1, poisson_1, young_2, poisson_2):
+    """E*, the one modulus that two bodies of Young moduli E1 and E2 and Poisson ratios nu1 and
+    nu2 have in contact: 1 / [(1 - nu1^2)/E1 + (1 - nu2^2)/E2]."""
+    return 1 / ((1 - poisson_1**2) / young_1 + (1 - poisson_2**2) / young_2)
+
+
+def contact_curvature_radius(radius_1, radius_2):
+    """R, the radius of the one ball that stands for two: 1 / (1/R1 + 1/R2)."""
+    return 1 / (1 / radius_1 + 1 / radius_2)
+
+
+def contact_radius(force, radius, modulus):
+    """a, the radius of the circle two balls touch over under `force`: (3 F R / (4 E*))^(1/3)."""
+    cube = 3 * force * radius / (4 * modulus) / quantity("1 m^3")
+    return exp(log(cube) / 3) * quantity("1 m")
+
+
+def contact_approach(contact, radius):
+    """d, how far the centres come together: a^2 / R."""
+    return contact**2 / radius
+
+
+def peak_contact_pressure(force, contact):
+    """p0, the pressure at the middle of the circle: 3 F / (2 pi a^2), 1.5 times the mean."""
+    return 3 * force / (2 * pi * contact**2)
+
+
+def _small_circle(contact, force, radius, modulus):
+    """The force, the radius of the ball, and the modulus are above zero, and the circle of
+    contact is above zero and smaller than the ball."""
+    return (
+        force > quantity("0 N")
+        and modulus > quantity("0 Pa")
+        and quantity("0 m") < contact < radius
+    )
+
+
+@law(
+    when=_small_circle,
+    source=(
+        "Hertz, Ueber die Beruehrung fester elastischer Koerper, J. reine angew. Math. 92, 156 "
+        "(1882), doi:10.1515/crll.1882.92.156; Johnson, Contact Mechanics (1985), chapter 4, "
+        "doi:10.1017/CBO9781139171731"
+    ),
+)
+def hertz_contact(contact, force, radius, modulus):
+    """Two smooth elastic balls pressed together by `force` touch over a circle whose radius
+    cubed, times 4 E*, agrees with 3 F R.
+
+    Approximate: the circle must be much smaller than the balls, so that each body is a
+    half-space near it and the strains are small; the surfaces must not stick or rub, and no
+    part may yield.
+    """
+    return agrees(4 * modulus * contact**3, 3 * force * radius)
+
+
+@theorem
+def the_force_goes_as_the_approach_to_the_three_halves():
+    """With d = a^2 / R and a^3 = 3 F R / (4 E*), the force is (4/3) E* R^(1/2) d^(3/2): its
+    square is 16/9 E*^2 R d^3. Shown exactly for a = 1/10 mm, R = 5 mm, E* = 100 GPa."""
+    a, r, modulus = quantity("0.0001 m"), quantity("0.005 m"), quantity("1e11 Pa")
+    force = 4 * modulus * a**3 / (3 * r)
+    d = contact_approach(a, r)
+    return force**2 == exact(16) / 9 * modulus**2 * r * d**3 and hertz_contact(a, force, r, modulus)
+
+
+@theorem
+def a_pressed_contact_grows_stiffer():
+    """The stiffness dF/dd = 2 E* a grows with the circle: eight times the force makes the circle
+    and the stiffness twice as large, and the approach four times as large."""
+    r, modulus, force = quantity("0.005 m"), quantity("1e11 Pa"), quantity("10 N")
+    small, large = contact_radius(force, r, modulus), contact_radius(8 * force, r, modulus)
+    return agrees(large, 2 * small) and agrees(
+        contact_approach(large, r), 4 * contact_approach(small, r)
+    )
+
+
+@theorem
+def two_steel_balls_under_ten_newtons_touch_over_a_seventh_of_a_millimetre():
+    """Two balls 2 cm across, of a steel with E = 200 GPa and nu = 0.3, pressed with 10 N:
+    E* = 110 GPa and R = 5 mm, so they touch over a circle 70 micrometres in radius, come 1
+    micrometre closer, and the pressure in the middle is nearly 1 GPa."""
+    young, nu = quantity("2e11 Pa"), exact("0.3")
+    modulus = contact_modulus(young, nu, young, nu)
+    r = contact_curvature_radius(quantity("0.01 m"), quantity("0.01 m"))
+    force = quantity("10 N")
+    a = contact_radius(force, r, modulus)
+    return (
+        quantity("109 GPa") < modulus < quantity("110 GPa")
+        and r == quantity("0.005 m")
+        and quantity("69 um") < a < quantity("70 um")
+        and quantity("0.97 um") < contact_approach(a, r) < quantity("0.98 um")
+        and quantity("970 MPa") < peak_contact_pressure(force, a) < quantity("980 MPa")
+    )
+
+
+@theorem
+def a_contact_as_wide_as_the_ball_is_refused():
+    """Hertz's circle is small beside the balls; one as wide as the ball is out of the law."""
+    r, modulus = quantity("0.005 m"), quantity("1e11 Pa")
+    law = hertz_contact
+    return law.applies(quantity("0.0001 m"), quantity("10 N"), r, modulus) and not law.applies(
+        r, quantity("10 N"), r, modulus
+    )

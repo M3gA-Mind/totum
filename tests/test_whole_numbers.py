@@ -1,7 +1,8 @@
 """Whole numbers, floors, and divisors in the second checker, with proofs written by hand.
 
-The prover does not write these yet, so each file here is made by hand, and the checker has to
-refuse every one that does not follow.
+The prover writes the step `whole` (ADR 108), but not floors or multiples, so each file here is made
+by hand, and the checker has to refuse every one that does not follow. Whole numbers in motions are
+in `test_whole_numbers_in_motions.py`.
 """
 
 from typing import Any
@@ -301,12 +302,6 @@ def test_a_floor_is_not_put_in_for_another_value() -> None:
     }
     add_normalized_construction(data)
     assert "a floor is not put in" in why(data)
-
-
-def test_whole_numbers_and_floors_are_not_in_a_motion() -> None:
-    for atoms in (WHOLE, [{"name": "x"}, {"floor": X}]):
-        data = by_hand("lasts", atoms=atoms, always=[], rates=[[0, ONE]], fixed=[], proofs=[])
-        assert "only for what is about numbers" in why(data)
 
 
 def test_what_a_whole_number_is_said_in_words() -> None:

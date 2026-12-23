@@ -17,6 +17,7 @@ the unique wall curvature normalized to unit velocity at infinity.
 | --- | --- | --- |
 | `prandtl_boundary_layer` | `boundary_layers` | The layer is steady, two-dimensional, laminar and attached, with thickness at most a tenth of the streamwise scale, a Reynolds number of at least 100, and y >= 0. |
 | `blasius_equation` | `boundary_layers` | The dimensionless distance from the plate is nonnegative. |
+| `scallop_theorem` | `viscous_flow` | The body has one angle to change, and the stroke ends in the shape it started from. |
 | `oseen_sphere_drag` | `viscous_flow` | Steady continuum flow past an isolated rigid no-slip sphere at diameter Re above 0 and below 0.4. |
 | `kolmogorov_four_fifths` | `turbulent_flow` | Homogeneous and isotropic incompressible turbulence in the stationary inertial limit. |
 | `inertial_spectrum` | `turbulent_flow` | Mid-layer longitudinal spectra for the two wind-tunnel runs in Figures 12-13. |

@@ -12,6 +12,7 @@ the same relaxation time for charge and heat and the leading term of the Sommerf
 | --- | --- | --- |
 | `drude_conductivity` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
 | `sommerfeld_heat_transport` | `conduction` | Mass, density, time, temperature, and pi squared are positive, and k T < E_Fermi / 10. |
+| `conductance_sums_the_modes` | `ballistic_transport` | The conductance is not below zero, and there is at least one mode, each with a chance of getting through from 0 to 1. |
 | `wiedemann_franz_model` | `conduction` | Mass, density, time, temperature, and pi squared are positive, and k T < E_Fermi / 10. |
 | `boltzmann_relaxation` | `transport` | The relaxation time is positive. |
 | `matthiessen` | `transport` | The two independent channels and their combination have positive relaxation times. |
