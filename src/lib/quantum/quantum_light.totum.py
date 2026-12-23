@@ -495,14 +495,16 @@ def _a_cavity_with_a_mode(rate, free_rate, wavelength, index, quality, volume):
 
 @law(when=_a_cavity_with_a_mode, source=_PURCELL)
 def purcell_enhancement(rate, free_rate, wavelength, index, quality, volume):
-    """An emitter matched to a cavity mode gives out its light F_P times faster than in the open
-    material: Gamma = F_P Gamma_0, F_P = (3 / (4 pi^2)) (lambda / n)^3 (Q / V).
+    """An emitter in a cavity gives its light to the mode at most F_P times faster than it gives
+    it out in the open material: Gamma <= F_P Gamma_0, F_P = (3 / (4 pi^2)) (lambda / n)^3 (Q / V).
 
     This is weak coupling: the emitter loses its light to the mode before the mode can give it
-    back. It is the best case, with the emitter on resonance, at the field's peak and turned along
-    it; any mismatch gives less. A mode with no volume is refused: there is no mode to couple to.
+    back. F_P is the best case, reached only with the emitter on resonance, at the field's peak and
+    turned along it; any mismatch in frequency, place or direction gives less, so the law claims
+    the ceiling and not the rate. A mode with no volume is refused: there is no mode to couple to.
     """
-    return agrees(rate, purcell_factor(wavelength, index, quality, volume) * free_rate)
+    ceiling = purcell_factor(wavelength, index, quality, volume) * free_rate
+    return agrees(rate, ceiling) or rate < ceiling
 
 
 def emitters_in_a_box(link, number):
@@ -549,7 +551,8 @@ def strongly_coupled(splitting, cavity_width, emitter_width):
 @theorem
 def a_wavelength_cubed_cavity_of_quality_ten_thousand_speeds_light_up_760_fold():
     """A cavity of Q = 10^4 whose mode fills (lambda / n)^3 has F_P = 3 10^4 / (4 pi^2), about
-    760. The law holds at that rate and refuses a mode of no volume."""
+    760. A matched emitter reaches that rate and a mismatched one stays below it, but none goes
+    past it; a mode of no volume is refused."""
     wavelength, index, quality = quantity("1 um"), exact(1), exact(10000)
     volume = (wavelength / index) ** 3
     factor = purcell_factor(wavelength, index, quality, volume)
@@ -557,7 +560,8 @@ def a_wavelength_cubed_cavity_of_quality_ten_thousand_speeds_light_up_760_fold()
     return (
         exact(759) < factor < exact(760)
         and purcell_enhancement(factor * free, free, wavelength, index, quality, volume)
-        and not purcell_enhancement(free, free, wavelength, index, quality, volume)
+        and purcell_enhancement(free, free, wavelength, index, quality, volume)
+        and not purcell_enhancement(2 * factor * free, free, wavelength, index, quality, volume)
         and purcell_enhancement.applies(factor * free, free, wavelength, index, quality, volume)
         and not purcell_enhancement.applies(free, free, wavelength, index, quality, 0 * volume)
     )
