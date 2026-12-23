@@ -1943,3 +1943,12 @@ keio_glucose_2006 = source(
     url="https://doi.org/10.1038/msb4100050",
     year=2006,
 )
+
+source(
+    "miszuda-2022",
+    "Miszuda et al., The eclipsing binary systems with delta Scuti component - II. AB Cas, "
+    "MNRAS 514, 622 (2022), Tables 1 and A1 and section 5, "
+    "arXiv:2204.12532",
+    year=2022,
+    doi="10.1093/mnras/stac1197",
+)

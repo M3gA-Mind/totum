@@ -1160,3 +1160,18 @@ def test_a_weaker_shock_gives_a_steeper_spectrum_than_a_strong_one() -> None:
     assert shock.energy_index(exact("25/7")) == exact("13/6")
     assert shock.energy_index(exact("25/7")) > shock.energy_index(exact(4))
     assert shock.radio_index(exact(4)) == exact("1/2")
+
+
+def test_the_pulsation_constant_fixes_the_density_only_for_delta_scuti_masses() -> None:
+    """A star of 2 solar masses and 3 solar radii has a density of 2/27 of the Sun's, so its
+    fundamental period is near 0.1212 days; 0.1 days is too short."""
+    oscillations = use("star_oscillations")
+    law = oscillations.fundamental_period_follows_the_density
+    period = quantity("0.1212 day")
+    assert law.applies(period, exact(2), exact(3))
+    assert law(period, exact(2), exact(3))
+    assert not law(quantity("0.1 day"), exact(2), exact(3))
+    assert not law.applies(period, exact("1.2"), exact(3))
+    assert not law.applies(period, exact(2), exact(0))
+    with pytest.raises(ChemError, match="mass is a share of the Sun's"):
+        oscillations.pulsation_constant(period, exact(-2), exact(3))

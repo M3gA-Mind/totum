@@ -15,6 +15,7 @@ These laws are about stars and their remains, and about where a planet's field h
 | `dessler_parker_sckopke` | `magnetospheres` | The particles' energy is not below zero, and the field and the radius are above zero. |
 | `sweet_parker` | `magnetospheres` | The Alfven speed is above zero and S is above 1, so the sheet is thinner than it is long. |
 | `separation_follows_the_density` | `star_oscillations` | The mass and the radius are above zero, and the effective temperature is from 4000 to 7000 K, where solar-like oscillations have been seen. |
+| `fundamental_period_follows_the_density` | `star_oscillations` | The mass is 1.5 to 2.5 solar masses, the span of Fitch's models, and the period and the radius are above zero. |
 | `five_magnitudes_for_each_tenfold_distance` | `starlight` | The ratio of the distances is above zero. |
 | `star_is_a_blackbody` | `stars` | The radius and the temperature are above zero. |
 | `white_dwarfs_stay_below_the_limit` | `stars` | The mass is above zero, and each electron comes with 2 daltons, to a part in 1000. |
