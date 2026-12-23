@@ -216,6 +216,7 @@ def _definitions_in_words(s: Statement) -> list[str]:
     for definition in s.follows:
         rates = ", ".join(
             f"{atoms[x].name} changes at the rate {_formula_in_words(atoms, rate)}"
+            + (" (its clock)" if x == definition.clock else "")
             for x, rate in zip(definition.unknowns, definition.rates, strict=True)
         )
         start = " and ".join(

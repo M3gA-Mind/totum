@@ -68,7 +68,7 @@ def the_flight_time():
 The second checker prints:
 
 ```text
-motion flight of (u1, h1): y changes at the rate v, v changes at the rate -1, s changes at the rate 1; at first: y - h1 == 0 and v - u1 == 0 and s == 0; it ends at the first moment at which -y >= 0
+motion flight of (u1, h1): y changes at the rate v, v changes at the rate -1, s changes at the rate 1 (its clock); at first: y - h1 == 0 and v - u1 == 0 and s == 0; it ends at the first moment at which -y >= 0
 flight.y, flight.v, flight.s of (u1, h1) are y, v, s at that moment; each has a value only where -y is below 0 at the start, the motion goes on until that moment, and the rate of -y is above 0 then
 given: u >= 0 and h > 0
 so: -2 * u * flight.s(u, h) - 2 * h + flight.s(u, h)**2 == 0

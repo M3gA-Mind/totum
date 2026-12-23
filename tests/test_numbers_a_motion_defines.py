@@ -322,9 +322,9 @@ def ball() -> Data:
 
 DEFINITION = (
     "motion flight of (u1, h1): y changes at the rate v, v changes at the rate -1, s changes at "
-    "the rate 1, dy changes at the rate dv, dv changes at the rate 0; at first: y - h1 == 0 and "
-    "v - u1 == 0 and s == 0 and dy == 0 and dv - 1 == 0; it ends at the first moment at which "
-    "-y >= 0"
+    "the rate 1 (its clock), dy changes at the rate dv, dv changes at the rate 0; at first: "
+    "y - h1 == 0 and v - u1 == 0 and s == 0 and dy == 0 and dv - 1 == 0; it ends at the first "
+    "moment at which -y >= 0"
 )
 TANGENTS = (
     "dy, dv are how y, v change with u1: the derivatives of y, v, at the same time after the "
@@ -385,8 +385,9 @@ def test_what_the_numbers_rest_on_is_shown() -> None:
 def test_the_height_at_a_time_grows_with_the_throw_and_the_moment_holds(ball: Data) -> None:
     assert said(ball)["the_height_at_a_time_grows_with_the_throw"] == [
         "motion rise of (u2, t2): z changes at the rate w, w changes at the rate -1, c changes at "
-        "the rate 1, dz changes at the rate dw, dw changes at the rate 0; at first: z == 0 and "
-        "w - u2 == 0 and c == 0 and dz == 0 and dw - 1 == 0; it ends at the moment c is t2",
+        "the rate 1 (its clock), dz changes at the rate dw, dw changes at the rate 0; at first: "
+        "z == 0 and w - u2 == 0 and c == 0 and dz == 0 and dw - 1 == 0; it ends at the moment c "
+        "is t2",
         "dz, dw are how z, w change with u2: the derivatives of z, w, at the same time after the "
         "start, as u2 moves from where it is, with all else as it was",
         "rise.z, rise.w, rise.c, rise.dz, rise.dw of (u2, t2) are z, w, c, dz, dw at that moment; "

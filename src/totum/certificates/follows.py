@@ -897,6 +897,8 @@ def _jet(run: Run, step: Sequence[Json]) -> None:
     shown = _carried(
         run.atoms, run.atoms, fact, put | {atom: _atom(atom)} | _jets(run, index, i, values)
     )
+    # The fact says what the derivative is only if it is in it: the rate of g is not 0 at the end.
+    _ask(atom in _atoms_in(shown), "the derivative is not in what it would be")
     run.exist |= _reachable(run.atoms, shown) | {atom}
     run._waves_follow()
     run.facts.append(("==", shown))
