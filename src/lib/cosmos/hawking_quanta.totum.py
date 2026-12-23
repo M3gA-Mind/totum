@@ -375,3 +375,137 @@ def a_system_inside_its_own_horizon_is_refused():
     return law.applies(0 * _boltzmann, energy, 2 * edge) and not law.applies(
         0 * _boltzmann, energy, edge / 2
     )
+
+
+# Black holes in anti-de Sitter space. With a negative cosmological constant -3 / L^2 space is
+# a box: light reaches its edge and comes back in a finite time, and a hole in it can sit in
+# balance with its own radiation. Plain numbers here, in units where G = c = hbar = k = 1.
+_einstein = use("einstein_equations")
+
+_HAWKING_PAGE = (
+    "Hawking and Page, Commun. Math. Phys. 87, 577 (1983), doi:10.1007/BF01208266; in the form "
+    "of Witten, Adv. Theor. Math. Phys. 2, 505 (1998), arXiv:hep-th/9803131, eqs. 2.9 and "
+    "2.18 to 2.20 with n = 3"
+)
+
+
+def anti_de_sitter_hole(mass_, size):
+    """The metric of a still hole of `mass_` in anti-de Sitter space of radius `size`: Kottler's,
+    with the cosmological constant -3 / L^2, so that g_tt = -(1 - 2 M / r + r^2 / L^2)."""
+    return _einstein.kerr(mass_, 0, -3 / size**2)
+
+
+def anti_de_sitter_mass(horizon, size):
+    """The mass of the hole whose horizon is at `horizon`: M = r_+ (1 + r_+^2 / L^2) / 2, where
+    1 - 2 M / r + r^2 / L^2 is zero."""
+    return horizon * (1 + horizon**2 / size**2) / 2
+
+
+def anti_de_sitter_temperature(horizon, size):
+    """T = (1 + 3 r_+^2 / L^2) / (4 pi r_+): the pull at the horizon, half the slope of
+    1 - 2 M / r + r^2 / L^2 there, over 2 pi."""
+    pull = (1 / horizon + 3 * horizon / size**2) / 2
+    return hawking_temperature(pull, pi)
+
+
+def anti_de_sitter_free_energy(horizon, size):
+    """F = M - T S with S = pi r_+^2, a quarter of the area: r_+ (1 - r_+^2 / L^2) / 4. Thermal
+    anti-de Sitter space with no hole is the zero it is measured from."""
+    entropy_ = pi * horizon**2
+    return anti_de_sitter_mass(horizon, size) - anti_de_sitter_temperature(horizon, size) * entropy_
+
+
+def _a_hole_in_a_box(temperature, horizon, size):
+    """The horizon and the size of the space are above zero. With no horizon there is no hole,
+    only the empty box."""
+    return horizon > 0 and size > 0
+
+
+@law(when=_a_hole_in_a_box, source=_HAWKING_PAGE)
+def anti_de_sitter_holes_have_a_coldest_size(temperature, horizon, size):
+    """A hole in anti-de Sitter space is at T = (1 + 3 r_+^2 / L^2) / (4 pi r_+).
+
+    Small holes are hot as in flat space, and large ones hot again, as the box pushes back; in
+    between, at r_+ = L / sqrt 3, is the coldest, sqrt 3 / (2 pi L). Below that temperature no
+    hole can be in balance with its radiation. Approximate: four dimensions, no charge and no
+    turn, and the classical metric."""
+    return agrees(temperature, anti_de_sitter_temperature(horizon, size))
+
+
+def _a_stable_hole(free_energy, horizon, size):
+    """The hole is of the large kind: r_+ at least L / sqrt 3, where a hole warms as it grows and
+    can sit in a bath. A smaller one cools as it grows; it cannot stay in balance with the box,
+    and it is no phase to compare."""
+    return size > 0 and horizon > 0 and 3 * horizon**2 >= size**2
+
+
+@law(when=_a_stable_hole, source=_HAWKING_PAGE)
+def hawking_page_transition(free_energy, horizon, size):
+    """The free energy of a large hole against the empty box is r_+ (1 - r_+^2 / L^2) / 4.
+
+    Below zero, for r_+ above L, the box at that temperature holds a hole rather than hot
+    radiation: the empty box gives way to a hole at T = 1 / (pi L) (Hawking and Page). The same
+    conditions as the temperature."""
+    return agrees(free_energy, horizon * (1 - horizon**2 / size**2) / 4)
+
+
+@theorem
+def a_hole_in_anti_de_sitter_space_solves_einsteins_equation():
+    """Kottler's metric with the constant -3 / L^2 is empty space with that constant: R_ab =
+    -3 / L^2 g_ab, here at one event outside a hole of mass 1 in a box of radius 2."""
+    size = 2
+    found = _einstein.Curvature(anti_de_sitter_hole(1, size), (0, 7, exact("3/5"), 1))
+    return _einstein.dark_energy_curves_space(found, -3 / exact(size) ** 2)
+
+
+@theorem
+def the_mass_temperature_and_area_obey_the_first_law():
+    """dM = T dS: as the horizon grows, the mass grows by T times the growth of a quarter of the
+    area, at small, middle, and large holes. And the slope of the metric's factor at the horizon
+    is twice the pull: 1 - 2 M / r + r^2 / L^2 vanishes there."""
+    size = exact(1)
+    checks = []
+    for horizon in (exact("1/5"), exact(1), exact(3)):
+        mass_ = anti_de_sitter_mass(horizon, size)
+        slope = 1 / 2 + 3 * horizon**2 / (2 * size**2)  # dM / dr_+
+        area_slope = 2 * pi * horizon  # dS / dr_+
+        checks.append(agrees(slope, anti_de_sitter_temperature(horizon, size) * area_slope))
+        checks.append(1 - 2 * mass_ / horizon + horizon**2 / size**2 == 0)
+    return all(checks)
+
+
+@theorem
+def the_coldest_hole_is_l_over_root_three():
+    """The temperature is lowest, sqrt 3 / (2 pi L), at r_+ = L / sqrt 3: a tenth smaller or larger
+    is warmer. A box with no hole is refused by the temperature law."""
+    size = exact(1)
+    coldest = sqrt(exact("1/3")) * size
+    lowest = anti_de_sitter_temperature(coldest, size)
+    law = anti_de_sitter_holes_have_a_coldest_size
+    return (
+        agrees(lowest, sqrt(3) / (2 * pi * size))
+        and anti_de_sitter_temperature(coldest * exact("9/10"), size) > lowest
+        and anti_de_sitter_temperature(coldest * exact("11/10"), size) > lowest
+        and law(lowest, coldest, size)
+        and not law.applies(lowest, 0, size)
+    )
+
+
+@theorem
+def the_box_holds_a_hole_above_one_over_pi_l():
+    """At r_+ = L the free energy is zero and T = 1 / (pi L), above the coldest hole's: the
+    transition. Larger holes have F below zero and win; smaller ones above it, and the hot box
+    stays empty. A hole below L / sqrt 3 is refused, as it cannot stay in balance."""
+    size = exact(1)
+    law = hawking_page_transition
+    edge = anti_de_sitter_free_energy(size, size)
+    big = anti_de_sitter_free_energy(2 * size, size)
+    middle = anti_de_sitter_free_energy(exact("4/5") * size, size)
+    return (
+        agrees(edge, 0)
+        and agrees(anti_de_sitter_temperature(size, size), 1 / (pi * size))
+        and big < 0 < middle
+        and law(big, 2 * size, size)
+        and law(middle, exact("4/5") * size, size)
+        and not law.applies(edge, size / 2, size)
+    )
