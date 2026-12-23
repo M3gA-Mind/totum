@@ -1821,6 +1821,12 @@ source(
     year=1994,
 )
 source(
+    "hansch-nobel-2005",
+    "Hansch, Passion for precision, Nobel lecture (2005), Rev. Mod. Phys. 78, 1297 (2006), "
+    "p. 166: the hydrogen 1S-2S frequency measured in 1999 and 2003",
+    url="https://www.nobelprize.org/uploads/2018/06/hansch-lecture.pdf",
+)
+source(
     "hu-koochesfahani-2011-cylinder",
     "Hu and Koochesfahani, Thermal effects on the wake of a heated circular cylinder "
     "operating in mixed convection regime",
