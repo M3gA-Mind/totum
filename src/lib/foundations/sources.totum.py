@@ -1582,6 +1582,21 @@ source(
 )
 
 source(
+    "solaro-2020",
+    "Solaro et al., Phys. Rev. Lett. 125, 123003, Table I, arXiv:2005.00529",
+    year=2020,
+    doi="10.1103/PhysRevLett.125.123003",
+)
+
+source(
+    "bai-2023",
+    "Bai et al., Quantum defects of nF levels of Cs Rydberg atoms, Phys. Rev. A 108, 022804,"
+    " arXiv:2304.07974",
+    year=2023,
+    doi="10.1103/PhysRevA.108.022804",
+)
+
+source(
     "ciocca-1992",
     "Ciocca et al., Phys. Rev. A 45, 4720, as tabulated by Sansonetti",
     year=1992,
@@ -1975,4 +1990,12 @@ source(
     "(2006), test 1: the case B recombination coefficient of hydrogen at 10,000 K",
     doi="10.1111/j.1365-2966.2006.10775.x",
     year=2006,
+)
+
+source(
+    "yako-2005",
+    "Yako et al., Determination of the Gamow-Teller quenching factor from charge exchange "
+    "reactions on 90Zr, Phys. Lett. B 615, 193 (2005), arXiv:nucl-ex/0411011",
+    year=2005,
+    doi="10.1016/j.physletb.2005.04.032",
 )
