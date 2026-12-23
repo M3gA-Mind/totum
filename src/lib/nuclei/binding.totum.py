@@ -46,6 +46,8 @@ surface_coefficient = exact("17.8")
 """The surface coefficient in MeV, fitted to nuclear masses."""
 coulomb_coefficient = exact("0.711")
 """The Coulomb coefficient in MeV, fitted to nuclear masses."""
+pairing_coefficient = exact("11.18")
+"""The pairing coefficient in MeV, fitted to nuclear masses."""
 
 _a, _z, _surface, _coulomb = (unknown(name) for name in ("A", "Z", "surface", "coulomb"))
 
@@ -108,7 +110,7 @@ def estimated_binding(protons, mass_number):
         exact("15.75") * a
         - (_surface_scaled(a) + _coulomb_scaled(z)) / radius
         - exact("23.7") * (a - 2 * z) ** 2 / a
-        + exact("11.18") * evenness / sqrt(a)
+        + pairing_coefficient * evenness / sqrt(a)
     )
     return megaelectronvolts * quantity("1 MeV")
 
@@ -199,3 +201,165 @@ def joining_hydrogen_frees_17_6_megaelectronvolts():
     fuel = [_isotopes.isotope(H, 2), _isotopes.isotope(H, 3)]
     energy = energy_released(fuel, [_isotopes.isotope(He, 4), _neutron])
     return abs(energy - quantity("17.59 MeV")) < quantity("0.01 MeV")
+
+
+_BMP = (
+    "Bohr, Mottelson and Pines, Possible Analogy between the Excitation Spectra of Nuclei and "
+    "Those of the Superconducting Metallic State, Phys. Rev. 110, 936-938 (1958), "
+    "doi:10.1103/PhysRev.110.936"
+)
+
+
+def pairing_gap_estimate(mass_number):
+    """The gap the mass formula implies: its pairing coefficient over the square root of A.
+
+    Adding one nucleon to an even-even nucleus costs about this much, because the new one has no
+    partner. The coefficient is the formula's own, fitted to masses by Rohlf, so this is not an
+    independent prediction of the gap; it is the same fit read as an energy.
+    """
+    _counting.no_truth_values(mass_number=mass_number)
+    if mass_number < 1:
+        raise ChemError(f"the mass number must be at least 1: it is {mass_number}")
+    return pairing_coefficient * quantity("1 MeV") / sqrt(mass_number)
+
+
+def _need_a_chain(lighter, middle, heavier):
+    """Refuse three nuclei that are not consecutive isotopes of one element."""
+    protons = {lighter.protons, middle.protons, heavier.protons}
+    if len(protons) != 1:
+        raise ChemError(f"the three nuclei must have the same number of protons: {sorted(protons)}")
+    numbers = (lighter.mass_number, middle.mass_number, heavier.mass_number)
+    if numbers != (middle.mass_number - 1, middle.mass_number, middle.mass_number + 1):
+        raise ChemError(f"the mass numbers must be consecutive and in order: they are {numbers}")
+
+
+def three_point_gap(lighter, middle, heavier):
+    """The odd-even staggering of the measured masses, around the middle nucleus.
+
+    Half the second difference of the three masses, in energy, with the sign that makes it positive
+    when the middle nucleus is the more tightly bound of the pattern. It is the spectroscopic gap of
+    Bohr, Mottelson and Pines: an unpaired nucleon costs about one gap, so masses along a chain
+    zigzag instead of lying on a smooth curve.
+
+    Only the three atomic masses enter. In the second difference the protons and the neutrons each
+    cancel, so neither the neutron mass nor the hydrogen mass is needed, and the small uncertainty
+    that is left is the uncertainty of the three measurements alone. Taking it through
+    `binding_energy` instead would add those two masses three times over and leave a bound of about
+    a megaelectronvolt, far wider than the gap itself.
+    """
+    _need_a_chain(lighter, middle, heavier)
+    second = heavier.mass - 2 * middle.mass + lighter.mass
+    neutrons = middle.mass_number - middle.protons
+    return (1 if neutrons % 2 == 0 else -1) * second * _c**2 / 2
+
+
+def _a_chain_that_is_not_odd_odd_self_conjugate(lighter, middle, heavier):
+    """The three nuclei are consecutive isotopes of one element, the middle one has at least 16
+    nucleons, and it is not an odd-odd nucleus with as many neutrons as protons.
+    """
+    protons = middle.protons
+    return (
+        lighter.protons == protons
+        and heavier.protons == protons
+        and lighter.mass_number == middle.mass_number - 1
+        and heavier.mass_number == middle.mass_number + 1
+        and middle.mass_number >= 16
+        and not (middle.mass_number == 2 * protons and protons % 2 == 1)
+    )
+
+
+@law(when=_a_chain_that_is_not_odd_odd_self_conjugate, source=_BMP)
+def odd_even_staggering(lighter, middle, heavier):
+    """Nucleons pair up, so a nucleus with an even number of them is bound more tightly than the
+    average of its two neighbours.
+
+    The claim is the sign alone, with no tolerance: the gap taken from the measured masses is above
+    zero. It is decided at the low end of the measurement, so a chain whose masses are too poorly
+    known to settle the sign fails the claim rather than passing it by accident. Of the 2123 chains
+    in the library's mass table with a middle nucleus of at least 16 nucleons, 2076 are decided
+    positive, 43 are undecided because the masses are not precise enough, and 4 are decided
+    negative. All 4 are odd-odd nuclei with as many neutrons as protons, which the range excludes:
+    there a proton and a neutron in the same orbit pair with each other, and that binding grows
+    until it cancels the staggering and then reverses it. The excluded class is one kind of nucleus,
+    not a list of exceptions, and the whole of it is shown in
+    `the_self_conjugate_odd_odd_nuclei_turn_the_staggering_round`.
+    """
+    return three_point_gap(lighter, middle, heavier).least > 0
+
+
+def _chain(protons, mass_number):
+    """The three nuclei around one isotope, lightest first."""
+    return [_isotopes.nucleus(protons, mass_number + n) for n in (-1, 0, 1)]
+
+
+@theorem
+def tin_and_lead_stagger_whichever_parity_the_neutrons_have():
+    """Tin-110, tin-111 and lead-184 each stagger by more than a megaelectronvolt.
+
+    Tin-110 has 60 neutrons and tin-111 has 61, so the two sit on opposite sides of the zigzag, and
+    both come out positive: 1.558 MeV and 1.310 MeV. Lead-184 gives 1.491 MeV. The sign does not
+    depend on which parity the middle nucleus has, because the definition carries the sign of the
+    neutron number; what the law claims is that pairing always costs energy to break.
+
+    Those three figures are quoted, not claimed. The theorem asserts the sign, which the theory
+    predicts, and nothing about the size, because any threshold in megaelectronvolts would be a
+    number read off these very chains. How big the gap is, is asked in
+    `the_mass_formula_misses_the_size_of_the_gap_in_heavy_nuclei`, where the measurement is held
+    against the mass formula instead of against a number chosen here.
+    """
+    tin_110, tin_111 = _chain(50, 110), _chain(50, 111)
+    lead_184 = _chain(82, 184)
+    neutrons = [chain[1].mass_number - chain[1].protons for chain in (tin_110, tin_111)]
+    return (
+        odd_even_staggering(*tin_110)
+        and odd_even_staggering(*tin_111)
+        and odd_even_staggering(*lead_184)
+        and neutrons == [60, 61]
+    )
+
+
+@theorem
+def the_self_conjugate_odd_odd_nuclei_turn_the_staggering_round():
+    """Vanadium-46, gallium-62, arsenic-66 and rubidium-74 stagger the wrong way.
+
+    These are every nucleus in the library's table with an odd number of protons, as many neutrons
+    as protons, and neighbours on both sides: the gap comes out at -0.129, -0.146, -0.263 and
+    -0.301 MeV. They are the only four chains anywhere in the table that are decided negative, and
+    the range refuses all four. Their lighter relatives of the same kind are positive but already
+    small and falling - fluorine-18 gives 0.641 MeV, scandium-42 0.294, copper-58 0.166 - so this is
+    one trend crossing zero near 46 nucleons, not four separate accidents. Bromine-70, the fifth of
+    the kind above vanadium, sits at -0.045 MeV, which its masses cannot tell from zero.
+    """
+    broken = [_chain(23, 46), _chain(31, 62), _chain(33, 66), _chain(37, 74)]
+    small = [_chain(9, 18), _chain(21, 42), _chain(29, 58)]
+    return (
+        all(three_point_gap(*chain).most < 0 for chain in broken)
+        and not any(odd_even_staggering.applies(*chain) for chain in broken)
+        and all(three_point_gap(*chain).least > 0 for chain in small)
+        and all(not odd_even_staggering.applies(*chain) for chain in small)
+        and odd_even_staggering.applies(*_chain(50, 110))
+    )
+
+
+@theorem
+def the_mass_formula_misses_the_size_of_the_gap_in_heavy_nuclei():
+    """The formula's pairing term is 0.824 MeV at lead-184, where the masses show 1.491 MeV.
+
+    The gap the mass formula implies falls as one over the square root of A, which is the right
+    shape for light nuclei and too small for heavy ones: at lead-184 the measured staggering is
+    nearly twice it. Near a closed shell it fails the other way. Lead-207 sits beside doubly magic
+    lead-208, and its second difference is dominated by the shell closure at 126 neutrons rather
+    than by pairing, leaving 0.315 MeV against the formula's 0.777. The claim here is only the
+    direction of each failure, which the measurements decide on their own; no band is fitted to
+    them, and the pairing coefficient is Rohlf's, fitted to the same masses.
+    """
+    lead_184, lead_207 = _chain(82, 184), _chain(82, 207)
+    measured_184 = three_point_gap(*lead_184) / quantity("1 MeV")
+    measured_207 = three_point_gap(*lead_207) / quantity("1 MeV")
+    estimate_184 = pairing_gap_estimate(184) / quantity("1 MeV")
+    estimate_207 = pairing_gap_estimate(207) / quantity("1 MeV")
+    return (
+        measured_184.least > estimate_184.most
+        and measured_207.most < estimate_207.least
+        and pairing_gap_estimate(4) == pairing_coefficient * quantity("0.5 MeV")
+    )

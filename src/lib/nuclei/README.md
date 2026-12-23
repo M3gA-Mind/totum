@@ -6,7 +6,7 @@ Nuclei: which kinds exist, what binds them, and how they decay, split, and fuse,
 | --- | --- |
 | [`alpha_tunnelling`](alpha_tunnelling.totum.py) | Alpha decay as tunnelling through a wall of charge (Gamow): the Geiger-Nuttall rule for half-lives. |
 | [`beta_spectrum`](beta_spectrum.totum.py) | How beta decay shares its energy and how fast it goes (Fermi's rule). |
-| [`binding`](binding.totum.py) | Binding energy: the liquid-drop mass formula, and the energy released by fission and fusion. |
+| [`binding`](binding.totum.py) | Binding energy: the liquid-drop mass formula, the pairing gap and odd-even staggering, and the energy released by fission and fusion. |
 | [`decay`](decay.totum.py) | The exact survival curve halves after one half-life and obeys its rate equation. Numerical models also cover decay chains and the energy released. |
 | [`fission`](fission.totum.py) | A heavy nucleus catches a neutron and splits: the products, the energy, neutron counts, chain reactions, liquid-drop fissility, and the inverse-speed absorption law. |
 | [`gamma_decay`](gamma_decay.totum.py) | An excited nucleus sheds energy as light: which photons are allowed, the Weisskopf estimate of the rate, and, from the measured B(E2) of an even-even nucleus, its quadrupole deformation, intrinsic quadrupole moment and the mean life of its first 2+ state. |
