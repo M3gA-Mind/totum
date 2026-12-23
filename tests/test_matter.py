@@ -12,6 +12,31 @@ EV = quantity("1 eV")
 ROOM = quantity("300 K")
 
 
+def test_graphenes_cone_ladder_and_barrier_are_refused_where_they_say_nothing() -> None:
+    """No cone at the touching point or at the zone's edge, no ladder without a field, and no
+    transmission for an electron travelling along the barrier."""
+    bands = use("crystal_bands")
+    speed = bands.fermi_velocity
+    wavenumber, field = quantity("0.1 nm^-1"), quantity("12 T")
+    cone = bands.the_bands_of_graphene_meet_in_a_cone
+    energy = bands.dirac_energy(speed, wavenumber)
+    assert cone.applies(energy, speed, wavenumber)
+    assert cone(energy, speed, wavenumber)
+    assert not cone(2 * energy, speed, wavenumber)
+    assert not cone.applies(energy, speed, 0 * wavenumber)
+    assert not cone.applies(energy, speed, quantity("10 nm^-1"))
+    ladder = bands.a_magnetic_field_stacks_graphene_as_the_root_of_the_level
+    squared = bands.squared_landau_energy(speed, field, 2)
+    assert ladder(squared, speed, field, 2)
+    assert not ladder(squared, speed, field, 3)
+    assert not ladder.applies(squared, speed, 0 * field, 2)
+    assert not ladder.applies(squared, speed, field, -1)
+    through = bands.a_tall_barrier_lets_a_dirac_electron_straight_through
+    assert through(exact(1), 0 * pi, pi / 2)
+    assert not through.applies(exact(1), pi / 2, pi / 2)
+    assert agrees(bands.barrier_transmission(0 * pi, pi / 3), 1)
+
+
 def test_a_mott_lobe_needs_atoms_a_coupling_and_a_chemical_potential_in_range() -> None:
     """No lobe for an empty well, none at a coupling of 1, and no expansion about a well at a
     chemical potential that would empty or fill it."""
