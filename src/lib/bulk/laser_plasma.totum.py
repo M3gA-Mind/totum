@@ -82,8 +82,14 @@ def wave_breaking_caps_the_wake(field, density):
 
 
 def _a_quivering_electron(energy, field, frequency):
-    """The field and the frequency of the light are above zero, and the energy is not below zero."""
-    return field > 0 * field and frequency > 0 * frequency and energy >= 0 * energy
+    """The field and the frequency of the light are above zero, the energy is not below zero, and
+    the normalized amplitude a_0 is below 1, so the electron quivers slower than light."""
+    return (
+        field > 0 * field
+        and frequency > 0 * frequency
+        and energy >= 0 * energy
+        and normalized_amplitude(field, frequency) < 1
+    )
 
 
 @law(when=_a_quivering_electron, source=_REVIEW)
@@ -95,6 +101,10 @@ def light_holds_an_electron_at_this_energy(energy, field, frequency):
     not the intensity: an electron sitting in a wide, flat beam feels nothing. Light of zero field
     or zero frequency is not light, and a negative energy is not an energy, so all three are
     refused.
+
+    This is the slow quiver of light with a_0 below 1. At a_0 of 1 and above the electron moves
+    near light and drifts forward too, its mass grows with the quiver, and the energy is no longer
+    this square, so such light is refused.
     """
     return agrees(energy, _e**2 * field**2 / (4 * _m_e * frequency**2))
 
@@ -176,11 +186,12 @@ def the_push_follows_the_slope_of_the_light_and_points_out_of_the_focus():
 @theorem
 def a_plasma_with_no_electrons_or_light_with_no_frequency_is_refused():
     """Neither a plasma of nothing nor a field of nothing has a wave to break, and light of zero
-    frequency pushes nothing.
+    frequency pushes nothing. Light at a_0 = 2 is outside the slow quiver.
     """
     density = quantity("1e18 cm^-3")
     field = wave_breaking_field(density)
     frequency = 2 * pi * _c / quantity("800 nm")
+    strong = 2 * _m_e * _c * frequency / _e
     return (
         wave_breaking_caps_the_wake.applies(field, density)
         and not wave_breaking_caps_the_wake.applies(field, 0 * density)
@@ -190,5 +201,9 @@ def a_plasma_with_no_electrons_or_light_with_no_frequency_is_refused():
         )
         and not light_holds_an_electron_at_this_energy.applies(
             ponderomotive_energy(field, frequency), field, 0 * frequency
+        )
+        # Light at a_0 = 2 quivers the electron near light, where the square no longer holds.
+        and not light_holds_an_electron_at_this_energy.applies(
+            ponderomotive_energy(strong, frequency), strong, frequency
         )
     )

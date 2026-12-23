@@ -28,6 +28,9 @@ def test_a_wake_needs_electrons_and_the_push_needs_a_frequency() -> None:
     assert push(energy, field, frequency)
     assert not push.applies(energy, field, 0 * frequency)
     assert not push.applies(-energy, field, frequency)
+    strong = 2 * laser.wave_breaking_field(density) / laser.normalized_amplitude(field, frequency)
+    assert laser.normalized_amplitude(strong, frequency) > 1
+    assert not push.applies(laser.ponderomotive_energy(strong, frequency), strong, frequency)
 
 
 def test_stationary_energy_shares_are_counted_exactly() -> None:
