@@ -202,10 +202,14 @@ the method has to stop also where nothing moves.
 - That *no* method can tell is not something that Totum can say.
 - `start` has one claim for each unknown that moves, such as `x == a`, with no division. Name the number instead.
 - That the numbers of the start are fractions is in the words, and no proof can use it yet: one is for all real numbers.
+  A whole number of the start is whole in a proof too: from `n > 0` it may take `n - 1 >= 0`
+  ([ADR 108](../adr/0108-whole-numbers-in-motions.md)).
 - It takes no `throughout`. What has to hold of the motion is shown, or is part of an ending.
 - A number in `some` may have a root in it, as it is there and the method need not work it out. What `asks` compares may not.
 - `joined` and motion `show` can use claims shared by every ending from the start onward. Put an
   exact rational constant in for each fixed unknown, and show the method's start and assumptions.
+  The prover cannot do this yet for a method with a whole number of the start: `where` takes no
+  whole number.
   A shared claim may refer to the motion and its fixed values. A claim about a number chosen
   inside an ending, or one stated only after a goal, stays in that ending. `goes_by` reuses the
   method itself and keeps its full set of possible answers.

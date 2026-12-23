@@ -342,6 +342,17 @@ def ring_pull(angle, d_lens, d_source, d_between):
     return _c**2 * angle**2 * d_lens * d_source / (4 * d_between)
 
 
+def ring_angle(pull, d_lens, d_source, d_between):
+    """The angle from the lens at which a mass behind it is seen as a ring.
+
+    This is `ring_pull` the other way round: the square root of 4 G M d_between over
+    c^2 d_lens d_source. The root is not exact, so it carries a bound.
+    """
+    _need_positive(_PULL, pull=pull)
+    _need_positive(_m, d_lens=d_lens, d_source=d_source, d_between=d_between)
+    return sqrt(4 * pull * d_between / (_c**2 * d_lens * d_source))
+
+
 def _small(angle, pull, d_lens, d_source, d_between):
     """The angle and the distances are above zero, and the ring is under a hundredth of a radian
     across from its centre."""
@@ -357,12 +368,19 @@ def _small(angle, pull, d_lens, d_source, d_between):
 @law(
     when=_small,
     source=(
-        "Einstein, Lens-Like Action of a Star by the Deviation of Light in the "
+        "Refsdal, The gravitational lens effect (1964), doi:10.1093/mnras/128.4.295, eq. (9); "
+        "the ring is Einstein, Lens-Like Action of a Star by the Deviation of Light in the "
         "Gravitational Field (1936), doi:10.1126/science.84.2188.506"
     ),
 )
 def einstein_ring(angle, pull, d_lens, d_source, d_between):
-    """A mass turns light by just the angle that makes the source look like a ring."""
+    """A mass turns light by just the angle that makes the source look like a ring.
+
+    Einstein (1936) found the ring, but for a source far behind the lens, where the distance
+    between them is the source's own. The three distances here are Refsdal's (1964), who worked
+    out the general case; for a lens far away they are angular-diameter distances, and the one
+    between is not the difference of the other two.
+    """
     # The light passes the mass at the angle times the distance of the lens.
     turn = _curved.bend_of_light(pull, angle * d_lens)
     return agrees(turn * d_between, angle * d_source)
@@ -373,6 +391,110 @@ def isothermal_ring_angle(spread, d_source, d_between):
     _need_positive(_kms, spread=spread)
     _need_positive(_m, d_source=d_source, d_between=d_between)
     return 4 * pi * spread**2 * d_between / (_c**2 * d_source)
+
+
+def image_angles(source_angle, ring):
+    """The angles of the two images of a point source that sits `source_angle` off the lens.
+
+    One image lies outside the ring on the source's side, and one inside it on the other side, so
+    the second angle is negative. The ring angle is the one that `ring_pull` inverts.
+    """
+    _need_positive(quantity("1"), ring=ring)
+    if source_angle < 0:
+        raise ChemError(f"the source's offset is measured from the lens, so not {source_angle}")
+    apart = sqrt(source_angle**2 + 4 * ring**2)
+    return (source_angle + apart) / 2, (source_angle - apart) / 2
+
+
+def magnification(image, ring):
+    """How much brighter an image at this angle is than the source would be on its own.
+
+    A lens bends light without making any, so it is the ratio of the areas that the image and the
+    source cover on the sky. It grows without bound as the image nears the ring.
+    """
+    _need_positive(quantity("1"), ring=ring)
+    if image == 0:
+        raise ChemError("an image cannot sit on the lens itself")
+    return 1 / abs(1 - (ring / image) ** 4)
+
+
+def _an_image_of_a_point_lens(image, source_angle, ring):
+    """The ring is above zero, the source's offset is not below zero, the image is not on
+    the lens, and both the image and the offset are under a hundredth of a radian, where an angle
+    and its sine agree.
+    """
+    return (
+        ring > 0
+        and source_angle >= 0
+        and image != 0
+        and abs(image) < exact("1/100")
+        and source_angle < exact("1/100")
+    )
+
+
+@law(
+    when=_an_image_of_a_point_lens,
+    source=("Refsdal, The gravitational lens effect (1964), doi:10.1093/mnras/128.4.295, eq. (4)"),
+)
+def a_point_lens_makes_two_images(image, source_angle, ring):
+    """Each image of a point source sits where its own bending carries it back to the source:
+    image^2 = source_angle image + ring^2.
+
+    The two roots of that quadratic are the two images. It is written without the square root,
+    which keeps it exact. Their product is minus the ring angle squared and their sum is the
+    source's offset, so one image is always outside the ring and one inside, on opposite sides.
+
+    For a point mass only, and for small angles: a real lens has a size and a spread of mass, and
+    a galaxy or a cluster makes more than two images.
+    """
+    return agrees(image**2, source_angle * image + ring**2)
+
+
+# Weak lensing. Bartelmann and Schneider, Weak Gravitational Lensing, Phys. Rep. 340, 291 (2001),
+# doi:10.1016/S0370-1573(00)00082-X, arXiv:astro-ph/9912508: equation 3.7, the isothermal sphere in
+# equations 3.16 to 3.18, and footnote 5 of section 3.1.
+
+
+def critical_surface_density(d_lens, d_source, d_between):
+    """Sigma_cr = c^2 D_s / (4 pi G D_l D_ls), equation 3.7: the mass per area that makes a lens
+    strong. Somewhere above it, a lens can split a source into several images."""
+    _need_positive(_m, d_lens=d_lens, d_source=d_source, d_between=d_between)
+    return _c**2 * d_source / (4 * pi * _G * d_lens * d_between)
+
+
+def convergence(density, d_lens, d_source, d_between):
+    """kappa = Sigma / Sigma_cr, equation 3.7: the mass per area on the sky, in units of the
+    critical one."""
+    _need_positive(quantity("1 kg m^-2"), density=density)
+    return density / critical_surface_density(d_lens, d_source, d_between)
+
+
+def _two_convergences(shear, mean_inside, local):
+    """The shear and both convergences are plain numbers, and neither convergence is negative."""
+    for name, x in (("shear", shear), ("mean_inside", mean_inside), ("local", local)):
+        plain = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
+        if not (plain or (isinstance(x, Quantity) and x.dimension == pi.dimension)):
+            raise ChemError(f"the {name} must be a plain number: it is {x!r}")
+    return mean_inside >= 0 and local >= 0
+
+
+@law(
+    when=_two_convergences,
+    source=(
+        "Bartelmann and Schneider, Weak Gravitational Lensing, Phys. Rep. 340, 291 (2001), "
+        "doi:10.1016/S0370-1573(00)00082-X, section 3.1, footnote 5"
+    ),
+)
+def tangential_shear(shear, mean_inside, local):
+    """Around a lens that looks the same in every direction, the shear at an angle from its centre
+    is the mean convergence inside that angle less the convergence there: gamma_t = kappa_bar -
+    kappa.
+
+    It holds for any mass that is round on the sky, weak or strong, and it is what lets a cluster
+    be weighed from the shapes of the galaxies behind it: in the weak regime, kappa well below 1,
+    a galaxy's mean ellipticity measures gamma_t. It does not hold for a lens that is not round.
+    """
+    return agrees(shear, mean_inside - local)
 
 
 def jeans_length(sound_speed, density):
@@ -831,6 +953,72 @@ def the_mass_inside_a_ring_follows_from_its_angle_and_agrees_with_the_stars():
 
 
 @theorem
+def two_images_straddle_the_ring_and_differ_by_one_in_brightness():
+    """A source 3 millionths of a radian off a lens whose ring is 2: the images land at 4 and -1.
+
+    Those are millionths of a radian, about 0.6 and 0.4 arcseconds, the scale of a galaxy's ring.
+    They are exact because 3^2 + 4 x 2^2 is 25, so the root closes. The images are 5 millionths
+    apart, which is Refsdal's eq. (13), the offset and the ring's diameter added in quadrature:
+    5^2 = 3^2 + 4^2. They magnify by 16/15 and 1/15, so they differ by exactly one, which is his
+    eq. (19): a lens bends light without making any, and the surplus of the brighter image over
+    the fainter one is the source's own brightness. The law is shown to refuse an angle outside
+    its range, and a wrong pairing.
+    """
+    millionth = exact("1/1000000")
+    ring = 2 * millionth
+    offset = 3 * millionth
+    outside, inside = image_angles(offset, ring)
+
+    # The quadratic's own two roots, with no square root taken.
+    exactly_placed = outside == 4 * millionth and inside == -1 * millionth
+
+    # Refsdal eq. (13): the images are apart by the offset and the ring's diameter in quadrature.
+    apart = outside - inside
+    quadrature = offset**2 + (2 * ring) ** 2
+
+    # Refsdal eq. (19): the brighter image carries exactly one source's worth more light.
+    brighter, fainter = magnification(outside, ring), magnification(inside, ring)
+
+    return (
+        exactly_placed
+        and a_point_lens_makes_two_images(outside, offset, ring)
+        and a_point_lens_makes_two_images(inside, offset, ring)
+        and agrees(apart**2, quadrature)
+        and brighter == exact("16/15")
+        and fainter == exact("1/15")
+        and brighter - fainter == 1
+        and not a_point_lens_makes_two_images(outside, offset, 3 * millionth)
+        and not a_point_lens_makes_two_images.applies(exact("1/50"), offset, ring)
+    )
+
+
+@theorem
+def refsdals_example_gives_a_ring_0_055_arcseconds_across():
+    """A star like the Sun 10 parsecs away, with a second star 100 parsecs away behind it.
+
+    Refsdal works this out on his p. 300 and gets a ring 5.5 x 10^-2 arcseconds across. His value
+    is quoted to two figures, so it is taken with a bound of one in the last of them. This checks
+    the lens equation against the arithmetic of the paper it comes from, not against nature: for
+    that, see `stars_moving_in_a_galaxy_predict_its_ring_of_light`. The distances are the plain
+    ones of a static space, which is what his nearby example asks for.
+    """
+    parsec = _expansion.parsec
+    d_lens, d_source = 10 * parsec, 100 * parsec
+    d_between = d_source - d_lens
+    pull = _G * solar_mass
+
+    # The ring's angle from its centre, and the diameter that Refsdal quotes.
+    ring = ring_angle(pull, d_lens, d_source, d_between)
+    quoted = measured("5.5(1)e-2", "refsdal-1964") * _curved.arcsecond
+
+    return (
+        einstein_ring(ring, pull, d_lens, d_source, d_between)
+        and _overlap(2 * ring, quoted)
+        and not _overlap(ring, quoted)
+    )
+
+
+@theorem
 def a_gas_cloud_collapses_only_beyond_the_jeans_length():
     """Followed on a grid: ripples at 1.5 and 1.1 Jeans lengths double, at 0.9 and 0.6 they ring."""
     speed, density = quantity("0.2 km/s"), quantity("1e-18 kg/m^3")
@@ -903,6 +1091,53 @@ def the_share_of_matter_in_the_growth_equation_is_the_friedmann_one():
     rate = _expansion.expansion_rate(size, exact(1), _PLANCK_MATTER)
     w = _PLANCK_MATTER / (_PLANCK_MATTER + (1 - _PLANCK_MATTER) * size**3)
     return agrees(w, _PLANCK_MATTER / (size**3 * rate**2))
+
+
+@theorem
+def an_isothermal_galaxy_shears_light_by_its_mean_less_its_local_convergence():
+    """SDSS J0037-0942 as an isothermal sphere, Sigma = sigma^2 / (2 G xi) (equation 3.16). At two
+    and five ring radii its convergence is theta_E / (2 theta) (equation 3.17), and its shear,
+    theta_E / (2 theta) (equation 3.18), is the mean convergence inside less the local one. Twice
+    that shear is refused. The spread is taken at its middle, as the profile's parameter.
+    """
+    d_lens, d_source, d_between = distances("0.1955", "0.6322")
+    # Bolton et al. 2008, ApJ 682, 964, table 4. Only the middle: the spread is a parameter of the
+    # profile here, and its error would count twice in a difference of two convergences.
+    sigma = middle(measured("279(14) km/s", "bolton-2008"))
+    ring = isothermal_ring_angle(sigma, d_source, d_between)
+    for times in (2, 5):
+        reach = times * ring * d_lens
+        local = convergence(sigma**2 / (2 * _G * reach), d_lens, d_source, d_between)
+        # The mass inside the disc, pi sigma^2 xi / G, over its area.
+        mean = convergence(sigma**2 / (_G * reach), d_lens, d_source, d_between)
+        shear = 1 / (2 * times)
+        if not (
+            agrees(local, ring / (2 * times * ring))
+            and tangential_shear(shear, mean, local)
+            and not tangential_shear(2 * shear, mean, local)
+        ):
+            return False
+    return True
+
+
+@theorem
+def a_ring_holds_the_critical_density_on_average():
+    """Inside an Einstein ring the mean convergence is 1: the lens equation makes the mass in the
+    ring pi (theta_E D_l)^2 Sigma_cr. For SDSS J0037-0942 (1.53 arcseconds), from `ring_pull`.
+    This follows from the lens equation and cannot fail: it shows that Sigma_cr is the ring's
+    density, and that the law applies on one side of its range and not the other.
+    """
+    d_lens, d_source, d_between = distances("0.1955", "0.6322")
+    angle = exact("1.53") * _curved.arcsecond
+    mass = ring_pull(angle, d_lens, d_source, d_between) / _G
+    mean = convergence(mass / (pi * (angle * d_lens) ** 2), d_lens, d_source, d_between)
+    return (
+        agrees(mean, 1)
+        and not agrees(mean, 2)
+        and tangential_shear(exact("1/2"), mean, exact("1/2"))
+        and tangential_shear.applies(0, 0, 0)
+        and not tangential_shear.applies(exact("1/2"), mean, exact("-1/2"))
+    )
 
 
 @theorem

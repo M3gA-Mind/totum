@@ -279,6 +279,26 @@ def test_tully_fisher_constant_is_measured_so_the_factor_of_three_is_only_ruled_
         )
 
 
+def test_the_critical_surface_density_needs_the_lens_before_the_source() -> None:
+    g = use("galaxies")
+    d_lens, d_source, d_between = g.distances("0.1955", "0.6322")
+    near = g.critical_surface_density(d_lens, d_source, d_between)
+    assert near > 0 * near
+    assert agrees(g.convergence(near, d_lens, d_source, d_between), 1)
+    with pytest.raises(ChemError, match="above zero"):
+        g.critical_surface_density(d_lens, d_source, 0 * d_between)
+    with pytest.raises(ChemError, match="nearer than the source"):
+        g.distances("0.7", "0.6322")
+
+
+def test_the_tangential_shear_refuses_quantities_with_units() -> None:
+    g = use("galaxies")
+    assert g.tangential_shear(exact("1/4"), exact("3/4"), exact("1/2"))
+    assert not g.tangential_shear(exact("1/2"), exact("3/4"), exact("1/2"))
+    with pytest.raises(ChemError, match="the shear must be a plain number"):
+        g.tangential_shear(quantity("1 m"), exact("3/4"), exact("1/2"))
+
+
 @pytest.mark.parametrize("speed", ["49 km/s", "30 km/s", "-100 km/s"])
 def test_tully_fisher_is_refused_below_50_kilometres_a_second(speed: str) -> None:
     g = use("galaxies")
@@ -1336,6 +1356,30 @@ def test_flat_friedmann_has_a_checked_derivation_and_keeps_the_old_rate() -> Non
     assert not expansion.friedmann.applies(expansion.hubble_constant, exact("1/100"))
 
 
+def test_dark_energy_thins_as_a_whole_power_or_is_refused() -> None:
+    expansion = use("expansion")
+    assert expansion.vacuum_density_is_constant.standing == "derived"
+    # A fluid with w = -1/3 thins as the square of distances, as curvature does.
+    assert expansion.dilution(-2 * exact(8), exact(4), exact("1/2"), exact("-1/3"))
+    assert not expansion.dilution.applies(0, exact(1), 0, -1)
+    assert not expansion.dilution.applies(0, 0, exact(1), -1)
+    assert expansion.equation_of_state(exact(-2), exact(2), -1)
+    assert not expansion.equation_of_state.applies(0, 0, 0)
+    assert expansion.density_at(exact(1), exact("1/2"), 0) == 8
+    assert expansion.density_at(exact(1), exact("1/2"), -1) == 1
+    assert expansion.dilution_power(0) == 3
+    assert expansion.friedmann_power(exact("-1/3")) == 2
+    assert expansion.state_parameter_at(1, exact("-1"), exact("1/2")) == -1
+    assert expansion.state_parameter_at(0, exact("-1"), exact("1/2")) == exact("-1/2")
+    assert agrees(expansion.dark_energy_state, exact(-1))
+    with pytest.raises(ChemError, match="whole power of distances"):
+        expansion.density_at(exact(1), exact("1/2"), exact("-1/2"))
+    with pytest.raises(ChemError, match="whole power of distances"):
+        expansion.density_at(exact(1), exact("1/2"), expansion.dark_energy_state)
+    with pytest.raises(ChemError, match="distances must be above zero"):
+        expansion.density_at(exact(1), 0, 0)
+
+
 def test_cmb_rulers_distinguish_last_scattering_from_drag() -> None:
     cmb = use("cmb_perturbations")
     assert cmb.drag_redshift < 1089
@@ -2310,3 +2354,28 @@ def test_plus_polarization_stretches_and_squeezes_a_ring(
         )
         >= 9
     )
+
+
+@pytest.mark.library_program("cosmos/gravitational_waves")
+def test_a_background_share_grows_as_the_square_of_frequency_and_strain() -> None:
+    waves, expansion = use("gravitational_waves"), use("expansion")
+    rate = expansion.hubble_constant
+    one = waves.background_share(quantity("1 Hz"), exact("1e-24"), rate)
+    double = waves.background_share(quantity("2 Hz"), exact("1e-24"), rate)
+    stronger = waves.background_share(quantity("1 Hz"), exact("3e-24"), rate)
+    assert agrees(double / one, 4)
+    assert agrees(stronger / one, 9)
+
+
+@pytest.mark.library_program("cosmos/gravitational_waves")
+def test_a_background_refuses_wrong_units_and_a_still_universe() -> None:
+    waves, expansion = use("gravitational_waves"), use("expansion")
+    rate = expansion.hubble_constant
+    with pytest.raises(ChemError, match="the frequency must be a quantity in Hz"):
+        waves.background_share(quantity("1 m"), exact("1e-24"), rate)
+    with pytest.raises(ChemError, match="the characteristic strain must be a plain number"):
+        waves.background_share(quantity("1 Hz"), quantity("1 m"), rate)
+    with pytest.raises(ChemError, match="above zero"):
+        waves.background_share(quantity("1 Hz"), exact("1e-24"), 0 * rate)
+    with pytest.raises(ChemError, match=r"spectral density must be a quantity in Hz\^-1"):
+        waves.strain_squared_from_spectral_density(quantity("1 Hz"), exact(1))

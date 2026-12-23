@@ -283,3 +283,95 @@ def the_laws_refuse_what_is_not_a_mode():
         and unit_norm.applies(2, 1)
         and not unit_norm.applies(0, -1)
     )
+
+
+# How much disorder fits in a place. Lower a box of energy E and size R slowly into a black hole:
+# the hole grows by at most 2 pi E R in its entropy, and the generalised second law asks that this
+# be at least the entropy that fell in (Bekenstein 1981). A system that is not already a black
+# hole has 2 G E / c^4 below R, so the bound is below a quarter of the area of the sphere around
+# it, which a black hole reaches (the spherical bound of 't Hooft and Susskind).
+
+
+def bekenstein_bound(energy, radius):
+    """The most entropy that `energy` held within a sphere of `radius` can carry:
+    2 pi k E R / (hbar c)."""
+    return 2 * pi * _boltzmann * energy * radius / (_hbar * _c)
+
+
+def spherical_bound(radius):
+    """A quarter of the area of a sphere of `radius` in Planck areas, times k: the entropy of the
+    black hole of that size, k pi R^2 c^3 / (hbar G)."""
+    return _boltzmann * pi * radius**2 * _c**3 / (_hbar * _gravity)
+
+
+def _not_a_black_hole(entropy_, energy, radius):
+    """The entropy is not below zero, the energy is above zero, and the radius is at least that
+    of a black hole of the same energy, 2 G E / c^4."""
+    return (
+        entropy_ >= 0 * _boltzmann
+        and energy > quantity("0 J")
+        and radius.most >= (2 * _gravity * energy / _c**4).least
+    )
+
+
+@law(
+    when=_not_a_black_hole,
+    source=(
+        "Bekenstein, Universal upper bound on the entropy-to-energy ratio for bounded systems, "
+        "Phys. Rev. D 23, 287 (1981), doi:10.1103/PhysRevD.23.287; in the form of Bousso, The "
+        "holographic principle, Rev. Mod. Phys. 74, 825 (2002), eqs. 2.9 and 2.25, "
+        "arXiv:hep-th/0203101"
+    ),
+)
+def entropy_is_bounded_by_energy_and_size(entropy_, energy, radius):
+    """The entropy of a system of total energy `energy` that fits in a sphere of `radius` is at
+    most `bekenstein_bound`: 2 pi k E R / (hbar c).
+
+    E counts all of the system's energy, its rest mass included. The bound is argued from the
+    second law with black holes, not proved from the laws of matter, and it holds for systems
+    that gravity holds weakly or that are round, where R is well defined.
+    """
+    bound = bekenstein_bound(energy, radius)
+    return entropy_.most <= bound.least or agrees(entropy_, bound)
+
+
+@theorem
+def a_black_hole_holds_just_as_much_as_the_bound_allows():
+    """A black hole without turn, with E = M c^2 and R = 2 G M / c^2, has the entropy of the
+    bound: it is the most disordered thing of its size and energy. For the Sun's mass, 1.0e77 k."""
+    for mass_ in (_stars.solar_mass, 10 * _stars.solar_mass, quantity("1e12 kg")):
+        energy, radius = mass_ * _c**2, 2 * _gravity * mass_ / _c**2
+        held = _holes.entropy(mass_)
+        if not (
+            entropy_is_bounded_by_energy_and_size(held, energy, radius)
+            and agrees(held, spherical_bound(radius))
+        ):
+            return False
+    sun = _holes.entropy(_stars.solar_mass) / _boltzmann
+    return exact("1.04e77") < sun < exact("1.06e77")
+
+
+@theorem
+def outside_its_own_horizon_the_energy_bound_is_the_tighter():
+    """The energy bound over the spherical bound is 2 G E / (c^4 R): the black hole radius over
+    the size. For the Sun it is 4.2e-6, so the Sun may hold at most 2.5e82 k."""
+    sun = _stars.sun
+    energy = _stars.solar_mass * _c**2
+    share = bekenstein_bound(energy, sun.radius) / spherical_bound(sun.radius)
+    most = bekenstein_bound(energy, sun.radius) / _boltzmann
+    return (
+        agrees(share, 2 * _gravity * energy / (_c**4 * sun.radius))
+        and exact("4.2e-6") < share < exact("4.3e-6")
+        and exact("2.46e82") < most < exact("2.48e82")
+    )
+
+
+@theorem
+def a_system_inside_its_own_horizon_is_refused():
+    """Energy packed below its black hole radius is already a black hole: not for the bound."""
+    energy = _stars.solar_mass * _c**2
+    edge = 2 * _gravity * _stars.solar_mass / _c**2
+    law = entropy_is_bounded_by_energy_and_size
+    return law.applies(0 * _boltzmann, energy, 2 * edge) and not law.applies(
+        0 * _boltzmann, energy, edge / 2
+    )

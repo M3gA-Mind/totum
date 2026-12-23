@@ -13,6 +13,9 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `curvature_growth` | `expansion` | Expansion decelerates at a positive scale factor with nonnegative matter and radiation. |
 | `radiation_bounds_expansion` | `expansion` | The scale factor and radiation share are positive, and matter and vacuum are nonnegative. |
 | `flat_friedmann` | `expansion` | Distances exceed a hundredth of today's, and the matter share is nonnegative. |
+| `equation_of_state` | `expansion` | The density is positive. |
+| `dilution` | `expansion` | Distances and the density are positive. |
+| `vacuum_density_is_constant` | `expansion` | Distances and the density are positive. |
 | `quadratic_potential` | `inflation` | The squared inflaton mass is positive. |
 | `potential_eta` | `inflation` | The potential energy density is positive. |
 | `quadratic_slow_roll` | `inflation` | The field is nonzero and its squared mass is positive. |
@@ -32,8 +35,10 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `schutz_will_frequency_quartic` | `black_hole_fields` | The frequency, damping rate, peak height and barrier term are positive. |
 | `round_mass_sets_the_speed` | `galaxies` | The speed, the radius, and the pull are above zero. |
 | `settled_cluster_weighs_what_its_galaxies_say` | `galaxies` | The velocity spread and the radius are above zero, and the range of masses is above zero and runs from low up to high. |
+| `tangential_shear` | `galaxies` | The shear and both convergences are plain numbers, and neither convergence is negative. |
 | `jeans_collapse` | `galaxies` | The sound speed, the density, and the wavelength are above zero, and `grows` is true or false. |
 | `first_peak` | `oldest_light` | The angle is above zero, and the shift is a share from 0 to 1, not counting 1. |
+| `a_point_lens_makes_two_images` | `galaxies` | The ring is above zero, the source's offset is not below zero, the image is not on the lens, and both the image and the offset are under a hundredth of a radian, where an angle and its sine agree. |
 | `oort_constants_set_the_circular_speed` | `galaxies` | The disc turns, so A is above B, and the speed and the radius are above zero. |
 
 ## Schwarzschild scalar waves and ringing
