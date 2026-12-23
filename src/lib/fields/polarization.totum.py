@@ -607,8 +607,9 @@ def glass_turns_the_plane_far_more_than_air_and_less_at_longer_waves():
     why a magneto-optic isolator is a piece of glass and not a gap.
 
     The paper's own figures also show the Verdet constant falling with wavelength: between 1500 and
-    1547 nm it agrees with the inverse square of the wavelength within the two per cent its own errors allow, but
-    from 632 nm to 1547 nm it falls about 1.5 times more steeply than that, because near its own
+    1547 nm it agrees with the inverse square of the wavelength within the two per cent its own
+    errors allow, but from 632 nm to 1547 nm it falls about 1.5 times more steeply than that,
+    because near its own
     absorption the glass's dispersion carries the rest, as V = (e lambda/2 m c) dn/dlambda. So the
     inverse square is the long-wavelength tail of the behaviour, not the law itself.
     """
