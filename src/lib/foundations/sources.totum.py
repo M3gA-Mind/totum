@@ -41,6 +41,29 @@ source(
     year=2015,
 )
 source(
+    "katori-2003",
+    "Katori, Takamoto, Pal'chikov and Ovsiannikov, Ultrastable Optical Clock with Neutral Atoms "
+    "in an Engineered Light Shift Trap",
+    doi="10.1103/physrevlett.91.173005",
+    year=2003,
+)
+
+source(
+    "ludlow-2015",
+    "Ludlow, Boyd, Ye, Peik and Schmidt, Optical atomic clocks, Reviews of Modern Physics 87, 637",
+    doi="10.1103/revmodphys.87.637",
+    year=2015,
+)
+
+source(
+    "porsev-2006",
+    "Porsev and Derevianko, Multipolar theory of black-body radiation shift of atomic energy "
+    "levels and its implications for optical lattice clocks, Physical Review A 74, 020502",
+    doi="10.1103/physreva.74.020502",
+    year=2006,
+)
+
+source(
     "sauer-1999-growth",
     "Sauer et al., Metabolic flux ratio analysis of E. coli central carbon metabolism",
     url="https://doi.org/10.1128/JB.181.21.6679-6688.1999",
@@ -601,6 +624,13 @@ source(
     url="https://web.lemoyne.edu/Giunta/classicalcs/grahameff.html",
 )
 
+source(
+    "grilli-di-cortona-2016",
+    "Grilli di Cortona, Hardy, Pardo Vega and Villadoro, JHEP 2016(1), 034",
+    year=2016,
+    doi="10.1007/JHEP01(2016)034",
+)
+
 source("gravity-2021", "GRAVITY Collaboration, A&A 647, A59", year=2021)
 
 source(
@@ -917,6 +947,15 @@ source("mauro-2021", "Mauro, Kurkjian, Gupta and Kob, J. Am. Ceram. Soc. 104", y
 source("mcgaugh-2012", "McGaugh 2012, AJ 143, 40", year=2012)
 
 source(
+    "mccluskey-stoker-2006",
+    "McCluskey and Stoker, Raman observations of quantum interference in the nu1/2nu2 Fermi dyad"
+    " region of carbon dioxide, arXiv:physics/0601182 (2006), section II.B and figure 1, quoting"
+    " Howard-Lock and Stoicheff, J. Mol. Spectrosc. 37, 321 (1971)",
+    year=2006,
+    url="https://arxiv.org/abs/physics/0601182",
+)
+
+source(
     "miladinovic-2007",
     "Miladinovic, Ninkovic, Todorovic, and Rard, J. Solution Chem. 2007",
     year=2007,
@@ -1205,6 +1244,13 @@ source(
     "stephenson-2016",
     "Stephenson, Morrison and Hohenkerk, Proc. R. Soc. A 472, 20160404",
     year=2016,
+)
+
+source(
+    "steigman-2012",
+    "Steigman, Dasgupta and Beacom, Phys. Rev. D 86, 023506 (2012), arXiv:1204.3622",
+    year=2012,
+    doi="10.1103/PhysRevD.86.023506",
 )
 
 source("straumanis-yu-1969", "Straumanis and Yu 1969, a(25 C) = 3.61491 A", year=1969)
@@ -1821,11 +1867,23 @@ source(
     year=1994,
 )
 source(
+    "hansch-nobel-2005",
+    "Hansch, Passion for precision, Nobel lecture (2005), Rev. Mod. Phys. 78, 1297 (2006), "
+    "p. 166: the hydrogen 1S-2S frequency measured in 1999 and 2003",
+    url="https://www.nobelprize.org/uploads/2018/06/hansch-lecture.pdf",
+)
+source(
     "hu-koochesfahani-2011-cylinder",
     "Hu and Koochesfahani, Thermal effects on the wake of a heated circular cylinder "
     "operating in mixed convection regime",
     doi="10.1017/jfm.2011.313",
     year=2011,
+)
+source(
+    "jhtdb-isotropic1024",
+    "Johns Hopkins Turbulence Databases, forced isotropic turbulence on a 1024^3 grid (Wan, "
+    "Chen, Eyink, Meneveau), README-isotropic: statistics averaged from t = 0 to 10.056",
+    url="https://turbulence.idies.jhu.edu/docs/isotropic/README-isotropic.pdf",
 )
 
 keio_glucose_2006 = source(

@@ -15,7 +15,7 @@ algorithms, and the correction of errors. It builds on `foundations` (`constants
 | [`faulty_mending`](faulty_mending.totum.py) | Mending when gates and readings fail too: the loss of a bit summed over every fault, and the size that a target asks for. |
 | [`fault_tolerant_surface_code`](fault_tolerant_surface_code.totum.py) | Logical bit and phase loss under Pauli faults and wrong readings, with exact sums or bounds for any one-qubit stabilizer code. |
 | [`code_thresholds`](code_thresholds.totum.py) | Certified crossings of exact finite-size logical loss curves and a check of the Fowler sizing fit. |
-| [`limits`](limits.totum.py) | How much a measurement learns, how three parts share information, how precisely probes resolve a phase, and how fast observables can spread along a chain. |
+| [`limits`](limits.totum.py) | How much a measurement learns, how three parts share information, how precisely probes resolve a phase, the Cramér–Rao bound on any unbiased estimate, and how fast observables can spread along a chain. |
 | [`nonlocality`](nonlocality.totum.py) | The quantum limit on correlations, two proofs that answers are not waiting to be found, and why no message gets through. |
 | [`physical_qubits`](physical_qubits.totum.py) | Real things as qubits: levels from spin, charge, mass, and g, and the pulses that make each gate. |
 | [`quantum_algorithms`](quantum_algorithms.totum.py) | Asking once about everything: a hidden sum, a search, the Fourier circuit, phases, and the factors of 15. |

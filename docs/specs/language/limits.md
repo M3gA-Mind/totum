@@ -161,6 +161,13 @@ claim that it cannot show, with a case if it finds one.
 - `show(..., rates=..., using=[...])` checks a comparison at the last moment in a chain.
   Each theorem contributes only the claims [valid at that moment](../every-case/joining.md#what-each-proof-contributes).
   For a claim from that moment onward, use `joined` with `always`.
+- `joined(..., by=(t, T))` waits only for a `hits` with a clock and a deadline, or a `joined` with `by`, with the
+  clock `t` itself and a deadline shown from what is given to be at most `T`. `happens`, `settles`, `reaches`, and
+  `encloses` say no time, so they are refused, and so is `by` with nothing that waits. `joined(..., first=g >= 0)`
+  takes `>=` or `==`, and not `>`. `g` is at most 0 at the start, from what is given, `throughout`, and `start`
+  alone, and has a value at every moment. No theorem waits, a theorem about numbers is not used at the first moment,
+  `always` is refused, and nothing builds on such a theorem. Neither word is in the endings of `tells`. See
+  [by a deadline, and the first moment](../every-case/joining.md#by-a-deadline-and-the-first-moment-of-something).
 - `handed_over(first, second)` takes two theorems that used `reaches`, or a first that used `emerges` (the box that it
   shows is the start of the second), with the same number of them, put together
   in order. It has no rates of its own, so `joined` cannot use it, and it can only be the second of another

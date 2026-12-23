@@ -98,6 +98,9 @@ the value that leans on `level < 0` are all refused.
   tangent, with a rise that goes to zero there, is not covered.
 - It does not know whether the motion goes on. The motion may end first, and `--evidence` says what
   the theorem waits for. The [second checker](certificates.md) prints "unless the motion ends first".
+  A `joined` with `by=(t, T)` that waits for it says more: if the motion is still going on at the moment
+  `t` is `T`, the moment has come by then. See
+  [by a deadline](every-case/joining.md#by-a-deadline-and-the-first-moment-of-something).
 
 ## Where it lives
 

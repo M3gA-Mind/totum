@@ -176,7 +176,7 @@ The words say no more than was checked:
   waits only for `reaches`, or for a `joined` that is sure itself, if it has nothing in `throughout` and the whole
   motion goes on as long. Then the words leave the condition out. A claim at every moment may stop being true
   before the goal, and the motion ends there: `throughout=[h >= 0]` on a fall to `h == -5` keeps the condition.
-  "At the start or later" may be the start itself.
+  "At the start or later" may be the start itself. A `joined` with `by` or `first` prints a condition of its own.
 - A `joined` may have more unknowns than the `reaches` that it waits for. Take a clock that `reaches` shows to get
   to 5, joined into `y' = 1` and `w' = w^2` from `y = 0` and `w = 1`, with `once=[y == 5]`. Then `w = 1 / (1 -
   y)` has no value at `y = 1`, the motion ends there, and `y` never gets to 5. The words keep the condition. They

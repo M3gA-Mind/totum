@@ -252,3 +252,13 @@ def test_rigid_plates_are_not_decided_between_the_published_number_and_the_prove
                 onset(*case)
     assert onset.applies(*_rigid_layer("1707.76149", False))
     assert onset.applies(*_rigid_layer("1707.76271", True))
+
+
+def test_taylor_onset_holds_at_the_calculated_rate_and_only_for_co_rotating_narrow_gaps() -> None:
+    c = use("convection")
+    inner, outer, nu = quantity("3.80 cm"), quantity("4.035 cm"), quantity("1 cm^2/s")
+    assert c.taylor_onset(quantity("191.5 s^-1"), exact(0), inner, outer, nu)
+    assert not c.taylor_onset(quantity("201 s^-1"), exact(0), inner, outer, nu)
+    assert not c.taylor_onset.applies(quantity("219 s^-1"), exact("-0.5"), inner, outer, nu)
+    assert c.taylor_onset.applies(quantity("191.5 s^-1"), exact(0), inner, inner * exact("5/4"), nu)
+    assert not c.taylor_onset.applies(quantity("1 s^-1"), exact(0), inner, inner * 2, nu)

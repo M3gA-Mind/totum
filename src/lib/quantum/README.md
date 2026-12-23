@@ -5,7 +5,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | Program | What it claims |
 | --- | --- |
 | [`angular_momentum`](angular_momentum.totum.py) | Angular momentum in steps: the turning algebra for spins of any size, and how two of them add. |
-| [`cold_atoms`](cold_atoms.totum.py) | Cold bosons condense when counted levels run out, laser cooling has a Doppler and a recoil floor, and a fluid whose excitations cost more than speed times momentum flows without friction, with whirls in steps of h / m. |
+| [`cold_atoms`](cold_atoms.totum.py) | Cold bosons condense when counted levels run out, laser cooling has a Doppler and a recoil floor, red-tuned beams drag atoms like syrup and a field gradient turns the drag into a trap, and a fluid whose excitations cost more than speed times momentum flows without friction, with whirls in steps of h / m. |
 | [`decoherence`](decoherence.totum.py) | Interference that fades: records in the surroundings, stripes against knowledge of the path, and a trembling phase. |
 | [`density_and_potential`](density_and_potential.totum.py) | The ground density fixes the potential up to a constant for spinless fermions on a partly filled open chain. |
 | [`dirac`](dirac.totum.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, spin, its certified free Schrödinger limit, and Klein step transmission. |
@@ -18,7 +18,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`klein_gordon`](klein_gordon.totum.py) | The free scalar equation and its certified free Schrödinger limit. |
 | [`ladder_states`](ladder_states.totum.py) | Quanta added and taken away one at a time: why place and momentum do not commute, and steady and squeezed states. |
 | [`magnetic_moments`](magnetic_moments.totum.py) | Spins as magnets: level splitting in a field, resonance, and the turning of a spin. |
-| [`many_particles`](many_particles.totum.py) | Particles of one kind, counted state by state: why fermions exclude each other, and how electrons become qubits. |
+| [`many_particles`](many_particles.totum.py) | Particles of one kind, counted state by state: why fermions exclude each other, how electrons become qubits, and the superexchange 4 t^2 / U between two atoms. |
 | [`matter_waves`](matter_waves.totum.py) | Moving particles as waves: de Broglie wavelength and the uncertainty principle. |
 | [`measurement`](measurement.totum.py) | What a measurement finds and leaves behind: sharp and unsharp ones, uncertainty for any two observables, and watched spins. |
 | [`mixed_states`](mixed_states.totum.py) | Systems that are not fully known: mixtures, parts of something larger, entropy in bits, and how alike two states are (fidelity) against how well they can be told apart. |
@@ -32,7 +32,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`resonance_poles`](resonance_poles.totum.py) | Locate a complex elastic pole of constant radial shells, derive its width, and check the isolated line shape against matching and real-axis stepping. |
 | [`scattering`](scattering.totum.py) | Waves that bounce off a force: phase shifts of a hard ball and a square well, the low-energy area 4 pi a^2, the optical theorem, Born, Rutherford, Mott for identical charges, the Breit–Wigner pole and Levinson's square-well relation. |
 | [`schrodinger`](schrodinger.totum.py) | The equation for slow quantum particles, checked point by point: stationary states, motion, and the flow of probability. |
-| [`semiclassical`](semiclassical.totum.py) | WKB transmission from a barrier action, Bohr-Sommerfeld quantization, Morse levels, and the quantum virial theorem. |
+| [`semiclassical`](semiclassical.totum.py) | WKB transmission from a barrier action, Bohr-Sommerfeld quantization, Morse levels, the quantum virial theorem, the Wigner function of an oscillator level, and the Poisson and Moyal brackets. |
 | [`self_polarizing_beams`](self_polarizing_beams.totum.py) | Sokolov–Ternov spin flips, the 92.4% limit and build-up time, and comparisons with storage-ring measurements. |
 | [`spin_chains`](spin_chains.totum.py) | Small magnets solved: flips that travel, and the order that is lost in a strong field. |
 | [`spin`](spin.totum.py) | Spin one half: measuring along any axis, the half-angle rule, and the local limit (CHSH) against the quantum limit. |

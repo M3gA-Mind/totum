@@ -11,6 +11,7 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `gas_is_kept` | `blast_waves` | The flow is a place, a density, a speed, and a pressure, with the place, the density, and the pressure above zero. |
 | `pressure_moves_gas` | `blast_waves` | The flow is a place, a density, a speed, and a pressure, with the place, the density, and the pressure above zero. |
 | `no_heat_is_exchanged` | `blast_waves` | The flow is a place, a density, a speed, and a pressure, with the place, the density, and the pressure above zero, and the ratio of heat capacities is above 1. |
+| `taylor_onset` | `convection` | The cylinders turn one way, mu below R1^2/R2^2, and the gap is at most a quarter of R1. |
 | `bbgky_equation` | `crowd_correlations` | The arguments give a crowd of members (chance, states), a polynomial of fewer than all the particles, which of them as a tuple of distinct numbers, a pair force that can be called, and a mass above zero. |
 | `diffusion_equation` | `diffusion` | The density is a function of place and time, and the diffusion rate is above zero. |
 | `hydrostatics` | `fluids` | The density is above zero and the depth is not below zero. |
@@ -32,6 +33,8 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `boltzmann_distribution` | `statistical_mechanics` | The temperature is above zero, and each chance is from 0 to 1. |
 | `stefan_boltzmann` | `statistical_mechanics` | The area and the temperature are above zero. |
 | `fields_stay_outside` | `superconductivity` | The depth is above zero. |
+| `line_nodes_deepen_the_field_in_step_with_the_temperature` | `superconductivity` | The gap and T_c are above zero, and the temperature is above zero and at most T_c / 4. |
+| `a_full_gap_hides_the_change_in_depth` | `superconductivity` | The gap and T_c are above zero, and the temperature is above zero and at most T_c / 4. |
 | `spontaneous` | `thermodynamics` | The temperature is above zero. |
 | `carnot_limit` | `thermodynamics` | The cold side is above 0 K and colder than the hot side, and the heat in is not below zero. |
 | `nothing_piles_up` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
@@ -42,3 +45,8 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `hard_spheres_press_as_carnahan_and_starling_say` | `virial_coefficients` | The packing is at least 0 and below that of the fluid where it freezes, pi / 6 over 1.06448. |
 | `rouse_modes` | `polymers` | The friction, bond, and temperature are above zero; the chain has at least two beads, and the mode is a whole number from 1 to one less than the number of beads. |
 | `longer_chains_are_slower` | `polymers` | The motion is rouse, zimm, or reptation, and the ratios are above zero. |
+| `snell_layers` | `seismic_rays` | Both speeds are above zero and both sines are from 0 to 1: the ray is in both layers. |
+| `travel_time_slope` | `seismic_rays` | The speed at the turning point is above zero. |
+| `gilbert_damping` | `remembering_magnets` | The moment is a direction, of length 1; gamma is above zero; the damping is not negative. |
+| `chiral_walls_cost_less` | `remembering_magnets` | A and K are above zero, and abs(D) is below D_c. Above D_c walls pay for themselves, crowd together, and the magnet is a cycloid, not uniform domains with one wall between. |
+| `a_chiral_magnet_twists_into_a_cycloid` | `remembering_magnets` | A is above zero, K is zero and D is not zero. With no D there is no twist: the magnet stays uniform, and its period would be endless. With an easy axis the turn is no longer steady, and below D_c the magnet does not twist at all but stays in domains. |

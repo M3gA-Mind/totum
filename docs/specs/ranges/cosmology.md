@@ -16,6 +16,7 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `equation_of_state` | `expansion` | The density is positive. |
 | `dilution` | `expansion` | Distances and the density are positive. |
 | `vacuum_density_is_constant` | `expansion` | Distances and the density are positive. |
+| `thermal_relic` | `expansion` | The mass is 0.1 GeV to 10 TeV, m/T is over 3/2 at freeze-out, and the rest are positive. |
 | `quadratic_potential` | `inflation` | The squared inflaton mass is positive. |
 | `potential_eta` | `inflation` | The potential energy density is positive. |
 | `quadratic_slow_roll` | `inflation` | The field is nonzero and its squared mass is positive. |

@@ -61,6 +61,10 @@ class Statement:
       its formula settles in this motion: the greatest floor of what never rises from some moment
       on, or the least ceiling of what never falls. That there is such a number rests on no claim
       that is about it, or about one that comes after it in `limits`.
+      For "joined" with `by`, a clock t and a deadline T: if the motion is still going on at the
+      moment t is T, there is such a moment, and its last claim of `goal` is `T - t >= 0`. With
+      `first`, a comparison `g >= 0` or `g == 0`: if at some moment, at the start or later, it is
+      true, then all of `goal` is true at the first such moment. It has no `always`.
       "settles_at" proves existence for all forward time and two-sided convergence to the
       checked point. Its `goal` is reached on the maximal solution and `always` holds thereafter.
     - "each_n": if there are numbers that meet `each` for each n, with `grows` as large as you like
@@ -183,6 +187,13 @@ class Statement:
     """For "emerges": the clock, the series, and the boxes of what is left over."""
     handed: list[str] = field(default_factory=list)
     """For "handover": the rates of each stage, in words, as the stage says them."""
+    by: tuple[Polynomial, Polynomial] | None = None
+    """For "joined" with `by`, and for "hits" with a clock: the clock, and the deadline. If the
+    motion is still going on at the moment the clock is at the deadline, the moment of `goal` has
+    come by then. A "joined" that waits for one with it may wait by a deadline of its own."""
+    first: Claim | None = None
+    """For "joined" with `first`: `g >= 0` or `g == 0`. `goal` is about the first moment at which
+    it is true, if there is one. Nothing builds on that, as the moment may never come."""
 
 
 @dataclass

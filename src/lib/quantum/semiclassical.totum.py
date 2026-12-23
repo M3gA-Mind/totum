@@ -9,6 +9,7 @@ The core equation is `schrodinger.stationary`. See `energy_slopes` for Hellmann-
 from fractions import Fraction as _Fraction
 
 _calculus = use("calculus")
+_counting = use("counting")
 _constants = use("constants")
 _schrodinger = use("schrodinger")
 _wells = use("wells")
@@ -296,4 +297,239 @@ def a_parabolic_barrier_has_the_hill_wheeler_exponent():
         and not wkb_transmission(reference, action)
         and exact("3e-6") < relative_gap < exact("4e-6")
         and not wkb_transmission.applies(predicted, _wkb_hbar / 2)
+    )
+
+
+_WIGNER = (
+    "Wigner, On the Quantum Correction For Thermodynamic Equilibrium, Phys. Rev. 40, 749-759 "
+    "(1932), doi:10.1103/PhysRev.40.749"
+)
+_MOYAL = (
+    "Moyal, Quantum mechanics as a statistical theory, Proc. Camb. Phil. Soc. 45, 99-124 (1949), "
+    "doi:10.1017/S0305004100000487"
+)
+
+# 1 / (pi hbar) is exactly 2 / h, because hbar is h / (2 pi) and the pi cancels. Writing it this way
+# keeps the height of the Wigner function exact, where going through hbar would carry pi's bound.
+_phase_space_unit = 2 / _planck
+
+
+def _need_a_level(level):
+    """Refuse a level that is not a whole number, or that is below zero."""
+    if not _level_number(level):
+        raise ChemError(f"the level must be a whole number that is not negative: it is {level}")
+
+
+def _laguerre(level, x):
+    """The Laguerre polynomial of this level at x, by its three-term recurrence.
+
+    Exact for an exact x: each step is one multiplication and one subtraction.
+    """
+    _need_a_level(level)
+    lower, value = 0 * x, 0 * x + 1
+    for step in range(level):
+        lower, value = value, ((2 * step + 1 - x) * value - step * lower) / (step + 1)
+    return value
+
+
+def wigner_oscillator(level, position, momentum, mass, frequency):
+    """The Wigner function of an oscillator's level, on phase space.
+
+    The Weyl transform of the density matrix: the nearest thing quantum mechanics has to a joint
+    distribution over position and momentum. Its two margins are the position and the momentum
+    distributions, but it is not a probability density, because above the ground state it goes
+    negative, and `an_excited_oscillator_is_no_probability_density` shows where.
+
+    For the level n it is `((-1)^n) (2/h) exp(-u) L_n(2u)`, with `u = 2E/(hbar omega)` twice the
+    energy of the point in quanta. At the origin the exponential is 1 and every Laguerre polynomial
+    is 1, so the height there is exactly `(-1)^n 2/h`, with no bound at all.
+    """
+    _need_a_level(level)
+    _counting.no_truth_values(mass=mass, frequency=frequency)
+    if not mass > 0 * mass:
+        raise ChemError(f"the mass must be above zero: it is {mass}")
+    if not frequency > 0 * frequency:
+        raise ChemError(f"the frequency must be above zero: it is {frequency}")
+    energy = momentum**2 / (2 * mass) + mass * (frequency * position) ** 2 / 2
+    quanta = 2 * energy / (_constants.reduced_planck * frequency)
+    sign = 1 if level % 2 == 0 else -1
+    return sign * _phase_space_unit * exp(-quanta) * _laguerre(level, 2 * quanta)
+
+
+def _need_scaled_phase_space(position, momentum):
+    """Refuse a point carrying units: the brackets below work on scaled coordinates.
+
+    Position and momentum go in as plain numbers, in units whose product is the unit of action, and
+    `reduced` is Planck's constant over two pi in those same units. The reason is not taste: a
+    derivative that vanishes everywhere, as the momentum derivative of a function of position alone
+    does, comes back as a plain zero with no unit of its own, and the engine will not add that to a
+    term that carries one. Scaling the point first keeps every term a plain number and every claim
+    exact.
+    """
+    for name, value in (("position", position), ("momentum", momentum)):
+        if isinstance(value, Quantity):
+            raise ChemError(
+                f"the {name} must be a plain number, in units where position times momentum is "
+                f"measured in hbar: it is {value}"
+            )
+        _counting.no_truth_values(**{name: value})
+
+
+def _at(f, position, momentum, by):
+    """A derivative of a phase-space function at a point, by the variables named in order."""
+    place, push = _calculus.variables(position, momentum, order=3)
+    return _calculus.derivative(f(place, push), *by).value
+
+
+def poisson_bracket(f, g, position, momentum):
+    """How fast f changes along the flow that g generates: f_q g_p - f_p g_q.
+
+    On scaled phase space, as `_need_scaled_phase_space` explains.
+    """
+    _need_scaled_phase_space(position, momentum)
+    return _at(f, position, momentum, (0,)) * _at(g, position, momentum, (1,)) - _at(
+        f, position, momentum, (1,)
+    ) * _at(g, position, momentum, (0,))
+
+
+def moyal_correction(f, g, position, momentum):
+    """The third-order part of the Moyal bracket, before its factor of hbar squared over 24.
+
+    The alternating sum of third derivatives that the sine series brings in:
+    `f_qqq g_ppp - 3 f_qqp g_ppq + 3 f_qpp g_pqq - f_ppp g_qqq`. Every term takes three derivatives
+    of each function, so it vanishes whenever one of them is a polynomial of the second degree or
+    less. That is why classical mechanics survives in the quantum world wherever the Hamiltonian is
+    quadratic.
+    """
+    _need_scaled_phase_space(position, momentum)
+    pieces = [(0, 0, 0), (0, 0, 1), (0, 1, 1), (1, 1, 1)]
+    weights = [1, -3, 3, -1]
+    total = 0
+    for weight, by in zip(weights, pieces, strict=True):
+        mirrored = tuple(1 - i for i in by)
+        total = total + weight * _at(f, position, momentum, by) * _at(
+            g, position, momentum, mirrored
+        )
+    return total
+
+
+def moyal_bracket(f, g, position, momentum, reduced):
+    """The Moyal bracket to the order the sine series reaches here: Poisson, less the correction.
+
+    `{f, g}` of Moyal is `(2/hbar) f sin(hbar Lambda / 2) g`, and the sine's first two terms give
+    the Poisson bracket less `hbar^2 / 24` times `moyal_correction`. The terms left out take five
+    derivatives of each function, so for polynomials up to the fourth degree this is the whole of
+    it, not an approximation to it.
+    """
+    _counting.no_truth_values(reduced=reduced)
+    if isinstance(reduced, Quantity):
+        raise ChemError(f"hbar must be a plain number in the scaled units: it is {reduced}")
+    return (
+        poisson_bracket(f, g, position, momentum)
+        - reduced**2 * moyal_correction(f, g, position, momentum) / 24
+    )
+
+
+def _a_power(value):
+    """A whole power that is not negative."""
+    return not isinstance(value, bool) and isinstance(value, int) and value >= 0
+
+
+def _powers_that_leave_the_third_derivative_alone(
+    first_power, second_power, position, momentum, reduced
+):
+    """Both powers are whole numbers that are not negative, at least one is below three so that
+    three derivatives of that factor vanish, and the point and hbar are plain numbers on scaled
+    phase space.
+    """
+    return (
+        _a_power(first_power)
+        and _a_power(second_power)
+        and (first_power < 3 or second_power < 3)
+        and not any(isinstance(value, (bool, Quantity)) for value in (position, momentum, reduced))
+    )
+
+
+@law(when=_powers_that_leave_the_third_derivative_alone, source=_MOYAL)
+def moyal_matches_poisson(first_power, second_power, position, momentum, reduced):
+    """A power of position against a power of momentum brackets the same way in both mechanics,
+    as long as one of the two powers is below three.
+
+    Exact, with no tolerance and no limit taken: the correction is a sum of terms that each
+    differentiate both factors three times, so one factor of low enough degree sends every term to
+    zero and the two brackets are the same number. The claim is an identity inside the Moyal
+    bracket's own definition, not a statement about how small hbar is: it holds for every value of
+    `reduced`, large or small. Where both powers reach
+    three, the two part company by exactly `hbar^2 / 24` times 36, which
+    `cubes_part_the_two_brackets_by_an_exact_amount` works out.
+    """
+    first = position_to_the(first_power)
+    second = momentum_to_the(second_power)
+    return moyal_bracket(first, second, position, momentum, reduced) == poisson_bracket(
+        first, second, position, momentum
+    )
+
+
+def position_to_the(power):
+    """The phase-space function that raises the position to this power."""
+    return lambda place, push: place**power
+
+
+def momentum_to_the(power):
+    """The phase-space function that raises the momentum to this power."""
+    return lambda place, push: push**power
+
+
+@theorem
+def an_excited_oscillator_is_no_probability_density():
+    """The first and third levels are negative at the origin, exactly minus two over h.
+
+    At the origin every Laguerre polynomial is 1 and the exponential is 1, so the height is exactly
+    `(-1)^n 2/h`, which no bound touches: the pi of `1/(pi hbar)` cancels against the pi in hbar
+    itself. The ground state stands at `+2/h` and the first excited state at `-2/h`, the same
+    height upside down. A density cannot do that, which is Wigner's point: the function reproduces
+    every margin of quantum mechanics while refusing to be a distribution.
+
+    The second level is positive at the origin and dips below zero away from it. At twice the
+    ground-state energy its Laguerre polynomial is exactly -1, so the function there is
+    `-exp(-1) 2/h`, negative, and no excited level is a density anywhere.
+    """
+    gram, per_second = quantity("1 g"), quantity("1 s^-1")
+    middle = [0 * quantity("1 m"), 0 * quantity("1 kg m/s"), gram, per_second]
+    heights = [wigner_oscillator(n, *middle) for n in range(4)]
+    return (
+        heights[0] == _phase_space_unit
+        and heights[1] == -_phase_space_unit
+        and heights[2] == _phase_space_unit
+        and heights[3] == -_phase_space_unit
+        and _laguerre(2, 2) == -1
+        and _laguerre(1, 0) == 1
+        and _laguerre(3, 0) == 1
+    )
+
+
+@theorem
+def cubes_part_the_two_brackets_by_an_exact_amount():
+    """The cube of position against the cube of momentum differs by exactly three halves of hbar
+    squared, everywhere on phase space.
+
+    The Poisson bracket is `9 q^2 p^2`. The only surviving term of the correction is
+    `f_qqq g_ppp = 6 * 6 = 36`, so the Moyal bracket falls short by `36 hbar^2 / 24`, which is
+    `3 hbar^2 / 2`, at every point and not only near one, and for any size of hbar. Below the third
+    power the same sum is zero, which is what `moyal_matches_poisson` claims; this is the first
+    place the two mechanics can be told apart by an exact amount rather than by an estimate.
+    """
+    cube_of_place, cube_of_push = position_to_the(3), momentum_to_the(3)
+    apart = []
+    for place, push, hbar in ((2, 3, 1), (-1, 5, exact("1/3")), (0, 0, 7)):
+        classical = poisson_bracket(cube_of_place, cube_of_push, place, push)
+        quantum = moyal_bracket(cube_of_place, cube_of_push, place, push, hbar)
+        apart.append((classical - quantum, hbar))
+    return (
+        poisson_bracket(cube_of_place, cube_of_push, 2, 3) == 324
+        and moyal_correction(cube_of_place, cube_of_push, 2, 3) == 36
+        and all(gap == 3 * hbar**2 / 2 for gap, hbar in apart)
+        and moyal_correction(position_to_the(2), cube_of_push, 2, 3) == 0
+        and moyal_matches_poisson(2, 3, 2, 3, 1)
+        and not moyal_matches_poisson.applies(3, 3, 2, 3, 1)
     )

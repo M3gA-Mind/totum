@@ -168,6 +168,11 @@ def _ask_that_it_is_back(
             f"theorem '{theorem}' does not say that anything is so at a later moment. "
             "`comes_back` takes a theorem that used `joined` with `once`, or `reaches`"
         )
+    if shown.first is not None:
+        raise ChemError(
+            f"theorem '{theorem}' is about the first moment at which '{shown.first[0]}', if there "
+            "is one, and does not say that the motion gets to a later moment"
+        )
     if shown.limits or shown.events:
         raise ChemError(f"theorem '{theorem}' is about what settles or jumps, which is not taken")
     for number in {*there, *changing}:

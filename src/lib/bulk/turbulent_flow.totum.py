@@ -131,3 +131,116 @@ def shedding_frequency_is_compared_with_the_unheated_wake():
     return cylinder_shedding(observed, 135, True) and not cylinder_shedding.applies(
         observed, 135, False
     )
+
+
+# The smallest eddies. Energy cascades down from the large eddies at the rate epsilon per mass,
+# until eddies are so small that viscosity turns their motion to heat as fast as it arrives. Only
+# epsilon and the kinematic viscosity nu are left to set that size, and from them only one length,
+# one speed, and one time can be made (Kolmogorov, 1941). Fractional powers are not exact, so the
+# law checks them raised to whole powers:
+# eta^4 epsilon = nu^3, u^4 = nu epsilon, tau^2 epsilon = nu.
+_KOLMOGOROV = (
+    "Kolmogorov, Dokl. Akad. Nauk SSSR 30, 301 (1941), translated in Sov. Phys. Usp. 10, 734 "
+    "(1968), doi:10.1070/PU1968v010n06ABEH003710; in the form of the Wikipedia article "
+    "Kolmogorov microscales"
+)
+
+
+def kolmogorov_length(viscosity, dissipation):
+    """eta = (nu^3 / epsilon)^(1/4): the size of the smallest eddies."""
+    return sqrt(sqrt(viscosity**3 / dissipation))
+
+
+def kolmogorov_speed(viscosity, dissipation):
+    """u_eta = (nu epsilon)^(1/4): how fast the smallest eddies turn."""
+    return sqrt(sqrt(viscosity * dissipation))
+
+
+def kolmogorov_time(viscosity, dissipation):
+    """tau_eta = (nu / epsilon)^(1/2): how long the smallest eddies last."""
+    return sqrt(viscosity / dissipation)
+
+
+def _a_dissipating_flow(length, speed, time, viscosity, dissipation):
+    """The viscosity and the dissipation are above zero.
+
+    A flow that turns no energy into heat has no cascade to end, and so no smallest eddy; with
+    no viscosity there is nothing to end it."""
+    return viscosity > 0 * viscosity and dissipation > 0 * dissipation
+
+
+@law(when=_a_dissipating_flow, source=_KOLMOGOROV)
+def kolmogorov_scales(length, speed, time, viscosity, dissipation):
+    """The smallest eddies have eta^4 = nu^3 / epsilon, u^4 = nu epsilon, and tau^2 = nu / epsilon.
+
+    Approximate: they are set by the mean dissipation, which in a real flow comes and goes in
+    bursts, so that the smallest scales vary from place to place (Kolmogorov, 1962); and only
+    to an order of magnitude, as no constant in front is fixed by the argument."""
+    return (
+        agrees(length**4 * dissipation, viscosity**3)
+        and agrees(speed**4, viscosity * dissipation)
+        and agrees(time**2 * dissipation, viscosity)
+    )
+
+
+@theorem
+def the_smallest_eddies_have_a_reynolds_number_of_one():
+    """u_eta eta / nu = 1, and eta / u_eta = tau_eta: at the smallest scale inertia and viscosity
+    are even, for any nu and epsilon. A flow with no dissipation is refused."""
+    nu, epsilon = quantity("1.5e-5 m^2/s"), quantity("0.1 m^2/s^3")
+    eta = kolmogorov_length(nu, epsilon)
+    speed = kolmogorov_speed(nu, epsilon)
+    time = kolmogorov_time(nu, epsilon)
+    law = kolmogorov_scales
+    return (
+        agrees(speed * eta / nu, 1)
+        and agrees(eta / speed, time)
+        and law(eta, speed, time, nu, epsilon)
+        and not law.applies(eta, speed, time, nu, 0 * epsilon)
+    )
+
+
+@theorem
+def the_largest_eddies_are_re_to_the_three_quarters_times_the_smallest():
+    """If the large eddies of size L and speed U pass on their energy in one turn, epsilon =
+    C U^3 / L, then (L / eta)^4 = C Re^3 with Re = U L / nu, exactly: L / eta grows as Re^(3/4), and
+    a grid fine enough for the smallest eddies needs (L / eta)^3, about Re^(9/4), points."""
+    nu = quantity("1e-6 m^2/s")
+    size, speed = quantity("1 m"), quantity("1 m/s")
+    c = exact("1/2")
+    epsilon = c * speed**3 / size
+    reynolds = speed * size / nu
+    ratio = size / kolmogorov_length(nu, epsilon)
+    return agrees(ratio**4, c * reynolds**3)
+
+
+# The 1024^3 forced isotropic run of the Johns Hopkins Turbulence Databases, in the run's own
+# units. The README gives each to its last digit and no error, so one unit of it is taken as the
+# error: that is an assumption, not the database's number.
+_JHTDB = "jhtdb-isotropic1024"
+_jh_viscosity = measured("0.000185(1)", _JHTDB)
+_jh_dissipation = measured("0.103(1)", _JHTDB)
+_jh_rms_speed = measured("0.686(1)", _JHTDB)
+_jh_integral_scale = measured("1.364(1)", _JHTDB)
+
+
+@theorem
+def a_simulated_cascade_runs_over_five_hundred_to_one():
+    """From the database's viscosity and dissipation, eta is 0.00280 and tau_eta 0.0424, as its
+    README lists them; it computed them the same way, so this checks the numbers, not nature.
+
+    The size is in the scaling: with the integral scale L = 1.364 and u' = 0.686, the large eddies
+    pass on their energy with C = epsilon L / u'^3 = 0.44, and L / eta is 490, against
+    Re^(3/4) = 600 for C = 1: Re^(3/4) C^(1/4), as the scaling says."""
+    nu, epsilon = _jh_viscosity, _jh_dissipation
+    eta = kolmogorov_length(nu, epsilon)
+    c = epsilon * _jh_integral_scale / _jh_rms_speed**3
+    ratio = _jh_integral_scale / eta
+    reynolds = _jh_rms_speed * _jh_integral_scale / nu
+    return (
+        exact("0.00279") < eta.value < exact("0.00281")
+        and exact("0.0423") < kolmogorov_time(nu, epsilon).value < exact("0.0425")
+        and exact("0.43") < c.value < exact("0.44")
+        and exact("480") < ratio.value < exact("495")
+        and exact(595) ** 4 < (reynolds**3).value < exact(605) ** 4
+    )

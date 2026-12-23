@@ -205,6 +205,8 @@ the method has to stop also where nothing moves.
   A whole number of the start is whole in a proof too: from `n > 0` it may take `n - 1 >= 0`
   ([ADR 108](../adr/0108-whole-numbers-in-motions.md)).
 - It takes no `throughout`. What has to hold of the motion is shown, or is part of an ending.
+- `says` has no `by` and no `first`, as `joined` has: an ending cannot yet say that its moment comes by a deadline,
+  or that it is the first at which something is so.
 - A number in `some` may have a root in it, as it is there and the method need not work it out. What `asks` compares may not.
 - `joined` and motion `show` can use claims shared by every ending from the start onward. Put an
   exact rational constant in for each fixed unknown, and show the method's start and assumptions.

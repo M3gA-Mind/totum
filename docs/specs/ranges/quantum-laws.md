@@ -3,14 +3,18 @@ description: Where the checked laws of spin, measurement, states, scattering, an
 ---
 # Quantum law ranges
 
-These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, measurement, mixed states, open systems, scattering, and light. The [range catalog](../ranges.md) describes how Totum checks their ranges. The laws of `schrodinger`, `spin`, and `scattering` that state an equation or a bound for every case have no narrower range: see [Laws with no narrower range: quantum](../language/reasons/quantum.md).
+These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, measurement, mixed states, open systems, scattering, the phase-space brackets of `semiclassical`, and light. The [range catalog](../ranges.md) describes how Totum checks their ranges. The laws of `schrodinger`, `spin`, and `scattering` that state an equation or a bound for every case have no narrower range: see [Laws with no narrower range: quantum](../language/reasons/quantum.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `components_turn_into_each_other` | `angular_momentum` | The argument is three square matrices of one size. |
 | `whole_is_j_times_j_plus_one` | `angular_momentum` | The spin is a whole or half whole number, 0 or more. |
+| `moyal_matches_poisson` | `semiclassical` | Both powers are whole numbers that are not negative, at least one is below three so that three derivatives of that factor vanish, and the point and hbar are plain numbers on scaled phase space. |
 | `degenerate_gas_condenses` | `cold_atoms` | The density, the mass, and the temperature are above zero. |
 | `landau_criterion` | `cold_atoms` | The spectrum lists at least one excitation, and the speed is not below zero. |
+| `optical_molasses` | `cold_atoms` | The light is tuned below the line, the line has a width, and 1, 2 or 3 pairs of beams cool along as many axes. |
+| `doppler_cooling_temperature` | `cold_atoms` | The light is tuned below the line, which has a width; tuned above it, it heats. |
+| `magneto_optical_trap` | `cold_atoms` | The field grows away from the middle, and the drag is a drag. With no gradient there is no trap, only molasses. |
 | `overlap_is_coherence` | `decoherence` | There is at least one way, and one record for each. |
 | `stripes_or_path` | `decoherence` | The visibility and the knowledge are each from 0 to 1. |
 | `coherence_dies_first` | `decoherence` | Both times are above zero. |
@@ -21,6 +25,7 @@ These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, 
 | `uncertain` | `ladder_states` | The state has some length: it is not empty and not all zero. |
 | `levels_split_evenly` | `magnetic_moments` | The unit and the field are not below zero. |
 | `swapped_signs` | `many_particles` | The number of places is a whole number from 1, and the sign is 1 for fermions or -1 for bosons. |
+| `superexchange` | `many_particles` | Two electrons on one atom cost energy: the push is above zero. |
 | `de_broglie` | `matter_waves` | The wavelength and the momentum are above zero. |
 | `uncertainty` | `matter_waves` | Both spreads are not below zero. |
 | `results_are_complete` | `measurement` | There is at least one result, and each is a matrix with the same number of rows and columns. |
