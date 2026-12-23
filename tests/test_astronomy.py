@@ -1194,6 +1194,8 @@ def test_a_cloud_still_growing_has_no_stromgren_radius() -> None:
         light.recombinations_spend_the_ionising_photons(radius, rate, gas, rate_of_capture, False)
     with pytest.raises(ChemError, match="a density and a recombination coefficient above zero"):
         light.recombination_time(0 * gas, rate_of_capture)
+
+
 def test_a_sun_like_star_that_barely_turns_is_hardly_flattened_or_darkened() -> None:
     """The Sun turns once in 25.4 days, which flattens it by a part in 100,000 and leaves its
     poles 3 mK hotter, so a sphere at one temperature still sits on its level surface."""
