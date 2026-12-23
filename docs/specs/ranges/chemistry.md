@@ -33,6 +33,7 @@ These laws cover how reactions settle and how fast they go, and the shapes, bond
 | `octet_rule` | `molecules` | The central atom is carbon, nitrogen, oxygen, or fluorine. |
 | `heat_of_a_step` | `radical_chains` | The energies of the bond that breaks and of the one that forms are above zero. |
 | `lennard_jones` | `weak_attractions` | The depth, the size, and the distance are above zero. |
+| `no_two_atoms_crowd` | `weak_attractions` | The size and the closest distance are above zero. |
 
 `radius_ratio_rule` is often wrong: it is right for 8 of the 14 salts that it lists. Its range is those salts, because its docstring gives no narrower one.
 
