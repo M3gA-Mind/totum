@@ -646,6 +646,13 @@ source(
     doi="10.1002/qj.1957",
 )
 
+source(
+    "phelps-2015",
+    "Phelps, Averett, Clark, Jones, Kelleher, Tobias and Yan, Rev. Sci. Instrum. 86, 073101, a "
+    "sensitive Faraday rotation setup using triple modulation",
+    year=2015,
+    doi="10.1063/1.4923356",
+)
 source("gravity-2021", "GRAVITY Collaboration, A&A 647, A59", year=2021)
 
 source(

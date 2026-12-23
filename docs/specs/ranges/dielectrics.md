@@ -32,6 +32,8 @@ These laws compute their own ranges. See the [other checked library ranges](../r
 | `fresnel_transmission` | `polarization` | Both wave admittances are positive. |
 | `fresnel_preserves_power` | `polarization` | Both wave admittances are positive. |
 | `brewster_tangent` | `polarization` | Both indices and the candidate tangent are positive. |
+| `faraday_rotation` | `polarization` | The path through the medium is longer than nothing. |
+| `faraday_screen_turns_the_plane` | `polarization` | The wavelength is above zero. |
 | `reactive_reflection_balance` | `interfaces` | The outgoing admittance is purely imaginary and nonzero. |
 | `total_internal_reflection` | `interfaces` | The indices are positive, incidence is below grazing, and n_in sin(i) exceeds n_out. |
 | `evanescent_depth` | `interfaces` | The vacuum wavelength is positive and incidence is above critical and below grazing. |

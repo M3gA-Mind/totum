@@ -2,9 +2,27 @@
 
 import pytest
 
-from totum import ChemError, exact, use
+from totum import ChemError, exact, quantity, use
 
 pytestmark = pytest.mark.library_program("fields/polarization")
+
+
+def test_a_magnet_turns_the_plane_only_over_a_path_and_only_at_a_wavelength() -> None:
+    """The Verdet law needs a medium to cross, and the screen law a wavelength to read it at."""
+    light = use("polarization")
+    rotation, screen = light.faraday_rotation, light.faraday_screen_turns_the_plane
+    verdet, field, length = light.flint_verdet, quantity("0.1 T"), quantity("1 cm")
+    angle = light.faraday_angle(verdet, field, length)
+    assert rotation.applies(angle, verdet, field, length)
+    assert rotation(angle, verdet, field, length)
+    assert not rotation.applies(angle, verdet, field, 0 * length)
+    # Reversing the field turns the plane back; reversing the beam does not.
+    assert rotation(-angle, verdet, -field, length)
+    measure, wave = quantity("24 rad/m^2"), quantity("20 cm")
+    turned = measure * wave**2
+    assert screen.applies(turned, 0 * turned, measure, wave)
+    assert screen(turned, 0 * turned, measure, wave)
+    assert not screen.applies(turned, 0 * turned, measure, 0 * wave)
 
 
 def test_grazing_limits_keep_the_finite_power_ratios() -> None:
