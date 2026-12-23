@@ -46,6 +46,34 @@ def test_two_identical_protons_are_outside_the_rutherford_range() -> None:
     assert not scattering.rutherford.applies(*case(2 * pi / 3, True))
 
 
+def test_the_blockade_and_the_vortex_density_are_refused_where_they_mean_nothing() -> None:
+    """A pair at no distance, an empty superatom, and a superfluid at rest are all refused."""
+    cold = use("cold_atoms")
+    drive = quantity("1 MHz") * quantity("6.62607015e-34 J s")
+    radius = quantity("3.67 um")
+    coefficient = drive * radius**6
+    blockade = cold.the_blockade_radius_is_where_the_shift_matches_the_drive
+    assert blockade.applies(coefficient, drive, radius)
+    assert blockade(coefficient, drive, radius)
+    assert not blockade(2 * coefficient, drive, radius)
+    assert not blockade.applies(coefficient, drive, 0 * radius)
+    assert not blockade.applies(coefficient, 0 * drive, radius)
+    together = cold.a_blockaded_ensemble_is_driven_faster_by_the_root_of_its_count
+    assert together(3 * drive, drive, 9)
+    assert not together.applies(3 * drive, drive, 0)
+    assert not together.applies(3 * drive, drive, exact("9/2"))
+    mass = quantity("1.443e-25 kg")
+    rotation = quantity("628.3185307 rad/s")
+    whirls = cold.rotation_sets_the_vortex_density
+    density = cold.vortex_density(mass, rotation)
+    assert whirls.applies(density, mass, rotation)
+    assert whirls(density, mass, rotation)
+    assert not whirls.applies(density, mass, 0 * rotation)
+    assert not whirls.applies(density, 0 * mass, rotation)
+    with pytest.raises(ChemError):
+        cold.vortex_density(mass, quantity("1 m"))
+
+
 def test_the_fraction_of_a_trap_follows_the_counted_transition_and_not_the_large_n_one() -> None:
     """With the large-N temperature the formula was off by 0.069 at 0.8 of it, against 0.02."""
     cold = use("cold_atoms")

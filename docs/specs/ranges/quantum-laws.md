@@ -15,6 +15,9 @@ These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, 
 | `optical_molasses` | `cold_atoms` | The light is tuned below the line, the line has a width, and 1, 2 or 3 pairs of beams cool along as many axes. |
 | `doppler_cooling_temperature` | `cold_atoms` | The light is tuned below the line, which has a width; tuned above it, it heats. |
 | `magneto_optical_trap` | `cold_atoms` | The field grows away from the middle, and the drag is a drag. With no gradient there is no trap, only molasses. |
+| `the_blockade_radius_is_where_the_shift_matches_the_drive` | `cold_atoms` | The coefficient, the drive and the distance are above zero, so a radius at which the shift matches the drive exists and is unique. |
+| `a_blockaded_ensemble_is_driven_faster_by_the_root_of_its_count` | `cold_atoms` | The drive is above zero and the atoms are a whole number of at least one. |
+| `rotation_sets_the_vortex_density` | `cold_atoms` | The mass and the rotation rate are above zero, so the superfluid turns at all. |
 | `overlap_is_coherence` | `decoherence` | There is at least one way, and one record for each. |
 | `stripes_or_path` | `decoherence` | The visibility and the knowledge are each from 0 to 1. |
 | `coherence_dies_first` | `decoherence` | Both times are above zero. |
