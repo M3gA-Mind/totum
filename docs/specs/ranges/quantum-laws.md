@@ -42,6 +42,8 @@ These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, 
 | `klein_nishina` | `quantum_electrodynamics` | Both energies are above zero, and the cosine is from -1 to 1. |
 | `could_be_a_wave` | `quantum_light` | The chances are not below zero, they add up to 1, and some light is there. |
 | `dicke_ladder` | `quantum_light` | r is 0, 1/2, 1, ... and m runs from -r to r in whole steps. |
+| `purcell_enhancement` | `quantum_light` | The rates, the wavelength, the index, the quality and the mode volume are above zero. |
+| `collective_splitting` | `quantum_light` | A whole number of emitters from 1 up, and a link above zero. |
 | `optical_theorem` | `scattering` | The wave number is above zero. |
 | `amplitudes_add` | `superposition` | There is at least one amplitude. |
 | `recorded_chances_add` | `superposition` | There is at least one amplitude. |
