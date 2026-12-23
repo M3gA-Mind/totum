@@ -18,6 +18,7 @@ These laws are about stars and their remains, and about where a planet's field h
 | `five_magnitudes_for_each_tenfold_distance` | `starlight` | The ratio of the distances is above zero. |
 | `star_is_a_blackbody` | `stars` | The radius and the temperature are above zero. |
 | `white_dwarfs_stay_below_the_limit` | `stars` | The mass is above zero, and each electron comes with 2 daltons, to a part in 1000. |
+| `poynting_robertson_drag` | `solar_system` | Light pushes less than gravity pulls (beta from 0 below 1), and the orbit is slow: G M / a is below a ten thousandth of c^2, so the grain goes below a hundredth of the speed of light. |
 | `a_turning_star_sits_on_one_level_surface` | `stars` | The star turns below break-up, and its equator is no closer in than its pole. |
 | `a_radiative_surface_darkens_with_its_gravity` | `stars` | It turns below break-up, and both surface temperatures are above zero. |
 | `parker_spiral` | `solar_wind` | The wind and the turning are above zero, the colatitude is from 0 to pi, and the distance is at least 2.5 solar radii, past the source surface. |
