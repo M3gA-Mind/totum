@@ -13,7 +13,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`feshbach_resonances`](feshbach_resonances.totum.py) | A magnetic field tunes how cold atoms scatter: the length runs to infinity at a resonance and vanishes a width away, compared with the crossings of lithium-6 and lithium-7. |
 | [`spin_orbit`](spin_orbit.totum.py) | The Rashba effect: electrons in a layer whose sides differ split into two spin bands, 2 alpha k apart, and their spins turn as they move. |
 | [`energy_slopes`](energy_slopes.totum.py) | The slope of a level with a setting of H is the average of the slope of H in its state (Hellmann and Feynman), shown for matrices, hydrogen, a swing, a box, and the force on a proton in H2+, with where it fails: a wrong state, crossing levels, and orbitals that move with the nuclei. |
-| [`geometric_phase`](geometric_phase.totum.py) | Phases that depend on the way taken: a spin led around a loop (Berry), and a charge that passes a hidden field (Aharonov and Bohm). |
+| [`geometric_phase`](geometric_phase.totum.py) | Phases that depend on the way taken: a spin led around a loop (Berry), and a charge that passes a hidden field (Aharonov and Bohm). The quantum metric of a family of states, and how it bounds the Berry curvature. |
 | [`identical_particles`](identical_particles.totum.py) | Fermions and bosons: exclusion, how many particles fill each state, and the area of two identical particles from their two waves. |
 | [`klein_gordon`](klein_gordon.totum.py) | The free scalar equation and its certified free Schrödinger limit. |
 | [`ladder_states`](ladder_states.totum.py) | Quanta added and taken away one at a time: why place and momentum do not commute, and steady and squeezed states. |
