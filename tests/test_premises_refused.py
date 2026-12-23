@@ -455,3 +455,22 @@ def decays():
     assert n in statement["fixed"]
     statement["fixed"].remove(n)
     assert _refused(data) == "decays: a whole number of a motion is fixed: it never changes"
+
+
+@pytest.mark.parametrize("where", ["event", "joined"])
+def test_a_point_of_a_premise_is_not_in_a_moment_of_the_statement(where: str) -> None:
+    """The level of an event that has to happen (ADR 117), and the comparison of `first` of a
+    joined (ADR 109), are moments of the statement: a point there would read as the premise's y."""
+    data = _written(DECAY + DECAYS)
+    [statement] = data["statements"]
+    y = _number(statement, "y")
+    x = _number(statement, "x")
+    level = [["1", [[y, 1]]]]
+    if where == "event":
+        statement["events"] = [{"steps": [[x, [["1", [[x, 1]]]]]], "when": [], "first": level}]
+    else:
+        statement["rule"] = "joined"
+        for word in ("values", "events"):
+            statement.pop(word, None)
+        statement["first"] = [">=", level]
+    assert _refused(data) == "decays: a point of a premise is in no other part of the statement"

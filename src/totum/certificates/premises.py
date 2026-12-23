@@ -21,6 +21,7 @@ from .polynomials import _number, _polynomial, _put_atoms
 from .statements import Premise, Statement
 from .steps import Run
 from .witnesses import _allow, _shows
+from .words import _moment_of
 
 
 def _read_premises(data: Json, atoms: Sequence[Atom]) -> list[Premise]:
@@ -98,6 +99,9 @@ def _check_premises(
                     "an event is not written as its fields",
                 )
                 said.append(_polynomial(pair[1], len(atoms)))
+        # The level of an event that has to happen, which the rule reads as `must` (ADR 117).
+        if "first" in event:
+            said.append(_polynomial(event["first"], len(atoms)))
     # So is the `when` of `so` (ADR 117): a point of a premise is not one of its unknowns either.
     when = data.get("when", [])
     _ask(isinstance(when, list), "`when` is a list of claims")
@@ -105,6 +109,10 @@ def _check_premises(
         _ask(isinstance(pair, list) and len(pair) == 2, "a claim is of no known kind")
         said.append(_polynomial(pair[1], len(atoms)))
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
+    # And the moments: of "joined" by a deadline or at the first moment (ADR 109), and of the
+    # parts of an ending that say one.
+    said += [*(s.by or ()), *([s.first[1]] if s.first is not None else [])]
+    said += [of for one in s.endings for part in one.says for of in _moment_of(part)]
     elsewhere = _reachable(atoms, *said) | s.rates.keys() | s.fixed
     elsewhere |= {n for one in s.endings for part in one.says for n in (*one.some, *part.each)}
     points: set[int] = set()
