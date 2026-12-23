@@ -432,7 +432,9 @@ def the_kink_solves_the_sine_gordon_equation_at_any_speed_below_one():
     """Substitute the whole travelling kink, forward and backward, into
     phi_tt - phi_xx + sin(phi) = 0, with the speed left as an unknown under 1.
 
-    The field itself enters through its slope, its rate and its sine, as above.
+    The field itself enters through its slope, its rate and its sine, as above. A kink at three
+    fifths of the waves' speed holds the law at its own value and not at another; one at six
+    fifths is refused, since no such kink exists.
     """
     x, t, v = unknown("x"), unknown("t"), unknown("v")
     with given(v > -1, v < 1):
@@ -440,7 +442,14 @@ def the_kink_solves_the_sine_gordon_equation_at_any_speed_below_one():
             rate = kink_rate(x, t, v, direction)
             slope = kink_slope(x, t, v, direction)
             assert show(partial(rate, t) - partial(slope, x) + kink_sine(x, t, v, direction) == 0)
-    return True
+    speed, place, time = exact("3/5"), exact(1), exact(1)
+    value = kink(place, time, speed)
+    return (
+        sine_gordon_kink(value, speed, place, time)
+        and not sine_gordon_kink(value + 1, speed, place, time)
+        and sine_gordon_kink.applies(value, speed, place, time)
+        and not sine_gordon_kink.applies(value, exact("6/5"), place, time)
+    )
 
 
 @theorem
