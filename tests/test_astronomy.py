@@ -1175,6 +1175,8 @@ def test_the_pulsation_constant_fixes_the_density_only_for_delta_scuti_masses() 
     assert not law.applies(period, exact(2), exact(0))
     with pytest.raises(ChemError, match="mass is a share of the Sun's"):
         oscillations.pulsation_constant(period, exact(-2), exact(3))
+
+
 def test_a_sun_like_star_that_barely_turns_is_hardly_flattened_or_darkened() -> None:
     """The Sun turns once in 25.4 days, which flattens it by a part in 100,000 and leaves its
     poles 3 mK hotter, so a sphere at one temperature still sits on its level surface."""
