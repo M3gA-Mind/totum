@@ -329,3 +329,223 @@ def ripples_grow_fastest_at_root_two_times_the_background():
         and nls_soliton(2, 2, 1, 0, 3, 3)
         and not nls_soliton.applies(1, 0, 1, 0, 3, 3)
     )
+
+
+# A field on a line that is an angle, so that its energy only cares about it up
+# to a whole turn: phi_tt - phi_xx + sin(phi) = 0, in the units where the speed
+# of waves and the mass are both 1. Its solitary wave is a kink, a place where
+# the angle turns once from 0 to a whole turn and stays there; nothing local can
+# undo that, which is what makes it stable.
+_SINE_GORDON = (
+    "V. G. Ivancevic and T. T. Ivancevic, Sine-Gordon solitons, kinks and breathers as physical "
+    "models of nonlinear excitations in living cellular structures, arXiv:1305.0613, the "
+    "one-soliton solution and the sine-Gordon Hamiltonian density"
+)
+
+
+def kink(place, time, speed, direction=1):
+    """4 arctan(exp(gamma (x - v t))): the angle turns once, over a width that contracts with the
+    speed, since the equation is Lorentz covariant with waves for light.
+    """
+    stretch = 1 / sqrt(1 - speed**2)
+    return 4 * atan(exp(direction * stretch * (place - speed * time)))
+
+
+def _kink_phase(place, time, speed, direction=1):
+    """gamma (x - v t), the kink's own coordinate, narrowed by its speed."""
+    return direction * (place - speed * time) / sqrt(1 - speed**2)
+
+
+def kink_slope(place, time, speed, direction=1):
+    """phi_x of that kink, 2 gamma sech(phase).
+
+    The prover differentiates exponentials but not the arctangent, so the kink's own derivatives
+    are written through sin(phi/2) = sech(phase) and cos(phi/2) = -tanh(phase), which
+    `the_kink_is_the_same_as_its_half_angle_form` checks against the arctangent itself.
+    """
+    stretch = direction / sqrt(1 - speed**2)
+    return 2 * stretch / cosh(_kink_phase(place, time, speed, direction))
+
+
+def kink_rate(place, time, speed, direction=1):
+    """phi_t of that kink, which is -v times its slope: it only moves by moving along."""
+    return -speed * kink_slope(place, time, speed, direction)
+
+
+def kink_sine(place, time, speed, direction=1):
+    """sin(phi) of that kink, 2 sin(phi/2) cos(phi/2) = -2 sech(phase) tanh(phase)."""
+    phase = _kink_phase(place, time, speed, direction)
+    return -2 * tanh(phase) / cosh(phase)
+
+
+def kink_energy_density(place, time, speed, direction=1):
+    """The Hamiltonian density (phi_t^2 + phi_x^2)/2 + 1 - cos(phi) of that kink.
+
+    The well term is 1 - cos(phi) = 2 sin^2(phi/2) = 2 sech^2(phase).
+    """
+    phase = _kink_phase(place, time, speed, direction)
+    slope = kink_slope(place, time, speed, direction)
+    rate = kink_rate(place, time, speed, direction)
+    return (rate**2 + slope**2) / 2 + 2 / cosh(phase) ** 2
+
+
+def _a_kink_below_the_speed_of_waves(value, speed, place, time):
+    """The kink runs slower than the waves of the same field, so its speed is under 1."""
+    return -1 < speed < 1
+
+
+@law(when=_a_kink_below_the_speed_of_waves, source=_SINE_GORDON)
+def sine_gordon_kink(value, speed, place, time):
+    """The travelling kink of phi_tt - phi_xx + sin(phi) = 0 is 4 arctan(exp(gamma(x - v t))),
+    with gamma = 1/sqrt(1 - v^2), in the units where waves run at 1.
+
+    A kink at or above the speed of the field's own waves is refused: the Lorentz factor would not
+    be a number, and the equation has no such solution.
+    """
+    return agrees(value, kink(place, time, speed))
+
+
+@theorem
+def the_kink_is_the_same_as_its_half_angle_form():
+    """For the arctangent kink, sin(phi/2) is sech of its phase and cos(phi/2) is minus tanh, so
+    sin(phi) is -2 sech tanh and 1 - cos(phi) is 2 sech^2.
+
+    Checked at rest and at half the speed of the field's waves, a width either side of the middle
+    and at the middle itself. These are what let the equation be written through exponentials,
+    which the prover can differentiate.
+    """
+    for speed in (exact(0), exact("1/2")):
+        for place in (exact(-1), exact(0), exact(1)):
+            angle = kink(place, exact(0), speed)
+            phase = _kink_phase(place, exact(0), speed)
+            if not (
+                agrees(sin(angle / 2), 1 / cosh(phase))
+                and agrees(cos(angle / 2), -tanh(phase))
+                and agrees(sin(angle), kink_sine(place, exact(0), speed))
+            ):
+                return False
+    return True
+
+
+@theorem
+def the_kink_solves_the_sine_gordon_equation_at_any_speed_below_one():
+    """Substitute the whole travelling kink, forward and backward, into
+    phi_tt - phi_xx + sin(phi) = 0, with the speed left as an unknown under 1.
+
+    The field itself enters through its slope, its rate and its sine, as above.
+    """
+    x, t, v = unknown("x"), unknown("t"), unknown("v")
+    with given(v > -1, v < 1):
+        for direction in (1, -1):
+            rate = kink_rate(x, t, v, direction)
+            slope = kink_slope(x, t, v, direction)
+            assert show(partial(rate, t) - partial(slope, x) + kink_sine(x, t, v, direction) == 0)
+    return True
+
+
+@theorem
+def a_kink_turns_the_field_once_and_an_antikink_turns_it_back():
+    """Far behind a kink the angle is zero and far ahead it is a whole turn, so the difference
+    across it is one turn whatever its speed; across an antikink it is minus one.
+
+    Twenty widths out the exponential tails are a hundredth of a millionth of a turn; this reads
+    the two ends there and allows a millionth, which is where the arctangent's own precision stops.
+    That difference is the kink's topological charge: it counts turns, and no smooth change of the
+    field can alter it.
+    """
+    for speed in (exact(0), exact("1/2"), exact("-3/5")):
+        far = 20 * sqrt(1 - speed**2)
+        for direction, turns in ((1, 1), (-1, -1)):
+            behind = kink(-far, exact(0), speed, direction)
+            ahead = kink(far, exact(0), speed, direction)
+            if not abs(ahead - behind - turns * 2 * pi) < exact("1e-6"):
+                return False
+    return True
+
+
+@theorem
+def a_kink_at_rest_carries_an_energy_of_eight_and_a_moving_one_carries_more():
+    """The kink's energy density is 4 gamma^2 sech^2(gamma(x - v t)), whose antiderivative in x is
+    4 gamma tanh of the same phase, so the energy on the whole line is 8 gamma: 8 at rest, and
+    larger by the Lorentz factor when it moves, as a relativistic particle of rest mass 8.
+
+    The density identity and the antiderivative are checked symbolically; the total is read off the
+    antiderivative twenty widths either side, where its tails are under 1e-8.
+    """
+    x, t, v = unknown("x"), unknown("t"), unknown("v")
+    with given(v > -1, v < 1):
+        stretch = 1 / sqrt(1 - v**2)
+        phase = _kink_phase(x, t, v)
+        assert show(kink_energy_density(x, t, v) == 4 * stretch**2 / cosh(phase) ** 2)
+        assert show(partial(4 * stretch * tanh(phase), x) == kink_energy_density(x, t, v))
+    for speed in (exact(0), exact("1/2")):
+        stretch = 1 / sqrt(1 - speed**2)
+        far = 20 * sqrt(1 - speed**2)
+        carried = (
+            4
+            * stretch
+            * (tanh(_kink_phase(far, exact(0), speed)) - tanh(_kink_phase(-far, exact(0), speed)))
+        )
+        if not abs(carried - 8 * stretch) < exact("1e-8"):
+            return False
+    return True
+
+
+# What the KdV flow keeps. Each of its conserved quantities is the integral of a
+# density whose rate of change in time is the slope of a flux, so that nothing
+# leaves a line with quiet ends: the first two are the mass and the momentum.
+_CONSERVED = (
+    "Miura, Gardner and Kruskal, Korteweg-de Vries Equation and Generalizations. II. Existence of "
+    "Conservation Laws and Constants of Motion, J. Math. Phys. 9, 1204 (1968), "
+    "doi:10.1063/1.1664701"
+)
+
+
+def soliton_mass_so_far(dispersion, inverse_width, centre, place, time):
+    """The running integral of the soliton's height along the line: 2 c tanh(a phase)/(2 a) for the
+    speed c = 4 beta a^2, so the whole line carries c/a = 4 beta a.
+    """
+    speed = 4 * dispersion * inverse_width**2
+    phase = inverse_width * (place - centre - speed * time)
+    return speed * tanh(phase) / (2 * inverse_width)
+
+
+@theorem
+def the_mass_and_the_momentum_of_the_flow_are_carried_by_fluxes():
+    """For the whole travelling soliton, u_t is the slope of -(3 u^2 + beta u_xx), and (u^2)_t the
+    slope of -(4 u^3 + 2 beta u u_xx - beta u_x^2).
+
+    Those are the first two conservation laws of the hierarchy: a density whose time derivative is
+    a total derivative in x, so its integral over a line with quiet ends cannot change. The third
+    and later densities need the Miura transformation, which is not written here.
+    """
+    beta = unknown("dispersion", "m^3/s", above=0)
+    width = unknown("inverse width", "m^-1", above=0)
+    centre, x, t = unknown("centre", "m"), unknown("x", "m"), unknown("t", "s")
+    for direction in (1, -1):
+        u = _soliton(beta, width, centre, x, t, direction)
+        ux = partial(u, x)
+        uxx = partial(ux, x)
+        assert show(partial(u, t) == -partial(3 * u**2 + beta * uxx, x))
+        assert show(partial(u**2, t) == -partial(4 * u**3 + 2 * beta * u * uxx - beta * ux**2, x))
+    return True
+
+
+@theorem
+def one_soliton_carries_a_mass_of_four_beta_over_its_width():
+    """The running mass differentiates back to the soliton's height, and read twenty widths either
+    side of the pulse it comes to 4 beta a, where a is the inverse width: a taller, narrower pulse
+    carries more.
+    """
+    beta = unknown("dispersion", "m^3/s", above=0)
+    width = unknown("inverse width", "m^-1", above=0)
+    centre, x, t = unknown("centre", "m"), unknown("x", "m"), unknown("t", "s")
+    for direction in (1, -1):
+        running = soliton_mass_so_far(beta, width, centre, x, t)
+        assert show(partial(running, x) == _soliton(beta, width, centre, x, t, direction))
+    dispersion, inverse_width = quantity("1 m^3/s"), quantity("2 m^-1")
+    zero, far = quantity("0 m"), quantity("10 m")
+    carried = soliton_mass_so_far(
+        dispersion, inverse_width, zero, far, quantity("0 s")
+    ) - soliton_mass_so_far(dispersion, inverse_width, zero, -far, quantity("0 s"))
+    return abs(carried - 4 * dispersion * inverse_width) < quantity("1e-8 m^2/s")
