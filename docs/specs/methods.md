@@ -304,7 +304,7 @@ the method has to stop also where nothing moves.
 - `lasts_for` is only for a method's step: `joined` does not build on it. Its box is made of fixed numbers, and each
   root or log in its rates is of what is above zero there.
 - That *no* method can tell is not something that Totum can say.
-- `start` has one claim for each unknown that moves, such as `x == a`, with no division. Name the number instead.
+- `start` has one claim for each unknown that moves, such as `x == a`. The prover writes it with no division: name the number instead. A hand-written proof file may divide there, and the second checker then takes the start for true in a proof about the method's numbers only once that proof has shown, from what is given, that it has a value.
 - That the numbers of the start are fractions is in the words, and no proof can use it yet: one is for all real numbers.
   A whole number of the start is whole in a proof too: from `n > 0` it may take `n - 1 >= 0`
   ([ADR 108](../adr/0108-whole-numbers-in-motions.md)).
