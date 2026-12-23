@@ -368,3 +368,14 @@ def test_pulses_and_circuits_are_refused_where_they_were_not_compared() -> None:
         assert flipped.gap(exact("1/41"), share) > flipped.within
     assert gap.applies(exact(1000), exact(1))
     assert not gap.applies(exact(1001), exact(1))
+
+
+def test_superexchange_closes_in_on_4t2_over_u_as_the_push_grows() -> None:
+    many = use("many_particles")
+    hop = exact(1)
+    assert many.exchange_splitting(0, exact(5)) == 0
+    for push in (exact(4), exact(40), exact(400)):
+        gap = many.exchange_splitting(hop, push)
+        assert many.superexchange(gap, hop, push)
+        assert abs(gap * push / 4 - 1) < 4 / push**2 + exact("1e-9")
+    assert not many.superexchange.applies(exact("0.1"), hop, exact(-2))
