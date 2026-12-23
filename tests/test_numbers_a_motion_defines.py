@@ -1184,3 +1184,22 @@ def it():
 """
     )
     assert problem(program) == message
+
+
+def test_a_number_that_a_motion_defines_stands_for_none_in_a_run_without_definitions() -> None:
+    """A run inside another proof, such as one of `increases`, has no definitions of its own. A
+    number put in there says so, and does not fail with an index out of range."""
+    from totum.certificates.atoms import Follow
+    from totum.certificates.follows import _same_number
+    from totum.certificates.statements import Statement
+    from totum.certificates.steps import Run
+
+    flight = Atom("follow", members=(), follow=Follow(0, 0))
+    atoms = [Atom("unknown", "u"), flight]
+    run = Run(atoms, [])
+    there = Statement("numbers", atoms, [], [], [], [], [], {}, set())
+    with pytest.raises(Refused) as refusal:
+        _same_number(run, there, flight, {((1, 1),): Fraction(1)})
+    assert str(refusal.value) == (
+        "a number that a motion defines stands for one whose motion is not defined here"
+    )

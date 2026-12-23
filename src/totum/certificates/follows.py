@@ -322,8 +322,8 @@ def _check_tangents(atoms: Sequence[Atom], d: Definition, there: set[int]) -> No
         along[d.arguments[i]] = _number(1)
         for x in moved:
             w = pairs[x, i]
-            needed: set[int] = set()
-            expected = _change(atoms, d.rate(x), along, needed)
+            # What the derivative needs to have a value is asked of the rates in `_check_motion`.
+            expected = _change(atoms, d.rate(x), along, set())
             _ask(
                 _vanishes(atoms, _add(d.rate(w), expected, -1)),
                 "the rate of a derivative in an argument is not the derivative of the rates "
@@ -424,6 +424,10 @@ def _same_number(run: Run, there: Statement, atom: Atom, value: Polynomial) -> P
     )
     assert here is not None and here.follow is not None and lone is not None
     mine, theirs = here.follow, atom.follow
+    _ask(
+        0 <= mine.definition < len(run.definitions),
+        "a number that a motion defines stands for one whose motion is not defined here",
+    )
     _ask(
         (mine.unknown, mine.by) == (theirs.unknown, theirs.by)
         and _key(run.atoms, run.definitions[mine.definition])
@@ -784,6 +788,12 @@ def _ends(run: Run, step: Sequence[Json]) -> None:
     start = {x: _carried(run.atoms, run.atoms, d.begins(x), at_args) for x in d.unknowns}
     put = {lasting_which[x]: start[x] for x in lasting_which if x in start}
     put |= {lasting_which[a]: value for a, value in at_args.items() if a in lasting_which}
+    # The first claim of its start is that the clock is 0, which `_check_lasts_for` asks
+    # (stretches.py), and the clock starts at 0 here too. Each other claim is shown below.
+    _ask(
+        bool(lasting.start) and lasting.start[0] == ("==", _atom(clock)),
+        "what `goes` cites starts with its clock at 0",
+    )
     _ask(
         isinstance(begins, list) and len(begins) == len(lasting.start) - 1,
         "each claim that is needed has to be shown",
