@@ -255,7 +255,7 @@ def the_spring_after_one_unit():
     )
 ```
 
-`encloses([(x, exp(-x))], start=[x == 0], time=1, steps=32, goal=[x > 2/3])` checks an exponential rate. Division and log work where their domains can be established, in boxes and in tubes. [`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows from one turn that a stiff spring goes round forever. And [`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for every exact start, whether a ball thrown up from a planet comes back, and that it always stops.
+`encloses([(x, exp(-x))], start=[x == 0], time=1, steps=32, goal=[x > 2/3])` checks an exponential rate. Division and log work where their domains can be established, in boxes and in tubes. [`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows from one turn that a stiff spring goes round forever. And [`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for every exact start, whether a ball thrown up from a planet comes back, and that it always stops. With [`joined(..., by=(t, T))`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case/joining.md#by-a-deadline-and-the-first-moment-of-something) a moment comes by a deadline, and with `first=g >= 0` a claim is about the first moment at which something is so.
 ### Phase transitions and magnetic order
 
 The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2. The square Ising model at zero field with an all-plus boundary has a [two-spin correlation bound](https://tinyhumansai.github.io/totum/specs/ranges/) of 1/2 at sufficiently low temperature.

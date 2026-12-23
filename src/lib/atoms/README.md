@@ -1,6 +1,6 @@
 # atoms
 
-Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic trends, and atoms with two or more electrons. It builds on `foundations` (`constants`, `variation`), `particles` (`particles`), `quantum` (`angular_momentum`, `dirac`, `identical_particles`, `magnetic_moments`, `matter_waves`, `schrodinger`), and `nuclei` (`isotopes`).
+Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic trends, and atoms with two or more electrons. It builds on `foundations` (`constants`, `variation`), `particles` (`particles`), `quantum` (`angular_momentum`, `dirac`, `identical_particles`, `magnetic_moments`, `matter_waves`, `schrodinger`), `nuclei` (`isotopes`), and `bulk` (`statistical_mechanics`).
 
 | Program | What it claims |
 | --- | --- |
@@ -11,6 +11,7 @@ Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic t
 | [`hydrogen`](hydrogen.totum.py) | One electron around a nucleus: the Rydberg formula, allowed transitions, and the quantum numbers n, l, and m. |
 | [`many_electrons`](many_electrons.totum.py) | Atoms with any number of electrons, from the Schroedinger equation, with a check on predicted ionization energies. |
 | [`stripped_atoms`](stripped_atoms.totum.py) | The Sommerfeld–Kossel term pattern and Coulomb scaling, checked against NIST levels from Na I to Si IV. |
+| [`optical_clocks`](optical_clocks.totum.py) | What moves an optical clock, as a fraction of its frequency: a level's shift in a field, the blackbody shift and its fourth power of temperature, why a magic wavelength leaves the clock still, and the recoil a free atom takes from the photon. |
 | [`periodic_trends`](periodic_trends.totum.py) | How ionization energy and atom size change across the first twenty elements. |
 | [`shells`](shells.totum.py) | How electrons fill a neutral atom in its lowest state: exclusion, the filling rule, and its exceptions. |
 | [`two_electrons`](two_electrons.totum.py) | Helium, its relatives, and the hydride ion, with an upper bound on the energy from a variational search. |

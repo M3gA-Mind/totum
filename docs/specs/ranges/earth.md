@@ -13,3 +13,5 @@ separate question, and `rotating_flow.rossby_number` is how to judge it.
 | --- | --- | --- |
 | `geostrophic_balance` | `rotating_flow` | The speed, the pressure gradient, the density and f are all above zero, so the place is away from the equator and the pressure does change across the flow. |
 | `thermal_wind` | `rotating_flow` | The shear, the temperature gradient, the temperature and f are all above zero. |
+| `poincare_waves` | `rotating_flow` | The layer has water in it: its depth is above zero. |
+| `rossby_waves` | `rotating_flow` | f grows northward, beta above zero, and the deformation radius is above zero. |

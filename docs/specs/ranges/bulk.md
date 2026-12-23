@@ -32,6 +32,8 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `boltzmann_distribution` | `statistical_mechanics` | The temperature is above zero, and each chance is from 0 to 1. |
 | `stefan_boltzmann` | `statistical_mechanics` | The area and the temperature are above zero. |
 | `fields_stay_outside` | `superconductivity` | The depth is above zero. |
+| `line_nodes_deepen_the_field_in_step_with_the_temperature` | `superconductivity` | The gap and T_c are above zero, and the temperature is above zero and at most T_c / 4. |
+| `a_full_gap_hides_the_change_in_depth` | `superconductivity` | The gap and T_c are above zero, and the temperature is above zero and at most T_c / 4. |
 | `spontaneous` | `thermodynamics` | The temperature is above zero. |
 | `carnot_limit` | `thermodynamics` | The cold side is above 0 K and colder than the hot side, and the heat in is not below zero. |
 | `nothing_piles_up` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
@@ -42,3 +44,5 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `hard_spheres_press_as_carnahan_and_starling_say` | `virial_coefficients` | The packing is at least 0 and below that of the fluid where it freezes, pi / 6 over 1.06448. |
 | `rouse_modes` | `polymers` | The friction, bond, and temperature are above zero; the chain has at least two beads, and the mode is a whole number from 1 to one less than the number of beads. |
 | `longer_chains_are_slower` | `polymers` | The motion is rouse, zimm, or reptation, and the ratios are above zero. |
+| `snell_layers` | `seismic_rays` | Both speeds are above zero and both sines are from 0 to 1: the ray is in both layers. |
+| `travel_time_slope` | `seismic_rays` | The speed at the turning point is above zero. |

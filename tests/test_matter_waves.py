@@ -198,3 +198,47 @@ def test_wkb_transmission_refuses_a_shallow_or_dimensionally_wrong_action() -> N
         semiclassical.tunnelling_probability(hbar / 2)
     with pytest.raises(ChemError, match=r"barrier action.*exceed.* hbar"):
         semiclassical.wkb_transmission(exact("1/2"), hbar / 2)
+
+
+@pytest.mark.library_program("quantum/semiclassical")
+def test_the_wigner_function_refuses_a_level_that_is_not_a_whole_number() -> None:
+    semiclassical = use("semiclassical")
+    place, push = quantity("0 m"), quantity("0 kg m/s")
+    gram, per_second = quantity("1 g"), quantity("1 s^-1")
+    with pytest.raises(ChemError, match="whole number that is not negative"):
+        semiclassical.wigner_oscillator(-1, place, push, gram, per_second)
+    with pytest.raises(ChemError, match="whole number that is not negative"):
+        semiclassical.wigner_oscillator(exact("1/2"), place, push, gram, per_second)
+    with pytest.raises(ChemError, match="the mass must be above zero"):
+        semiclassical.wigner_oscillator(1, place, push, 0 * gram, per_second)
+    with pytest.raises(ChemError, match="the frequency must be above zero"):
+        semiclassical.wigner_oscillator(1, place, push, gram, -per_second)
+
+
+@pytest.mark.library_program("quantum/semiclassical")
+def test_the_brackets_refuse_a_point_that_carries_units() -> None:
+    """The brackets work on scaled phase space, where a vanishing derivative keeps its meaning."""
+    semiclassical = use("semiclassical")
+    cube = semiclassical.position_to_the(3)
+    push_cube = semiclassical.momentum_to_the(3)
+    with pytest.raises(ChemError, match="the position must be a plain number"):
+        semiclassical.poisson_bracket(cube, push_cube, quantity("2 m"), 3)
+    with pytest.raises(ChemError, match="the momentum must be a plain number"):
+        semiclassical.poisson_bracket(cube, push_cube, 2, quantity("3 kg m/s"))
+    with pytest.raises(ChemError, match="hbar must be a plain number"):
+        semiclassical.moyal_bracket(cube, push_cube, 2, 3, quantity("1 J s"))
+
+
+@pytest.mark.library_program("quantum/semiclassical")
+def test_the_moyal_bracket_parts_from_the_poisson_one_only_above_the_second_power() -> None:
+    """Both sides of the law's range, and the exact size of the gap where it fails."""
+    semiclassical = use("semiclassical")
+    assert semiclassical.moyal_matches_poisson.applies(2, 3, 2, 3, 1)
+    assert semiclassical.moyal_matches_poisson(2, 3, 2, 3, 1)
+    assert not semiclassical.moyal_matches_poisson.applies(3, 3, 2, 3, 1)
+    assert not semiclassical.moyal_matches_poisson.applies(3, 3, 2, 3, quantity("1 J s"))
+    cube = semiclassical.position_to_the(3)
+    push_cube = semiclassical.momentum_to_the(3)
+    classical = semiclassical.poisson_bracket(cube, push_cube, 2, 3)
+    quantum = semiclassical.moyal_bracket(cube, push_cube, 2, 3, 2)
+    assert classical - quantum == 6
