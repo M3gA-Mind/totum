@@ -219,7 +219,7 @@ def a_shallow_dimer_has_contact_eight_pi_over_a():
     C = 8 pi / a (eq. 18) for every a > 0. For a = 100 nm the law holds at that contact and
     refuses a negative one."""
     x, hbar = unknown("inverse length"), unknown("reduced planck")
-    m, circle = unknown("mass"), unknown("pi")
+    m, circle = unknown("mass"), unknown("circle constant")
     with given(x > 0, m > 0, hbar > 0, circle > 0):
         slope = change(-(hbar**2) * x**2 / m, [(x, 1)])
         contact = -4 * circle * m * slope / hbar**2
@@ -242,7 +242,7 @@ def the_pressure_relation_follows_from_the_adiabatic_one_and_scaling():
     dE/d(1/a) obey the pressure relation (eq. 12). At 1/a = 0 a unitary gas at k_F = 1 per um
     has P = (2/3) E/V."""
     side, x = unknown("side"), unknown("inverse length")
-    hbar, m, circle = unknown("reduced planck"), unknown("mass"), unknown("pi")
+    hbar, m, circle = unknown("reduced planck"), unknown("mass"), unknown("circle constant")
     c0, c1, c2, c3 = (unknown(f"c{k}") for k in range(4))
     with given(side > 0, m > 0, hbar > 0, circle > 0):
         y = side * x
