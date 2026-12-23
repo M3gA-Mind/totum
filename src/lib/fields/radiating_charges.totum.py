@@ -22,6 +22,7 @@ _eps, _mu = _constants.vacuum_permittivity, _constants.vacuum_permeability
 # Other programs of the library that this one builds on.
 _calculus = use("calculus")
 _electromagnetism = use("electromagnetism")
+_expansion = use("expansion")
 _electrodynamics = use("quantum_electrodynamics")
 _hydrogen = use("hydrogen")
 _particles = use("particles")
@@ -1412,7 +1413,7 @@ def the_cosmic_background_matches_a_field_of_3_2_microgauss():
     worked out from the temperature, so it checks the arithmetic. An electron of gamma = 1000
     scatters these photons in the Thomson regime; one of gamma = 10^6 meeting 2 eV starlight is
     in the Klein-Nishina regime and is refused."""
-    temperature = measured("2.7255(6) K", "fixsen-2009")
+    temperature = _expansion.background_temperature
     background = 4 * _constants.stefan_boltzmann * temperature**4 / _c
     field = sqrt(2 * _mu * background)
     eV = quantity("1 eV")
