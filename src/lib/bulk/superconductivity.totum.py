@@ -922,5 +922,10 @@ def clogston_chandrasekhar_limit(field, gap):
 @theorem
 def weak_coupling_gives_1_86_tesla_for_each_kelvin_of_critical_temperature():
     """With the BCS gap, the Pauli field is about 1.86 T for each kelvin of T_c."""
-    field_per_kelvin = pauli_field(gap_ratio * _boltzmann * quantity("1 K"))
-    return quantity("1.85 T") < field_per_kelvin < quantity("1.87 T")
+    gap = gap_ratio * _boltzmann * quantity("1 K")
+    field_per_kelvin = pauli_field(gap)
+    return (
+        quantity("1.85 T") < field_per_kelvin < quantity("1.87 T")
+        and clogston_chandrasekhar_limit.applies(field_per_kelvin, gap)
+        and not clogston_chandrasekhar_limit.applies(field_per_kelvin, quantity("0 J"))
+    )
