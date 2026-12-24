@@ -544,7 +544,7 @@ def shapiro_step(order, frequency):
 
 def _a_driven_junction(voltage, order, frequency):
     """Microwaves drive the junction: the frequency is above zero. Without them there are no
-    steps, only the current that flows at no voltage."""
+    microwave-induced steps; the junction can still carry current at finite voltage."""
     return frequency > quantity("0 Hz")
 
 
@@ -897,12 +897,16 @@ _bohr = use("magnetic_moments").bohr_magneton
 
 
 def _pauli_range(field, gap):
-    """Spin-singlet pairs in a field that acts only on spin: the gap is above zero."""
+    """Spin-singlet pairs in a field that acts only on spin, at zero temperature: the gap is
+    above zero."""
     return gap > quantity("0 J")
 
 
 def pauli_field(gap):
-    """The field at which the Zeeman energy of one spin, mu_B H, reaches gap / sqrt 2."""
+    """The field at which the Zeeman energy of one spin, mu_B H, reaches gap / sqrt 2.
+
+    `gap` is the zero-temperature, zero-field gap Delta_0. At finite temperature the formula
+    does not hold."""
     return gap / (sqrt(2) * _bohr)
 
 
@@ -915,7 +919,8 @@ def pauli_field(gap):
 )
 def clogston_chandrasekhar_limit(field, gap):
     """A field above this breaks the pairs, and the metal goes normal: the spins can no longer
-    pair up in one state. It holds for spin-singlet pairs in a field that acts on spin alone."""
+    pair up in one state. It holds for spin-singlet pairs in a field that acts on spin alone,
+    at zero temperature and in the weak-coupling approximation."""
     return agrees(field, pauli_field(gap))
 
 
@@ -928,4 +933,6 @@ def weak_coupling_gives_1_86_tesla_for_each_kelvin_of_critical_temperature():
         quantity("1.85 T") < field_per_kelvin < quantity("1.87 T")
         and clogston_chandrasekhar_limit.applies(field_per_kelvin, gap)
         and not clogston_chandrasekhar_limit.applies(field_per_kelvin, quantity("0 J"))
+        and clogston_chandrasekhar_limit(field_per_kelvin, gap)
+        and not clogston_chandrasekhar_limit(2 * field_per_kelvin, gap)
     )
