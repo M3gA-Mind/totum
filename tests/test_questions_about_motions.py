@@ -1062,3 +1062,134 @@ def test_a_question_may_ask_of_a_number_that_a_motion_defines_in_a_way() -> None
         "the way 'it stays below the flight time' says that all of this is so",
         "from the start on: -z + flight.s(w, h) >= 0",
     ]
+
+
+# Answered no: from the point h = 1, w0 = 0, z0 = 2 the throw lands at sqrt 2, below z = 2, so the
+# way fails at once. The side no's `goes` shows that by `ends`, and `lasts_for` that it goes on.
+FLIGHT_ANSWERED = """
+falls = flight.motion
+kept = [
+    s >= 0,
+    v - u1 + s >= 0,
+    u1 - s - v >= 0,
+    y - h1 - u1 * s + s**2 / 2 >= 0,
+    h1 + u1 * s - s**2 / 2 - y >= 0,
+]
+c, T = unknown("c"), unknown("T")
+failing = [fails("moment", claim=0)]
+past = other_side([below], failing, clock=c)
+
+
+@theorem
+def it_keeps_its_speed_and_height():
+    return lasts(falls, always=[], never_falls=kept)
+
+
+@theorem
+def where_it_lands():
+    with given(u1 >= 0, h1 > 0):
+        return joined(
+            [it_keeps_its_speed_and_height],
+            falls,
+            once=[s**2 - 2 * u1 * s - 2 * h1 == 0, v - u1 + s == 0, -v > 0],
+            start=flight.starts(),
+            first=-y >= 0,
+        )
+
+
+@theorem
+def it_is_down_in_time():
+    late = 2 * u1 + h1 + 1
+    with given(u1 >= 0, h1 > 0):
+        return lasts_for(
+            late,
+            falls,
+            clock=s,
+            box=[(y, -(late**2), h1 + u1 * late), (v, u1 - late, u1)],
+            always=[],
+            never_falls=kept,
+            at_end=[-y >= 0],
+        )
+
+
+@theorem
+def from_the_point_it_is_past_at_once():
+    with given(h == 1, w0 == 0, z0 == 2):
+        down = ends(flight, at=[w, h], first=where_it_lands, goes=it_is_down_in_time)
+        return goes(
+            [(w, 1), (z, h), (c, 1)],
+            [w == 0, z == 2, c == 0],
+            [past],
+            by=answers(past, [], using=[down]),
+        )
+
+
+@theorem
+def it_goes_on_for_ever():
+    with given(T > 0, h >= 0):
+        return lasts_for(
+            T,
+            [(w, 1), (z, h), (c, 1)],
+            clock=c,
+            box=[(w, w0 - 1, w0 + T + 1), (z, z0 - 1, z0 + h * T + 1)],
+            at_end=[c - T >= 0],
+            never_falls=[
+                c >= 0, w - w0 - c >= 0, w0 + c - w >= 0, z - z0 - h * c >= 0, z0 + h * c - z >= 0
+            ],
+        )
+
+
+@theorem
+def the_sum_passes_the_flight_time():
+    with given(h > 0, w0 >= 0, z0 >= 0):
+        return whether(
+            lambda by: goes([(w, 1), (z, h)], [w == w0, z == z0], [below], by=by),
+            no=fails_at(
+                [(h, 1), (w0, 0), (z0, 2), (w, 0), (z, 2)],
+                clock=c,
+                fails=failing,
+                shown_by=from_the_point_it_is_past_at_once,
+                lasting=it_goes_on_for_ever,
+            ),
+        )
+"""
+
+
+@pytest.fixture(scope="module")
+def flight_answered() -> Data:
+    return written(FLIGHT + FLIGHT_ANSWERED)
+
+
+def test_a_question_of_a_number_that_a_motion_defines_in_a_way_is_answered_no(
+    flight_answered: Data,
+) -> None:
+    lines = said(flight_answered)["the_sum_passes_the_flight_time"]
+    assert lines[1:3] == FLIGHT_WORDS
+    assert lines[-2:] == [
+        "from the start on: -z + flight.s(w, h) >= 0",
+        "answer: no, as the motion from the point h = 1, w0 = 0, z0 = 2, w = 0, z = 2 meets all "
+        "that is given and assumed, and goes none of these ways",
+    ]
+
+
+def test_the_side_no_of_such_a_question_answers_nothing_else(flight_answered: Data) -> None:
+    """The motion from the point is not a side yes, and does not answer a question that is true:
+    with z at the rate 0 from 0, z stays below the flight time, which is above 0."""
+    side = number_of(flight_answered, "from_the_point_it_is_past_at_once")
+
+    def as_yes(question: Data) -> None:
+        question["answer"] = {"side": "yes", "statement": side}
+
+    def true_question(question: Data) -> None:
+        names = [atom.get("name") for atom in question["atoms"]]
+        rates = question["asked"]["rates"]
+        assert [atom for atom, _ in rates] == [names.index("w"), names.index("z")]
+        rates[1][1] = []
+
+    name = "the_sum_passes_the_flight_time"
+    assert forged(flight_answered, name, as_yes) == (
+        f"{name}: a side yes says another thing: it moves otherwise"
+    )
+    assert forged(flight_answered, name, true_question) == (
+        f"{name}: the motion from the point is another one: it moves otherwise"
+    )
