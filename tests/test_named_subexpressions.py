@@ -2265,8 +2265,8 @@ def _asked(data: Data) -> Data:
     """The file with its one open `goes` asked, as an open question about a motion (ADR 132).
 
     The question holds the atoms and the names, and what it asks holds the motion that defines
-    numbers, as the reader takes them. The prover writes no such question yet: it puts the motion
-    on the question.
+    numbers, as the reader takes them and the prover writes them. Made by hand from the `goes`, it
+    lets a test put on the question a name that the prover refuses.
     """
     changed = copy.deepcopy(data)
     [goes] = changed["statements"]
@@ -2282,8 +2282,9 @@ def _asked(data: Data) -> Data:
 def test_a_name_may_not_be_a_motion_of_what_a_question_asks() -> None:
     """A question prints the lines of what it asks, "motion top of (y1, v1)" among them, beside
     the lines of the names: a name top would be a motion and a number in one text. The prover
-    refuses it of the `goes` alone, and the checker refuses it of a question that asks that
-    `goes`, written by hand, with the same words. Another name of the same number is read."""
+    refuses it, of the `goes` alone and of a question, and the checker refuses it of a question
+    that asks that `goes`, written by hand, with the same words. Another name of the same number
+    is read."""
     message = "the name 'top' is taken by an atom, a field or a motion"
     with pytest.raises(ChemError) as refusal:
         written(TOP_GOES.replace("NAME", "top"))

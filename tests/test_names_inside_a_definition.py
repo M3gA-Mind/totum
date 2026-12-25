@@ -33,6 +33,7 @@ from test_named_subexpressions import (
     not_written,
     opened,
     product,
+    refused,
     why,
     written,
 )
@@ -369,6 +370,59 @@ def test_a_motion_of_same_for_all_prints_its_own_names_and_none_of_the_statement
         "cube stands for y**3 + v**3",
         TOP_NUMBERS,
     ]
+
+
+ASKED = """
+y, v, s = unknown("y"), unknown("v"), unknown("s")
+y1, v1 = unknown("y1"), unknown("v1")
+top = follow(
+    "top", [(y, v), (v, -1 + let("big", y**3 + v**3)), (s, 1)], of=[y1, v1],
+    start=[(y, y1), (v, v1), (s, 0)], clock=s, until=-v >= 0,
+)
+p, w = unknown("p"), unknown("w")
+
+
+@theorem
+def is_it_not_negative():
+    with given(w > 0):
+        with stated("the time to the top is not negative"):
+            T = let("NAME", top.end(s)(p, w))
+            return whether(
+                lambda by: goes(
+                    [(p, 0), (w, 0)], [w > 0],
+                    [ending("it is not negative", says(always=[T >= 0]))],
+                    example=[p == 1, w == 1], by=by,
+                )
+            )
+"""
+"""A question that the prover writes, about a motion with a name in its block."""
+
+
+def test_the_prover_writes_a_question_whose_motion_has_a_name_in_its_block() -> None:
+    """The prover writes the definitions of a question inside what it asks, which the second
+    checker reads by the rule `goes` (ADR 132). So it writes this question itself, and it prints
+    as the same question made by hand. A name of the motion is still refused, by the prover and,
+    on the file, by the checker; so is a name of the block that is a name of the statement."""
+    data = written(ASKED.replace("NAME", "T"))
+    [question] = data["statements"]
+    assert "follows" not in question
+    assert [one["name"] for one in question["asked"]["follows"]] == ["top"]
+    by_hand = _asked(
+        written(
+            TOP_GOES.replace("NAME", "T").replace("(v, -1)", '(v, -1 + let("big", y**3 + v**3))')
+        )
+    )
+    assert opened(data) == opened(by_hand)
+    [words] = opened(data)
+    assert words[3:7] == [TOP_LINE, header("top"), "big stands for y**3 + v**3", TOP_NUMBERS]
+    message = "the name 'top' is taken by an atom, a field or a motion"
+    assert refused(ASKED.replace("NAME", "top")) == message
+    [big, name] = question["let"]
+    assert [big[0], name[0]] == ["big", "T"]
+    name[0] = "top"
+    assert why(data) == message
+    name[0], big[0] = "T", "T"
+    assert why(data) == "the name 'T' is given twice"
 
 
 def test_a_question_prints_the_names_of_the_motion_of_what_it_asks_in_its_block() -> None:

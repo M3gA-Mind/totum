@@ -63,7 +63,8 @@ arguments that a jet of `d` is in (`follows._check_definitions`). A name is the 
 that the words bind, as before. It is a name of `d` if `free` meets `own(d)`, lies within it, meets nothing in
 `moved(d)`, and meets nothing that another part binds: the parameter of an integral of the claims, for one, which the
 reader lets be an argument of `d`, as the fresh rule of a definition looks into a plain integral's value alone. `d` is
-a definition of the statement, of the one inside `same_for_all`, or of what a question asks. Anything else is refused:
+a definition of the statement, of the one inside `same_for_all`, or of what a question asks, where the prover writes
+the definitions of a question about a motion, with their blocks. Anything else is refused:
 
 - a name of `d` and of what is outside it, as `y**3 + p`, or two definitions, or a name of the statement made from a
   name of `d`: "the name 'A' stands for a formula of y, of motion top, and of p, outside it; name each part where it
@@ -198,8 +199,6 @@ names of one motion, each dividing a rate of 513 terms, are refused with the wor
 - Names of the arguments in which a definition is differentiated, and names of a definition and anything else.
 - A better fold: it is greedy, and divides by one name at a time, so a name may spoil the form of another formula.
 - Names inside nested definitions; names in the rules that refuse names and in a law's words.
-- A question about a motion whose `goes` holds a definition is read and printed, with its names in the block, but the
-  prover does not write one yet: it puts the definition on the question.
 
 ## Consequences
 

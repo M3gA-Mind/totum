@@ -1006,3 +1006,59 @@ def test_a_point_gives_a_whole_unknown_a_whole_value() -> None:
     with pytest.raises(certificates.Refused) as refused:
         _point(asked, [[0, "1/2"]])
     assert str(refused.value) == "the point gives a whole unknown a value that is not whole"
+
+
+# A number that a motion defines in a way of what a question asks, which ADR 132 takes: the time
+# that a ball thrown up at w from the height h is in the air, which the sum z has to stay below.
+FLIGHT = """
+y, v, s = (unknown(n) for n in ("y", "v", "s"))
+u1, h1, h = unknown("u1"), unknown("h1"), unknown("h")
+w, z, w0, z0 = unknown("w"), unknown("z"), unknown("w0"), unknown("z0")
+flight = follow(
+    "flight",
+    [(y, v), (v, -1), (s, 1)],
+    of=[u1, h1],
+    start=[(y, h1), (v, u1), (s, 0)],
+    clock=s,
+    until=-y >= 0,
+)
+below = ending("it stays below the flight time", says(always=[flight.end(s)(w, h) - z >= 0]))
+"""
+
+FLIGHT_WORDS = [
+    "motion flight of (u1, h1): y changes at the rate v, v changes at the rate -1, s changes at "
+    "the rate 1 (its clock); at first: y - h1 == 0 and v - u1 == 0 and s == 0; it ends at the "
+    "first moment at which -y >= 0",
+    "flight.y, flight.v, flight.s of (u1, h1) are y, v, s at that moment; each has a value only "
+    "where -y is below 0 at the start, the motion goes on until that moment, and the rate of -y "
+    "is above 0 then",
+]
+
+FLIGHT_ASKED = """
+@theorem
+def does_the_sum_stay_below_the_flight_time():
+    with given(h > 0, w0 >= 0, z0 >= 0):
+        with stated("whether the sum stays below the flight time"):
+            return whether(lambda by: goes([(w, 1), (z, h)], [w == w0, z == z0], [below], by=by))
+"""
+
+
+def test_a_question_may_ask_of_a_number_that_a_motion_defines_in_a_way() -> None:
+    """The prover writes the definitions inside what is asked, which the second checker reads by
+    the rule `goes`, and not on the question, whose rule reads none."""
+    data = written(FLIGHT + FLIGHT_ASKED)
+    question = data["statements"][number_of(data, "does_the_sum_stay_below_the_flight_time")]
+    assert "follows" not in question
+    assert [one["name"] for one in question["asked"]["follows"]] == ["flight"]
+    assert said(data)["does_the_sum_stay_below_the_flight_time"] == [
+        "the question, whether all that follows, up to the answer, is so",
+        *FLIGHT_WORDS,
+        "w changes at the rate 1",
+        "z changes at the rate h",
+        "h, w0, z0 never change",
+        "given: h > 0 and w0 >= 0 and z0 >= 0",
+        "at first: w - w0 == 0 and z - z0 == 0",
+        "for each motion from such a start, it goes one of these ways, which is then true of it:",
+        "the way 'it stays below the flight time' says that all of this is so",
+        "from the start on: -z + flight.s(w, h) >= 0",
+    ]

@@ -365,8 +365,16 @@ class Book:
             if table.lets:
                 statement["let"] = _let_data(table, _moved_numbers(statement))
             if table.definitions:
-                # Numbers the same for all read them in the statement inside (ADR 126).
-                inside = statement.get("inner") if shown.rule == "same_for_all" else None
+                # Numbers the same for all read them in the statement inside (ADR 126), and a
+                # question about a motion in what it asks, which is read by the rule `goes`
+                # (ADR 132): the rules of the two around them read no definitions of their own.
+                inside = (
+                    statement.get("inner")
+                    if shown.rule == "same_for_all"
+                    else statement.get("asked")
+                    if shown.rule == "whether"
+                    else None
+                )
                 (statement if inside is None else inside)["follows"] = table.follows()
             statement["atoms"] = table.data()
             # Atoms that were found later have no entry there.
