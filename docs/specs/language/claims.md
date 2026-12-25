@@ -378,6 +378,8 @@ top.y, top.v, top.s of (y1, v1) are y, v, s at that moment; each has a value onl
   constants. Inside `same_for_all` a motion is printed with its own names alone.
 - The name costs its line and, once for each motion that has one, the line above it: about 90 B. It pays for a part
   that is long or that repeats.
+- The rates of the derivatives in `along` are worked out by `follow`, so their parts are named with
+  `follow(..., names=[let("e", 3 * v**2 * dv), ...])`.
 
 ### The limits of names
 

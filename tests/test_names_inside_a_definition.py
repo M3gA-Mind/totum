@@ -37,7 +37,7 @@ from test_named_subexpressions import (
     written,
 )
 
-from totum import certificates
+from totum import certificates, follow, let, unknown
 from totum.certificates.atoms import Atom
 from totum.certificates.core import Polynomial
 from totum.certificates.lets import _PRINT_TOO_MUCH
@@ -47,6 +47,8 @@ from totum.certificates.statement_reader import _read_statement
 from totum.certificates.statements import Let
 from totum.certificates.words import _ask_names_bind_nothing, in_words
 from totum.certificates.work import _Budget, _opened
+from totum.checking.checker import check
+from totum.prover.witness.table import _Table
 
 # The programs are proved once, in one process, for all the tests that change their files.
 pytestmark = pytest.mark.xdist_group("names_inside_a_definition")
@@ -838,3 +840,117 @@ def test_the_program_on_a_page_prints_what_the_page_shows(page: str, heading: st
     if shown[-1] == "...":
         words, shown = words[: len(shown) - 1], shown[:-1]
     assert words == shown
+
+
+# --- Names of the rates of the tangents: `follow(..., names=[...])`. ---
+
+TANGENTS = """
+x, v, s, dx, dv = (unknown(n) for n in ("x", "v", "s", "dx", "dv"))
+a, lm, k = unknown("a"), unknown("lm"), unknown("k")
+spring = follow(
+    "spring", [(x, v), (v, -x - v**3), (s, 1)], of=[a, lm],
+    start=[(x, a + lm), (v, 0), (s, 0)], clock=s, at_time=1,
+    along=[(lm, [(x, dx), (v, dv)])],NAMES
+)
+p, q = unknown("p"), unknown("q")
+
+
+@theorem
+def it_moves():
+    with stated("it moves with the start"):
+        return goes(
+            [(p, 0), (q, 0)], [q > 0],
+            [ending("it does", says(always=[spring.end(x, by=lm)(p, 0) ** 2 >= 0]))],
+            example=[p == 1, q == 1],
+        )
+"""
+"""A stiff spring whose start moves with lm: `follow` works out the rate of dv, -dx - 3 v**2 dv."""
+
+
+def tangents(names: str) -> str:
+    """`TANGENTS` with `names=` given these, or with none."""
+    return TANGENTS.replace("NAMES", f"\n    names=[{names}]," if names else "")
+
+
+def test_a_name_given_to_follow_prints_in_the_rates_of_the_tangents() -> None:
+    """No program builds the rate of dv, so its parts are named with `names=`."""
+    [words] = opened(written(tangents('let("e", 3 * v**2 * dv)')))
+    assert words[:3] == [
+        "motion spring of (a, lm): x changes at the rate v, v changes at the rate -x - v**3, s "
+        "changes at the rate 1 (its clock), dx changes at the rate dv, dv changes at the rate "
+        "-dx - e; at first: x - a - lm == 0 and v == 0 and s == 0 and dx - 1 == 0 and dv == 0; it "
+        "ends at the moment s is 1",
+        header("spring"),
+        "e stands for 3 * v**2 * dv",
+    ]
+
+
+def test_names_given_to_follow_are_no_part_of_the_motion() -> None:
+    """The file is the file of the motion without them, and a `let`: what makes two definitions
+    one, and all that a rule reads, is the same."""
+    assert without_names(written(tangents('let("e", 3 * v**2 * dv)'))) == written(tangents(""))
+
+
+@pytest.mark.parametrize(
+    ("names", "message"),
+    [
+        (
+            "3 * v**2 * dv",
+            "names takes formulas named with let, as let('tX1', tY1 + mu * tQ1), not 3 v^2 dv",
+        ),
+        (
+            'let("e", 3 * k * dv)',
+            "the name 'e' is of k, which is not of the motion: a name of a motion is made of its "
+            "unknowns, their derivatives in its arguments, and its arguments alone",
+        ),
+        (
+            'let("e", least(v, dv) * dv)',
+            "the name 'e' of a motion is made of sums, products, roots, one over, waves, e, logs, "
+            "atan and erf",
+        ),
+        (
+            'let("cc", pi_angle**2 + 1)',
+            "the name 'cc' is of no unknown of the motion: a name of a motion is made of its "
+            "unknowns, their derivatives in its arguments, and its arguments alone",
+        ),
+    ],
+    ids=["no name", "not of the motion", "a least", "of constants alone"],
+)
+def test_follow_takes_names_of_the_motion_alone(names: str, message: str) -> None:
+    """`follow` asks only their shape, as there is no statement yet, by the walk of its rates. A
+    name of constants alone would be a name of each statement that writes the motion, printed at
+    its top and folded into its claims, which is not what `names=` is for."""
+    result = check("from totum import *\n" + dedent(tangents(names)), "names.totum.py")
+    assert [problem.message for problem in result.problems][:1] == [message]
+
+
+def test_a_name_given_to_follow_over_the_argument_of_along_is_refused_as_it_is_written() -> None:
+    """Where a name may print, the checker works out from the statement, and the prover asks it,
+    in the checker's words, before it writes one: there is one copy of that rule."""
+    assert not_written(tangents('let("L", lm * dv + dx)')) == (
+        "the name 'L' stands for a formula of lm, in which motion spring is differentiated after "
+        "the name's line; write it out where it is"
+    )
+
+
+def test_names_given_to_follow_are_taken_where_a_statement_says_what_it_says_alone() -> None:
+    """A statement that meets the motion first in a proof, and not in what it says, prints it
+    without its names, as it does the names that its rates were built of."""
+    x, v, s, dx, dv = (unknown(name) for name in ("x", "v", "s", "dx", "dv"))
+    a, lm = unknown("a"), unknown("lm")
+    spring = follow(
+        "spring",
+        [(x, v), (v, -x - v**3), (s, 1)],
+        of=[a, lm],
+        start=[(x, a + lm), (v, 0), (s, 0)],
+        clock=s,
+        at_time=1,
+        along=[(lm, [(x, dx), (v, dv)])],
+        names=[let("e", 3 * v**2 * dv)],
+    )
+    for saying, taken in ((True, ["e"]), (False, [])):
+        table = _Table()
+        table.saying = saying
+        table.definition(spring)
+        table.said_names(())
+        assert [name for name, _ in table.lets] == taken

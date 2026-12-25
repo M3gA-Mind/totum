@@ -296,7 +296,8 @@ first moment at which g >= 0, are numbers of its arguments: `flight.end(s)(u, h)
 from the height h is in the air. A claim of `show` may speak of them, with `ends(flight, at=[u, h], first=...,
 goes=...)` in `using`, which gives them a value from a `joined` with `first` and a `lasts_for` about the motion, as
 it is written. `along=[(u1, [(y, dy), ...])]` adds derivatives in an argument, and `flight.end(y, by=u1)(u, h)` is
-the derivative of the landing height, with the moment moving too. Such numbers may be in the rates of a motion,
+the derivative of the landing height, with the moment moving too, and `names=[let(...), ...]` names parts of the
+rates of those derivatives for the words. Such numbers may be in the rates of a motion,
 in what it says, as `H - top.end(y)(p, w) >= 0` that lasts, and in `goes`, `tells` and `same_for_all`, with
 `example` and `meets=[...]` for a start; the start and the time may have roots of the arguments, built with
 `where=[...]`. So may rates that divide, as `lambda: [(x, 1 / x), (s, 1)], where=[x > 0]`: a wrong `where` is not

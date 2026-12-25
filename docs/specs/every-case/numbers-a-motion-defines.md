@@ -233,7 +233,9 @@ A name (`let`) of a part of the rates, the start or the time, made of the motion
 printed inside the motion's lines, right after the first line, which binds what it reaches, under the line "each name
 stands for its formula at each moment of motion flight, in each line of that motion". So a long force can be named
 once: `(vx, -k1 * let("sp", (vx**2 + vy**2) * let("ir", 1 / r)) * vx)`. A name of the motion and of what is outside
-it, and a name of the argument in `along`, which the line of its tangents moves, are refused. See
+it, and a name of the argument in `along`, which the line of its tangents moves, are refused. The rates of the
+derivatives in `along` are worked out by `follow`: name their parts with `names=[let("e", 3 * v**2 * dv), ...]`,
+formulas of the motion's unknowns, their derivatives and the arguments. See
 [names inside a definition](../language/claims.md#names-inside-a-definition) and
 [ADR 136](../../adr/0136-names-inside-a-definition.md).
 

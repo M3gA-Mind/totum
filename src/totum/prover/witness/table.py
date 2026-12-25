@@ -277,6 +277,11 @@ class _Table:
             ]
         self.definitions.append(definition)
         self._follows.append(record)
+        if self.saying:
+            # The names that `follow` was given for the words (ADR 136), as those that its rates
+            # were built of: taken only where what a statement says is written.
+            for one in definition.names:
+                self._note_names(one)
         return len(self.definitions) - 1
 
     def ready_for_change(self, atom: int) -> None:

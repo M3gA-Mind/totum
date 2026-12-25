@@ -92,6 +92,33 @@ whole in each statement that speaks of it, and its names are part of how it was 
 proof, and not in what the statement says, prints without them. The prover prints each statement with names before it
 writes it, with the checker's words (`Book._printed`), so it refuses what this refuses.
 
+## Names of the rates of the tangents (`names=`)
+
+The rates of the derivatives in `along` are worked out by `follow` (the change of each rate along them), so no
+program builds them and no part of them can be named where it is built, and they are most of a large block.
+`follow(..., names=[...])` takes formulas named with `let`, each made of the motion's own unknowns, its derivatives
+in the arguments, and its arguments: `names=[let("tXa1", tY1 + mua * tQ1), let("e12", 3 * D12**2 * tD12), ...]`.
+Each is a name of the motion, written into every statement that writes the motion while what it says is written,
+as a name that the rates were built of; the words print it wherever it divides a formula of the block.
+
+- **What `follow` asks, and what it leaves.** `follow` asks only the shape, as there is no statement yet: each item
+  is named with `let`, and made of the kinds and the unknowns of which its rates are made, by the same walk. Where
+  the words may print a name the checker works out from each statement, and the prover asks it before it writes
+  one, in the checker's words (`Book._printed`): a name over the argument of `along` is taken by `follow` and
+  refused there. So there is one copy of the rule, the checker's.
+- **Not part of the motion.** The names are kept out of what is written of the definition, so out of what makes two
+  definitions one (`follows._key`) and out of what `use` and `Placed` compare: across statements, two definitions
+  alike but for `names` are one, and each prints its own text with its names. Within one statement two such motions
+  are refused, as before, as two motions that define numbers have one name.
+- **Of the motion alone.** An item of constants alone, such as `pi**2 + 1`, is refused too: it would be a name of
+  each statement that writes the motion, at its top and in its claims, which `names=` is not for.
+- **A definition first met in a proof** prints without them, as one whose rates were built with names does.
+
+On the goal above, 20 more names of the rates of the tangents (of the far body, the pulls, the dot products, and
+3 D^2 tD for each one over a distance) make the block 40% shorter, 7,769 B, and the goal 24,092 B: 484 B under 24 KiB,
+which is a thin margin. Without the names of the second dot product the goal is 23,814 B, as the greedy fold writes
+another rate through that name in a longer form; that is a choice of the writer's, not a rule.
+
 ## Why the words still say what was checked
 
 By the convention of ADR 124, delete every header and every line of a name, and put each name's formula, in brackets,
@@ -170,8 +197,7 @@ names of one motion, each dividing a rate of 513 terms, are refused with the wor
   names their parts apart.
 - Names of the arguments in which a definition is differentiated, and names of a definition and anything else.
 - A better fold: it is greedy, and divides by one name at a time, so a name may spoil the form of another formula.
-- Names of the rates of the tangents, which the prover works out and no program builds; names inside nested
-  definitions; names in the rules that refuse names and in a law's words.
+- Names inside nested definitions; names in the rules that refuse names and in a law's words.
 - A question about a motion whose `goes` holds a definition is read and printed, with its names in the block, but the
   prover does not write one yet: it puts the definition on the question.
 
