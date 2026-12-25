@@ -88,7 +88,7 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `points.py` | 217 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
 | `placed.py` | 352 | `Placed`: another statement, with formulas put in for its atoms, and what each atom may stand for |
 | `premises.py` | 351 | What holds of fields at every point: reading it, and the example fields that meet it |
-| `lets.py` | 342 | Names for formulas in the words (`let`, ADR 124): reading them, and what is refused; the words of the caps of printing |
+| `lets.py` | 343 | Names for formulas in the words (`let`, ADR 124): reading them, and what is refused; the words of the caps of printing |
 | `folds.py` | 252 | Folding a formula into the names of its statement's words (ADR 124): dividing by each name's formula (`_divided`) and putting names back (`_put_names`), within a work of their own and the statement's budget |
 | `printing.py` | 472 | A formula in words, with the names that its statement has (`_Names`, folded by `folds`); each atom printed once in a print (`_Print`), within caps on the words (ADR 129) |
 | `frees.py` | 192 | The unknowns that the words of formulas name freely, and the fields that they name, each atom of a list worked out once (`_Table`) |

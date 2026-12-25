@@ -199,9 +199,10 @@ def _read_lets(data: Json, s: Statement, explicit: Iterable[str]) -> tuple[Let, 
     _ask(s.rule not in _NO_NAMES, f"the rule {s.rule!r} takes no name: {_NO_NAMES.get(s.rule)}")
     atoms = s.atoms
     taken = {word for atom in atoms for word in atom.name.split()}
-    # The motions that define numbers print in the same text: those of the statement, and those
-    # of the one inside "same_for_all", whose names are on the statement around (ADR 126).
-    inside = s.inner.follows if s.inner is not None else []
+    # The motions that define numbers print in the same text: those of the statement, those of
+    # the one inside "same_for_all" (ADR 126), and those of what a question about a motion asks
+    # (ADR 132), whose names are on the statement around.
+    inside = [one for part in (s.inner, s.asked) if part is not None for one in part.follows]
     taken |= {one.name for one in (*s.follows, *inside)}
     for atom in atoms:
         _ask("stands" not in atom.name.split(), _STANDS)

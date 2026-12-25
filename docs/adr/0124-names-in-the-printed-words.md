@@ -110,8 +110,9 @@ Each with its message, in `certificates/lets.py` and `certificates/words.py`:
 
 - **A name that could read as something else.** One word, `[A-Za-z][A-Za-z0-9_]*`. No word of the name of an atom
   (an unknown named `x at index` takes `x`, `at` and `index`), of a field or of a motion that defines numbers, also
-  one of the statement inside `same_for_all`, whose motions print in the same text. No word that a formula prints
-  for a function (`sin`, `sqrt`, `pi`). No word that the lines print (`_LINE_WORDS`): every word of every string of
+  one of the statement inside `same_for_all` or of what a question about a motion asks (ADR 132), whose motions
+  print in the same text. No word that a formula prints for a function (`sin`, `sqrt`, `pi`). No word that the
+  lines print (`_LINE_WORDS`): every word of every string of
   `words.py`, which a test holds, so `n`, which "for each n" binds, `each`, `so`, `stands` and `for` are refused,
   and a new word in a template fails that test until it is reserved. The words of the lines planned next are reserved
   too, before any name is released: a later line with a new word would refuse a name in a file that an earlier
