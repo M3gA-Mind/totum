@@ -209,8 +209,10 @@ sides.
   n^2 tangent unknowns); fields inside a definition, such as the mean of an arbitrary field over one turn;
   derivatives of order 2; such numbers in a premise at every point.
 - These numbers in a `lasts` with events, in `first`, `by`, counts, levels, rises, shares, `when`, the goal of
-  `happens`, `whether`, `either_fixed`, `given`, and a number's formula. The goal of `happens` would be sound, as
-  its proofs take the goal's other side only once it has a value, and waits for a prover path.
+  `happens`, `either_fixed`, `given`, and a number's formula. The goal of `happens` would be sound, as its proofs
+  take the goal's other side only once it has a value, and waits for a prover path. A question about a motion
+  ([ADR 132](0132-questions-about-how-a-motion-goes.md)) takes them in the ways and assumptions of what it asks,
+  and in nothing that it is given, at first or at every moment.
 - `sqrt(1 + C^2)` and `1 / (1 + C^2)` of a chosen number in a hypothesis have a value for every C, and are still
   refused (Decision 1, rule 2).
 - In the prover: a root of an argument with no sign at module level needs `where=`, for a start or a time; a rate
