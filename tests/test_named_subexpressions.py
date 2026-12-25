@@ -463,9 +463,10 @@ BINDERS = {
     "the position of a sum over indices": (ODD, "n", "sum 1"),
     "a family value of a sum over indices": (SPLIT, "x at index", "sum 1"),
     "the clock of emerges": (EMERGES, "x", "eps"),
-    "an unknown of a motion that defines numbers": (BALL, "y", "u"),
-    "an argument of a motion that defines numbers": (BALL, "u1", "u"),
     "a number that derivatives in the start move": (MOVED, "L", "g"),
+    # A motion that defines numbers binds its unknowns and arguments in its own block, where the
+    # names of them are printed (ADR 136): `test_names_inside_a_definition.py` refuses a name of
+    # them and of what is outside the motion, with its own words.
 }
 
 

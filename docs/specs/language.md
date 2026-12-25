@@ -66,7 +66,9 @@ witness put in. See [the claims page](language/claims.md#fields-that-are-known-t
 ([ADR 122](../adr/0122-premises-around-numbers-and-in-goes.md)).
 
 `let(name, formula)` names a formula for the printed words: `r stands for sqrt(x**2 + y**2)`, then `r` wherever that
-root is. See [names in the words](language/claims.md#names-in-the-printed-words).
+root is. A name of a motion's own unknowns, in the rates of `follow`, is printed inside that motion's lines. See
+[names in the words](language/claims.md#names-in-the-printed-words) and
+[names inside a definition](language/claims.md#names-inside-a-definition).
 
 ## Measurements in proofs
 

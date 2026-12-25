@@ -13,9 +13,9 @@ from collections.abc import Callable, Container, Iterable, Sequence
 from dataclasses import replace
 
 from .atoms import Atom
-from .core import Claim, Polynomial, _ask
+from .core import Claim, Polynomial, Refused, _ask
 from .frees import _atoms_in_all, _fields_named, _free, _Frees
-from .lets import _MOST_WORDS, _WORDS_TOO_LONG, _bound_name
+from .lets import _MOST_WORDS, _WORDS_TOO_LONG, _bound_name, _mixed_name, _moved_name
 from .polynomials import _add, _atom, _number, _says
 from .printing import (
     _PRINTING,
@@ -26,7 +26,7 @@ from .printing import (
     _Print,
     _shown_name,
 )
-from .statements import Ending, Moment, Premise, Says, Statement
+from .statements import Definition, Ending, Moment, Premise, Says, Statement
 from .work import _TERM, _spend, _TooMuchWork, bounded
 
 
@@ -164,22 +164,23 @@ def _unused_letter(s: Statement, naming: _Names | None = None) -> str:
     return "h" * count
 
 
-def _definitions_in_words(s: Statement, naming: _Names | None = None) -> list[str]:
+def _definitions_in_words(
+    s: Statement, naming: _Names | None = None, hosts: bool = True
+) -> list[str]:
     """Each motion that defines numbers, whole, before the claims that speak of them (ADR 119).
 
     Every part of what makes two definitions one is in the words: the name, each unknown with its
     rate and start, the clock, where it ends, and the derivatives in the arguments. So two that
     differ print two texts.
-    """
-    # Imported here: `follows.py` imports this module.
-    from .follows import _time, _values_needed
 
+    Each is a block of lines. The names of its own unknowns and arguments alone (ADR 136) are
+    offered in its block, and in no other line, beside the names of the statement if `hosts`:
+    "same_for_all" prints its motions with no name of the statement around (ADR 126). The lines
+    of those that are used come right after the motion's first line, which binds what they reach,
+    under one line that says where they stand for their formulas.
+    """
     lines = []
     atoms = s.atoms
-
-    def named(found: Iterable[int]) -> str:
-        return ", ".join(atoms[atom].name for atom in found)
-
     # The arguments in which numbers of each motion are differentiated, by one pass over the atoms.
     _spend(_TERM * len(atoms))
     differentiated: dict[int, set[int]] = {}
@@ -187,68 +188,100 @@ def _definitions_in_words(s: Statement, naming: _Names | None = None) -> list[st
         if one.follow is not None and one.follow.by is not None:
             differentiated.setdefault(one.follow.definition, set()).add(one.follow.by)
     for definition in s.follows:
-        rates = ", ".join(
-            f"{atoms[x].name} changes at the rate {_formula_in_words(atoms, rate, naming)}"
-            + (" (its clock)" if x == definition.clock else "")
-            for x, rate in zip(definition.unknowns, definition.rates, strict=True)
-        )
-        start = " and ".join(
-            f"{_formula_in_words(atoms, _add(_atom(x), at, -1), naming)} == 0"
-            for x, at in zip(definition.unknowns, definition.start, strict=True)
-        )
-        clock = atoms[definition.clock].name
-        level = _formula_in_words(atoms, definition.until, naming)
-        if definition.timed:
-            time = _formula_in_words(atoms, _time(definition), naming)
-            end = f"it ends at the moment {clock} is {time}"
-            where = f"{time} is above 0, and the motion goes on until that moment"
-        else:
-            end = f"it ends at the first moment at which {level} >= 0"
-            where = (
-                f"{level} is below 0 at the start, the motion goes on until that moment, and the "
-                f"rate of {level} is above 0 then"
+        if naming is None:
+            lines += _block_in_words(s, definition, None, differentiated)
+            continue
+        with naming.block(definition.name, hosts) as here:
+            block = _block_in_words(s, definition, here, differentiated)
+            named = here.lines(atoms, definition.name) if here is not None else []
+        if named:
+            header = (
+                f"each name stands for its formula at each moment of motion {definition.name}, "
+                "in each line of that motion"
             )
-        if _values_needed(atoms, definition):
-            # Decision 3 of ADR 126: the start, or the time, has a value only somewhere.
-            parts = "the start and the time" if definition.timed else "the start"
-            if definition.tangents:
-                parts += ", and in their derivatives in the arguments with tangents,"
-            where = (
-                f"each root and log in {parts} is of what is above 0, each one over something "
-                f"there of what is not 0, {where}"
-            )
-        arguments = named(definition.arguments)
+            block[1:1] = [header, *named]
+        lines += block
+    return lines
+
+
+def _block_in_words(
+    s: Statement,
+    definition: Definition,
+    naming: _Names | None,
+    differentiated: dict[int, set[int]],
+) -> list[str]:
+    """The lines of one motion that defines numbers, but those of its names: its first line, the
+    line of its tangents in each argument, the line of its numbers, and a line for each argument
+    in which a number of it is differentiated (`differentiated`, by the place of each motion)."""
+    # Imported here: `follows.py` imports this module.
+    from .follows import _time, _values_needed
+
+    atoms = s.atoms
+    lines = []
+
+    def named(found: Iterable[int]) -> str:
+        return ", ".join(atoms[atom].name for atom in found)
+
+    rates = ", ".join(
+        f"{atoms[x].name} changes at the rate {_formula_in_words(atoms, rate, naming)}"
+        + (" (its clock)" if x == definition.clock else "")
+        for x, rate in zip(definition.unknowns, definition.rates, strict=True)
+    )
+    start = " and ".join(
+        f"{_formula_in_words(atoms, _add(_atom(x), at, -1), naming)} == 0"
+        for x, at in zip(definition.unknowns, definition.start, strict=True)
+    )
+    clock = atoms[definition.clock].name
+    level = _formula_in_words(atoms, definition.until, naming)
+    if definition.timed:
+        time = _formula_in_words(atoms, _time(definition), naming)
+        end = f"it ends at the moment {clock} is {time}"
+        where = f"{time} is above 0, and the motion goes on until that moment"
+    else:
+        end = f"it ends at the first moment at which {level} >= 0"
+        where = (
+            f"{level} is below 0 at the start, the motion goes on until that moment, and the "
+            f"rate of {level} is above 0 then"
+        )
+    if _values_needed(atoms, definition):
+        # Decision 3 of ADR 126: the start, or the time, has a value only somewhere.
+        parts = "the start and the time" if definition.timed else "the start"
+        if definition.tangents:
+            parts += ", and in their derivatives in the arguments with tangents,"
+        where = (
+            f"each root and log in {parts} is of what is above 0, each one over something "
+            f"there of what is not 0, {where}"
+        )
+    arguments = named(definition.arguments)
+    lines.append(f"motion {definition.name} of ({arguments}): {rates}; at first: {start}; {end}")
+    along_each: dict[int, list[tuple[int, int]]] = {}
+    for x, i, w in definition.tangents:
+        along_each.setdefault(i, []).append((x, w))
+    for i in sorted(along_each):
+        pairs = along_each[i]
+        moved = named(x for x, _ in pairs)
+        along = atoms[definition.arguments[i]].name
         lines.append(
-            f"motion {definition.name} of ({arguments}): {rates}; at first: {start}; {end}"
+            f"{named(w for _, w in pairs)} {'is' if len(pairs) == 1 else 'are'} how {moved} "
+            f"change{'s' if len(pairs) == 1 else ''} with {along}: the derivative"
+            f"{'' if len(pairs) == 1 else 's'} of {moved}, at the same time after the start, "
+            f"as {along} moves from where it is, with all else as it was"
         )
-        along_each: dict[int, list[tuple[int, int]]] = {}
-        for x, i, w in definition.tangents:
-            along_each.setdefault(i, []).append((x, w))
-        for i in sorted(along_each):
-            pairs = along_each[i]
-            moved = named(x for x, _ in pairs)
-            along = atoms[definition.arguments[i]].name
-            lines.append(
-                f"{named(w for _, w in pairs)} {'is' if len(pairs) == 1 else 'are'} how {moved} "
-                f"change{'s' if len(pairs) == 1 else ''} with {along}: the derivative"
-                f"{'' if len(pairs) == 1 else 's'} of {moved}, at the same time after the start, "
-                f"as {along} moves from where it is, with all else as it was"
-            )
-        numbers = ", ".join(f"{definition.name}.{atoms[x].name}" for x in definition.unknowns)
+    numbers = ", ".join(f"{definition.name}.{atoms[x].name}" for x in definition.unknowns)
+    lines.append(
+        f"{numbers} of ({arguments}) are {named(definition.unknowns)} at that moment; each has "
+        f"a value only where {where}"
+    )
+    # The first motion equal to this one, as the atoms name a motion by its place.
+    _spend(_TERM * len(s.follows))
+    index = s.follows.index(definition)
+    for by in sorted(differentiated.get(index, ())):
+        name = atoms[definition.arguments[by]].name
         lines.append(
-            f"{numbers} of ({arguments}) are {named(definition.unknowns)} at that moment; each has "
-            f"a value only where {where}"
+            f"[jet {name}=1] after a number of {definition.name} is its derivative in its "
+            f"argument {name}, with the moment at which the motion ends moving too, and it has "
+            "a value wherever the number does"
         )
-        # The first motion equal to this one, as the atoms name a motion by its place.
-        _spend(_TERM * len(s.follows))
-        index = s.follows.index(definition)
-        for by in sorted(differentiated.get(index, ())):
-            name = atoms[definition.arguments[by]].name
-            lines.append(
-                f"[jet {name}=1] after a number of {definition.name} is its derivative in its "
-                f"argument {name}, with the moment at which the motion ends moving too, and it has "
-                "a value wherever the number does"
-            )
     return lines
 
 
@@ -463,8 +496,8 @@ def _same_for_all_words(
     first = any(atoms[atom].kind == "whole" for atom in listed)
     lines = _wholes_in_words(atoms) if first else []
     # A motion that defines numbers is closed, and reads no number that is chosen: it prints once,
-    # first, and not again with the rest (ADR 126).
-    lines += _definitions_in_words(inner)
+    # first, and not again with the rest (ADR 126), with the names of its own alone (ADR 136).
+    lines += _definitions_in_words(inner, naming, hosts=False)
     if listed and inner.rates:
         # Each of them is fixed in the motion: `_check_same_for_all` asks for that.
         if inner.rule == "tells" or inner.exact:
@@ -589,8 +622,7 @@ def _in_words(s: Statement) -> list[str]:
         if s.inner is not None:
             return _same_for_all_words(s, frees=frees)
         return _words(s, set(), frees=frees)
-    _ask_names_bind_nothing(s, frees)
-    naming = _Names(len(s.atoms), s.lets)
+    naming = _Names(len(s.atoms), s.lets, _ask_names_bind_nothing(s, frees))
     if s.inner is not None:
         said = _same_for_all_words(s, naming, frees)
     else:
@@ -621,20 +653,24 @@ def _names_header(s: Statement) -> list[str]:
     return []
 
 
-def _bound(s: Statement) -> set[int]:
-    """Every unknown that some part of the words binds, after the lines of the names (ADR 124).
+def _bound(s: Statement) -> tuple[set[int], list[Definition]]:
+    """Every unknown that some part of the words binds, after the lines of the names (ADR 124),
+    but those of the motions that define numbers; and those motions.
 
     Each is a number that the words speak of inside a part that binds it: the parameter of an
     integral, and what changes along one by parts; the numbers that an ending says there are, and
     those it is said for each of; the numbers of "same_for_all"; the points of a premise; the
     coordinates of a field; the root of "root"; the values of "there_is_by"; what each step has
-    anew; what may be other for each n; the unknowns and arguments of a motion that defines
-    numbers; the position and the family values of a sum over indices; the clock of "emerges",
-    which its lines run "from 0 to" an end; and the numbers that derivatives in the start move,
-    which their line moves "in the rates and in that start" (ADR 125). For "same_for_all" it is
-    what the statement inside binds, and its numbers too.
+    anew; what may be other for each n; the position and the family values of a sum over indices;
+    the clock of "emerges", which its lines run "from 0 to" an end; and the numbers that
+    derivatives in the start move, which their line moves "in the rates and in that start" (ADR
+    125). For "same_for_all" it is what the statement inside binds, and its numbers too. A motion
+    that defines numbers binds its unknowns and arguments in its own lines, its block, where the
+    names of them alone are printed (ADR 136): so they are given apart, with the motion, and an
+    unknown of one that another part binds too is in the first set as well.
     """
     found: set[int] = set()
+    definitions: list[Definition] = []
     # What a question about a motion asks binds what it binds (ADR 132).
     inside = [one for one in (s.inner, s.asked) if one is not None]
     for one in (s, *inside):
@@ -649,8 +685,7 @@ def _bound(s: Statement) -> set[int]:
             found.add(one.root_at)
         found |= one.witness_terms.keys()
         found |= one.fresh | one.varies | ({one.grows} if one.grows is not None else set())
-        for definition in one.follows:
-            found |= {*definition.unknowns, *definition.arguments}
+        definitions += one.follows
         if one.indexed is not None:
             position, members, _ = one.indexed
             found |= {position, *members}
@@ -667,25 +702,37 @@ def _bound(s: Statement) -> set[int]:
             found.add(atom.by)
             if atom.kind == "open" or atom.against is not None:
                 found |= atom.rates.keys() | _atoms_in_all(*atom.rates.values())
-    return found
+    return found, definitions
 
 
-def _ask_names_bind_nothing(s: Statement, frees: _Frees | None = None) -> None:
-    """Refuse a name whose formula reaches an unknown that a part of the words binds (ADR 124).
+def _ask_names_bind_nothing(s: Statement, frees: _Frees | None = None) -> dict[int, str]:
+    """Refuse a name whose formula reaches an unknown that a part of the words binds after its
+    line (ADR 124), and give the names that are printed in the block of a motion that defines
+    numbers (ADR 136): each by its place in `s.lets`, with the name of that motion.
 
     The lines of the names come first. A reader who reads `A stands for ...` as a number fixed
     there, and then meets a part that binds an unknown of it, would read another claim. It is
     asked of what the statement holds when it is printed, so of every binder that its words print:
     the driver asks it once the statement is checked, as some of them, such as what each step of
     "repeats" has anew, are known only then, and `in_words` asks it again for every caller.
+
+    A motion that defines numbers binds its unknowns and arguments in its first line, and its
+    block goes on with the lines of the names of them (`_scope`). Only a name over what is bound
+    is asked that, which is what was refused before: a statement with no such name spends what it
+    spent then.
     """
     if not s.lets:
-        return
+        return {}
     frees = frees if frees is not None else _Frees(s.atoms)
-    bound = _bound(s)
-    for one in s.lets:
-        reached = _free(s.atoms, one.expansion, frees=frees) & bound
-        _ask(not reached, _bound_name(one.name, (s.atoms[n].name for n in sorted(reached))))
+    base, definitions = _bound(s)
+    bound = base.union(*({*one.unknowns, *one.arguments} for one in definitions))
+    owners: _Owners | None = None
+    scopes: dict[int, str] = {}
+    for place, one in enumerate(s.lets):
+        free = _free(s.atoms, one.expansion, frees=frees)
+        if free & bound:
+            owners = owners if owners is not None else _Owners(definitions)
+            scopes[place] = _scope(s.atoms, one.name, free, base, owners)
         fields = _fields_named(s.atoms, one.expansion, fields=frees.fields) & s.fields_chosen.keys()
         _ask(
             not fields,
@@ -693,6 +740,68 @@ def _ask_names_bind_nothing(s: Statement, frees: _Frees | None = None) -> None:
             + ", ".join(sorted(fields))
             + ", which the words say there is after its line",
         )
+    return scopes
+
+
+class _Owners:
+    """The motions that define numbers of a statement, and which of them each of their unknowns
+    and arguments is of: made once, for the names over what they bind (ADR 136), with `_TERM` for
+    each entry. Two motions share no unknown (`follows._check_definition`), so each has one."""
+
+    def __init__(self, definitions: Sequence[Definition]) -> None:
+        """The map of their unknowns and arguments to their places, and what each moves."""
+        self.definitions = definitions
+        self.of: dict[int, int] = {}
+        self.own: list[set[int]] = []
+        self.moved: list[set[int]] = []
+        for place, one in enumerate(definitions):
+            own = {*one.unknowns, *one.arguments}
+            _spend(_TERM * (len(own) + len(one.tangents)))
+            for x in own:
+                self.of.setdefault(x, place)
+            self.own.append(own)
+            # A number of the motion has a derivative only in an argument with tangents
+            # (`follows._check_definitions`), so these are all that its lines differentiate in.
+            self.moved.append({one.arguments[i] for _, i, _ in one.tangents})
+
+
+def _scope(
+    atoms: Sequence[Atom], name: str, free: set[int], base: set[int], owners: _Owners
+) -> str:
+    """The motion in whose block a name over what the words bind is printed (ADR 136), or its
+    refusal.
+
+    The name's formula names freely what `free` holds, and some of it is bound. Its line is
+    printed in the block of a motion `d` that defines numbers, after the line that binds what it
+    reaches, if all that it names freely is an unknown or an argument of `d`, and none of that is
+    bound by another part of the words too (`base`, as the parameter of an integral of the claims
+    may be an argument of `d`), nor is an argument in which `d`'s lines differentiate it. Then
+    nothing binds what it reaches again after its line, and a reader who takes it for a number
+    fixed there reads what the statement says. Anything else is refused: what another part binds,
+    as before, with what it reaches; a mix of `d` and what is outside it; and the argument in which
+    `d` is differentiated, which the line of its tangents and its jet lines move after the name's.
+    """
+    # Each refusal's words are made only where it is refused.
+    reached = free & base
+    if reached:
+        raise Refused(_bound_name(name, (atoms[n].name for n in sorted(reached))))
+    _spend(_TERM * len(free))
+    place = min(owners.of[x] for x in free if x in owners.of)
+    definition, own = owners.definitions[place], owners.own[place]
+    outside = free - own
+    if outside:
+        raise Refused(
+            _mixed_name(
+                name,
+                (atoms[n].name for n in sorted(free & own)),
+                definition.name,
+                (atoms[n].name for n in sorted(outside)),
+            )
+        )
+    moving = free & owners.moved[place]
+    if moving:
+        raise Refused(_moved_name(name, (atoms[n].name for n in sorted(moving)), definition.name))
+    return definition.name
 
 
 def _wholes_in_words(atoms: Sequence[Atom]) -> list[str]:

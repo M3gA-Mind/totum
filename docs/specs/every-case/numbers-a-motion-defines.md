@@ -227,6 +227,16 @@ of what is not zero, as the words say; `ends` shows that at its arguments. Build
 `at_time=lambda: sqrt(k1), where=[k1 > 0]`. Nothing rests on `where`. A time with a division, such as
 `k1 / (1 + k1**2)`, is written with the clock times what is 1 wherever the time has a value, and is said as written.
 
+## Names inside a definition
+
+A name (`let`) of a part of the rates, the start or the time, made of the motion's own unknowns and arguments, is
+printed inside the motion's lines, right after the first line, which binds what it reaches, under the line "each name
+stands for its formula at each moment of motion flight, in each line of that motion". So a long force can be named
+once: `(vx, -k1 * let("sp", (vx**2 + vy**2) * let("ir", 1 / r)) * vx)`. A name of the motion and of what is outside
+it, and a name of the argument in `along`, which the line of its tangents moves, are refused. See
+[names inside a definition](../language/claims.md#names-inside-a-definition) and
+[ADR 136](../../adr/0136-names-inside-a-definition.md).
+
 ## Not done
 
 `leaving` for a motion that starts on its level, a number of the motion's own future that keeps its value without

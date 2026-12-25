@@ -74,3 +74,5 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 134](0134-definitions-whose-rates-divide.md) lets the rates of a motion that defines numbers divide by its unknowns, has `follow` ask the second checker's own rule for a definition, and lets `lasts_for` use the polynomials that last to show that no divisor is zero.
 
 [ADR 135](0135-bounds-on-the-exact-pi.md) lets a proof use a rational bound below and above the exact pi, which the checker works out itself, and has the prover use them only in a second run of a claim that is not shown without them.
+
+[ADR 136](0136-names-inside-a-definition.md) prints a name of one motion's own unknowns and arguments inside that motion's block, after the line that binds them, and refuses a name of a motion and of what is outside it, or of the argument in which the motion is differentiated.

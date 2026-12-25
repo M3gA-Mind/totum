@@ -147,9 +147,11 @@ Each with its message, in `certificates/lets.py` and `certificates/words.py`:
   numbers that an ending of `tells` or `goes` says there are, and those it is said for each of; the numbers of
   `same_for_all` and the fields it chooses; the points of a premise; the coordinates of a field; the root of
   `root_between`; the values of `there_is` with a witness; what each step of `repeats` has anew; what may be other
-  for each n; the unknowns and arguments of a motion that defines numbers; the position and the family values of a
-  sum over indices, which `odd stands for 2 * n + 1` above "the sum of odd over indices from 0 up to n" would make
-  read as n (2 n + 1) == n**2; and the clock of `emerges`, which its lines run "from 0 to" an end. A name of a whole
+  for each n; the unknowns and arguments of a motion that defines numbers (since
+  [ADR 136](0136-names-inside-a-definition.md), a name of those of one motion alone prints inside its block, after
+  the line that binds them); the position and the family values of a sum over indices, which
+  `odd stands for 2 * n + 1` above "the sum of odd over indices from 0 up to n" would make read as n (2 n + 1) ==
+  n**2; and the clock of `emerges`, which its lines run "from 0 to" an end. A name of a whole
   integral is taken: its parameter is bound inside it. `in_words` asks this of every statement that it prints, so
   every caller gets it, and the driver asks it too, once the statement is checked. What each atom names freely is
   worked out once for a statement, from the first atom up (`frees._Frees`), as an atom refers only to atoms before

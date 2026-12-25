@@ -17,7 +17,8 @@ takes about 0.02 ns, a five-thousandth of a unit, and its steps by the budget.
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
-from collections.abc import Generator, Iterable, Sequence
+from collections.abc import Generator, Iterable, Mapping, Sequence
+from contextlib import contextmanager
 from contextvars import ContextVar
 from fractions import Fraction
 
@@ -56,14 +57,21 @@ _Step = Generator[int | Polynomial, str, str]
 formula, is given them, and gives its own words at the end."""
 
 
+_Offered = tuple[int, str | None, bool]
+"""Which names of a statement may be used where the words are printed (`_Names.offers`): those
+before a place in their list, of the motion whose block it is, if any, and of the statement or
+not. What the words of a formula or an atom are depends on these alone."""
+
+
 class _Print:
     """One print of the words of a statement (`in_words`): the words of each atom that it made,
     and how many characters of words it made.
 
-    The words of an atom depend on the atom, on the names that may be used in them (`naming`, up
-    to `naming.until`), and on nothing else. So each is made once in a print for each such set of
-    names, with the names that it used, and an atom that is reached again, on another path or in
-    another formula, is given its words, and its names are marked used again (`_Names.replay`):
+    The words of an atom depend on the atom, on the names that may be used in them (`naming`, as
+    far as it offers them, `naming.offers()`), and on nothing else. So each is made once in a print
+    for each such set of names, with the names that it used, and an atom that is reached again, on
+    another path or in another formula, is given its words, and its names are marked used again
+    (`_Names.replay`):
     what the print says, the names that it uses, and what their own cap (`_WORK`) is spent, are as
     if the atom were printed again, as a fold made once is kept by the names already. So a print
     costs what it prints, and a ladder of roots, each the root of the two before it, is made once
@@ -81,14 +89,16 @@ class _Print:
     def __init__(self, atoms: Sequence[Atom]) -> None:
         """A print of words of these atoms, that has made nothing yet."""
         self.atoms = atoms
-        self.words: dict[tuple[_Names | None, int], dict[int, tuple[str, tuple[int, ...]]]] = {}
+        self.words: dict[
+            tuple[_Names | None, _Offered | None], dict[int, tuple[str, tuple[int, ...]]]
+        ] = {}
         self.kept = 0
         self.made = 0
 
     def of(self, naming: _Names | None) -> dict[int, tuple[str, tuple[int, ...]]]:
         """The words of atoms made with these names, as far as they may be used now, with the
         names that each used."""
-        return self.words.setdefault((naming, naming.until if naming is not None else 0), {})
+        return self.words.setdefault((naming, naming.offers() if naming is not None else None), {})
 
     def keep(
         self,
@@ -332,16 +342,38 @@ class _Names:
 
     `said` holds the names in the order in which the words first used them, so that the print can
     give an atom its words again and mark again the names that they used (`replay`).
+
+    A name in `scopes` is one of a motion that defines numbers, by the motion's name (ADR 136):
+    it is offered only while that motion's block is printed (`block`), and its line is printed
+    there. Every other name is the statement's: it is offered everywhere else, and in a block too
+    unless the block takes none of them (`hosts`), and its line is printed at the top. What the
+    words of a formula or of an atom are depends on the names offered, so each is kept for the
+    names offered (`offers`): a block with no name of its own offers the statement's names, as
+    every other line does, and shares what they keep.
     """
 
-    def __init__(self, size: int, lets: Sequence[Let]) -> None:
-        """The names of a statement with `size` atoms."""
+    def __init__(
+        self, size: int, lets: Sequence[Let], scopes: Mapping[int, str] | None = None
+    ) -> None:
+        """The names of a statement with `size` atoms, and the motion of each name of one."""
         _spend(sum(_pass_work(one.expansion) for one in lets))
         self.size = size
         self.lets = lets
         self.until = len(lets)
         self.used: set[int] = set()
         self.said: list[int] = []
+        self.scopes = dict(scopes) if scopes else {}
+        self.within: str | None = None
+        self.hosts = True
+        # The names of each place, the statement's under None, each in order, made once: so the
+        # lines of each place pass over its own names alone.
+        self.members: dict[str | None, list[int]] | None = None
+        if self.scopes:
+            _spend(_TERM * len(lets))
+            members: dict[str | None, list[int]] = {}
+            for j in range(len(lets)):
+                members.setdefault(self.scopes.get(j), []).append(j)
+            self.members = members
         self.atom_of = {
             j: atom for j, one in enumerate(lets) if (atom := _lone_atom(one.expansion)) is not None
         }
@@ -358,7 +390,34 @@ class _Names:
             key=lambda name: (-len(name[1]), -name[0]),
         )
         self.work = _Work(_WORK)
-        self._shown: dict[tuple[int, frozenset[tuple[Monomial, Fraction]]], Polynomial] = {}
+        self._shown: dict[tuple[_Offered, frozenset[tuple[Monomial, Fraction]]], Polynomial] = {}
+
+    def offers(self) -> _Offered:
+        """Which names may be used now, as what is kept is keyed: those before `until`, of the
+        statement if `hosts`, and of the motion `within`. `within` is a motion only while the block
+        of one with names of its own is printed, so the key names the set of names offered."""
+        return self.until, self.within, self.hosts
+
+    def _offered(self, j: int) -> bool:
+        """Whether name `j` may be used now."""
+        if j >= self.until:
+            return False
+        scope = self.scopes.get(j)
+        return self.hosts if scope is None else scope == self.within
+
+    @contextmanager
+    def block(self, motion: str, hosts: bool) -> Generator[_Names | None]:
+        """The names with which the block of a motion that defines numbers is printed: with the
+        names of its own, if it has any, and those of the statement if `hosts`. A block with
+        neither is printed with no names, as one of "same_for_all" with no names of its own is."""
+        if self.members is None or motion not in self.members:
+            yield self if hosts else None
+            return
+        self.within, self.hosts = motion, hosts
+        try:
+            yield self
+        finally:
+            self.within, self.hosts = None, True
 
     def shown(self, a: Polynomial) -> Polynomial:
         """A formula with the names put in that print it shorter. Only a name whose formula has no
@@ -366,14 +425,15 @@ class _Names:
         looked at, and the atoms of its formula, before any is tried."""
         with _within(_PRINT_TOO_MUCH):
             _spend(_pass_work(a))
-            key = (self.until, frozenset(a.items()))
+            key = (self.offers(), frozenset(a.items()))
             if key not in self._shown:
                 _spend(_TERM * len(self.order) + self.reached)
                 here = _atoms_in(a)
                 tried = [
                     name
                     for name in self.order
-                    if name[0] - self.size < self.until and self.atoms[name[0] - self.size] <= here
+                    if self._offered(name[0] - self.size)
+                    and self.atoms[name[0] - self.size] <= here
                 ]
                 shown = _fold(a, tried, self.work) if tried else a
                 # Never print a form that is not the formula: the check is exact, as a polynomial.
@@ -387,7 +447,7 @@ class _Names:
     def word(self, atom: int) -> str | None:
         """The name to print for an atom, or for the number of a name, and else `None`."""
         j = atom - self.size if atom >= self.size else self.of_atom.get(atom)
-        if j is None or j >= self.until:
+        if j is None or not self._offered(j):
             return None
         if j not in self.used:
             self.used.add(j)
@@ -402,14 +462,20 @@ class _Names:
                 self.used.add(j)
                 self.said.append(j)
 
-    def lines(self, atoms: Sequence[Atom]) -> list[str]:
-        """The line of each name that the words used, or that such a line uses, in their order.
+    def lines(self, atoms: Sequence[Atom], motion: str | None = None) -> list[str]:
+        """The line of each name that the words used, or that such a line uses, in their order:
+        of the statement, at the top, or with `motion` of that motion, in its block (ADR 136).
 
         Each is printed with the names before it alone, so no line uses its own name or a later
-        one, and the lines read from the top down. A name that is used nowhere is not printed.
+        one, and the lines read from the top down. A name that is used nowhere is not printed. A
+        line in a block is printed with the names that the block offers.
         """
         lines: dict[int, str] = {}
-        for j in reversed(range(len(self.lets))):
+        if self.members is None:
+            places: Sequence[int] = range(len(self.lets) if motion is None else 0)
+        else:
+            places = self.members.get(motion, [])
+        for j in reversed(places):
             if j not in self.used:
                 continue
             self.until = j

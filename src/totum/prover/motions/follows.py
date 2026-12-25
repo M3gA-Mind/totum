@@ -382,6 +382,11 @@ def follow(
     about motions refuse such a choice, so write x. `ends` cannot use an `until` that divides yet:
     write it multiplied through. `follow` refuses rates that may have no derivative where they have
     a value, as the second checker does, also if no number of the motion is used.
+
+    A part of the rates, the start or the time may be named with `let` where it is built, as
+    `(v, -1 + let("big", y**3 + v**3))`: the words of each statement that speaks of the motion print
+    the name inside the motion's lines (ADR 136). A name of the motion's own unknowns and arguments
+    alone is taken, and one over the argument of `along` is refused when the statement is written.
     """
     # The second checker reads the length of a name first, and asks the rest of it of the
     # definition: `_ask_definition` does that below, in its words.

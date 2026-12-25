@@ -335,6 +335,50 @@ so: m * speed >= 0
   terms. To compare two statements, compare them without names: `in_words(replace(statement, lets=()))`.
 - Only names that the words use are printed, each with the names before it.
 
+### Names inside a definition
+
+A name of the unknowns and arguments of one [motion that defines numbers](../every-case/numbers-a-motion-defines.md)
+alone is printed inside that motion's lines, right after the first, which binds what it reaches:
+
+```python totum
+y, v, s = unknown("y"), unknown("v"), unknown("s")
+y1, v1 = unknown("y1"), unknown("v1")
+top = follow(
+    "top",
+    [(y, v), (v, -1 + let("big", (y + v) ** 3 + (y - v) ** 3)), (s, 1)],
+    of=[y1, v1],
+    start=[(y, y1), (v, v1), (s, 0)],
+    clock=s,
+    until=-v >= 0,
+)
+p, w = unknown("p"), unknown("w")
+
+
+@theorem
+def a_name_inside_a_definition():
+    with stated("the time to the top is not negative"):
+        return goes(
+            [(p, 0), (w, 0)],
+            [w > 0],
+            [ending("it is not negative", says(always=[top.end(s)(p, w) >= 0]))],
+            example=[p == 1, w == 1],
+        )
+```
+
+```text
+motion top of (y1, v1): y changes at the rate v, v changes at the rate big - 1, s changes at the rate 1 (its clock); at first: y - y1 == 0 and v - v1 == 0 and s == 0; it ends at the first moment at which -v >= 0
+each name stands for its formula at each moment of motion top, in each line of that motion
+big stands for 6 * y * v**2 + 2 * y**3
+top.y, top.v, top.s of (y1, v1) are y, v, s at that moment; each has a value only where -v is below 0 at the start, the motion goes on until that moment, and the rate of -v is above 0 then
+...
+```
+
+- The checker works out where a name goes from its formula: the file is as for any name. A name of a motion is
+  printed in its lines and in no other, and a name of the statement in a motion's lines only if it is one of
+  constants. Inside `same_for_all` a motion is printed with its own names alone.
+- The name costs its line and, once for each motion that has one, the line above it: about 90 B. It pays for a part
+  that is long or that repeats.
+
 ### The limits of names
 
 [ADR 124](../../adr/0124-names-in-the-printed-words.md) says why each of these is so.
@@ -354,8 +398,13 @@ so: m * speed >= 0
 - A name may not stand for a formula of what a part of the words binds inside it: the parameter of an integral, a
   number that an ending says there is or is said for each of, a number or field of `same_for_all`, the point of a
   premise, the root of `root_between`, a value of `there_is` with a witness, what a step has anew, what may be other
-  for each n, a coordinate of a field, an unknown of a motion that defines numbers, the position or a family value
-  of a sum over indices, or the clock of `emerges`. Write such a formula out where it is bound.
+  for each n, a coordinate of a field, the position or a family value of a sum over indices, or the clock of
+  `emerges`. Write such a formula out where it is bound.
+- A name of the unknowns and arguments of a motion that defines numbers is printed in that motion's lines
+  ([ADR 136](../../adr/0136-names-inside-a-definition.md)) if it is of one motion alone, and of no argument in which
+  the motion is differentiated (`along`), which its line of tangents moves after the name's line. A name of a motion
+  and of what is outside it, as `y**3 + p` or a name of two motions, is refused: name each part where it is. Two
+  motions do not share a name: a part of each has its own.
 - A name of a sum or a product comes only from how the statement was built. A name of one atom, such as a root that
   a law writes, may come from the code of the theorem before it. So a hint, a helper run before the statement, or an
   earlier part that names a root of the statement adds that name to its words. In
