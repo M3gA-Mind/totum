@@ -102,6 +102,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [fields in motions](docs/specs/language/claims.md#fields-in-motions), [what holds at every point](docs/specs/language/claims.md#what-holds-at-every-point),
   and [fields that are known to exist](docs/specs/language/claims.md#fields-that-are-known-to-exist), with premises
   around numbers the same for all and in [how a motion goes](docs/specs/goes.md#fields-and-premises)
+- [a bound on every partial derivative of order a to b at once](docs/specs/language/bounds.md), in `show` and
+  `everywhere`, read as the finite conjunction it is
 - [events that have to happen, and clocks that start again](docs/specs/every-case/lasts.md#events-that-have-to-happen-and-clocks-that-start-again),
   [whole numbers in motions](docs/adr/0108-whole-numbers-in-motions.md), and [questions answered by either
   side](docs/specs/language/claims.md#questions) (`whether`)

@@ -154,7 +154,8 @@ proof.
 The limits of proofs for every case, of motions, matrices, methods and the numbers that a motion defines, are on
 [a page of their own](proof-limits.md), with those of moments one after another, of claims at the moments of `when`,
 of questions about how a motion goes, of a moment that is assumed to come, of definitions whose rates divide, and of
-bounds on pi.
+bounds on pi. Those of a bound on every partial derivative at once (`partials_at_most`) are on
+[its page](bounds.md#where-it-stops): only in `show` and `everywhere`, an upper bound alone, and no prover step yet.
 
 ## Integrals
 

@@ -1,0 +1,82 @@
+# A bound on every partial derivative at once
+
+`partials_at_most(f, of=[x1, ..., xn], orders=(a, b), bound=B)` says that each partial derivative of `f` in the
+unknowns `of`, of an order from `a` to `b`, has a value and is at most `B` in size. It is one claim, however many
+partial derivatives that is: through order 9 in six unknowns it stands for 5,005 claims. `f` may be a list of
+formulas, all in one unit: the bound is then on every partial of each. The unknowns of `of` have no unit. With
+`a = 0` the formula itself is among them. See [ADR 147](../../adr/0147-a-bound-on-every-partial-at-once.md).
+
+## At every point
+
+`everywhere` takes it for true of fields at every point, with an example that meets each of its partials:
+
+```python
+from totum import *
+
+x, v, y = unknown("x"), unknown("v"), unknown("y")
+F = field("F", "1", of=[y], order=4)
+SMALL = everywhere(
+    [partials_at_most(F(y), of=[y], orders=(0, 3), bound=1)], at=[y], example=[(F, 0)]
+)
+
+
+@theorem
+def spring():
+    with SMALL:
+        return lasts([(x, v), (v, -x + F(x))], always=[x**2 + v**2 + 1 > 0])
+```
+
+The second checker prints (`python -m totum.certificates proofs.json`, a real run):
+
+```text
+spring
+  field F of (y) through order 4, defined at every point
+  at every point y: F(y) and each of its partial derivatives in y through order 3 has a value, not above 1 and not below -1
+  x changes at the rate v
+  v changes at the rate -x + F(x)
+  at first: x**2 + v**2 + 1 > 0
+  so, from then on: x**2 + v**2 + 1 > 0
+```
+
+At every point the formulas are polynomials in their unknowns and in fields at polynomials of them. A field needs
+its order: a jet of order j bounded through order b needs a field of order j + b at least. The example is checked
+against each partial in the range up to its degree, and against `B >= 0` past it.
+
+## In what `show` claims
+
+`show` may claim it of any formula of sums, products, roots, divisions, waves, `exp`, `log`, `atan`, `erf`, fields
+and numbers that a motion defines (these through order 1):
+
+```python
+x1, x2 = unknown("x1"), unknown("x2")
+
+
+@theorem(example=[x1 == 1, x2 == 0])
+def near_a_point_mass():
+    with stated("the potential of a point mass is bounded with its partials away from it"):
+        with given(x1**2 + x2**2 >= 1):
+            return show(
+                partials_at_most(1 / sqrt(x1**2 + x2**2), of=[x1, x2], orders=(0, 2), bound=6)
+            )
+```
+
+```text
+so: (1 / (sqrt(x1**2 + x2**2))) and each of its partial derivatives in (x1, x2) through order 2 has a value, not above 6 and not below -6
+```
+
+An example checks each of its partials there, exactly, up to 10,000 of them.
+
+## How a proof reads it
+
+A written proof uses a bound with the step `["partial", fact, k, alpha]`: from a fact `B - P >= 0` it gives the
+two bounds of one partial, worked out by the second checker, of the k-th formula at the multi-index `alpha`. It
+shows one with `["all_partials", P, B]`, once both bounds of every partial in the range are facts. The prover
+takes neither step in its search yet: a claim that needs one is stated, or proved by a written proof.
+
+## Where it stops
+
+- It is only in a claim of `show` and of `everywhere`: not in `given`, a motion's claims, a way of `goes`, an
+  ending of `tells`, or what `claimed_everywhere` claims of a chosen field. Each is refused by name.
+- It is an upper bound on the size of each partial alone: no lower or strict bound, and no other norm.
+- At every point, no root, division, `exp` or `log` of the points in its formulas.
+- A number that a motion defines is bounded through order 1 at most.

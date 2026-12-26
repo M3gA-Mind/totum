@@ -1,0 +1,137 @@
+# 147. A bound on every partial derivative of order a to b at once
+
+- **Status:** Accepted
+- **Date:** 2026-12-27
+
+## Context
+
+Claims about smooth motions bound many partial derivatives at once: "the force and its derivatives through
+order 3 are at most 1", "the potential and its first two derivatives are at most 6 away from the mass". Before
+this record each partial was an atom of its own, a field's jet ([ADR 105](0105-fields-of-unknown-shape-and-first-order-parts.md),
+[ADR 112](0112-fields-in-motions.md)), and a bound was one claim for each, or a sum of squares for each order. For
+two fields of twelve unknowns through order 3 that is 364 jets an order and a field, and a premise of about 41 KB.
+For a function of six unknowns through order 9 it is 5,005 claims.
+
+## Decision
+
+`partials_at_most(f, of=[x1, ..., xn], orders=(a, b), bound=B)` is one claim: each partial derivative of f in the
+unknowns `of`, of an order from a to b, has a value, not above B and not below -B. f may be a list of formulas: the bound
+is then on every partial of each. `show` may claim it, and `everywhere` may take it for true at every point
+([ADR 113](0113-what-holds-at-every-point.md)), with an example that meets each partial in the range.
+
+```python
+F = field("F", "1", of=[y], order=4)
+SMALL = everywhere(
+    [partials_at_most(F(y), of=[y], orders=(0, 3), bound=1)], at=[y], example=[(F, 0)]
+)
+```
+
+The second checker prints it as the conjunction it is:
+
+```text
+field F of (y) through order 4, defined at every point
+at every point y: F(y) and each of its partial derivatives in y through order 3 has a value, not above 1 and not below -1
+```
+
+With a >= 1: "each partial derivative of G(y, z) and c * G(y, z) in (y, z) of order 1 to 2 has a value, not above
+4 and not below -4". The sentence is made of words that the lines print already, so no name of a program that is
+taken today becomes a word of the printed text (`lets._LINE_WORDS`): "at most B in size" would have reserved
+`most` and `size`, which goals name.
+
+**In the file it is one atom, P, held in one shape of claim.** P is the largest size of those partials. Its atom
+(`"partials"`) holds a template: the formulas with each unknown put in by a fresh slot, the places of the slots it
+is in, its orders, and a formula for each slot, its members, which the writer gives as the unknowns themselves.
+A claim holds P only as `B - P >= 0`: P once, at the number -1 and the power 1, and B free of it
+(`certificates/bounds_shape.py`). So the claim is, at the members, the conjunction over each formula T and each
+multi-index alpha over the slots of `of` with a <= |alpha| <= b of |d^alpha T| <= B, and that each has a value.
+
+## How the second checker reads it (`certificates/bounded_partials.py`)
+
+1. **Rules.** A statement of a rule that takes none, `cases`, `there_is`, `refutes`, `whether`, `partials` and
+   every rule but `numbers` and the motions of `_FIELDS_IN_MOTION`, holds no P anywhere in its atoms, as a floor
+   or a least: so no walk over all the atoms of another rule meets one.
+2. **Parts.** P is only in a claim of `show`, or in a claim of a premise at every point, and in no atom: not in
+   `given`, `where`, rates, a start, `always`, a way or an event. Each is refused by name.
+3. **Slots.** The slots of a template are distinct unknowns of it alone: in no other part of the statement, not a
+   point, nothing fixed or moving, no unknown of a definition, with no bound, and in no other template. The
+   template's unknowns are its slots.
+4. **What a template is made of.** In a claim of `show`: sums, products, roots, one over, waves, e, logs, atan, erf,
+   jets and numbers that a motion defines, each smooth where it has a value; each jet at an argument that holds a
+   slot of `of` within its field's order by b more (j + b <= r), and such a number only itself, with b <= 1, as a
+   definition has order 1 ([ADR 119](0119-numbers-a-motion-defines.md)). At every point: polynomials in the slots
+   and in jets at polynomials of them alone (`Bound.total`), with the same orders of jets. So a premise's template
+   with the example put in is a polynomial in its slots.
+5. **A premise's example.** For each formula, each multi-index in range up to the formula's degree in the slots of
+   `of` gives two proofs, that the partial at the members is at most B and at least -B; if a multi-index in range
+   is past the degree of some formula, B >= 0 is shown once more. Each count is spent before anything is listed.
+
+**Two steps read and show it.** `["partial", fact, k, alpha]` gives, from a fact `B' - P >= 0` with P among the
+atoms with a value, `B' - D >= 0` and `B' + D >= 0`, where D is the partial at alpha of the k-th formula, worked out
+by `_change` along the slots ([ADR 94](0094-replay-partial-derivatives-in-equations.md)'s replay) and rebuilt at the
+members by looking up each atom that holds a slot (a jet as `points._instance` does, a defined number by its key,
+a wave, e, a log, a root, one over, atan or erf by what it is of). Nothing of D is read from the file, and no slot
+may be left in it. `["all_partials", P, B]` gives `B - P >= 0` once both bounds of each partial are facts; their
+count, worked out by the binomial in whole numbers, is spent first ([ADR 129](0129-bounded-work-for-every-check.md)):
+orders 0 to 32 in 40 slots, about 10^20, are refused before any is listed.
+
+**Where other statements read it.** `Placed` puts in for P only the same bound here: a lone atom of a template with
+the same key, slots, orders and members, with the formulas put in. The last branch of `Placed` takes only the kinds
+that reach it, an unknown, one over something, and a jet in a rule about numbers, and refuses any other. A premise
+at a point (`_instance`) finds P again at the points, as it finds a jet. `use` gives P its value, as a number that
+a motion defines. The key of a template names its slots by their place, and keys its jets and defined numbers as
+every key does (`shapes._template_key`).
+
+**Every walk over atoms refuses a kind it does not know** (`atoms._KINDS_READ`): `_parts_reached`, `_made_of`,
+`frees`, `_let_exist`, the keys, `_atom_rate` and `_instance` send P to its members, and a kind added later to a
+refusal, not to what it is of. P is opaque to `_vanishes`, has no rate, and has a value whatever is true only if
+its template is of polynomials in jets.
+
+**Names** (ADR 124) are not of a P atom or of a slot; a claim with P prints as its sentence, with names in B and
+the members only.
+
+## Why it cannot let a false claim through
+
+At a point zeta of the slots, each formula of a template has a value on an open set Omega_T (one over: not 0; a
+log: above 0; a root of what a slot of `of` reaches: above 0 when b >= 1; a defined number: in its open set D;
+a field: everywhere), and is C^b there: a jet of index j of a field of order r is C^(r - j) (ADR 105), a defined
+number C^1 (ADR 119), each other kind C^infinity where it has a value. So every d^alpha T with |alpha| <= b exists
+and is continuous, and one multi-index stands for every order of mixed differentiation (Schwarz). P is the largest
+of finitely many continuous functions there.
+
+- **A hypothesis gives one conjunct.** `partial` works D out by the chain rule, and puts the members in by finding
+  atoms, not by making them; a premise is used only at points a proof names, and finds P again there. An upper
+  bound on P from any fact is an upper bound on each conjunct.
+- **A conclusion needs every conjunct.** `all_partials` asks both bounds of each, at each formula and multi-index.
+- **An example meets every conjunct.** At every point a template is a polynomial in its slots with the example put
+  in, so its partials past its degree are 0, and each other one is shown.
+- **It means the same in every statement that reads it,** by the key and `Placed`, and is never taken for a formula:
+  with P := 3, a shown `2 - P >= 0` would be `-1 >= 0`.
+
+## What was decided against
+
+- **A new kind of claim**, which every reader of claims would have had to learn. An atom held in one shape reuses
+  the readers of formulas, and is refused, by kind, wherever it is not taken.
+- **An atom over the statement's own unknowns, with no template**: `use` at x := 3 would then read the partials
+  of a constant.
+- **Checking smoothness by `_change` levels**, as ADR 125's step 8: it would ask every jet through order b to be an
+  atom of the file. The orders are asked of each atom instead.
+- **Any formula in a premise's template**: with e of a slot, |e^y| <= 0 at every y would be met by an example of
+  0 for a field, with one proof of 0 >= 0. Premises take what they take today.
+- **Expanding P on read**: the cost that the claim is for avoiding.
+
+## What is not done
+
+- P in a way of `goes`, an ending of `tells`, `given`, or claimed of what `same_for_all` chooses; a strict or a
+  lower bound; norms other than the largest partial; "every order".
+- The prover takes the steps `partial` and `all_partials` in no search: a written proof checks, and a stated goal
+  is open. A premise with P is not used at points by the search either. The prover writes no template with e or a
+  log of a slot, and a bound at an example is checked by its partials only up to 10,000 of them.
+- A number that a motion defines in a template has order 1 (b <= 1): higher orders wait for its derivatives of
+  higher order.
+
+## Consequences
+
+- Atoms of the kind `partials` (`atoms.Bound`); the steps `partial` and `all_partials`; an entry of
+  `examples_shown` for such a premise claim is `{"partials": [proof, ...]}`.
+- The word `partials_at_most` (`prover/core/bounds.py`), its page `docs/specs/language/bounds.md`.
+- Every program without the word reads, checks and prints as before.
