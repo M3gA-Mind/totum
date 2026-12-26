@@ -273,7 +273,9 @@ class Statement:
       in the file, and not in the words. `_check_tells` argues why its proof is enough.
     - "goes": for each motion that obeys `rates` and begins as `start` says, cut where a claim of
       `throughout` first fails, in which the unknowns in `fixed` never change, and that goes as
-      each of `assumed` says, one of `endings`, its ways, is true. An ending is true of a motion if
+      each of `assumed` says, one of `endings`, its ways, is true. With `past`, it speaks of each
+      motion through the start whose past, the motion of the rates times minus one from there, cut
+      as this one is, goes as each of `past` says (ADR 141). An ending is true of a motion if
       there are numbers for its `some` with which all of its `says` are. With `exact`, it is said
       only where each unknown in `fixed` is a fraction. `_check_goes` argues why its proof is
       enough. Nothing builds on it but another "goes": it is no link of any other rule.
@@ -359,6 +361,11 @@ class Statement:
     assumed: list[Ending] = field(default_factory=list)
     """For "goes": what each motion that it speaks of is assumed to do, each without a name. For the
     "joined" that shows a part of one of its ways: the same, which an `assumed` link may take."""
+    past: list[Ending] = field(default_factory=list)
+    """For "goes": what each motion that it speaks of was before its start, each without a name, as
+    parts of the motion from that start with each rate times minus one (ADR 141). The file calls it
+    `before`. No proof reads it: no link takes it, and nothing builds on it but the readers that
+    compare it, each list with its own."""
     exact: bool = False
     """For "goes": that it speaks only of fractions for the unknowns in `fixed`."""
     open: str = ""

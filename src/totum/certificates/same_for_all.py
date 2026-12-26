@@ -183,16 +183,18 @@ def _ask_numbers(s: Statement, frees: _Frees, *, alone: bool = True) -> None:
             "taken yet",
         )
     # An assumption of "goes" is taken for true of each motion that it speaks of, as `throughout`
-    # is: with only numbers in it, `always c <= 0` with a hidden c = 1 would leave no motion.
-    assumed = [of for one in inner.assumed for part in one.says for _, of in part.goal]
-    assumed += [of for one in inner.assumed for part in one.says for _, of in part.always]
+    # is: with only numbers in it, `always c <= 0` with a hidden c = 1 would leave no motion. So is
+    # what it says of the past (ADR 141), which would leave no past.
+    ends = [*inner.assumed, *inner.past]
+    assumed = [of for one in ends for part in one.says for _, of in part.goal]
+    assumed += [of for one in ends for part in one.says for _, of in part.always]
     for of in [*(of for _, of in [*inner.throughout, *inner.start]), *assumed]:
         _ask_moves(s, of, frees)
     # So is the `when` of a part, which says at which moments its `so` is: of the numbers alone it
     # is so at every moment or at none, and a bad choice of number would make it so at none.
     for _, of in _whens(inner):
         _ask_moves(s, of, frees, _AT_ITS_MOMENTS)
-    parts = [part for one in inner.assumed for part in one.says]
+    parts = [part for one in ends for part in one.says]
     come = [of for part in parts if part.sure for _, of in part.goal]
     why = _choosing_a_moment(inner.atoms, come, numbers, s.fields_chosen.keys())
     _ask(why is None, why or "")
@@ -301,7 +303,8 @@ def _choosing_a_moment(
 def _ask_hypotheses_keep_a_value(s: Statement) -> None:
     """What is taken for true of the motion has a value whatever the numbers are (ADR 126).
 
-    That is its rates, what holds at first and at every moment, and what a "goes" assumes; in
+    That is its rates, what holds at first and at every moment, and what a "goes" assumes and says
+    of the past; in
     `lasts` the claims that last are its start; and the `when` of a part of an ending or a way,
     which its `so` takes for true. No atom of them that may have no value, such as a
     root, one over something, a log, or a number that a motion defines, is made of a number or a
@@ -321,8 +324,13 @@ def _ask_hypotheses_keep_a_value(s: Statement) -> None:
     inner = s.inner
     assert inner is not None
     taken = [*inner.rates.values(), *(of for _, of in [*inner.start, *inner.throughout])]
-    taken += [of for one in inner.assumed for part in one.says for _, of in part.goal]
-    taken += [of for one in inner.assumed for part in one.says for _, of in part.always]
+    # And what it says of the past (ADR 141), which is taken for true of the motion run back.
+    taken += [
+        of for one in [*inner.assumed, *inner.past] for part in one.says for _, of in part.goal
+    ]
+    taken += [
+        of for one in [*inner.assumed, *inner.past] for part in one.says for _, of in part.always
+    ]
     # And the `when` of a part, which its `so` takes for true at its moments.
     taken += [of for _, of in _whens(inner)]
     why = _losing_a_value(inner.atoms, taken, s.chosen.keys(), s.fields_chosen.keys(), inner.values)

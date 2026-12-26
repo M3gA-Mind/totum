@@ -84,3 +84,5 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 139](0139-a-chosen-field-said-to-be-a-polynomial.md) lets `same_for_all` say that a field it chooses is a polynomial with fractions for its coefficients, with `polynomial=[...]`, and then takes only such a witness for it.
 
 [ADR 140](0140-several-claims-under-one-choice.md) lets the `show` of `same_for_all` give a list of claims, so that one choice of numbers and fields serves each of them, checks each as one claim and asks that all give one formula, one witness and one list of what is given of the lists.
+
+[ADR 141](0141-motions-with-a-past.md) lets `goes` say what each motion was before its start, as parts of the motion with each rate times minus one, so a limit as t goes to minus infinity can be stated; splits and the side yes of a question compare it, each list of assumptions apart, and no proof reads it yet.

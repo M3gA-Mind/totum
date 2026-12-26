@@ -44,7 +44,7 @@ _FOR_EVER = frozenset(("never", "never_when", "again", "then_never"))
 _COMPARED = frozenset(
     (
         *("rule", "atoms", "given", "start", "throughout", "rates", "fixed", "endings"),
-        *("assumed", "exact", "follows", "everywhere", "in_start", "bounds"),
+        *("assumed", "past", "exact", "follows", "everywhere", "in_start", "bounds"),
     )
 )
 """The fields of a "goes" that its words read, which the side yes is compared by with what is
@@ -183,6 +183,9 @@ def _check_whether_it_goes(s: Statement, data: Json, before: Sequence[Statement]
         _ask(why is None, why or "")
         s.answer = "answer: yes, all of it is so"
         return
+    # The side no of a motion with a past needs a motion of the rates times minus one from the
+    # point that meets the past, shown to go on long enough: not done (ADR 141).
+    _ask(not asked.past, "a question about motions with a past has no answer no, so far")
     fields = ("side", "point", "clock", "fails", "statement", "lasting", "sure")
     _only(answer, fields, "an answer has a field that is not read")
     point = _point(asked, answer.get("point"))
@@ -246,6 +249,13 @@ def _says_what_is_asked(asked: Statement, other: Statement) -> str | None:
             Counter(_ending_key(ours, one)[1:] for one in asked.assumed),
             Counter(_ending_key(theirs, one)[1:] for one in other.assumed),
             "it assumes something else",
+        ),
+        # A list of its own (ADR 141): a part moved from the past to what is assumed from the start
+        # on would have the same key in one list as in the other.
+        (
+            Counter(_ending_key(ours, one)[1:] for one in asked.past),
+            Counter(_ending_key(theirs, one)[1:] for one in other.past),
+            "it says something else of the past",
         ),
         (_defined(asked), _defined(other), "a motion defines other numbers"),
     )
@@ -901,8 +911,9 @@ def _check_shown(
     Its rates are those asked and the clock's, the number 1; it is given the pin of each fixed
     unknown, and starts at the pin of each moving one and the clock at 0; what holds at every
     moment, what is fixed, and the motions that define numbers are those asked; it assumes
-    nothing, takes no premise or derivative in the start, and is not `exact`. Its one way is E, by
-    its key less the name. Each bound that its proofs took is one that the point meets.
+    nothing, of its past or from the start on (ADR 141: a past that no motion has would leave F
+    about no motion), takes no premise or derivative in the start, and is not `exact`. Its one
+    way is E, by its key less the name. Each bound that its proofs took is one that the point meets.
     """
     ours, theirs = _Keys(atoms), _Keys(shown.atoms)
     _spend(_TERM * (len(atoms) + len(shown.atoms)))
@@ -928,9 +939,13 @@ def _check_shown(
     for there, here, why in checks:
         _ask(there == here, f"the motion from the point is another one: {why}")
     _ask(
-        not shown.assumed and not shown.everywhere and shown.in_start is None and not shown.exact,
-        "the motion from the point assumes nothing, takes no premise or derivatives in the "
-        "start, and is not of fractions alone",
+        not shown.assumed
+        and not shown.past
+        and not shown.everywhere
+        and shown.in_start is None
+        and not shown.exact,
+        "the motion from the point assumes nothing, of its past or from the start on, takes no "
+        "premise or derivatives in the start, and is not of fractions alone",
     )
     _ask(len(shown.endings) == 1, "the motion from the point goes one way, the other side")
     _spend(_TERM * (len(other.says) + len(shown.endings[0].says)))

@@ -87,7 +87,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [one method for every start](docs/specs/methods.md) that says how a motion ends, always stops, and is never wrong: for
   a ball thrown up from a planet, and for two bodies that pull on each other
 - [what each motion does for the rest of its life](docs/specs/goes.md), as one of some ways with no method (`goes`),
-  for the motions that go as assumed, split by a comparison (`either_fixed`) or by the whole life of a claim (`either`)
+  for the motions that go as assumed, split by a comparison (`either_fixed`) or by the whole life of a claim (`either`),
+  also of motions [with a past](docs/specs/goes.md#a-motion-with-a-past), as limits when t goes to minus infinity, which
+  can be stated and asked, and which no proof uses yet
 - [methods that follow the motion](docs/specs/methods.md#a-method-that-follows-the-motion): a method keeps a place for
   the state, `lasts_for` shows that a motion goes on for a time in a closed box where its rates are smooth, and
   `moves_on` follows it there, as a damped spring with a cubic force is followed in steps until it swings past 1

@@ -295,6 +295,8 @@ def _said(s: Statement) -> list[Polynomial]:
     said += [of for pair in s.steps.values() for of in pair]
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
     said += [of for one in s.assumed for part in one.says for _, of in [*part.goal, *part.always]]
+    # And what "goes" says of the past (ADR 141), which says no moment, as an assumption does.
+    said += [of for one in s.past for part in one.says for _, of in [*part.goal, *part.always]]
     # The words of a part that says something at the moments of its `when` name these.
     said += [of for one in s.endings for part in one.says for _, of in [*part.so, *part.when]]
     # The words of a part with a deadline, or with a first moment, name these.
@@ -784,7 +786,7 @@ def _bound(s: Statement) -> tuple[set[int], list[Definition]]:
     # And each claim under one choice (ADR 140), whose views bind the numbers too.
     inside = [*s.under_one_choice, *_inside(s)]
     for one in (s, *inside):
-        for ending in (*one.endings, *one.assumed):
+        for ending in (*one.endings, *one.assumed, *one.past):
             found |= ending.some
             for part in ending.says:
                 found |= part.each
@@ -1179,7 +1181,11 @@ def _words(
             else "at every moment",
             s.throughout,
         ),
-        ("at first", [*s.start, *([(">", _add({}, s.must, -1))] if s.must is not None else [])]),
+        (
+            # A motion with a past does not begin at its start (ADR 141).
+            "at the start" if s.past else "at first",
+            [*s.start, *([(">", _add({}, s.must, -1))] if s.must is not None else [])],
+        ),
         (goal, s.goal),
         (
             f"so, at every moment up to {time}" if encloses else words.get(s.rule, "so"),
@@ -1290,7 +1296,23 @@ def _words(
         for ending in s.endings:
             told(f"the answer '{ending.name}' says that ", ending)
     if s.rule == "goes":
-        if s.assumed:
+        if s.past:
+            # The motion of the rates times minus one from the start is the motion run back: its
+            # later moments are the moments before the start (ADR 141). Each word is one that no
+            # name may be already, so no program that names a formula is refused for it.
+            lines.append(
+                "for each motion through such a start which, before the start, was as follows, "
+                "said of the motion from that start with each rate times minus one, so that a "
+                "later moment of that motion is a moment before the start:"
+            )
+            for one in s.past:
+                told("before: ", one)
+            if s.assumed:
+                lines.append("and which, from the start on, goes as follows:")
+                for one in s.assumed:
+                    told("assumed: ", one)
+            lines.append("each such motion goes one of these ways, which is then true of it:")
+        elif s.assumed:
             lines.append("for each motion from such a start that goes as follows:")
             for one in s.assumed:
                 told("assumed: ", one)

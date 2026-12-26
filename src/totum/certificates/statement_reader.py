@@ -36,6 +36,7 @@ from .endings import (
     _read_endings,
     _read_moment,
     _read_moments,
+    _read_past,
 )
 from .follows import _IN_RATES, _check_definitions, _read_definitions
 from .formulas import _has_derivative_jet, _reachable, _unknowns
@@ -165,7 +166,10 @@ _FIELDS = {
     "comes_back": {*_MOTION, "back"},
     "handover": {"links"},
     "tells": {*_MOTION, "endings", "method", "tangent", "in_start", "follows"},
-    "goes": {*_MOTION, "ways", "assuming", "exact", "by", "tangent", "in_start", "follows"},
+    "goes": {
+        *_MOTION,
+        *("ways", "assuming", "before", "exact", "by", "tangent", "in_start", "follows"),
+    },
     "no_closed_orbit": {*_MOTION, "weight", "proofs"},
     "there_is": {"witness"},
     "there_is_by": {"terms", "proofs"},
@@ -307,13 +311,14 @@ def _read_fields(data: Json) -> None:
 
 def _moments_written(data: Json) -> int:
     """How many moments one after another a statement writes, in its own list and in the parts
-    of its endings, ways and assumptions, as they are written."""
+    of its endings, ways and assumptions, and of what it says of the past (ADR 141), which refuses
+    them once read: as they are written."""
 
     def listed(found: Json) -> list[Json]:
         return found if isinstance(found, list) else []
 
     count = len(listed(data.get("moments")))
-    for word in ("endings", "ways", "assuming"):
+    for word in ("endings", "ways", "assuming", "before"):
         for one in listed(data.get(word)):
             for part in listed(one.get("says") if isinstance(one, dict) else None):
                 count += len(listed(part.get("moments") if isinstance(part, dict) else None))
@@ -804,6 +809,7 @@ def _read_claims(
             else []
         ),
         assumed=_read_assumed(data.get("assuming", []), atoms) if goes else [],
+        past=_read_past(data["before"], atoms) if goes and "before" in data else [],
         exact=exact,
         open=" ".join(data["open"].split()) if "open" in data else "",
         weight=_polynomial(data["weight"], n) if data["rule"] == "no_closed_orbit" else None,

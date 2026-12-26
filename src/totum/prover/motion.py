@@ -182,6 +182,9 @@ class Shown:
     record of `goes.py`."""
     assuming: tuple[Any, ...] = ()
     """For "goes": what it assumes of each motion, each an `Ending` of `methods.py`, unnamed."""
+    past: tuple[Any, ...] = ()
+    """For "goes": what it says of the past of each motion, each an `Ending` of `methods.py`,
+    unnamed: parts of the motion from the start with each rate times minus one (ADR 141)."""
     exact: bool = False
     """For "goes": that it speaks only of fractions for what is fixed."""
     open: str = ""
@@ -262,10 +265,10 @@ class Shown:
         if self.rule not in FIELDS_IN_MOTION and (self.rates is not None or self.rule == "repeats"):
             said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
             said += [claim for at in self.moments for claim in at.claims()]
-            # The ways of `goes`, and what it assumes, are what it says too.
+            # The ways of `goes`, and what it assumes and says of the past, are what it says too.
             said += [
                 claim
-                for one in (*self.endings, *self.assuming)
+                for one in (*self.endings, *self.assuming, *self.past)
                 for part in one.parts
                 for claim in part.claims()
             ]
@@ -298,7 +301,7 @@ class Shown:
 
         parts = [
             claim
-            for one in (*self.endings, *self.assuming)
+            for one in (*self.endings, *self.assuming, *self.past)
             for part in one.parts
             for claim in part.claims()
         ]
@@ -406,7 +409,7 @@ class Shown:
         ]
         # And the ways of `tells` and `goes`, and what `goes` assumes (ADR 122), as
         # `certificates/` reads them: their numbers are another for each motion.
-        ways = (*self.endings, *self.assuming)
+        ways = (*self.endings, *self.assuming, *self.past)
         formulas += [claim.of for one in ways for part in one.parts for claim in part.claims()]
         numbers = {n for one in ways for n in one.some}
         numbers |= {n for one in ways for part in one.parts for n in part.for_each}

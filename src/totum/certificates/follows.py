@@ -329,6 +329,8 @@ def _without_held(s: Statement) -> Statement:
             s, start=[], throughout=[], always=[], goal=[], moments=chain_less(s.moments)
         )
     if s.rule == "goes":
+        # What it says of the past is left in, so a number that a motion defines is not in it, so
+        # far (ADR 141).
         return replace(
             s, start=[], throughout=[], endings=said_less(s.endings), assumed=said_less(s.assumed)
         )

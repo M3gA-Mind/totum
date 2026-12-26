@@ -404,6 +404,10 @@ A `goes` may have a field and `everywhere` ([ADR 122](../../adr/0122-premises-ar
 premise of a side is one of this one's, word for word; the `number` and `after` of `either` are no points; and the
 claim of `either_fixed` has no jet.
 
+A `goes` may have `before`, in the form of `assuming`, never empty: what each motion was before its start, of the
+motion with each rate times minus one ([ADR 141](../../adr/0141-motions-with-a-past.md), [goes](../goes.md#a-motion-with-a-past)).
+No link takes it; a side and a side yes have the same `before`, compared apart from `assuming`.
+
 A part of an assumption with `goal` may wait only while the joined has waited for nothing: after that it gives only
 its `always`, and what was so at the moment reached is forgotten. A forged file that puts such a part after a link that
 waits, to show `t >= 5` and `t <= 1` at one moment, is refused ([test](../../../tests/test_goes.py)).

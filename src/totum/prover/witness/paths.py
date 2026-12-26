@@ -561,7 +561,9 @@ def _stated(table: _Table, shown: Shown) -> dict[str, Any]:
     if shown.rule == "goes":
         exact = {"exact": True} if shown.exact else {}
         assumed = {"assuming": _endings(table, shown.assuming, False)} if shown.assuming else {}
-        return {**data, "ways": _endings(table, shown.endings), **assumed, **exact}
+        # What it says of the past (ADR 141), only when it says something.
+        past = {"before": _endings(table, shown.past, False)} if shown.past else {}
+        return {**data, "ways": _endings(table, shown.endings), **assumed, **past, **exact}
     assert shown.rule == "tells", shown.rule
     return {**data, "endings": _endings(table, shown.endings)}
 

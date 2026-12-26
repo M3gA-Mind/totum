@@ -502,7 +502,12 @@ def _ask_no_defined_numbers(
     choice would leave it no value, and the statement would say nothing.
     """
     said = [*inner.given, *inner.always, *inner.start, *inner.throughout, *inner.goal]
-    said += [c for one in (*inner.endings, *inner.assuming) for p in one.parts for c in p.claims()]
+    said += [
+        c
+        for one in (*inner.endings, *inner.assuming, *inner.past)
+        for p in one.parts
+        for c in p.claims()
+    ]
     formulas = [*(inner.rates or {}).values(), *(claim.of for claim in said)]
     parts = [part for one in formulas for part in _parts_of(one)]
     defined = [name for name in _all_names_in(*parts) if name.follow is not None]
@@ -524,7 +529,8 @@ def _ask_no_defined_numbers(
 
     taken = [*(inner.rates or {}).values()]
     taken += [claim.of for claim in (*inner.start, *inner.throughout)]
-    taken += [c.of for one in inner.assuming for p in one.parts for c in p.claims()]
+    # And what it says of the past (ADR 141), taken for true of the motion run back.
+    taken += [c.of for one in (*inner.assuming, *inner.past) for p in one.parts for c in p.claims()]
     # And the `when` of a part of an ending or a way, which its `so` takes for true.
     taken += [c.of for one in inner.endings for p in one.parts for c in p.when]
     table = _Table()
@@ -545,7 +551,7 @@ def _ask_no_chosen_moment(inner: Shown, numbered: set[int], fields: Sequence[Fie
     """
     from totum.prover.witness.table import _Table
 
-    says = [part for one in inner.assuming for part in one.parts]
+    says = [part for one in (*inner.assuming, *inner.past) for part in one.parts]
     table = _Table()
     table.premises = inner.everywhere
     come = [table.formula(claim.of) for part in says if part.sure for claim in part.once]
@@ -622,8 +628,10 @@ def _ask_said(
     # And the moments of `so` in `lasts`, and each flight before an event that has to happen.
     taken += [*inner.so_when, *(j.below for j in inner.events if j.below is not None)]
     # And what `goes` assumes of each motion, which is taken for true of it as `throughout` is.
-    taken += [one for ending in inner.assuming for part in ending.parts for one in part.always]
-    taken += [one for ending in inner.assuming for part in ending.parts for one in part.once]
+    # And what it says of the past (ADR 141), which would leave no past.
+    ends = (*inner.assuming, *inner.past)
+    taken += [one for ending in ends for part in ending.parts for one in part.always]
+    taken += [one for ending in ends for part in ending.parts for one in part.once]
     any_moment = "is taken for true at every moment, at first, or at an event"
     # And the `when` of a part of an ending or a way, which its `so` takes for true at its moments.
     its_own = "is a `when`, which is taken for true at its own moments"
@@ -692,7 +700,7 @@ def _said_inside(
     said = [*(inner.rates or {}).values()]
     said += [one.of for one in inner.given if not any(one is other for other in witnessed)]
     said += [one.of for one in (*inner.always, *inner.start, *inner.throughout, *inner.goal)]
-    parts = [part for one in (*inner.endings, *inner.assuming) for part in one.parts]
+    parts = [part for one in (*inner.endings, *inner.assuming, *inner.past) for part in one.parts]
     said += [claim.of for part in parts for claim in part.claims()]
     said += [claim.of for at in inner.moments for claim in at.claims()]
     said += [of for jump in inner.events for of in jump.steps.values()]

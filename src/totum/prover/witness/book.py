@@ -674,7 +674,7 @@ def _say(table: _Table, shown: Shown) -> None:
     said = [*shown.given, *shown.each, *shown.large, *(one for j in shown.events for one in j.when)]
     said += [*shown.throughout, *shown.start, *shown.goal, *shown.always, *shown.so_when]
     said += [claim for moment in shown.moments for claim in moment.claims()]
-    for one in (*shown.endings, *shown.assuming):
+    for one in (*shown.endings, *shown.assuming, *shown.past):
         said += [claim for part in one.parts for claim in part.claims()]
     said += [claim for premise in shown.everywhere for claim in (*premise.where, *premise.claims)]
     for claim in said if shown.on is None else [*said, shown.on]:

@@ -206,6 +206,79 @@ takes none in its rates, as its side no needs a `lasts_for` with them, which tak
 [`test_defined_numbers_in_goes_rates.py`](../../tests/test_defined_numbers_in_goes_rates.py) has the programs and the
 refusals.
 
+## A motion with a past
+
+`before=[...]` says what each motion was before its start, as `assuming` says what it does from the start on. Each
+part speaks of the motion from the start with each rate times minus one: its later moments are the moments before the
+start. So "as t goes to minus infinity, g tends to L" is a part about that motion, beside one that it goes on for ever
+back ([ADR 141](../adr/0141-motions-with-a-past.md)). The system need not be one that runs the same both ways:
+the checker reads the rates as written, with the other sign.
+
+```python
+# x shrinks as e^(-t). Run back from its start, it grows past every size.
+x, c, a, N = unknown("x"), unknown("c"), unknown("a"), unknown("N")
+decay = [(x, -x), (c, 1)]
+back_for_ever = says(once=[-c - N > 0], for_each=[N], sure=True)
+from_far = says(once=[x**2 - N >= 0], always=[x**2 - N >= 0], for_each=[N])
+within = ending("it stays within a", says(always=[a**2 - x**2 >= 0]))
+
+
+@theorem
+def it_shrinks():
+    return lasts(decay, always=[], never_falls=[a**2 - x**2 >= 0])
+
+
+@theorem
+def each_motion_from_far_stays_within_its_start():
+    return goes(
+        decay,
+        [x == a, c == 0],
+        [within],
+        before=[back_for_ever, from_far],
+        by=answers(within, [it_shrinks]),
+    )
+```
+
+The checker prints:
+
+```text
+x changes at the rate -x
+c changes at the rate 1
+a never changes
+at the start: x - a == 0 and c == 0
+for each motion through such a start which, before the start, was as follows, said of the motion from that start with each rate times minus one, so that a later moment of that motion is a moment before the start:
+before: all of this is so
+for each number N the motion gets to a moment, at the start or later, at which: -c - N > 0
+before: all of this is so
+for each number N there is a moment, at the start or later, unless the motion ends first: x**2 - N >= 0
+from that moment on, for that N: x**2 - N >= 0
+each such motion goes one of these ways, which is then true of it:
+the way 'it stays within a' says that all of this is so
+from the start on: -x**2 + a**2 >= 0
+```
+
+With `assuming` too, "and which, from the start on, goes as follows:" comes before its lines.
+
+- **A limit as t goes to minus infinity.** `says(once=[near], always=[near], for_each=[N])` with
+  `near = (g - L)**2 * (1 + N**2) <= 1` is "for each eps, from some moment back, g is within eps of L". Pair it with
+  `says(once=[-c - N > 0], for_each=[N], sure=True)`, with c a clock of rate 1, so that the motion goes on for ever
+  back: else a past that ends meets every part that only comes "unless the motion ends first". L is a fixed number,
+  or a `some` number of an `ending` in `before`.
+- **No proof uses the past yet.** A way is shown of every motion from the start, whatever its past, by `answers` or a
+  split. The sides of a split, and the side yes of a question, say the same of the past, word for word, each list
+  kept apart from what is assumed from the start on.
+- **Numbers.** A `some` number of the past is its own: no other part, assumption or way names it. A `for_each` may be
+  named again in a part from the start on. Inside `same_for_all`, nothing in the past names a chosen number and
+  nothing that moves, no chosen number is in a moment of the past that is assumed to come, and none is in an atom of
+  it that may have no value: each would leave no past to speak of.
+- **Not yet:** a premise at every point, derivatives in the start, a field or a number that a motion defines in the
+  past; a proof that takes a claim from the past to the start; and the side no of a question about motions with a
+  past.
+
+Before you state one, ask: does each part speak of the motion run back, with `-c` for a clock that runs forward? Does
+`throughout` hold of the whole past that you mean, as it cuts the motion both ways? Does a motion with that past
+exist? Each mistake leaves a claim that says nothing, and the words print it.
+
 ## Why it is so
 
 A way shown by `answers` is shown for all motions at once, by a [`joined`](every-case/joining.md) for each thing that
@@ -288,3 +361,5 @@ these ways". A side yes prints "answer: yes, all of it is so".
   by a deadline or says what is so up to it, and no failing place after a moment that is not a first moment;
   no `throughout` with `==` or `!=`; no premise, field or derivative in the start; and no number that a motion defines
   in `given`, `start` or `throughout`, so far.
+- A motion with a past ([above](#a-motion-with-a-past)) gives a proof nothing from its past: no rule carries a claim
+  of the past, or a limit at minus infinity, to the start, and a question about it has no answer no, so far.

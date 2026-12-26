@@ -153,7 +153,9 @@ claim that it cannot show, with a case if it finds one.
 - `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
   See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
 - [`goes`](../goes.md#limits) is no link of any rule but another `goes`. A number of one of its ways is a formula, never
-  where something settles. An assumed `always` is never refuted by a moment that is sure to come.
+  where something settles. An assumed `always` is never refuted by a moment that is sure to come. What it says
+  [before the start](../goes.md#a-motion-with-a-past) gives a proof nothing yet: no rule carries a claim of the past,
+  or a limit at minus infinity, to the start ([ADR 141](../../adr/0141-motions-with-a-past.md)).
 - [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic
   length and polynomial terms. The ranges start at zero and can include the next index. Arbitrary
   intervals, nested folds and symbolic extrema are outside this rule.
@@ -213,6 +215,8 @@ a `goes` from it that goes the other side, and a `lasts_for`
 - What holds at every moment is of `>` and `>=` alone. What is asked takes no premise, field or derivative in the
   start, and no number that a motion defines in what is given, at first, at every moment or in its rates: the side
   no needs a `lasts_for` with those rates, which takes none. In a way or an assumption one is taken.
+- A question about motions with a past has no answer no yet: it would need a motion of the rates times minus one
+  from the point that meets the past, shown to go on long enough ([ADR 141](../../adr/0141-motions-with-a-past.md)).
 - The other side of a chain that fails at what is so from its last moment on has one moment more than the chain, and
   a statement holds at most 16 moments. So a way of 16 moments that fails so has no answer no.
 - A first moment of the other side is of a polynomial of unknowns, and with `==` not above zero at the point; a formula
