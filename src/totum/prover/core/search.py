@@ -16,6 +16,7 @@ from math import isqrt, lcm
 from totum.errors import ChemError
 from totum.prover.core.arithmetic import _has_waves, _Key, _multiply, _reduce_waves, _written_out
 from totum.prover.core.cases import _HIGH_DEGREE, _a_case, _Case, _cases, _value
+from totum.prover.core.signs import _found_no_sign, _remembered
 from totum.prover.core.state import _PLAIN, _exps, _logs, _Name, _names, _now
 from totum.prover.core.unknowns import (
     Unknown,
@@ -1420,13 +1421,22 @@ def _squares_between(
 
 
 def _sign(a: Polynomial) -> int:
-    """1 if it is above zero in every case, -1 if it is below, and 0 if neither was shown."""
+    """1 if it is above zero in every case, -1 if it is below, and 0 if neither was shown. While a
+    definition is built, the answer is kept (`signs.py`)."""
+    return _remembered("sign", a, _sign_afresh)
+
+
+def _sign_afresh(a: Polynomial) -> int:
+    """The sign that a search made now shows, or 0."""
     found = _signed(a)
     return found.sign if found else 0
 
 
 def _signed(a: Polynomial) -> NotZero | None:
-    """Why it is above zero in every case, or below it in every case."""
+    """Why it is above zero in every case, or below it in every case. A search that found no sign,
+    with all as it is now, is not made again (`signs.py`)."""
+    if _found_no_sign(a):
+        return None
     negative = add({}, a, -1)
     for claim in _now.given:
         if a and claim.kind == ">" and claim.of.top in (a, negative):
@@ -1441,8 +1451,9 @@ def _signed(a: Polynomial) -> NotZero | None:
 
 
 def _is_not_zero(a: Polynomial) -> bool:
-    """Whether it is shown not to be zero, which is less than to know its sign."""
-    return _not_zero(a) is not None
+    """Whether it is shown not to be zero, which is less than to know its sign. While a definition
+    is built, the answer is kept (`signs.py`)."""
+    return bool(_remembered("not zero", a, lambda b: int(_not_zero(b) is not None)))
 
 
 def _not_zero(a: Polynomial) -> NotZero | None:

@@ -266,13 +266,19 @@ def _ask_where(claims: Sequence[Claim], own: Container[int]) -> None:
 @contextmanager
 def _built_where(claims: Sequence[Claim]) -> Iterator[None]:
     """While a part of a definition is built: `where` is taken for true, so that a root or one over
-    something can be made. Nothing is assumed of a theorem by it (ADRs 126, 134)."""
-    before = _now.given[:]
+    something can be made. Nothing is assumed of a theorem by it (ADRs 126, 134).
+
+    What each search for a sign answers there is kept while the part is built (`_now.signs`,
+    `core/signs.py`): its formulas divide by the same roots again and again, and each search took
+    seconds. Only the answers are kept, never a proof."""
+    before, signs = _now.given[:], _now.signs
     _now.given.extend(claims)
+    _now.signs = {}
     try:
         yield
     finally:
         _now.given[:] = before
+        _now.signs = signs
 
 
 def _own(name: _Name) -> bool:

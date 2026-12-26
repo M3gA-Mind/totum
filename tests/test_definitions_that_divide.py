@@ -873,3 +873,30 @@ def test_a_smooth_proof_that_takes_what_lasts_again_and_again_costs_what_its_siz
     assert len(lasting) == 23
     told["smooth"] += [["given", ">=", of, False] for of in lasting] * 2500
     assert checked_alone(alone, data, seconds=5, megabytes=200) == ([], 1, 0)
+
+
+def test_a_definition_asks_the_sign_of_each_divisor_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The rates of KEPLER divide by sqrt(x**2 + y**2) cubed twice, and the time by two roots of
+    the arguments. While a part is built under `where`, what is given does not change, so each
+    search for a sign is made once there, and only its answer is kept (`core/signs.py`): never a
+    proof, which would cite the claims of the search that found it."""
+    from totum.prover.core import search
+    from totum.prover.core.arithmetic import _written_out
+    from totum.prover.core.state import _now
+
+    searched: dict[tuple[int, object], int] = {}
+    kept: set[type] = set()
+    shown = search._shown
+
+    def counted(goal: Any, *rest: Any, **named: Any) -> Any:
+        if _now.signs is not None:
+            # Inside one part of a definition, by the block's own record.
+            key = (id(_now.signs), frozenset(_written_out(goal).items()))
+            searched[key] = searched.get(key, 0) + 1
+            kept.update(type(answer) for answer in _now.signs.values())
+        return shown(goal, *rest, **named)
+
+    monkeypatch.setattr(search, "_shown", counted)
+    assert said(KEPLER) == []
+    assert searched and max(searched.values()) == 1
+    assert kept <= {int}
