@@ -302,7 +302,7 @@ def _said(s: Statement) -> list[Polynomial]:
     said = [*s.rates.values(), *s.limits.values(), *([s.weight] if s.weight is not None else [])]
     said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
     said += [of for _, of in [*s.each, *s.large]]
-    said += [of for steps, when in s.events for of in [*steps.values(), *(f for _, f in when)]]
+    said += [of for jump in s.events for of in jump.formulas()]
     said += [of for _, of in s.so_when]
     said += [of for pair in s.steps.values() for of in pair]
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
@@ -1083,24 +1083,48 @@ def _words(
         )
     if s.fresh:
         lines.append(f"each step has another {names(s.fresh)}")
-    for steps, when in s.events:
-        made = [
-            f"{s.atoms[atom].name} becomes {_formula_in_words(s.atoms, of, naming)}"
-            for atom, of in sorted(steps.items())
-        ]
+    for jump in s.events:
+
+        def made(steps: dict[int, Polynomial]) -> str:
+            return ", ".join(
+                f"{s.atoms[atom].name} becomes {_formula_in_words(s.atoms, of, naming)}"
+                for atom, of in sorted(steps.items())
+            )
+
+        # An event that chooses says the steps that its cases share, then each case (ADR 142).
+        shared = jump.shared() if jump.guards else jump.cases[0]
+        jumps_to = made(shared)
+        if jump.guards:
+            if shared:
+                jumps_to = f"{jumps_to}, and what else it makes, as each case below says"
+            else:
+                jumps_to = "what each case below says"
         if s.must is not None:
             # It has to happen, and `when` is what is then true, by the rule.
             lines.append(
                 f"at the first moment after the start at which {claims([('>=', s.must)])}, and at"
-                f" the first after each event, an event happens, and at no other: {', '.join(made)}"
+                f" the first after each event, an event happens, and at no other: {jumps_to}"
             )
+        else:
+            before = f", if {claims(list(jump.when))} just before it" if jump.when else ""
+            lines.append(f"at each event{before}: {jumps_to}")
+        for number, case in enumerate(jump.cases):
+            if not jump.guards:
+                break
+            own = {atom: of for atom, of in case.items() if atom not in shared}
+            if number == 0:
+                which = f"if {claims([jump.guards[0]])} just before it"
+            elif number < len(jump.guards):
+                guard = claims([jump.guards[number]])
+                which = f"if no case before it is so, and {guard} just before it"
+            else:
+                which = "if no case before it is so"
+            lines.append(f"the event's case {number + 1}, {which}: {made(own)}")
+        if s.must is not None:
             lines.append("if events pile up at a moment, nothing is said from that moment on")
-            continue
-        before = f", if {claims(when)} just before it" if when else ""
-        lines.append(f"at each event{before}: {', '.join(made)}")
     # A bound is taken for true as what is given is, so it is said also where no proof used it. Two
     # proofs of one statement then read the same. One on the start of what moves says nothing later.
-    moves = s.rates.keys() | s.steps.keys() | {atom for steps, _ in s.events for atom in steps}
+    moves = s.rates.keys() | s.steps.keys() | {atom for jump in s.events for atom in jump.moved()}
     held = {atom for atom in named - moves if s.atoms[atom].above is not None}
     above = [
         (">", _add(_atom(atom), _number(s.atoms[atom].above or 0), -1))

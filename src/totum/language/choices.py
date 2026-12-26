@@ -653,6 +653,8 @@ def _ask_said(
             f"what `show` says never names {_names[unnamed[0]].text}, beside its formula"
         )
     taken = [*inner.throughout, *inner.start, *(one for j in inner.events for one in j.when)]
+    # And the guards of an event that chooses, each taken for true in its case (ADR 142).
+    taken += [one for j in inner.events for one in j.guards]
     # And the moments of `so` in `lasts`, and each flight before an event that has to happen.
     taken += [*inner.so_when, *(j.below for j in inner.events if j.below is not None)]
     # And what `goes` assumes of each motion, which is taken for true of it as `throughout` is.
@@ -731,7 +733,7 @@ def _said_inside(
     parts = [part for one in (*inner.endings, *inner.assuming, *inner.past) for part in one.parts]
     said += [claim.of for part in parts for claim in part.claims()]
     said += [claim.of for at in inner.moments for claim in at.claims()]
-    said += [of for jump in inner.events for of in jump.steps.values()]
+    said += [of for jump in inner.events for of in jump.formulas()]
     said += [one.of for jump in inner.events for one in jump.when]
     said += [one.of for one in inner.so_when]
     said += [*(inner.by or ()), *([inner.first[0].of] if inner.first is not None else [])]

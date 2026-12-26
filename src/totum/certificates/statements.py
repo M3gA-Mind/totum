@@ -1,7 +1,7 @@
 """What a statement is once it is read: its atoms, claims, endings, and the statements it rests on.
 
-These are the dataclasses `Statement`, `Ending`, `Says`, `Emergence`, `Move`, `InStart` and
-`Let`, and `_Cited`, which notes each earlier statement that a proof reads, so that a theorem
+These are the dataclasses `Statement`, `Ending`, `Says`, `Jump`, `Emergence`, `Move`, `InStart`
+and `Let`, and `_Cited`, which notes each earlier statement that a proof reads, so that a theorem
 knows what it rests on. They carry data and check nothing themselves.
 
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
@@ -15,6 +15,7 @@ from typing import Any
 
 from .atoms import Atom
 from .core import Claim, Polynomial, _ask
+from .polynomials import _add
 
 
 @dataclass
@@ -202,6 +203,50 @@ class Let:
     expansion: Polynomial
 
 
+@dataclass(frozen=True)
+class Jump:
+    """One event of a motion: what each of its cases makes of the unknowns, and what is so before.
+
+    `cases` holds the whole step of each case, with the steps that every case shares, so that a
+    reader that asks what an event makes of an unknown finds it in each case, and one that still
+    reads an event as a pair of steps and `when` fails at once. An event that does not choose has
+    one case. One that chooses (ADR 142) has one more case than `guards`: case i is so where guard
+    i is, and no guard before it, and the last where none is. Each guard is a claim with `>=` or `>`
+    about the state just before the event. `when` is what holds just before it.
+    """
+
+    cases: tuple[dict[int, Polynomial], ...]
+    guards: tuple[Claim, ...] = ()
+    when: tuple[Claim, ...] = ()
+
+    def moved(self) -> set[int]:
+        """Each unknown that some case of the event steps."""
+        return {atom for case in self.cases for atom in case}
+
+    def formulas(self) -> list[Polynomial]:
+        """Every formula of the event: each step of each case, each guard, and `when`."""
+        found = [of for case in self.cases for of in case.values()]
+        return [*found, *(of for _, of in (*self.guards, *self.when))]
+
+    def facts(self, number: int) -> list[Claim]:
+        """What is true just before the event in case `number`, beside `when`: its guard, and the
+        other side of each guard before it (`rules_cases._other_side`, which a guard has, as it
+        has a value)."""
+        before = [_not(claim) for claim in self.guards[:number]]
+        return [*before, *([self.guards[number]] if number < len(self.guards) else [])]
+
+    def shared(self) -> dict[int, Polynomial]:
+        """The steps that every case has alike."""
+        first, *rest = self.cases
+        return {atom: of for atom, of in first.items() if all(one.get(atom) == of for one in rest)}
+
+
+def _not(claim: Claim) -> Claim:
+    """The other side of a guard, a claim with `>=` or `>` (`rules_cases._other_side`)."""
+    kind, of = claim
+    return (">=" if kind == ">" else ">", _add({}, of, -1))
+
+
 @dataclass
 class Ending:
     """One of the answers that a method may give in "tells", and what it then says.
@@ -334,8 +379,9 @@ class Statement:
     """For "repeats": the claims proved at the initial state."""
     fresh: set[int] = field(default_factory=set)
     """For "repeats": the unknowns that are other numbers at each step."""
-    events: list[tuple[dict[int, Polynomial], list[Claim]]] = field(default_factory=list)
-    """For "lasts": what each event makes of the unknowns, and what is true just before it."""
+    events: list[Jump] = field(default_factory=list)
+    """For "lasts": what each case of each event makes of the unknowns, and what is true just
+    before it (`Jump`)."""
     must: Polynomial | None = None
     """For "lasts": the level of its one event that has to happen (`first` in the file), which is
     below zero at the start. The event happens at the first moment at which the level is not below

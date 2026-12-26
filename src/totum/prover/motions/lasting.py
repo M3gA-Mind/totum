@@ -262,9 +262,12 @@ def _lasts(
         *_now.given,
         *(claim for one in jumps for claim in one.when),
     ]
-    event_angles = _wave_angles_in(*event_claims, *changing.values(), *(one.steps for one in jumps))
-    for one in jumps:
-        _refuse_wave_placement(one.steps, event_angles, "events")
+    # Each case of an event that chooses is a placement of its own (ADR 142).
+    placements = [one.case(n).steps for one in jumps for n in range(len(one.guards) + 1)]
+    event_claims += [guard for one in jumps for guard in one.guards]
+    event_angles = _wave_angles_in(*event_claims, *changing.values(), *placements)
+    for steps in placements:
+        _refuse_wave_placement(steps, event_angles, "events")
     starts += [
         f"just before the event '{one}': '{claim}'"
         for one in jumps
@@ -278,13 +281,16 @@ def _lasts(
         if one.first is not None
     ]
     followed = [claim.of for claim in [*strict, *weak]]
+    # A guard has a value just before the event, as the limit of the flight, only if each unknown
+    # in it has a rate or is fixed (ADR 142).
+    followed += [guard.of for one in jumps for guard in one.guards]
     if level is not None:
         # The level has to change without a jump, and so has its change at the event.
         followed += [level, *(claim.of for claim in jumps[0].when)]
     # What an event makes, and what holds just before it, is about one moment, as `throughout` is.
     # So is what follows at each moment, and when.
     seen = [claim.of for claim in [*nature, *follows, *moments]]
-    seen += [part for one in jumps for part in [*one.steps.values(), *(c.of for c in one.when)]]
+    seen += [part for one in jumps for part in [*one.formulas(), *(c.of for c in one.when)]]
     assume(starts, caller)
     was_moving = _now.moving
     before = _now.given[:]
@@ -402,11 +408,28 @@ def _lasts(
         if not moments:
             at_each_moment = _now.given[:]
         for one in jumps:
-            _now.given[:] = at_each_moment
-            jump = _keep_through(one, both, flight, helpers)
-            if level is not None:
-                leaves = _leaves(one, level, helpers)
-                jump = replace(jump, level=level, below=below[0], value=value, leaves=leaves)
+            cases = []
+            # An event that chooses is shown once for each case, with its facts (ADR 142).
+            for number in range(len(one.guards) + 1):
+                _now.given[:] = at_each_moment
+                taken = one.case(number) if one.guards else one
+                jump = _keep_through(taken, both, flight, helpers, one.facts(number))
+                if level is not None:
+                    leaves = _leaves(taken, level, helpers)
+                    jump = replace(jump, level=level, below=below[0], value=value, leaves=leaves)
+                cases.append(jump)
+            if one.guards:
+                first = cases[0]
+                jump = replace(
+                    first,
+                    steps=one.steps,
+                    proofs=(),
+                    leaves=(),
+                    guards=one.guards,
+                    chosen=one.chosen,
+                    cases=tuple(cases),
+                    facts=(),
+                )
             kept.append(jump)
     finally:
         _now.given[:], _now.moving, _now.rated = before, was_moving, rated

@@ -516,7 +516,9 @@ def test_a_statement_read_alone_keeps_its_events() -> None:
     raw = written(TOPPED_UP)["statements"][-1]
     assert "events" in raw, "the file writes the event"
     statement = _read_statement(raw)
-    [(steps, when)] = statement.events
+    # Each event is a `Jump` with the whole steps of each case (ADR 142); this one has one case.
+    [event] = statement.events
+    [steps], when = event.cases, event.when
     assert len(steps) == 2 and len(when) == 2
     words = certificates.in_words(statement)
     [jump] = [line for line in words if line.startswith("at each event")]

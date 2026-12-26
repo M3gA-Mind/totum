@@ -346,9 +346,7 @@ class Shown:
             )
         rest = _refused_here(self)
         jumps = [
-            one
-            for jump in self.events
-            for one in (*jump.steps.values(), *(c.of for c in jump.when))
+            one for jump in self.events for one in (*jump.formulas(), *(c.of for c in jump.when))
         ]
         # And the `when` of a part of an ending or a way, as that of `lasts`.
         whens = [c.of for ending in self.endings for part in ending.parts for c in part.when]
@@ -403,9 +401,7 @@ class Shown:
         said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
         formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
         formulas += [
-            one
-            for jump in self.events
-            for one in (*jump.steps.values(), *(c.of for c in jump.when))
+            one for jump in self.events for one in (*jump.formulas(), *(c.of for c in jump.when))
         ]
         # And the ways of `tells` and `goes`, and what `goes` assumes (ADR 122), as
         # `certificates/` reads them: their numbers are another for each motion.
@@ -601,6 +597,19 @@ class Jump:
     """For such an event: that g is below zero just after it. Each claim is of the state before
     the event, and its proof is of the claim about what the event makes of that state: g below
     zero, or g not above zero and its change below zero."""
+    guards: tuple[Claim, ...] = ()
+    """For an event that chooses (ADR 142): its guards. Its proofs are then in `cases`."""
+    chosen: Mapping[int, tuple[Unknown, ...]] = field(default_factory=dict)
+    """For an event that chooses: for each unknown that it chooses for, its formula in each case."""
+    cases: tuple[Jump, ...] = ()
+    """For an event that chooses: the event in each case, with its whole steps and its proofs."""
+    facts: tuple[Claim, ...] = ()
+    """For one case of an event that chooses: what its proofs took for true beside `when`."""
+
+    def formulas(self) -> list[Unknown]:
+        """What it makes of the unknowns in every case, and its guards."""
+        found = [*self.steps.values(), *(one for values in self.chosen.values() for one in values)]
+        return [*found, *(guard.of for guard in self.guards)]
 
 
 @dataclass(frozen=True, eq=False)

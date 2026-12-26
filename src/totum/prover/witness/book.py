@@ -603,7 +603,8 @@ def _fill_places(statement: dict[str, Any], size: int) -> None:
     placed += [
         one
         for jump in statement.get("events", [])
-        for one in [*jump["proofs"], *jump.get("leaves", [])]
+        for entry in jump.get("cases", [jump])
+        for one in [*entry["proofs"], *entry.get("leaves", [])]
     ]
     for proof in placed:
         proof["into"] += [None] * (size - len(proof["into"]))
@@ -664,7 +665,7 @@ def _say(table: _Table, shown: Shown) -> None:
             table.name(_names[number])
             table.formula(formula)
     for jump in shown.events:
-        for formula in jump.steps.values():
+        for formula in jump.formulas():
             table.formula(formula)
         if jump.level is not None:
             table.formula(jump.level)

@@ -597,8 +597,9 @@ def _check_one_claim(
     _ask(bool(inner.always or inner.goal or inner.endings or inner.moments), "it says nothing")
     # What `lasts` takes for true at events, at the moments of `so`, and in each flight before an
     # event that has to happen, is read by its rule, and so it is asked here, after it.
-    for _, when in inner.events:
-        for _, of in when:
+    for jump in inner.events:
+        # And the guards of an event that chooses (ADR 142), read as `when` is.
+        for _, of in (*jump.when, *jump.guards):
             _ask_moves(s, of, frees)
     for _, of in inner.so_when:
         _ask_moves(s, of, frees)

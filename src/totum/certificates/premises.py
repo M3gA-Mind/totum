@@ -115,6 +115,18 @@ def _check_premises(
                     "an event is not written as its fields",
                 )
                 said.append(_polynomial(pair[1], len(atoms)))
+        # The guards of an event that chooses, and what each case makes (ADR 142).
+        choose = event.get("choose", {})
+        _ask(isinstance(choose, dict), "an event is not written as its fields")
+        for pair in choose.get("guards", []) if isinstance(choose.get("guards"), list) else []:
+            _ask(isinstance(pair, list) and len(pair) == 2, "an event is not written as its fields")
+            said.append(_polynomial(pair[1], len(atoms)))
+        for pair in choose.get("steps", []) if isinstance(choose.get("steps"), list) else []:
+            _ask(
+                isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], list),
+                "an event is not written as its fields",
+            )
+            said += [_polynomial(of, len(atoms)) for of in pair[1]]
         # The level of an event that has to happen, which the rule reads as `must` (ADR 117).
         if "first" in event:
             said.append(_polynomial(event["first"], len(atoms)))

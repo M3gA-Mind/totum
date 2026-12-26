@@ -184,7 +184,9 @@ from totum.prover.core.waves import integer as integer
 from totum.prover.core.waves import pi_angle as pi_angle
 from totum.prover.core.waves import wave as wave
 from totum.prover.core.waves import whole_turn as whole_turn
+from totum.prover.events import Choice as Choice
 from totum.prover.events import Event as Event
+from totum.prover.events import choose as choose
 from totum.prover.events import event as event
 from totum.prover.finite_sets import _ATTAINED as _ATTAINED
 from totum.prover.finite_sets import greatest as greatest

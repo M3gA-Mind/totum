@@ -227,25 +227,29 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     events = []
     for jump in shown.events:
         before = [*shown.given, *flight, *lasting, *jump.when]
-        whole = _one_of(before)
         steps = {table.name(_names[n]): table.formula(one) for n, one in jump.steps.items()}
-        needed = {atom for one in steps.values() for atom in _atoms_in(one)}
-        written = []
-        for claim, proof in zip(lasting, jump.proofs, strict=True):
-            writer = _Writer(book, table, whole, moving)
-            into = writer.into(
-                table, [table.formula(claim.of)], jump.steps, proof.given, motion=True
-            )
-            written.append({"into": into, "steps": writer.end(proof, needed)})
-        events.append(
-            {
-                "steps": [[atom, _data(one)] for atom, one in steps.items()],
-                "when": [table.claim(claim) for claim in jump.when],
-                "proofs": written,
-                "witness": _write_witness(table, _witness_names(before), jump.case),
-                **_has_to_happen(book, table, shown, jump, rates),
+        written: dict[str, Any] = {
+            "steps": [[atom, _data(one)] for atom, one in steps.items()],
+            "when": [table.claim(claim) for claim in jump.when],
+        }
+        if jump.guards:
+            # An event that chooses: its guards, each case's formulas, and its proofs (ADR 142).
+            written["choose"] = {
+                "guards": [table.claim(guard) for guard in jump.guards],
+                "steps": [
+                    [table.name(_names[n]), [_data(table.formula(one)) for one in values]]
+                    for n, values in jump.chosen.items()
+                ],
             }
-        )
+            written["cases"] = [_write_case(book, table, shown, case, rates) for case in jump.cases]
+        case = {} if jump.guards else _write_case(book, table, shown, jump, rates)
+        if "proofs" in case:
+            written["proofs"] = case["proofs"]
+        written["witness"] = _write_witness(table, _witness_names(before), jump.case)
+        written |= _has_to_happen(book, table, shown, jump, rates)
+        if "leaves" in case:
+            written["leaves"] = case["leaves"]
+        events.append(written)
     return {
         **data,
         "proofs": proofs,
@@ -255,25 +259,48 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     }
 
 
+def _write_case(
+    book: Book, table: _Table, shown: Shown, jump: Jump, rates: dict[int, Polynomial]
+) -> dict[str, Any]:
+    """The proofs that an event, or one case of one that chooses, keeps each claim, and for one
+    that has to happen that its level is left. Each takes what is true just before the event, and
+    the facts of its case."""
+    moving = frozenset(shown.rates or {})
+    flight = _in_flight(shown)
+    whole = _one_of([*shown.given, *flight, *shown.start, *jump.when, *jump.facts])
+    steps = {table.name(_names[n]): table.formula(one) for n, one in jump.steps.items()}
+    needed = {atom for one in steps.values() for atom in _atoms_in(one)}
+    written = []
+    for claim, proof in zip(shown.start, jump.proofs, strict=True):
+        writer = _Writer(book, table, whole, moving)
+        into = writer.into(table, [table.formula(claim.of)], jump.steps, proof.given, motion=True)
+        written.append({"into": into, "steps": writer.end(proof, needed)})
+    found: dict[str, Any] = {"proofs": written}
+    if jump.level is None:
+        return found
+    level = table.formula(jump.level)
+    change, _ = _rate_of(table, level, rates)
+    made = {atom for one in steps.values() for atom in _atoms_in(one)}
+    leaves = []
+    for claim, proof in jump.leaves:
+        writer = _Writer(book, table, whole, moving)
+        into = writer.into(table, [table.formula(claim.of), change], dict(jump.steps), proof.given)
+        leaves.append({"into": into, "steps": writer.end(proof, made)})
+    found["leaves"] = leaves
+    return found
+
+
 def _has_to_happen(
     book: Book, table: _Table, shown: Shown, jump: Jump, rates: dict[int, Polynomial]
 ) -> dict[str, Any]:
-    """For an event that has to happen: its level, why that has a value, and why it is below zero
-    just after the event. Nothing for any other event."""
+    """For an event that has to happen: its level, and why that has a value. Nothing for any
+    other event. Why it is below zero just after the event is in `_write_case`."""
     if jump.level is None:
         return {}
     moving = frozenset(shown.rates or {})
     level = table.formula(jump.level)
     change, needed = _rate_of(table, level, rates)
     value = _Writer(book, table, _one_of([*shown.given, *shown.throughout]), moving)
-    whole = _one_of([*shown.given, *_in_flight(shown), *shown.start, *jump.when])
-    steps = dict(jump.steps)
-    made = {atom for one in steps.values() for atom in _atoms_in(table.formula(one))}
-    leaves = []
-    for claim, proof in jump.leaves:
-        writer = _Writer(book, table, whole, moving)
-        into = writer.into(table, [table.formula(claim.of), change], steps, proof.given)
-        leaves.append({"into": into, "steps": writer.end(proof, made)})
     valued = _atoms_in(level) | _atoms_in(change) | needed
     if jump.value is not None:
         steps_of_value = value.end(jump.value, valued)
@@ -281,7 +308,7 @@ def _has_to_happen(
         steps_of_value = []  # Each has a value whatever is true.
     else:
         raise NotWritten(f"nothing shows that '{jump.level}' has a value at every moment")
-    return {"first": _data(level), "value": steps_of_value, "leaves": leaves}
+    return {"first": _data(level), "value": steps_of_value}
 
 
 def _values(book: Book, table: _Table, shown: Shown) -> list[list[Step]]:

@@ -44,7 +44,7 @@ from .lets import _read_lets
 from .names import _ask_short
 from .polynomials import _ask_fixed, _ask_unknowns, _atom, _polynomial
 from .premises import _read_examples, _read_premises
-from .statements import Definition, Emergence, Statement
+from .statements import Definition, Emergence, Jump, Statement
 from .tangents import _check_in_start, _read_in_start, _read_tangent
 from .words import _said
 from .work import _TERM, _spend
@@ -223,7 +223,10 @@ part of one of its ways has such links (`_check_joined`)."""
 
 
 _PARTS = {
-    "lasts": ("events", {"steps", "when", "proofs", "witness", "first", "value", "leaves"}),
+    "lasts": (
+        "events",
+        {"steps", "when", "proofs", "witness", "first", "value", "leaves", "choose", "cases"},
+    ),
     "joined": (
         "links",
         {
@@ -297,10 +300,16 @@ def _read_fields(data: Json) -> None:
             )
     if rule == "lasts" and isinstance(data.get("events"), list):
         for event in data["events"]:
-            for word in ("proofs", "leaves"):
-                if isinstance(event, dict) and isinstance(event.get(word), list):
-                    for proof in event[word]:
-                        _only(proof, ("steps", "into"), "a proof has a field that is not read")
+            # An event that chooses has its proofs in one entry for each case (ADR 142).
+            cases = event.get("cases") if isinstance(event, dict) else None
+            entries = [event] if not isinstance(cases, list) else [event, *cases]
+            for entry in entries:
+                if entry is not event:
+                    _only(entry, ("proofs", "leaves"), "a case of an event has a field not read")
+                for word in ("proofs", "leaves"):
+                    if isinstance(entry, dict) and isinstance(entry.get(word), list):
+                        for proof in entry[word]:
+                            _only(proof, ("steps", "into"), "a proof has a field that is not read")
     # The moments of all its parts are counted before any is read, so that a statement of many
     # is refused for the price of reading its file (ADR 130).
     _ask(
@@ -951,9 +960,12 @@ def _read_point_witness(data: Json) -> dict[int, Fraction]:
     return found
 
 
-def _read_events(
-    data: Json, atoms: Sequence[Atom]
-) -> list[tuple[dict[int, Polynomial], list[Claim]]]:
+_MOST_GUARDS = 8
+"""How many guards an event that chooses may have (ADR 142). Case i of it takes i facts, so the
+facts of all cases grow with the square of the guards; eight are more than any text needs."""
+
+
+def _read_events(data: Json, atoms: Sequence[Atom]) -> list[Jump]:
     """What each event of a motion makes of the unknowns, and what holds just before it.
 
     These are read here, and not only by the rule that checks their proofs, so that a statement
@@ -969,38 +981,90 @@ def _read_events(
     checker makes itself.
     """
     _ask(isinstance(data, list), "the events of a motion are a list")
-    events = []
-    for one in data:
-        _ask(type(one) is dict, "an event is written as its fields")
-        pairs = one.get("steps", [])
+    return [_read_jump(one, atoms) for one in data]
+
+
+def _read_jump(one: Json, atoms: Sequence[Atom]) -> Jump:
+    """One event as a file writes it: the steps that every case shares, and with `choose` the
+    guards and what each case makes of each unknown that it chooses for (ADR 142).
+
+    Each case's whole step is made here, the shared steps in each, so that every reader of an
+    event finds every formula of it in `Jump.cases`. A guard is a claim with `>=` or `>`; an
+    unknown is shared or chosen, not both; and some unknown is made two ways, as a choice that
+    makes one state in every case chooses nothing.
+    """
+    n = len(atoms)
+    _ask(type(one) is dict, "an event is written as its fields")
+    pairs = one.get("steps", [])
+    _ask(
+        isinstance(pairs, list)
+        and all(isinstance(pair, list) and len(pair) == 2 for pair in pairs),
+        "an event gives each unknown it changes one formula",
+    )
+    steps = {atom: _polynomial(of, n) for atom, of in pairs}
+    _ask_unknowns(atoms, steps)
+    _ask(len(steps) == len(pairs), "an event changes an unknown twice")
+    said = one.get("when", [])
+    _ask(
+        isinstance(said, list)
+        and all(isinstance(claim, list) and len(claim) == 2 for claim in said),
+        "what holds before an event is a list of claims",
+    )
+    when = tuple((kind, _polynomial(of, n)) for kind, of in said)
+    _ask(all(kind in _KINDS for kind, _ in when), "a claim is of no known kind")
+    cases: tuple[dict[int, Polynomial], ...] = (steps,)
+    guards: tuple[Claim, ...] = ()
+    if "choose" in one:
+        choose = one["choose"]
         _ask(
-            isinstance(pairs, list)
-            and all(isinstance(pair, list) and len(pair) == 2 for pair in pairs),
-            "an event gives each unknown it changes one formula",
+            type(choose) is dict and choose.keys() == {"guards", "steps"},
+            "a choice of an event gives its guards and its steps",
         )
-        steps = {atom: _polynomial(of, len(atoms)) for atom, of in pairs}
-        _ask_unknowns(atoms, steps)
-        _ask(len(steps) == len(pairs), "an event changes an unknown twice")
-        said = one.get("when", [])
+        found = choose["guards"]
         _ask(
-            isinstance(said, list)
-            and all(isinstance(claim, list) and len(claim) == 2 for claim in said),
-            "what holds before an event is a list of claims",
+            isinstance(found, list)
+            and 1 <= len(found) <= _MOST_GUARDS
+            and all(isinstance(claim, list) and len(claim) == 2 for claim in found),
+            f"a choice of an event has from 1 to {_MOST_GUARDS} guards",
         )
-        when = [(kind, _polynomial(of, len(atoms))) for kind, of in said]
-        _ask(all(kind in _KINDS for kind, _ in when), "a claim is of no known kind")
-        reached = _reachable(atoms, *steps.values(), *(of for _, of in when))
+        guards = tuple((kind, _polynomial(of, n)) for kind, of in found)
+        _ask(all(kind in (">=", ">") for kind, _ in guards), "a guard is a claim with >= or >")
+        chosen = choose["steps"]
         _ask(
-            all(atoms[atom].jet is None for atom in reached),
-            "a field is not in what an event makes, or in when it happens, yet",
+            isinstance(chosen, list)
+            and bool(chosen)
+            and all(
+                isinstance(pair, list)
+                and len(pair) == 2
+                and isinstance(pair[1], list)
+                and len(pair[1]) == len(guards) + 1
+                for pair in chosen
+            ),
+            "a choice gives each unknown it chooses for one formula for each case",
+        )
+        made = {atom: [_polynomial(of, n) for of in formulas] for atom, formulas in chosen}
+        _ask_unknowns(atoms, made)
+        _ask(len(made) == len(chosen), "an event changes an unknown twice")
+        _ask(not made.keys() & steps.keys(), "an event changes an unknown twice")
+        cases = tuple(
+            {**steps, **{atom: formulas[case] for atom, formulas in made.items()}}
+            for case in range(len(guards) + 1)
         )
         _ask(
-            all(atoms[atom].kind != "follow" for atom in reached),
-            "a number that a motion defines is not in what an event makes, or in when it happens,"
-            " yet",
+            any(case != cases[0] for case in cases[1:]),
+            "a choice whose cases all make the same state chooses nothing",
         )
-        events.append((steps, when))
-    return events
+    jump = Jump(cases, guards, when)
+    reached = _reachable(atoms, *jump.formulas())
+    _ask(
+        all(atoms[atom].jet is None for atom in reached),
+        "a field is not in what an event makes, or in when it happens, yet",
+    )
+    _ask(
+        all(atoms[atom].kind != "follow" for atom in reached),
+        "a number that a motion defines is not in what an event makes, or in when it happens, yet",
+    )
+    return jump
 
 
 def _read_must(data: Json, n: int) -> Polynomial | None:
@@ -1027,8 +1091,8 @@ def _ask_events_move_what_has_a_rate(s: Statement) -> None:
 
     It is asked of the statement as well, so that one carrying no proof is held to it.
     """
-    for steps, _ in s.events:
-        _ask(steps.keys() <= s.rates.keys(), "only what has a rate jumps at an event")
+    for jump in s.events:
+        _ask(jump.moved() <= s.rates.keys(), "only what has a rate jumps at an event")
 
 
 def _read_emergence(data: Json, atoms: Sequence[Atom]) -> Emergence:
