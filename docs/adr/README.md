@@ -88,3 +88,5 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 141](0141-motions-with-a-past.md) lets `goes` say what each motion was before its start, as parts of the motion with each rate times minus one, so a limit as t goes to minus infinity can be stated; splits and the side yes of a question compare it, each list of assumptions apart, and no proof reads it yet.
 
 [ADR 145](0145-definitions-whose-rates-hold-another-definitions-numbers.md) lets a definition's rates and `until` hold numbers of an earlier definition by their value at plain unknowns, each C^1 where it has a value, and refuses a step at an outer's own unknowns and a question with such a definition.
+
+[ADR 146](0146-fields-inside-a-definition.md) lets a field of the statement be in a definition's rates, `until` and start, each derivative of one order less than the field, never a field that `same_for_all` chooses, and keeps every fact free of a value of the field.

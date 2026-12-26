@@ -31,6 +31,9 @@ A motion that starts on its level (`leaving`) is not taken.
 A definition may hold numbers of an earlier one in its rates and `until`, by value at plain unknowns
 ([ADR 145](../../adr/0145-definitions-whose-rates-hold-another-definitions-numbers.md)); such an outer has no `ends`
 yet, `at_end` and `jet` carry no inner number, no step is at its own unknowns, and no question holds it.
+A definition may hold a field of the statement in its rates, `until` and start
+([ADR 146](../../adr/0146-fields-inside-a-definition.md)), not one that `same_for_all` chooses; it has no `ends` yet,
+and no fact carries a derivative of the field.
 
 [`tangent`](../every-case/joining.md#derivatives-in-the-start) gives derivatives in the start up to
 order 12, along directions and in numbers that never change and are moved wherever they are, at a

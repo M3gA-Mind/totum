@@ -146,7 +146,7 @@ before costs the same at each level (`test_a_chain_of_definitions_is_read_in_wor
   of one by value in the base rates (order 2).
 - `ends` of an outer (a `lasts_for` with such a rate), so every proof of a claim about an outer's value; `at_end` and
   `jet` facts that hold an inner number; a question with an outer.
-- Fields inside a definition.
+- Fields inside a definition: [ADR 146](0146-fields-inside-a-definition.md).
 
 ## Consequences
 

@@ -309,7 +309,8 @@ polynomials in plain unknowns, moving or fixed), in what it says, as `H - top.en
 `goes`, `tells` and `same_for_all`, with `example` and `meets=[...]` for a start; the start and the time may have roots
 of the arguments, built with `where=[...]`. So may rates that divide, as `lambda: [(x, 1 / x), (s, 1)], where=[x > 0]`:
 a wrong `where` is not refused, and `max(x, -x)` is then x. A definition's rates may hold numbers of an earlier
-definition, by value at plain unknowns (ADR [145](../adr/0145-definitions-whose-rates-hold-another-definitions-numbers.md)). See
+definition, by value at plain unknowns (ADR [145](../adr/0145-definitions-whose-rates-hold-another-definitions-numbers.md)),
+and fields of the statement (ADR [146](../adr/0146-fields-inside-a-definition.md)). See
 [numbers that a motion defines](every-case/numbers-a-motion-defines.md), and ADRs
 [119](../adr/0119-numbers-a-motion-defines.md), [120](../adr/0120-numbers-a-motion-defines-in-rates.md),
 [126](../adr/0126-numbers-a-motion-defines-in-claims.md), [134](../adr/0134-definitions-whose-rates-divide.md),

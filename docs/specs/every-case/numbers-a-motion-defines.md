@@ -142,6 +142,18 @@ its own `along` in each argument that moves. Nothing gives such an outer a value
 `lasts_for` with such a rate, and `at_end` and `jet` carry no inner number. No step is at the outer's own unknowns, and
 a question holds no such definition. See [ADR 145](../../adr/0145-definitions-whose-rates-hold-another-definitions-numbers.md).
 
+## Fields inside a definition
+
+A field of the statement may be in a definition's rates, `until` and start: `(m, F(x))` gathers any push F over one
+turn of an orbit, and `start=[(x, G(x1)), ...]` throws a ball from any ground G. Each derivative of the field there is
+of one order less than the field is declared through. The definition is then one of ADR 119's for each F of the
+declaration, and a claim about its numbers is for every F that meets the premises. The field's line says "defined at
+every point", also in a claim about numbers. Refused: a field that `same_for_all` chooses (a choice could leave the
+definition with no value), a field declared over the definition's own unknowns, a field in the time of `at_time`, and
+a question with such a definition. No fact ties a value of the field to such a number: `ends` would need a
+`lasts_for` with a field, and `at_end`, `jet` and a cited `given` carry no derivative of a field. See
+[ADR 146](../../adr/0146-fields-inside-a-definition.md).
+
 ## Rates that divide
 
 A rate may divide by the unknowns, or take a root of them. Give the rates as a function of no arguments, with what is
@@ -260,6 +272,5 @@ formulas of the motion's unknowns, their derivatives and the arguments. See
 ## Not done
 
 `leaving` for a motion that starts on its level, a number of the motion's own future that keeps its value without
-derivatives, derivatives of higher order, fields inside a definition, `reaches` or `by` as what shows that the
-motion goes on, these numbers in what holds at every point, and `ends` of a definition whose rates hold another's
-numbers.
+derivatives, derivatives of higher order, `reaches` or `by` as what shows that the motion goes on, these numbers in
+what holds at every point, and `ends` of a definition whose rates hold another's numbers or a field.
