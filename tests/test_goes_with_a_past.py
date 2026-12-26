@@ -21,6 +21,7 @@ from test_derivatives_in_the_start import written as written_with_tangent
 
 from totum import certificates
 from totum.certificates.lets import _LINE_WORDS
+from totum.certificates.same_for_all import _CHOSEN_INSIDE
 from totum.checking.checker import Result, check
 from totum.errors import ChemError
 from totum.prover.witness.book import Book
@@ -88,6 +89,14 @@ def it():
     return goes(decay, [x == a, c == 0], [within], before=[back_for_ever, from_far],
                 by=either_fixed(a > 0, when_up, when_down))
 """
+
+# The same split, with what is assumed from the start on in each statement.
+NEAR = """
+near = says(always=[4 - x**2 >= 0])
+"""
+ASSUMED_SPLIT = NEAR + SPLIT.replace(
+    "before=[back_for_ever, from_far],\n", "before=[back_for_ever, from_far], assuming=[near],\n"
+)
 
 # A split by the whole life of a claim, each side with the same past and what the split makes.
 EITHER = """
@@ -159,6 +168,11 @@ def it_stays_within():
                                    before=[back_for_ever, from_far], by=by),
                    yes=answers(within, [it_shrinks]))
 """
+
+ASSUMED_QUESTION = NEAR + QUESTION.replace(
+    "before=[back_for_ever, from_far], by=by",
+    "before=[back_for_ever, from_far], assuming=[near], by=by",
+)
 
 HEADER = (
     "for each motion through such a start which, before the start, was as follows, said of the "
@@ -349,7 +363,89 @@ def test_a_part_of_the_past_says_no_moment_of_its_own(one: Data, part: str) -> N
     def first(told: Data) -> None:
         told["before"][1]["says"][0]["first"] = [">=", [["1", [[x, 1]]]]]
 
-    assert forged(one, first) == "an assumption has no deadline and no first moment, so far"
+    assert forged(one, first) == (
+        "what was before the start has no deadline and no first moment, so far"
+    )
+
+
+@pytest.mark.parametrize(
+    ("before", "message"),
+    [
+        (
+            "[says(once=[x**2 >= 0], then=[moment(once=[x**2 >= 1])]), from_far]",
+            "what was before the start has no moments one after another, so far",
+        ),
+        (
+            "[says(so=[x**2 >= 0], when=[x >= 0]), from_far]",
+            "what was before the start says nothing only at the moments of `when`, so far: what a "
+            "way takes for true of it is so at every moment from one on",
+        ),
+        ("[3]", "`before` takes what `says` makes, or an `ending` for some numbers, and not 3"),
+    ],
+)
+def test_the_prover_refuses_a_part_of_the_past_it_cannot_take(before: str, message: str) -> None:
+    program = PAST + ONE.replace("before=[back_for_ever, from_far]", f"before={before}")
+    assert refused(program) == message
+
+
+def test_the_prover_takes_the_past_as_a_list() -> None:
+    program = PAST + ONE.replace("before=[back_for_ever, from_far]", "before=from_far")
+    assert refused(program).startswith("`before` takes a list of parts of the past, and not ")
+
+
+def test_the_prover_refuses_a_side_with_another_past() -> None:
+    program = PAST + SPLIT.replace(
+        """    with given(a > 0):
+        return goes(decay, [x == a, c == 0], [within], before=[back_for_ever, from_far],""",
+        """    with given(a > 0):
+        return goes(decay, [x == a, c == 0], [within], before=[back_for_ever],""",
+    )
+    assert refused(program) == (
+        "theorem 'when_up' says something else of the past than this: a side has the same `before`"
+    )
+
+
+def test_the_checker_refuses_a_part_of_the_past_it_cannot_take(one: Data) -> None:
+    x = atom(statement(one), "x")
+    claim = [[">=", [["1", [[x, 1]]]]]]
+
+    def chain(told: Data) -> None:
+        told["before"][1]["says"][0]["moments"] = [{"goal": claim}]
+
+    def so(told: Data) -> None:
+        told["before"][1]["says"][0].update(so=claim, when=claim)
+
+    def named(told: Data) -> None:
+        told["before"][0]["name"] = "back"
+
+    assert (
+        forged(one, chain) == "what was before the start has no moments one after another, so far"
+    )
+    assert forged(one, so) == (
+        "what was before the start says nothing only at the moments of `when`, so far"
+    )
+    assert forged(one, named) == "what was before the start has a field that is not read"
+
+
+def test_a_part_of_the_past_says_something_of_its_own_numbers(one: Data, settles: Data) -> None:
+    """`_ask_how_it_goes` asks of each part of the past what it asks of an assumption."""
+
+    def free(told: Data) -> None:
+        told["atoms"].append({"name": "Q"})
+        told["before"][1]["says"][0]["always"].append(
+            [">=", [["1", [[len(told["atoms"]) - 1, 1]]]]]
+        )
+
+    def empty(told: Data) -> None:
+        told["before"][1]["says"] = [{"each": [], "goal": [], "always": []}]
+
+    def each_as_some(told: Data) -> None:
+        # The past's N, said for each of, as a number that the way says there is.
+        told["ways"][0]["some"] = [atom(told, "N")]
+
+    assert forged(one, free) == "an ending has a free unknown"
+    assert forged(one, empty) == "an ending says nothing"
+    assert forged(settles, each_as_some) == "an assumption and a way speak of one number"
 
 
 def test_the_moments_of_the_past_count_towards_the_cap(one: Data) -> None:
@@ -596,6 +692,32 @@ def test_a_split_of_the_fixed_numbers_has_sides_with_the_same_past(split: Data) 
         assert forged(split, other, side) == "a side says something else of the past"
 
 
+def test_a_side_that_says_more_of_the_past_is_refused(either: Data) -> None:
+    """The direction that matters: a side that says more of the past speaks of fewer motions, and
+    is no proof here. A part moved from what is assumed into the past, and one more part."""
+    data = written(PAST + ASSUMED_SPLIT)
+    for side in ("when_up", "when_down"):
+
+        def into(told: Data) -> None:
+            told["before"].append(told["assuming"].pop())
+
+        def more(told: Data) -> None:
+            told["before"].append(told["before"][0])
+
+        assert forged(data, into, side) == "a side says something else of the past"
+        assert forged(data, more, side) == "a side says something else of the past"
+    for side in ("when_held", "when_not"):
+
+        def moved(told: Data) -> None:
+            told["before"].append(told["assuming"].pop())
+
+        def added(told: Data) -> None:
+            told["before"].append(told["before"][0])
+
+        assert forged(either, moved, side) == "a side says something else of the past"
+        assert forged(either, added, side) == "a side says something else of the past"
+
+
 def test_a_part_of_the_past_moved_to_what_is_assumed_is_another_side(split: Data) -> None:
     """Two lists, compared each with its own: a past part is not a part from the start on."""
 
@@ -656,6 +778,22 @@ def test_a_side_yes_of_a_question_has_the_same_past(question: Data) -> None:
     )
     assert change(question, moved).startswith("a side yes says another thing: it ")
 
+    def more(told: Data) -> None:
+        told["before"].append(told["before"][0])
+
+    assert change(question, more) == (
+        "a side yes says another thing: it says something else of the past"
+    )
+    # And with what is assumed from the start on: a part moved from it into the past.
+    data = written(PAST + ASSUMED_QUESTION)
+    yes = data["statements"][number_of(data, "it_stays_within")]["answer"]["statement"]
+
+    def into(told: Data) -> None:
+        told["before"].append(told["assuming"].pop())
+
+    assert change(data, into).startswith("a side yes says another thing: it ")
+    assert change(data, more) == "a side yes says another thing: it says something else of the past"
+
 
 def test_a_question_with_a_past_has_no_answer_no_yet() -> None:
     """Its side no would need a motion of the rates times minus one from the point that meets the
@@ -701,6 +839,31 @@ def test_the_checker_asks_the_past_of_a_choice() -> None:
     del k
     part["always"] = [[">=", [["1", [[cc, 1]]]]]]
     assert "names a number and nothing that moves" in why(data)
+
+    # A moment of the past that is assumed to come, put out of reach by the choice: c - C >= 0.
+    data = written(SAME.replace("PAST", "says(once=[c - k >= 0], sure=True)"))
+    told = statement(data)
+    k, cc, c = atom(told, "k"), atom(told, "C"), atom(told, "c")
+    part = told["inner"]["before"][0]["says"][0]
+    assert part["sure"] is True
+    part["goal"] = [[">=", [["1", [[c, 1]]], ["-1", [[cc, 1]]]]]]
+    assert why(data) == (
+        "a moment that is assumed to come names no number that is chosen: a choice could put it "
+        "past the end of every motion, and the goal would say nothing"
+    )
+
+    # A root of the past made of the chosen number: sqrt(C), which a choice C < 0 leaves no value,
+    # in what is so from the start on, and in the moment from which it is so.
+    for part in ("always=[sqrt(k) + x**2 >= 0]", "once=[sqrt(k) + x**2 >= 0]"):
+        data = written(SAME.replace("PAST", f"says({part})"))
+        told = statement(data)
+        k, cc = atom(told, "k"), atom(told, "C")
+        for one in told["atoms"]:
+            if "name" not in one:
+                changed = json.loads(json.dumps(one).replace(f"[{k}, 1]", f"[{cc}, 1]"))
+                one.clear()
+                one.update(changed)
+        assert why(data) == _CHOSEN_INSIDE
 
 
 # --- A question whose motion from the point has a past. ---

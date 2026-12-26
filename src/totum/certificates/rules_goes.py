@@ -43,14 +43,16 @@ def _check_goes(s: Statement, data: Json, before: Sequence[Statement]) -> None:
        motion, there before any number of `for_each` is chosen. Each thing that it says is shown by
        a `joined` from the start, with what is given, what holds at every moment, and that each
        number is the formula chosen for it, as `_check_tells` shows an answer. That joined may also
-       take an assumption for true (`_check_joined`).
+       take an assumption for true (`_check_joined`), and nothing of the past (ADR 141): so the
+       way is true of every motion from the start that meets the assumptions, whatever its past.
     2. `either_fixed`: a comparison of the fixed numbers, which has a value wherever what is given
        is true. Where it is true, an earlier "goes" with it among what is given shows it, and where
        it is not, another with the other side. Each has the same rates, start, and claims at every
-       moment, and the same assumptions, and only ways that are among those here.
+       moment, the same assumptions and the same past (ADR 141), each list matched word for word
+       and apart from the other, and only ways that are among those here.
     3. `either`: the motions are split by the whole life of one claim, in one of the forms of
        `_sides`. Each side is an earlier "goes" as in 2, with all of what is given here, these
-       assumptions, and one more, which is the side.
+       assumptions, and one more, which is the side, and the same past.
 
     A bound that a side used is a bound here too, of the same unknown.
     """

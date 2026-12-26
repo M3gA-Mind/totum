@@ -220,6 +220,7 @@ x, c, a, N = unknown("x"), unknown("c"), unknown("a"), unknown("N")
 decay = [(x, -x), (c, 1)]
 back_for_ever = says(once=[-c - N > 0], for_each=[N], sure=True)
 from_far = says(once=[x**2 - N >= 0], always=[x**2 - N >= 0], for_each=[N])
+behind = says(always=[c <= 0])  # c runs back: at every moment before the start, c <= 0
 within = ending("it stays within a", says(always=[a**2 - x**2 >= 0]))
 
 
@@ -234,7 +235,7 @@ def each_motion_from_far_stays_within_its_start():
         decay,
         [x == a, c == 0],
         [within],
-        before=[back_for_ever, from_far],
+        before=[back_for_ever, from_far, behind],
         by=answers(within, [it_shrinks]),
     )
 ```
@@ -252,12 +253,16 @@ for each number N the motion gets to a moment, at the start or later, at which: 
 before: all of this is so
 for each number N there is a moment, at the start or later, unless the motion ends first: x**2 - N >= 0
 from that moment on, for that N: x**2 - N >= 0
+before: all of this is so
+from the start on: -c >= 0
 each such motion goes one of these ways, which is then true of it:
 the way 'it stays within a' says that all of this is so
 from the start on: -x**2 + a**2 >= 0
 ```
 
-With `assuming` too, "and which, from the start on, goes as follows:" comes before its lines.
+A line after "before:" is read of the motion run back: there "from the start on: -c >= 0" is "at every moment before
+the start, c <= 0", as the clock c runs back too. With `assuming` too, "and which, from the start on, goes as
+follows:" comes before its lines.
 
 - **A limit as t goes to minus infinity.** `says(once=[near], always=[near], for_each=[N])` with
   `near = (g - L)**2 * (1 + N**2) <= 1` is "for each eps, from some moment back, g is within eps of L". Pair it with

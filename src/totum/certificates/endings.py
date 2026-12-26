@@ -163,27 +163,29 @@ def _read_endings(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
     return endings
 
 
-def _read_assumed(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
-    """What "goes" assumes of each motion that it speaks of. An assumption has no name."""
+def _read_assumed(data: Json, atoms: Sequence[Atom], what: str = "an assumption") -> list[Ending]:
+    """What "goes" assumes of each motion that it speaks of. An assumption has no name. `what`
+    names such a part in the refusals: "what was before the start" for a part of the past
+    (ADR 141), which is read the same way."""
     _ask(isinstance(data, list), "the assumptions are not a list")
     assumed = []
     for one in data:
-        _only(one, ("some", "says"), "an assumption has a field that is not read")
+        _only(one, ("some", "says"), f"{what} has a field that is not read")
         some, says = _read_says(one, atoms)
         # `_assume` has no argument for a moment by a deadline, or for the first one, yet.
         _ask(
             all(part.by is None and part.first is None for part in says),
-            "an assumption has no deadline and no first moment, so far",
+            f"{what} has no deadline and no first moment, so far",
         )
         _ask(
             all(not part.moments for part in says),
-            "an assumption has no moments one after another, so far",
+            f"{what} has no moments one after another, so far",
         )
         # A link that takes an assumption for true gives its proofs what is so at every moment
         # from one on, and a claim said only at some moments is no such fact.
         _ask(
             all(not part.so for part in says),
-            "an assumption says nothing only at the moments of `when`, so far",
+            f"{what} says nothing only at the moments of `when`, so far",
         )
         assumed.append(Ending("", some, says))
     return assumed
@@ -198,7 +200,7 @@ def _read_past(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
         isinstance(data, list) and bool(data),
         "nothing is said of what was before the start: leave `before` out",
     )
-    return _read_assumed(data, atoms)
+    return _read_assumed(data, atoms, "what was before the start")
 
 
 def _ask_what_it_tells(s: Statement) -> None:

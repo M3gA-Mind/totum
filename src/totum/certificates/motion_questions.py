@@ -150,7 +150,9 @@ def _check_whether_it_goes(s: Statement, data: Json, before: Sequence[Statement]
     every moment, assumptions A_i and ways W_j. G says that for every K that meets what is given
     and the printed bounds, every state that meets S, and every motion M from it, cut where a
     claim of what holds at every moment first fails, if M meets each A_i then some W_j is true of
-    it. At most one side can be shown.
+    it. With a past P_l (ADR 141), M is a motion through the state: its past, the motion of the
+    rates times minus one from there, cut the same way, meets each P_l too. At most one side can
+    be shown.
 
     **Yes.** An earlier "goes" that says all that G says, by every field that its words read, with
     bounds that the question prints, and is checked by its rule. So G is true.
@@ -161,7 +163,8 @@ def _check_whether_it_goes(s: Statement, data: Json, before: Sequence[Statement]
     motion from s0, with K = K0 and the same cut, that it goes the way E: the clock is fresh, has
     the rate 1 and is in no other rate, so F speaks of M0 with its clock. So M0 meets E: each A_i
     as written, and for each W_j a part that is false of a motion that goes on as long as H says
-    (`_failing`). So G is false at K0, s0 and M0.
+    (`_failing`). So G is false at K0, s0 and M0. A question with a past has no side no, so far:
+    F and H say nothing of the motion run back.
 
     The question rests on what its sides rest on: they are read through `before`.
     """
@@ -225,8 +228,9 @@ def _says_what_is_asked(asked: Statement, other: Statement) -> str | None:
 
     Every field that the words of a "goes" read is compared (`_COMPARED`), by the keys of its
     formulas: what is given, the start, what holds at every moment, the rates, what is fixed, the
-    ways in their order, the assumptions, `exact`, the motions that define numbers, and that it has
-    no premise and no derivative in the start. Each bound that its proofs took is a bound that the
+    ways in their order, the assumptions, what it says of the past (ADR 141, a list of its own),
+    `exact`, the motions that define numbers, and that it has no premise and no derivative in the
+    start. Each bound that its proofs took is a bound that the
     question prints, of an unknown that is the same, bound and all. So it says what is asked, of
     as many motions or more.
     """

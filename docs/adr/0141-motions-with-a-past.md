@@ -11,11 +11,12 @@ given incoming data, and the question is what it does next. "Take a motion whose
 parabola, with the pair's energy tending to e as t goes to minus infinity." Today no word says that. `assuming` holds
 only what comes after the start.
 
-The design note (`wave5/design-W5-Q3-motions-with-a-past.md`) and its adversarial review
-(`reviews/W5-Q3-design-review.md`, BUILD WITH FIXES) are the source of this record. This change builds the part that
-lets such a claim be stated: the words, the reading, and every reader that compares them. The rule that would carry a
-fact from the past to the start (`through`), and the side no of a question about such motions, are left for later
-(What is not done). The review's MJ4 found that no claim of the motivating row can use them yet.
+This change builds the part that lets such a claim be stated: the words, the reading, and every reader that compares
+them. The rule that would carry a fact from the past to the start (`through`), and the side no of a question about
+such motions, are left for later (What is not done). The text that asked for this piece, whether two passages of a far
+body with the same incoming parabolic data leave a close pair with the same outgoing data, could use neither yet: the
+only claims about the start that the past's parts could carry there are outer bounds of the set of states with that
+past, and that set holds states that leave with other outgoing data.
 
 ## Decision
 
@@ -50,8 +51,8 @@ moments are the moments before the start.
 
   "and which, from the start on, goes as follows:" and its lines are printed only if there are assumptions. The start
   prints "at the start:" in place of "at first:", as the motion does not begin there. Every word of these lines is
-  one that no name may be already (`lets._LINE_WORDS`), so no program that names a formula today is refused. The
-  review's MJ2 found that the wording of the design note would have reserved eight words.
+  one that no name may be already (`lets._LINE_WORDS`), so no program that names a formula today is refused. A
+  wording with words such as "back", "sign" or "future" would have had to reserve them.
 - **The file.** `"before": [...]`, in the form of `"assuming"`, only in a `goes` (and in what a question asks). It is
   absent when it says nothing: `[]` is refused, so a statement has one form. An older checker refuses the field. It
   is read by `_read_assumed`, so each part has no `by`, no `first`, no moments one after another and no `so`. Its
@@ -63,13 +64,17 @@ moments are the moments before the start.
 - **Not with a past, so far:** a premise at every point, derivatives in the start (asked of the statement, so a file
   that writes `tangent` is refused as one that writes `in_start` is), a field in the past, and a number that a motion
   defines in the past. The last is refused where ADR 126 asks it, as `follows._without_held` leaves the past in.
+- **In the rates a field, or a number that a motion defines (ADR 137), is taken with a past.** A rate is a function
+  of the state, so the rates times minus one have a value wherever the rates have one, and no proof reads the past.
+- **Refusals name the part.** The checker reads a part of the past with `_read_assumed`, and its refusals there say
+  "what was before the start has ...", as the prover's do. Those of an assumption are as before.
 
 ## What reads it
 
 No proof reads it. A way is shown by `answers` of every motion from the start, whatever its past: `_Method._say` is
 given `s.assumed` only, so an `assumed` link cannot reach a part of the past. A split's sides, and a question's side
-yes, must say the same of the past. Each reader below was found by the review, or by a grep for every reader of
-`assumed`, and each has a test in `tests/test_goes_with_a_past.py`:
+yes, must say the same of the past. Each reader below was found by a grep for every reader of `assumed`, of
+`assuming` and of `goes`, and each has a test of a written file, changed by hand, in `tests/test_goes_with_a_past.py`:
 
 | Reader | What it does with the past |
 | --- | --- |
@@ -92,7 +97,8 @@ The prover reads it in the same places: `motions/goes.py`, the `Shown` of `prove
 
 **Two lists, never one.** A part of the past and a part from the start on with the same text have the same key. So
 every compare keeps the two apart. Else a side could move a part from one list to the other and pass: it would speak
-of motions whose future does what the past did here. The tests move a part each way, in each split and in a side yes.
+of motions whose future does what the past did here. The tests move a part each way, in each split and in a side yes,
+and add one more part to the past of a side.
 
 **Word for word.** A side that says less of the past than this one, or nothing, would be sound: it speaks of more
 motions. It is still refused, as each list of assumptions is matched exactly (ADR 111, ADR 133 for `sure`). Loosen
@@ -115,24 +121,27 @@ x.
 - **A side yes** says all that is asked, the past included, so G is that side.
 - **What can go wrong is only that a claim says nothing.** A past that no motion has leaves no pair, and G is true
   and empty. The words print each part. Inside `same_for_all`, the three rules of the table refuse for the past what
-  they refuse for `assuming`, and ADR 110's known limits stay, as for any formula. A writer can make a claim empty, with the forward clock's sign, a `throughout` that the past breaks at once, or data that no
-  motion has (goes.md has the questions to ask).
+  they refuse for `assuming`, and ADR 110's known limits stay, as for any formula. A writer can make a claim empty,
+  with the forward clock's sign, a `throughout` that the past breaks at once, or data that no motion has (goes.md has
+  the questions to ask).
 
-The review's other attack, through `through` (MJ1), needs that rule, which is not built: a `by` of `through` is refused
-as any unknown `by` is.
+`through`, below, would be unsound on a statement with no past, as such a statement also speaks of starts from which
+no motion runs back, where the past says nothing. It is not built: a `by` of `through` is refused as any unknown `by`
+is.
 
 ## What is not done
 
 - **`through(past, future)`.** It would cite an earlier `goes` of the negated rates that assumes the past and
   carries claims V to the start, and a `goes` from the start with V. That is sound only for a statement with a past
-  (MJ1). But nothing can use it yet: V can hold only claims that the past's plain `always` parts give at the start,
+  (above). But nothing can use it yet: V can hold only claims that the past's plain `always` parts give at the start,
   and no rule takes a limit at minus infinity to the start (ADR 111, "a rule that uses the whole life"). It is for the
   piece that brings such a rule.
 - **The side no of a question about motions with a past.** It would need a motion of the negated rates from the
   point that meets the past, shown to go on long enough, beside F and H. It is refused: "a question about motions with
-  a past has no answer no, so far". So such a question is posable, and only its side yes is writable.
+  a past has no answer no, so far". So such a question is posable. Its side yes can be written in a file, but no
+  proof of it can check while no proof reads the past: no answer can be accepted on either side yet.
 - A split by the whole past of a claim. A deadline for a `sure` part of the past. A past in `tells`.
-- A premise, a field, derivatives in the start, and a number that a motion defines, with a past.
+- A premise, derivatives in the start, and a field or a number that a motion defines in the past.
 - A number shared by the past and the future, as in "the outgoing energy is the incoming one, L". With L a fixed
   number this is already sayable.
 - Objects at infinity: the phase of a passage, the map from incoming data to outgoing data, McGehee's boundary.
@@ -144,12 +153,18 @@ as any unknown `by` is.
 - **A limit at minus infinity as a new kind of claim.** It would add a reader for every form, and the parts above say
   it exactly.
 - **One Counter of both lists.** See "Two lists, never one".
-- **The design note's header words.** They printed eight words that no name was barred from, so programs that name a
-  formula `back`, `sign`, `here` or `future` would have been refused.
+- **Header words that a name may be today**, such as "back", "sign", "here" or "future". Reserving them would refuse
+  programs that name a formula so.
+- **A lint for the forward clock's sign** (`once=[c - N > 0]` with c of rate 1, in the past). It would catch one
+  spelling of a mistake that has many (`c > N`, a clock of rate 2, a clock named in a sum), and none of them is unsound:
+  each leaves a claim that says nothing, which the words print. goes.md asks the writer instead.
 
 ## Consequences
 
 - The file field `before`, the Statement field `past`, and `goes(..., before=...)` in the prover.
 - `docs/specs/goes.md` has a section, with the program above and its words. Its limits, the vocabulary, the
   certificate rules and the limits of proofs say what is not done.
-- Row c-7a4d6861d8b0 (two passages with the same incoming parabolic data) is posable as an open question.
+- One refusal message changed: the motion from the point of a question's side no now "assumes nothing, of its past or
+  from the start on, takes no premise or derivatives in the start, and is not of fractions alone". Its words, and
+  every statement's words, are as before.
+- The question of two passages of a far body with the same incoming parabolic data is posable as an open question.
