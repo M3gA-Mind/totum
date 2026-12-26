@@ -690,11 +690,11 @@ def _next_jet(
     atoms: Sequence[Atom], one: Atom, index: tuple[int, ...], budget: _Budget | None = None
 ) -> int | None:
     """The first jet of the same field at the same arguments with this index: from the index of a
-    budget when `atoms` is the budget's own tuple of them (ADR 138), its arguments spent as one
-    comparison, and else by a pass over the atoms that is spent first, as is each comparison of
-    arguments."""
+    budget when `atoms` is the budget's own tuple of them (ADR 138), with a pass over its arguments
+    spent first, as `_first_atom` spends a pass over what it looks up, and else by a pass over the
+    atoms that is spent first, as is each comparison of arguments."""
     if budget is not None and budget.atoms is not None and atoms is budget.atoms:
-        _spend(_members_work(one))
+        _spend(sum(map(_pass_work, one.members)))
         return budget.fields.get(_field_key(one.name, index, one.members))
     _spend(_TERM * len(atoms))
     for number, part in enumerate(atoms):

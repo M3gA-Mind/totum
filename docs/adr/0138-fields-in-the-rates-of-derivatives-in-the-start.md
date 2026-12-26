@@ -83,7 +83,8 @@ differentiates, and now reach fields:
 
 A field declared through order r has continuous partial derivatives through order r (ADR 105), at
 every point. A derivative of order j of it, at arguments made of smooth atoms, is then C^(r - j)
-wherever those have a value, and by step 8 r - j >= K. So the rates are C^K on the open set where
+wherever those have a value, and by step 8 r - j >= K for every field whose arguments move (one at
+fixed arguments is a constant along the motion). So the rates are C^K on the open set where
 their atoms have a value, as ADR 125 needs, and the theorem it cites applies: the flow is C^K in its
 start and in the moved numbers, and its derivatives solve the variational equations that `_change`
 works out (Hartman, *Ordinary Differential Equations*, chapter V, section 4). The theorem is local:
@@ -124,8 +125,8 @@ witness, a polynomial, a field of every order.
 - **One predicate for the rates and the moved start,** or a wider `_smooth_or_whole` in the
   prover. Each would let a field into places that nothing needs it in yet: a moved start, a
   definition's rates and names.
-- **An order rule of its own in the checker.** It would repeat the two guards above, and refuse a
-  field at a clock that is sound.
+- **An order rule of its own in the checker.** It would repeat the two guards above, which already
+  hold every field to its order, and give a third place where the rule could drift from them.
 
 ## What is not done
 

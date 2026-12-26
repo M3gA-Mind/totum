@@ -214,27 +214,20 @@ def _smooth(name: _Name) -> bool:
 
 def _smooth_or_whole(name: _Name) -> bool:
     """Whether a name is of a kind that the second checker differentiates, or a whole number,
-    which is fixed in a motion and has no rate (ADR 108): what a tangent's rates may hold."""
-    return (
-        name.integral is None
-        and name.opened is None
-        and name.least is None
-        and name.jet is None
-        and name.complex_rule is None
-        and name.box_root is None
-        and not name.whole_turn
-    )
+    which is fixed in a motion and has no rate (ADR 108), and no field: what `_smooth` and so a
+    definition's rates, start and names take (ADR 119, 136)."""
+    return name.jet is None and _smooth_whole_or_field(name)
 
 
 def _smooth_whole_or_field(name: _Name) -> bool:
     """Whether a name may be in the rates of a motion with derivatives in the start: one that
     `_smooth_or_whole` takes, or a field at some arguments (ADR 138), which the chain rule
     differentiates up to its declared order. It is the second checker's `_smooth_whole_or_field`,
-    for the rates of `tangent` alone: a definition's rates, its start and its names keep `_smooth`.
+    for the rates of `tangent` alone: a definition's rates, its start and its names keep `_smooth`,
+    which is this without a field, so that the two lists are one.
     """
-    return _smooth_or_whole(name) or (
-        name.jet is not None
-        and name.integral is None
+    return (
+        name.integral is None
         and name.opened is None
         and name.least is None
         and name.complex_rule is None

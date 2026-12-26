@@ -9,6 +9,8 @@ import copy
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
+from fractions import Fraction
 from textwrap import dedent
 from typing import Any
 
@@ -164,10 +166,7 @@ def it():
     )
 
 
-def test_a_field_at_a_clock_needs_its_order_and_that_of_the_derivatives() -> None:
-    """t does not move with the start, but the checker differentiates V(t) along t as often as the
-    derivatives' order (ADR 125's step 8), so V needs order 2 for two orders, as said first."""
-    program = """
+CLOCK = """
 V = field("V", "1", of=[y], order=ORDER)
 u2 = unknown("u2")
 sw = tangent([(q, -q + V(t)), (t, 1)], along=[(q, u, u2)], direction=[1])
@@ -180,11 +179,42 @@ def kept():
 def it():
     return joined([kept], sw, always=[u2**2 + 1 > 0])
 """
-    assert refused(program.replace("ORDER", "1")) == (
+EXCEEDS = "a partial derivative exceeds the field's declared order"
+
+
+def test_a_field_at_a_clock_needs_its_order_and_that_of_the_derivatives() -> None:
+    """t does not move with the start, but the checker differentiates V(t) along t as often as the
+    derivatives' order (ADR 125's step 8), so V needs order 2 for two orders, as said first."""
+    assert refused(CLOCK.replace("ORDER", "1")) == (
         "field V is at what the start does not move; derivatives of order 2 in the start still "
         "need it of order 2: declare it so"
     )
-    written(program.replace("ORDER", "2"))
+    written(CLOCK.replace("ORDER", "2"))
+
+
+def test_the_checker_holds_a_field_at_a_clock_to_the_order_of_the_derivatives() -> None:
+    """A file with V of order 1 at the clock and derivatives of order 2: no rate holds V'(t), so ADR
+    112's rule does not see it, and step 8 is what refuses it, as it differentiates V(t) twice along
+    t. V''(t), which the prover wrote for step 8, is renamed to another field, so that the atom
+    reader, which refuses an index past the order, does not refuse it first."""
+    forged = written(CLOCK.replace("ORDER", "2"))
+    statement = statement_of(forged, "it")
+    for one in jets(statement):
+        if one["jet"]["index"] == [2]:
+            one["jet"]["name"] = "Vt"
+        else:
+            one["jet"]["order"] = 1
+    assert why(forged) == f"it: {EXCEEDS}"
+
+
+def test_a_refusal_of_the_checker_s_change_comes_out_in_its_words(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The prover works out what step 8 needs with the checker's `_change`, which may refuse.
+    `_ask_fields_of_order` says it first today; without it, the refusal is the checker's, in its
+    own words, and not an exception that escapes."""
+    monkeypatch.setattr(prover_tangents, "_ask_fields_of_order", lambda *args: None)
+    assert refused(CLOCK.replace("ORDER", "1")) == EXCEEDS
 
 
 def test_a_premise_about_the_field_is_used_at_the_state() -> None:
@@ -521,13 +551,65 @@ def test_the_rate_of_a_derivative_holds_the_next_jet_of_the_same_field(
     )
 
 
-def test_the_budget_s_index_finds_each_jet_as_the_pass_does(swing: Data) -> None:
-    statement = _read_statement(statement_of(swing, "the_derivative_in_the_start_angle"))
+TWO_ARGUMENTS = """
+P = field("P", "1", of=[a, t], order=3)
+K = field("K", "1", of=[y], order=3)
+H = K(P(q, w))
+sw = tangent([(q, partial(H, w)), (w, -partial(H, q))], along=[(q, u), (w, z)], direction=[1, 0])
+
+@theorem
+def kept():
+    return lasts(sw, [u**2 + z**2 + 1 > 0])
+
+@theorem
+def it():
+    return joined([kept], sw, always=[u**2 + z**2 + 1 > 0])
+"""
+MOVED_IN_A_FIELD = """
+V = field("V", "1", of=[y, t], order=3)
+sw = tangent([(q, w), (w, -partial(V(q, L), q))], along=[(q, u), (w, z)], moving=L)
+
+@theorem
+def kept():
+    return lasts(sw, [u**2 + z**2 + 1 > 0])
+
+@theorem
+def it():
+    return joined([kept], sw, always=[u**2 + z**2 + 1 > 0], start=[q == a, w == 0])
+"""
+
+
+def indices(slots: int, order: int) -> Iterator[tuple[int, ...]]:
+    """Every multi-index of `slots` counts whose sum is at most `order`."""
+    if slots == 0:
+        yield ()
+        return
+    for first in range(order + 1):
+        for rest in indices(slots - 1, order - first):
+            yield (first, *rest)
+
+
+@pytest.mark.parametrize(
+    ("program", "name"),
+    [(SWING, "the_derivative_in_the_start_angle"), (TWO_ARGUMENTS, "it"), (MOVED_IN_A_FIELD, "it")],
+    ids=["one argument", "two arguments and a field of a field", "a moved number in an argument"],
+)
+def test_the_budget_s_index_finds_each_jet_as_the_pass_does(program: str, name: str) -> None:
+    """For every jet, at every index within its order in every slot, the index of ADR 125's budget
+    gives what the pass over the atoms gives, also nothing, and nothing at other arguments."""
+    statement = _read_statement(statement_of(written(program), name))
     atoms = tuple(statement.atoms)
     budget = _Budget(10**9, "too much", atoms)
     assert budget.atoms is not None
+    found = 0
     for one in atoms:
-        if one.jet is not None:
-            for order in range(one.jet.order + 1):
-                index = (order,)
-                assert _next_jet(budget.atoms, one, index, budget) == _next_jet(atoms, one, index)
+        if one.jet is None:
+            continue
+        elsewhere = replace(one, members=tuple({**m, (): Fraction(7)} for m in one.members))
+        for index in indices(len(one.jet.index), one.jet.order):
+            here = _next_jet(budget.atoms, one, index, budget)
+            assert here == _next_jet(atoms, one, index)
+            found += here is not None
+            assert _next_jet(budget.atoms, elsewhere, index, budget) is None
+            assert _next_jet(atoms, elsewhere, index) is None
+    assert found > len([one for one in atoms if one.jet is not None])

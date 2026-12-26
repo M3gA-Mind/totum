@@ -281,7 +281,8 @@ these ways". A side yes prints "answer: yes, all of it is so".
 - A number of `for_each` of an assumption is put in for only where it is not inside a root, a division, or another
   atom: the second checker refuses that. The prover asks more, that all of each such claim is made of plain unknowns.
 - No exact example checks a `goes`, as none follows a motion through time: a stated one stays a listed gap.
-- A field in the rates of a `tangent` is refused, as the tangent needs smooth rates. An assumption that names a field
+- A field in the rates of a `tangent` needs one order more than its derivatives in the rates of the derivatives
+  ([ADR 138](../adr/0138-fields-in-the-rates-of-derivatives-in-the-start.md)); a moved start takes none. An assumption that names a field
   and nothing that moves may leave no field, and then the claim says nothing, which is true.
 - A question about a motion takes no way with a deadline, or with `so` after a moment; no chain whose first moment is
   by a deadline or says what is so up to it, and no failing place after a moment that is not a first moment;
