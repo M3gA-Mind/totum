@@ -654,3 +654,42 @@ def test_the_program_on_the_page_of_choices_prints_what_the_page_shows() -> None
     [source] = re.findall(r"^```python totum\n(.*?)^```", section, re.M | re.S)
     [printed] = re.findall(r"^```text\n(.*?)^```", section, re.M | re.S)
     assert said(written(source))["one_bound_for_the_place_and_the_speed"] == printed.splitlines()
+
+
+NUMBERS = """
+k = unknown("k", above=0)
+C = unknown("C")
+
+
+@theorem{example}
+def one_number_for_two_claims():
+    {around}return same_for_all(
+        [{chosen}],
+        of=[k],
+        show=lambda: [show(C * k - 1 >= 0), show(C - 1 > 0)],
+    )
+"""
+
+
+def test_a_shown_statement_of_two_claims_prints_the_open_ones_text() -> None:
+    """The formula of a number is a given of each claim, which the words leave out: so a proof
+    prints the text of the goal that was stated before it (ADR 71), line for line."""
+    shown = said(written(NUMBERS.format(example="", around="", chosen="(C, 1 + 1 / k)")))
+    stated = said(
+        written(
+            NUMBERS.format(
+                example="(example=[k == 1, C == 2])",
+                around='with stated("one number for two claims"):\n        ',
+                chosen="C",
+            )
+        )
+    )
+    lines = shown["one_number_for_two_claims"]
+    assert lines == stated["one_number_for_two_claims"][: len(lines)]
+    assert lines[1:] == [
+        "there is a number C, made of k alone, with which each of these 2 claims is so",
+        "claim 1 of 2:",
+        "so: k * C - 1 >= 0",
+        "claim 2 of 2:",
+        "so: C - 1 > 0",
+    ]
