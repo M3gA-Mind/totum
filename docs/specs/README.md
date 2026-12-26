@@ -62,7 +62,7 @@ A page that grows past about 250 lines becomes a short parent page with parts in
 - [`orbits.md`](orbits.md): how every motion from a box is followed in steps, with a bound on each error.
 - [`rounds.md`](rounds.md): how a motion that is back where it began is shown to go round for ever.
 - [`methods.md`](methods.md): how one method is shown to say how a motion ends, for every exact start, and to always stop.
-- [`choices.md`](choices.md): how to say more of what `same_for_all` chooses: a field that is a polynomial.
+- [`choices.md`](choices.md): how to say more of what `same_for_all` chooses: a field that is a polynomial, and several claims under one choice.
 - [`goes.md`](goes.md): how each motion from a start is shown to go one of some ways for the rest of its life, with no method.
 - [`certificates.md`](certificates.md): how a proof is written down and checked by a program that shares no code
   with the prover.

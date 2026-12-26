@@ -369,7 +369,7 @@ class Book:
                 # question about a motion in what it asks, which is read by the rule `goes`
                 # (ADR 132): the rules of the two around them read no definitions of their own.
                 inside = (
-                    statement.get("inner")
+                    _first_claim(statement)
                     if shown.rule == "same_for_all"
                     else statement.get("asked")
                     if shown.rule == "whether"
@@ -566,11 +566,27 @@ def _let_data(table: _Table, moved: set[int]) -> list[Any]:
     return [[name, _data(formula)] for name, formula in table.lets]
 
 
+def _first_claim(statement: dict[str, Any]) -> dict[str, Any]:
+    """The statement inside a written `same_for_all`, or the first of its claims, which holds the
+    definitions of all of them (ADR 140): they are written once, and read once."""
+    inside = statement["inner"]
+    found: dict[str, Any] = inside[0]["inner"] if isinstance(inside, list) else inside
+    return found
+
+
+def _insides(statement: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each statement inside a written `same_for_all`: one, or one for each claim (ADR 140)."""
+    inside = statement.get("inner")
+    if inside is None:
+        return []
+    return [one["inner"] for one in inside] if isinstance(inside, list) else [inside]
+
+
 def _moved_numbers(statement: dict[str, Any]) -> set[int]:
     """The atoms that the derivatives in the start of a written statement move wherever they are
-    (ADR 125), in it or in the statement inside it, which the words bind."""
+    (ADR 125), in it or in the statements inside it, which the words bind."""
     found: set[int] = set()
-    for one in (statement, statement.get("inner") or {}):
+    for one in (statement, *_insides(statement)):
         found |= {
             move["unknown"]
             for move in one.get("in_start", {}).get("moves", [])
@@ -591,8 +607,8 @@ def _fill_places(statement: dict[str, Any], size: int) -> None:
     ]
     for proof in placed:
         proof["into"] += [None] * (size - len(proof["into"]))
-    if "inner" in statement:
-        _fill_places(statement["inner"], size)
+    for inside in _insides(statement):
+        _fill_places(inside, size)
 
 
 def _say(table: _Table, shown: Shown) -> None:
@@ -605,6 +621,11 @@ def _say(table: _Table, shown: Shown) -> None:
     if shown.asked is not None:
         # A question about a motion says what it asks, and nothing itself (ADR 132).
         _say(table, shown.asked)
+        return
+    if shown.under_one_choice:
+        # Several claims under one choice (ADR 140): each, in order, in the one table.
+        for part in shown.under_one_choice:
+            _say(table, part)
         return
     if shown.inner is not None:
         witnessed = {id(claim) for _, claim in shown.choice}

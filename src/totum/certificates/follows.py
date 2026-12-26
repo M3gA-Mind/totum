@@ -177,7 +177,7 @@ def _check_definition(
     _check_motion(atoms, definition, known)
 
 
-def _check_definitions(s: Statement) -> None:
+def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
     """Ask what makes each number that a definition gives one number, wherever it has a value.
 
     1. **Shape.** A plain name, one for each definition. Its unknowns and arguments are distinct
@@ -199,6 +199,9 @@ def _check_definitions(s: Statement) -> None:
        rates of the base or has a value whatever is true, as `_check_in_start` asks (ADR 125).
     5. **Fresh.** No unknown or argument of a definition is in any other part of the statement,
        nor in the arguments of a number. What is given speaks of no number that a motion defines.
+
+    With `keyed`, the keys of the numbers are not worked out again: a claim under one choice
+    after the first shares the definitions of the first, whose keys were worked out with it.
 
     Then the motion of the base from the start at A is the only one (its rates are C^1 where they
     have a value), and goes on as long as it does with the tangents beside it. See `_ends` for
@@ -223,7 +226,7 @@ def _check_definitions(s: Statement) -> None:
     # Each definition's key is worked out once, however many numbers it defines.
     keys: dict[int, tuple[object, ...]] = {}
     for number, atom in enumerate(atoms):
-        if atom.follow is not None:
+        if atom.follow is not None and not keyed:
             # Read across statements as the whole definition (`steps._atom_key`), as in `Placed`.
             index = atom.follow.definition
             if index not in keys:

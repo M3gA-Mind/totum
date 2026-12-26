@@ -18,6 +18,7 @@ from typing import overload
 from totum.certificates.fields_chosen import _NOT_A_POLYNOMIAL
 from totum.certificates.names import _LONGEST_NAME, _TOO_LONG
 from totum.certificates.same_for_all import _choosing_a_moment, _losing_a_value
+from totum.certificates.statement_reader import _MOST_CLAIMS, _ONE_KIND, _TOO_MANY_CLAIMS
 from totum.checking.evidence import (
     Evidence,
     begin_stating,
@@ -248,6 +249,10 @@ def same_for_all(
     `same_for_all([(U, k * q**2)], of=[k], polynomial=[U], show=...)` says "there is a polynomial
     U of (q) and (k), with fractions for its coefficients". Its witness is then a polynomial in
     its coordinates and its list alone, with no whole power of a number in it, as `2 ** -N`.
+
+    `show` may give a list of two to 32 claims, as `show=lambda: [joined(...), joined(...)]`, each
+    so with the one choice (ADR 140): one of one rule, all with `exact` or none. Each is checked as
+    one claim is, and a number or field need be named by one of them alone.
     """
     why = stating()
     if not callable(show):
@@ -282,49 +287,69 @@ def same_for_all(
     _ask_values(order, formulas, listed)
     numbered = {one.number for one in order}
     _ask_premises_around(_now.everywhere, fields, numbered)
-    inner, choice, field_choice = _said_by(
+    inners, choice, field_choice = _said_by(
         show, order, formulas, fields, witnesses, field_lists, lists
     )
-    _ask_no_defined_numbers(inner, numbered, listed, fields)
-    _ask_said(inner, {one.number for one in order}, listed, choice, fields, field_choice)
-    # A block opened inside `show` is in what it says too, and was not asked above.
-    witnessed_premises = [premise for _, premise in field_choice]
-    taken = [
-        premise
-        for premise in inner.everywhere
-        if not premise.claimed and not any(premise is other for other in witnessed_premises)
-    ]
-    _ask_premises_around(taken, fields, numbered)
-    # The example of each premise meets it from what is given but the formulas, as
-    # `certificates/` asks (ADR 122). A block opened inside `show` was asked with them.
-    formula_claims = {id(claim) for _, claim in choice}
-    given = [claim for claim in inner.given if id(claim) not in formula_claims]
-    for premise in taken:
-        _ask_met(premise, given, without_formulas=True)
+    several = len(inners) > 1
+    for inner in inners:
+        _ask_no_defined_numbers(inner, numbered, listed, fields)
+        if several:
+            _ask_said(inner, numbered, listed, choice, fields, field_choice, alone=False)
+        else:
+            _ask_said(inner, numbered, listed, choice, fields, field_choice)
+    if several:
+        # Each number and field is named by some claim, not by each (ADR 140): a claim that does
+        # not name one is true whatever it is, so of the one chosen too.
+        _ask_named_somewhere(inners, numbered, fields, choice, field_choice)
+        _ask_points_apart(inners, choice, field_choice)
     chosen = tuple(
         (one.number, tuple(member.number for member in lists[one.number])) for one in order
     )
     picked_fields = tuple(
         (one, tuple(member.number for member in field_lists[id(one)])) for one in fields
     )
-    shown = Shown(
-        "same_for_all",
-        (),
-        inner=inner,
-        chosen=chosen,
-        choice=choice,
-        open=why,
-        fields_chosen=picked_fields,
-        field_choice=field_choice,
-        polynomial_fields=frozenset(marked),
-        # The premises around it are the inner statement's, which its proofs use (ADR 121, 122).
-        # The rule `same_for_all` is not a motion's, and takes nothing at every point itself.
-        everywhere=(),
-    )
-    proofs = () if why else _claimed(shown, order, formulas, listed)
-    field_proofs = () if why else _claimed_premises(shown, formulas, witnesses)
-    forget_shown(len(shown_here()) - 1)
-    keep_shown(replace(shown, proofs=proofs, field_proofs=field_proofs))
+    parts = []
+    for inner in inners:
+        # A block opened inside `show` is in what it says too, and was not asked above.
+        witnessed_premises = [premise for _, premise in field_choice]
+        taken = [
+            premise
+            for premise in inner.everywhere
+            if not premise.claimed and not any(premise is other for other in witnessed_premises)
+        ]
+        _ask_premises_around(taken, fields, numbered)
+        # The example of each premise meets it from what is given but the formulas, as
+        # `certificates/` asks (ADR 122). A block opened inside `show` was asked with them.
+        formula_claims = {id(claim) for _, claim in choice}
+        given = [claim for claim in inner.given if id(claim) not in formula_claims]
+        for premise in taken:
+            _ask_met(premise, given, without_formulas=True)
+        shown = Shown(
+            "same_for_all",
+            (),
+            inner=inner,
+            chosen=chosen,
+            choice=choice,
+            open=why,
+            fields_chosen=picked_fields,
+            field_choice=field_choice,
+            polynomial_fields=frozenset(marked),
+            # The premises around it are the inner statement's, which its proofs use (ADR 121,
+            # 122). The rule `same_for_all` is not a motion's, and takes nothing at every point.
+            everywhere=(),
+        )
+        proofs = () if why else _claimed(shown, order, formulas, listed)
+        field_proofs = () if why else _claimed_premises(shown, formulas, witnesses)
+        parts.append(replace(shown, proofs=proofs, field_proofs=field_proofs))
+    forget_shown(len(shown_here()) - len(inners))
+    if several:
+        # Several claims (ADR 140): each is a whole one-claim statement, and the one
+        # around them has no statement inside of its own, so what reads only `inner` reads none.
+        keep_shown(
+            replace(parts[0], inner=None, under_one_choice=tuple(parts), proofs=(), field_proofs=())
+        )
+    else:
+        keep_shown(parts[0])
     return True
 
 
@@ -334,8 +359,11 @@ def claimed_everywhere(
     at: Sequence[object],
     where: Sequence[object] = (),
     show: Callable[[], object],
-) -> bool:
+) -> bool | list[bool]:
     """Claim, inside the `show` of `same_for_all`, what holds at every point of what it chooses.
+
+    Its `show` may say a list of claims under the one choice (ADR 140): each of them then has the
+    premise, and the list is given back for `same_for_all` to take.
 
     `same_for_all([(V, a**2 + b**2)], of=[c], show=lambda: claimed_everywhere([V(y, z) >= 0],
     at=[y, z], show=lambda: lasts(...)))` says that there is a field V, made of c alone besides
@@ -369,11 +397,10 @@ def claimed_everywhere(
     finally:
         if premise in _now.everywhere:
             _now.everywhere.remove(premise)
-    if said is not True:
-        raise ChemError(
-            f"the function in `show` gives what the word in it gives, True, not {said!r}"
-        )
-    return True
+    # A list of claims, each of which then has the premise (ADR 140), is given back as it is, for
+    # `same_for_all` to take.
+    count = _claims_said(said)
+    return True if count == 1 else [True] * count
 
 
 def _claimed_premise(
@@ -680,16 +707,19 @@ def _ask_said(
     choice: Sequence[tuple[Unknown, Claim]],
     fields: Sequence[Field] = (),
     field_choice: Sequence[tuple[Unknown, Premise]] = (),
+    *,
+    alone: bool = True,
 ) -> None:
     """What `show` said speaks of the numbers as `certificates/` asks. Each is one number for all
     of it: none moves or is where something settles, and in a motion each is fixed. Each number is
-    named by more than its formula, and each field by more than its witness. And what is taken for
-    true of the motion and names a number or a chosen field names what moves too; a moment that
-    `goes` assumes to come names neither; and what `first` says the moment is of names what moves,
-    in the checker's order."""
+    named by more than its formula, and each field by more than its witness: by this claim if it
+    is `alone`, and else by some claim under the choice (`_ask_named_somewhere`). And what is
+    taken for true of the motion and names a number or a chosen field names what moves too; a
+    moment that `goes` assumes to come names neither; and what `first` says the moment is of
+    names what moves, in the checker's order."""
     said = _said_inside(inner, [claim for _, claim in choice], [p for _, p in field_choice])
     if fields:
-        _ask_fields_said(inner, fields, field_choice, said)
+        _ask_fields_said(inner, fields, field_choice, said, alone=alone)
     moving = set(inner.rates or ())
     top = numbered | listed
     wrong = sorted((top & (moving | set(inner.limits))) | (top - inner.fixed if moving else set()))
@@ -711,7 +741,7 @@ def _ask_said(
         if not any(claim is given for given in inner.given):
             raise ChemError(f"what `show` says does not take '{claim}' as given")
     named = set().union(*(_named(one) for one in said))
-    unnamed = sorted(numbered - named)
+    unnamed = sorted(numbered - named) if alone else []
     if unnamed:
         raise ChemError(
             f"what `show` says never names {_names[unnamed[0]].text}, beside its formula"
@@ -811,10 +841,12 @@ def _ask_fields_said(
     fields: Sequence[Field],
     field_choice: Sequence[tuple[Unknown, Premise]],
     said: Sequence[Unknown],
+    *,
+    alone: bool = True,
 ) -> None:
     """A field is chosen for a motion, is named by more than its witness in what is `said`
-    (`_said_inside`), and a premise that is claimed of what is chosen names a chosen field or
-    number (ADR 121)."""
+    (`_said_inside`), if this claim is `alone`, and a premise that is claimed of what is chosen
+    names a chosen field or number (ADR 121)."""
     if inner.rates is None or inner.rule not in FIELDS_IN_MOTION:
         raise ChemError(
             "a field is said to be there only for a motion of "
@@ -833,9 +865,57 @@ def _ask_fields_said(
                 "a premise at every point that is taken for true names a field that "
                 "`same_for_all` chooses: claim it with `claimed_everywhere`"
             )
-    for one in fields:
+    for one in fields if alone else ():
         if not any(_fields_in(formula, [one]) for formula in said):
             raise ChemError(f"what `show` says never names field {one._name}, beside its witness")
+
+
+def _ask_points_apart(
+    inners: Sequence[Shown],
+    choice: Sequence[tuple[Unknown, Claim]],
+    field_choice: Sequence[tuple[Unknown, Premise]],
+) -> None:
+    """A point of what is claimed at every point in one claim under one choice is in no other
+    claim's lines, as `certificates/` asks (ADR 140): it is printed above all of them."""
+    for index, inner in enumerate(inners):
+        points = {
+            point.number for premise in inner.everywhere if premise.claimed for point in premise.at
+        }
+        for other in [*inners[:index], *inners[index + 1 :]]:
+            said = _said_inside(
+                replace(other, everywhere=()),
+                [claim for _, claim in choice],
+                [p for _, p in field_choice],
+            )
+            lines = set().union(*(_named(one) for one in said)) | set(other.rates or ())
+            lines |= set(other.fixed)
+            if points & lines:
+                raise ChemError(
+                    "a point of what is claimed at every point is in another claim under one choice"
+                )
+
+
+def _ask_named_somewhere(
+    inners: Sequence[Shown],
+    numbered: set[int],
+    fields: Sequence[Field],
+    choice: Sequence[tuple[Unknown, Claim]],
+    field_choice: Sequence[tuple[Unknown, Premise]],
+) -> None:
+    """Each number is named by more than its formula, and each field by more than its witness,
+    in some claim under one choice (ADR 140), as `certificates/` asks."""
+    said = [
+        one
+        for inner in inners
+        for one in _said_inside(inner, [claim for _, claim in choice], [p for _, p in field_choice])
+    ]
+    named = set().union(*(_named(one) for one in said))
+    unnamed = sorted(numbered - named)
+    if unnamed:
+        raise ChemError(f"no claim of `show` names {_names[unnamed[0]].text}, beside its formula")
+    for one in fields:
+        if not any(_fields_in(formula, [one]) for formula in said):
+            raise ChemError(f"no claim of `show` names field {one._name}, beside its witness")
 
 
 def _claimed_premises(
@@ -1050,8 +1130,9 @@ def _said_by(
     witnesses: Mapping[int, Unknown] | None = None,
     field_lists: Mapping[int, Sequence[_Name]] | None = None,
     number_lists: Mapping[int, Sequence[_Name]] | None = None,
-) -> tuple[Shown, tuple[tuple[Unknown, Claim], ...], tuple[tuple[Unknown, Premise], ...]]:
-    """Run `show` with each formula given, and take the one claim that it says.
+) -> tuple[list[Shown], tuple[tuple[Unknown, Claim], ...], tuple[tuple[Unknown, Premise], ...]]:
+    """Run `show` with each formula given, and take the one claim that it says, or each of the
+    claims of the list that it gives (ADR 140).
 
     Each number is worked out from its formula in the cases that are tried meanwhile. Each choice
     that was made then is asked again without the formulas, as the theorem says what it says
@@ -1113,29 +1194,37 @@ def _said_by(
             "the function in `show` of `same_for_all` takes no cases, as the formulas are given "
             "there and a side could rest on them: take cases around `same_for_all`"
         )
-    if said is not True:
-        raise ChemError(
-            f"the function in `show` gives what the word in it gives, True, not {said!r}"
-        )
+    count = _claims_said(said)
     made = list(shown_here()[before:])
-    if len(made) != 1 or not isinstance(made[0], Shown):
+    if len(made) != count or not all(isinstance(one, Shown) for one in made):
         raise ChemError(
-            f"the function in `show` says one claim, with one word that proves, and it said "
-            f"{len(made)}. A comparison that it asks, as in `if` or `max`, says one too: ask it "
-            "around `same_for_all`"
+            (
+                "the function in `show` says one claim, with one word that proves, "
+                if count == 1
+                else "the function in `show` says one claim for each of the list that it gives, "
+                "with one word that proves each, "
+            )
+            + f"and it said {len(made)}. A comparison that it asks, as in `if` or `max`, says one "
+            "too: ask it around `same_for_all`"
         )
-    inner = made[0]
-    if inner.rule not in _SAME_FOR_ALL:
-        raise ChemError(
-            "numbers the same for all are said of what `show`, `lasts`, `happens`, `hits`, "
-            "`eventually`, `settles`, `joined`, `tells`, or `goes` says, so far, and not of "
-            f"'{inner.rule}'"
-        )
+    inners = [one for one in made if isinstance(one, Shown)]
+    for inner in inners:
+        if inner.rule not in _SAME_FOR_ALL:
+            raise ChemError(
+                "numbers the same for all are said of what `show`, `lasts`, `happens`, `hits`, "
+                "`eventually`, `settles`, `joined`, `tells`, or `goes` says, so far, and not of "
+                f"'{inner.rule}'"
+            )
+    _ask_one_kind_of_claim(inners)
+    # With several claims, a choice made while `show` ran is asked again with what moves in any
+    # of them, and with nothing that one takes for true at every moment: that asks more, never
+    # less, as it cannot be told which claim a choice was made for.
+    moving = frozenset(name for inner in inners for name in inner.rates or ())
+    throughout = list(inners[0].throughout) if len(inners) == 1 else []
     for made_then in (_now.choices or [])[chose:] if claims else ():
-        moving = frozenset(inner.rates or ())
         kept, was_moving = _now.given[:], _now.moving
         _now.given[:] = [claim for claim in kept if not _mentions(claim.of, moving)]
-        _now.given.extend(inner.throughout)
+        _now.given.extend(throughout)
         _now.moving = was_moving | moving
         try:
             holds = made_then.shown.proof() is not None
@@ -1150,7 +1239,37 @@ def _said_by(
                 "Choose by what is given around `same_for_all`, or write a formula with no choice "
                 "in it"
             )
-    return inner, choice, field_choice
+    return inners, choice, field_choice
+
+
+def _claims_said(said: object) -> int:
+    """How many claims the `show` of `same_for_all` says: one if it gives True, as each word that
+    proves does, or one for each item of a list of two or more of them (ADR 140)."""
+    if said is True:
+        return 1
+    if not isinstance(said, list):
+        raise ChemError(
+            f"the function in `show` gives what the word in it gives, True, not {said!r}"
+        )
+    if len(said) < 2 or not all(one is True for one in said):
+        raise ChemError(
+            "the function in `show` gives what the word in it gives, True, or a list of two or "
+            f"more of them, one for each claim, not {said!r}"
+        )
+    if len(said) > _MOST_CLAIMS:
+        raise ChemError(_TOO_MANY_CLAIMS)
+    return len(said)
+
+
+def _ask_one_kind_of_claim(inners: Sequence[Shown]) -> None:
+    """Several claims under one choice share the words that are said once, above them: so they
+    are of one rule, and alike in `exact` and in having a motion, as `certificates/` asks."""
+    first = inners[0]
+    if any(
+        one.rule != first.rule or one.exact != first.exact or bool(one.rates) != bool(first.rates)
+        for one in inners[1:]
+    ):
+        raise ChemError(_ONE_KIND)
 
 
 def _witness_premise(chosen: Field, witness: Unknown) -> Premise:
@@ -1247,11 +1366,19 @@ def theorem(
         )
         checked = False
         ran_motion = False
+        # Numbers the same for all are checked at an example as what is said of them: the
+        # example gives the numbers values too. With several claims, each is (ADR 140).
+        insides = [
+            inside
+            for said in shown
+            for inside in (
+                [part.inner for part in said.under_one_choice]
+                if isinstance(said, Shown) and said.under_one_choice
+                else [said.inner if isinstance(said, Shown) and said.inner else said]
+            )
+        ]
         if examples:
-            for said in shown:
-                # Numbers the same for all are checked at an example as what is said of them: the
-                # example gives the numbers values too.
-                statement = said.inner if isinstance(said, Shown) and said.inner else said
+            for statement in insides:
                 if isinstance(statement, Shown) and statement.rule in {"happens", "settles"}:
                     premises = (*statement.given, *statement.example_start, *statement.throughout)
                     case = _case_for_example(examples, premises)
@@ -1333,7 +1460,10 @@ def theorem(
         only_methods = bool(shown) and all(
             isinstance(one, Shown)
             and (
-                (one.inner or one).rule in ("tells", "goes")
+                all(
+                    (inside.inner or inside).rule in ("tells", "goes")
+                    for inside in (one.under_one_choice or (one,))
+                )
                 or (one.rule == "whether" and (one.open or one.asked is not None))
             )
             for one in shown

@@ -53,7 +53,7 @@ from .polynomials import (
     _times,
     _weight,
 )
-from .statements import Let, Statement
+from .statements import Let, Statement, _inside
 from .work import _add_numbers, _within
 
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
@@ -95,6 +95,8 @@ _LINE_WORDS = frozenset(
         *("claimed", "comes", "fixed", "followed", "greatest", "have", "moments", "none", "while"),
         # The words of a field that is a polynomial (ADR 139).
         *("coefficients", "polynomial"),
+        # The words of several claims under one choice (ADR 140).
+        *("claim", "claims"),
     )
 )
 """Every word that the lines of a statement are made of, which a name may not be, so that a name
@@ -228,7 +230,8 @@ def _read_lets(data: Json, s: Statement, explicit: Iterable[str]) -> tuple[Let, 
     # The motions that define numbers print in the same text: those of the statement, those of
     # the one inside "same_for_all" (ADR 126), and those of what a question about a motion asks
     # (ADR 132), whose names are on the statement around.
-    inside = [one for part in (s.inner, s.asked) if part is not None for one in part.follows]
+    # Several claims under one choice share one list of them (ADR 140), which is named once.
+    inside = list({id(one): one for part in _inside(s) for one in part.follows}.values())
     taken |= {one.name for one in (*s.follows, *inside)}
     for atom in atoms:
         _ask("stands" not in atom.name.split(), _STANDS)

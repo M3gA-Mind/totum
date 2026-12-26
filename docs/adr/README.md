@@ -82,3 +82,5 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 138](0138-fields-in-the-rates-of-derivatives-in-the-start.md) lets the rates of a motion with derivatives in the start hold fields, each of one order more than its derivatives in the rates of the derivatives where the start moves its arguments (at least j + K at a clock it does not move), and holds a field with all else when a number is moved.
 
 [ADR 139](0139-a-chosen-field-said-to-be-a-polynomial.md) lets `same_for_all` say that a field it chooses is a polynomial with fractions for its coefficients, with `polynomial=[...]`, and then takes only such a witness for it.
+
+[ADR 140](0140-several-claims-under-one-choice.md) lets the `show` of `same_for_all` give a list of claims, so that one choice of numbers and fields serves each of them, checks each as one claim and asks that all give one formula, one witness and one list of what is given of the lists.

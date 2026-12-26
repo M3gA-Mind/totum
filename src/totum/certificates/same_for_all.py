@@ -87,7 +87,20 @@ def _ask_formula(s: Statement, number: int, formula: Polynomial) -> None:
         )
 
 
-def _ask_numbers(s: Statement, frees: _Frees) -> None:
+def _named(s: Statement, frees: _Frees) -> tuple[set[int], set[str]]:
+    """The chosen numbers and fields that the statement inside names, beside the formulas of the
+    numbers and the witnesses of the fields."""
+    inner = s.inner
+    assert inner is not None
+    given = [claim for n, claim in enumerate(inner.given) if n not in s.witnessed]
+    premises = [p for n, p in enumerate(inner.everywhere) if n not in s.field_witnessed]
+    said = _said(replace(inner, given=given, bounds=set(), everywhere=premises))
+    numbers = s.chosen.keys() & _free(inner.atoms, *said, frees=frees)
+    fields = s.fields_chosen.keys() & _fields_named(inner.atoms, *said, fields=frees.fields)
+    return set(numbers), set(fields)
+
+
+def _ask_numbers(s: Statement, frees: _Frees, *, alone: bool = True) -> None:
     """What the numbers and their lists may be, and what the statement inside says of them.
 
     It is asked of one that is stated, too, as it is about what is said and not about why.
@@ -145,16 +158,15 @@ def _ask_numbers(s: Statement, frees: _Frees) -> None:
                 not {axis for axis, _ in one.jet.coordinates} & top,
                 "a number, or what it is made of, is an axis of a field",
             )
-    given = [claim for n, claim in enumerate(inner.given) if n not in s.witnessed]
-    premises = [p for n, p in enumerate(inner.everywhere) if n not in s.field_witnessed]
-    said = _said(replace(inner, given=given, bounds=set(), everywhere=premises))
-    _ask(
-        numbers <= _free(inner.atoms, *said, frees=frees), "a number that the statement never names"
-    )
+    # Each number is named by more than its formula, and each field by more than its witness: by
+    # a claim, a rate, or what is claimed. Of several claims under one choice, by some claim, which
+    # `_check_claims_under_one_choice` asks (ADR 140): one that does not name a number says
+    # something true whatever it is, so of the one chosen too.
+    named, fields_named = _named(s, frees)
+    _ask(not alone or numbers <= named, "a number that the statement never names")
     if s.fields_chosen:
-        # Each field is named by more than its witness: by a claim, a rate, or what is claimed.
         _ask(
-            s.fields_chosen.keys() <= _fields_named(inner.atoms, *said, fields=frees.fields),
+            not alone or s.fields_chosen.keys() <= fields_named,
             "a field that the statement never names, beside its witness",
         )
         _ask_premises_claimed(s, frees)
@@ -416,7 +428,27 @@ def _value_at(s: Statement, formula: Polynomial, values: Mapping[int, Fraction])
 def _check_same_for_all(
     s: Statement, data: Json, before: Sequence[Statement], rules: Mapping[str, Rule]
 ) -> None:
+    """There are numbers, each made of its own list alone, with which the statement inside is so,
+    or each of several claims under one choice (`_check_claims_under_one_choice`, ADR 140)."""
+    if s.under_one_choice:
+        _check_claims_under_one_choice(s, data, before, rules)
+        return
+    _check_one_claim(s, data, before, rules, _Frees(s.atoms))
+
+
+def _check_one_claim(
+    s: Statement,
+    data: Json,
+    before: Sequence[Statement],
+    rules: Mapping[str, Rule],
+    frees: _Frees,
+    *,
+    alone: bool = True,
+) -> tuple[dict[int, Polynomial], dict[str, Polynomial]]:
     """There are numbers, each made of its own list alone, with which the statement inside is so.
+    Gives the formula of each number and the witness of each field. `frees` is the one table of
+    what each atom names, for the statement's atoms; one claim of several under one choice is not
+    `alone`, and is not asked to name every number and field itself.
 
     **What is asked.** `choice` gives each number a formula, and says which given of the
     statement inside is that formula.
@@ -486,9 +518,10 @@ def _check_same_for_all(
         formulas[number] = formula
         s.witnessed.append(index)
     witnesses = _check_field_choice(s, data) if s.fields_chosen else {}
-    # One table of what each atom names serves every question of this statement about its atoms.
-    frees = _Frees(inner.atoms)
-    _ask_numbers(s, frees)
+    # One table of what each atom names serves every question of this statement about its atoms,
+    # and of each claim under one choice, as they share the atoms. A walk of them is paid for.
+    _spend(_TERM * len(inner.atoms))
+    _ask_numbers(s, frees, alone=alone)
     lists, claimed, _ = _numbers_givens(s, frees)
     defined = data["defined"]
     _ask(
@@ -571,6 +604,7 @@ def _check_same_for_all(
     for number, formula in formulas.items():
         values[number] = _value_at(s, formula, values)
     _check_witness(s.atoms, inner.given, values)
+    return formulas, witnesses
 
 
 def _check_open_same_for_all(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -578,13 +612,28 @@ def _check_open_same_for_all(s: Statement, data: Json, before: Sequence[Statemen
 
     It has no formulas. What the statement inside says is asked as `_check_open` asks it of a
     statement by itself, and what it says of the numbers as for one that is shown. All that it
-    is given is claimed of the numbers, or taken for true, as `_numbers_givens` splits it.
+    is given is claimed of the numbers, or taken for true, as `_numbers_givens` splits it. Each
+    of several claims under one choice is asked so, and then as one that is shown is, but for the
+    formulas and witnesses, which it has none of (ADR 140).
     """
+    if s.under_one_choice:
+        frees = _Frees(s.atoms)
+        for view, one in zip(s.under_one_choice, data["inner"], strict=True):
+            _check_open_claim(view, one["inner"], before, frees, alone=False)
+        _ask_one_choice(s, frees)
+        return
+    _check_open_claim(s, data, before, _Frees(s.atoms))
+
+
+def _check_open_claim(
+    s: Statement, data: Json, before: Sequence[Statement], frees: _Frees, *, alone: bool = True
+) -> None:
+    """One claim of `_check_open_same_for_all`."""
     inner = s.inner
     assert inner is not None
     _check_open(inner)
-    frees = _Frees(inner.atoms)
-    _ask_numbers(s, frees)
+    _spend(_TERM * len(inner.atoms))
+    _ask_numbers(s, frees, alone=alone)
     if inner.everywhere:
         # What is claimed at every point is open with the rest. What is taken for true there is
         # checked with its example, as for a shown one, so it can be met.
@@ -599,3 +648,99 @@ def _check_open_same_for_all(s: Statement, data: Json, before: Sequence[Statemen
             open_ones=set(claimed),
             about=lambda steps, where: _about_the_lists(s, steps, before, [*lists, *where]),
         )
+
+
+def _check_claims_under_one_choice(
+    s: Statement, data: Json, before: Sequence[Statement], rules: Mapping[str, Rule]
+) -> None:
+    """Several claims under one choice (ADR 140): there are numbers and fields, each made of its
+    own list alone, with which each claim is so.
+
+    **What is asked.**
+
+    1. Each claim is checked as a statement of one claim is (`_check_one_claim`), as its own
+       statement of "same_for_all", a view with that claim inside, the shared `chosen` and fields,
+       and its own record of the file: its formulas, witnesses and their proofs.
+    2. Every claim gives each number the same formula, and each field the same witness, as
+       polynomials in the one table of atoms, term for term.
+    3. What is given of the lists, and what the words above the claims say, are one for all of
+       them (`_ask_one_choice`).
+
+    **Why that is enough.** Take values of what the lists hold that meet what is given of them,
+    which is one list for all the claims (3). By 1 and ADR 110 and 121, the formulas and witnesses
+    of each claim have values there, are made of their lists alone, and with them the claim is
+    so. By 2 they are the same for every claim. So there are numbers and fields, made of their
+    lists alone, with which each claim is so, as the words say. A claim that names no number is
+    true whatever the number is, so it need not name one, if some claim does (3).
+    """
+    frees = _Frees(s.atoms)
+    found = [
+        _check_one_claim(view, one, before, rules, frees, alone=False)
+        for view, one in zip(s.under_one_choice, data["inner"], strict=True)
+    ]
+    (formulas, witnesses), others = found[0], found[1:]
+    for theirs, their_witnesses in others:
+        _spend(_TERM * sum(len(of) for of in (*theirs.values(), *their_witnesses.values())))
+        _ask(
+            all(_add(formulas[number], theirs[number], -1) == {} for number in formulas),
+            "each claim under one choice gives a number the same formula",
+        )
+        _ask(
+            all(_add(witnesses[name], their_witnesses[name], -1) == {} for name in witnesses),
+            "each claim under one choice gives a field the same witness",
+        )
+    _ask_one_choice(s, frees)
+
+
+def _ask_one_choice(s: Statement, frees: _Frees) -> None:
+    """What several claims under one choice share, shown or stated (ADR 140).
+
+    - What is given of the lists alone is the same in each, as a set of claims: it is printed once,
+      above them, and each claim's formulas and proofs rest on it. Two lists that cannot hold at
+      once would let each claim have its own example, and the statement none.
+    - Each number and field is named by some claim, beside its formula or witness.
+    - A point of what is claimed at every point is in no other claim's lines: it is printed in the
+      line of what is chosen, above all of them, and binds there.
+    """
+    views = s.under_one_choice
+
+    def keys(found: Sequence[Claim]) -> set[tuple[str, frozenset[object]]]:
+        _spend(_TERM * sum(len(of) for _, of in found))
+        return {(kind, frozenset(of.items())) for kind, of in found}
+
+    lists = [keys(_numbers_givens(view, frees)[0]) for view in views]
+    _ask(
+        all(one == lists[0] for one in lists[1:]),
+        "each claim under one choice is given the same of the lists",
+    )
+    named: set[int] = set()
+    fields: set[str] = set()
+    for view in views:
+        numbers, chosen_fields = _named(view, frees)
+        named |= numbers
+        fields |= chosen_fields
+    _ask(s.chosen.keys() <= named, "a number that no claim under one choice names")
+    _ask(
+        s.fields_chosen.keys() <= fields,
+        "a field that no claim under one choice names, beside its witness",
+    )
+    # Each claim's points and lines are found once, and each atom of the lines is counted by the
+    # claims that speak of it: so this is one walk of each claim, however many there are.
+    points: list[set[int]] = []
+    speaking: dict[int, set[int]] = {}
+    for index, view in enumerate(views):
+        inner = view.inner
+        assert inner is not None
+        claimed, _ = _premises_split(view, frees)
+        points.append({point for n in claimed for point in inner.everywhere[n].at})
+        said = _said(replace(inner, everywhere=[]))
+        for atom in _reachable(inner.atoms, *said) | inner.rates.keys() | inner.fixed:
+            speaking.setdefault(atom, set()).add(index)
+    _ask(
+        all(
+            not speaking.get(point, set()) - {index}
+            for index, at in enumerate(points)
+            for point in at
+        ),
+        "a point of what is claimed at every point is in another claim under one choice",
+    )

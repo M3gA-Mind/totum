@@ -415,7 +415,14 @@ class Statement:
     unknown of a block is a derivative at h = 0 of its tracked unknown at the same time after a
     start moved as the moves say, with all else as it was. `_check_in_start` argues why."""
     inner: Statement | None = None
-    """For "same_for_all": the statement that is so with the numbers, with the same atoms."""
+    """For "same_for_all": the statement that is so with the numbers, with the same atoms. None
+    for several claims under one choice, which are in `under_one_choice`."""
+    under_one_choice: list[Statement] = field(default_factory=list)
+    """For "same_for_all" with several claims under one choice (ADR 140): one statement of
+    "same_for_all" for each claim, with that claim as its `inner`, its own `witnessed` and
+    `field_witnessed`, and the `chosen`, `fields_chosen` and `polynomials` of this one, which it
+    shares. Each is checked as a statement of one claim is, and this one has no `inner`: so what
+    reads only `inner` reads nothing here, and refuses."""
     chosen: dict[int, list[int]] = field(default_factory=dict)
     """For "same_for_all": each number, in order, with the unknowns that it is made of."""
     witnessed: list[int] = field(default_factory=list)
@@ -477,6 +484,14 @@ class Emergence:
     orders: dict[int, int]
     boxes: dict[int, tuple[Fraction, Fraction]]
     remainders: dict[int, int]
+
+
+def _inside(s: Statement) -> list[Statement]:
+    """The statements inside one, whose words it prints: the one inside "same_for_all", or each of
+    its claims under one choice (ADR 140), and what a question about a motion asks (ADR 132).
+    Every walk of what a statement says inside goes through this, so none reads one claim alone."""
+    found = [view.inner for view in s.under_one_choice if view.inner is not None]
+    return [*found, *(one for one in (s.inner, s.asked) if one is not None)]
 
 
 def _pi_twice(tables: Iterable[Sequence[Atom]]) -> bool:

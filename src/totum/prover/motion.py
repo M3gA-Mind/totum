@@ -203,7 +203,11 @@ class Shown:
     """For "joined", "tells" and "goes" of a `tangent`: the derivatives in the start (ADR 125)."""
     inner: Shown | None = None
     """For `same_for_all`: the statement that its `show` made, with each formula given. Nothing
-    builds on it, and its own fields say nothing: what it says is in this one."""
+    builds on it, and its own fields say nothing: what it says is in this one. None where `show`
+    said several claims, which are in `under_one_choice`."""
+    under_one_choice: tuple[Shown, ...] = ()
+    """For `same_for_all` whose `show` said several claims (ADR 140): one whole one-claim
+    `same_for_all` for each, in order, with the one choice. This one has no `inner` then."""
     chosen: tuple[tuple[int, tuple[int, ...]], ...] = ()
     """For `same_for_all`: each number, in order, with the unknowns of its list."""
     choice: tuple[tuple[Unknown, Claim], ...] = ()

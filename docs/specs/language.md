@@ -62,7 +62,8 @@ field U, made of k alone besides (q), with which at every point y: U'(y) == k y,
 `claimed_everywhere(claims, at=[...], show=...)` says what is claimed of it at every point, which is shown with the
 witness put in. See [the claims page](language/claims.md#fields-that-are-known-to-exist) and
 [ADR 121](../adr/0121-fields-known-to-exist.md). `polynomial=[U]` says that U is a polynomial with fractions for
-its coefficients, in the words too ([what is chosen](choices.md#a-field-that-is-a-polynomial)). A `with everywhere` block may stand around numbers alone too, as in
+its coefficients, in the words too ([what is chosen](choices.md#a-field-that-is-a-polynomial)). `show` may give a
+list of claims, each so with the one choice ([several claims](choices.md#several-claims-under-one-choice)). A `with everywhere` block may stand around numbers alone too, as in
 "there is C, made of k alone, such that for every push F with |F| <= eps ...", if no premise names a number
 ([ADR 122](../adr/0122-premises-around-numbers-and-in-goes.md)).
 

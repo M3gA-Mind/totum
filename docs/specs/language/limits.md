@@ -287,6 +287,9 @@ every other rule. A question about a motion has its own limits, in
   that stays so.
 - A list holds plain unknowns and whole numbers that do not move, and no number: write out what an earlier number is
   made of. A number is a plain unknown, never a whole number.
+- Several claims under one choice are 2 to 32, of one rule, all with `exact` or none, with one list of what is given
+  of the lists, and the motions that define numbers written once
+  ([ADR 140](../../adr/0140-several-claims-under-one-choice.md)).
 - What is claimed of the numbers, and the bound of a number, is shown from what is given of the lists alone, with
   each number as a plain factor. What is taken for true at every moment, at first, or at an event, and names a
   number, has to name something that moves, and so does the comparison of `first`.

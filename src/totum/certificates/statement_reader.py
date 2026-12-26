@@ -8,6 +8,7 @@ Trusts: the standard library, and the other modules of this folder. Nothing of t
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 from fractions import Fraction
 
 from .atom_reader import _read_atoms
@@ -42,9 +43,10 @@ from .lets import _read_lets
 from .names import _ask_short
 from .polynomials import _ask_fixed, _ask_unknowns, _polynomial
 from .premises import _read_examples, _read_premises
-from .statements import Emergence, Statement
+from .statements import Definition, Emergence, Statement
 from .tangents import _check_in_start, _read_in_start, _read_tangent
 from .words import _said
+from .work import _TERM, _spend
 
 _CLAIM_FIELDS = ("given", "always", "start", "throughout", "goal")
 
@@ -390,6 +392,8 @@ def _read_parts(data: Json) -> Statement:
     if data["rule"] != "same_for_all":
         return _read_claims(data, atoms, data["rule"])
     inner = data.get("inner")
+    if isinstance(inner, list):
+        return _read_claims_under_one_choice(data, atoms)
     _ask(isinstance(inner, dict), "numbers the same for all are said of one statement, in `inner`")
     _ask("atoms" not in inner, "the statement inside has the atoms of the one around it")
     _ask(
@@ -480,6 +484,118 @@ def _read_chosen(data: Json, atoms: Sequence[Atom]) -> dict[int, list[int]]:
     return chosen
 
 
+_ONE_KIND = (
+    "the claims under one choice are of one rule, all with `exact` or none, and all about a "
+    "motion or none, so far: the words of what is chosen are said once, for all of them"
+)
+"""Why several claims under one choice are refused where they differ in what the words above
+them read (ADR 140): its rule, `exact`, and whether there is a motion. The prover says the same."""
+
+_MOST_CLAIMS = 32
+"""The most claims under one choice (ADR 140). Each is read and checked with a walk of the whole
+table of atoms, which the file shares: so without a bound the work would grow as the claims times
+the atoms, both of which grow with the bytes, while the allowance grows with the bytes alone (ADR
+129). Thirty-two is far more than a claim of physics needs, and keeps the walks a small multiple
+of one statement's."""
+
+_TOO_MANY_CLAIMS = f"there are more than {_MOST_CLAIMS} claims under one choice"
+
+_A_CLAIM = frozenset({"inner", *_OPEN["same_for_all"]})
+"""What each claim under one choice holds: its statement inside, and the proofs that one claim of
+"same_for_all" holds beside `chosen` (ADR 140)."""
+
+
+def _ask_inside(inside: Json, data: Json) -> str:
+    """What a statement inside "same_for_all" is, as written: its rule, which it gives back."""
+    _ask(isinstance(inside, dict), "numbers the same for all are said of one statement, in `inner`")
+    _ask("atoms" not in inside, "the statement inside has the atoms of the one around it")
+    _ask(
+        "let" not in inside,
+        "names are given to the statement around the one inside, whose words they print",
+    )
+    _read_fields(inside)
+    _ask(
+        inside["rule"] in _SAME_FOR_ALL,
+        f"numbers the same for all are not said of what the rule {inside['rule']!r} shows",
+    )
+    _ask(
+        ("open" in inside) == ("open" in data),
+        "the statement inside is open if the one around it is, and only then",
+    )
+    rule: str = inside["rule"]
+    return rule
+
+
+def _read_claims_under_one_choice(data: Json, atoms: list[Atom]) -> Statement:
+    """Several claims under one choice (ADR 140): `inner` is a list of two or more, each with its
+    statement inside and the proofs that one claim has beside `chosen`.
+
+    Each is read as the statement inside one claim is, into the one table of atoms. The motions
+    that define numbers are written once, in the first, and read once: each later claim gets the
+    same list, and is asked of it as a statement with definitions is, but for their keys, which
+    are worked out once. So no claim can make an atom of another mean another number. Each claim
+    is then a statement of "same_for_all" of its own, a view that shares `chosen` and the fields,
+    and has its own `witnessed` lists, which its check fills and its words read.
+    """
+    claims = data["inner"]
+    _ask(
+        len(claims) >= 2,
+        "several claims under one choice are two or more: write one as the statement inside",
+    )
+    _ask(len(claims) <= _MOST_CLAIMS, _TOO_MANY_CLAIMS)
+    _ask(
+        not data.keys() & _OPEN["same_for_all"],
+        "the proofs of claims under one choice are in each claim, and not around them",
+    )
+    rules = []
+    for one in claims:
+        _ask(
+            isinstance(one, dict) and "inner" in one,
+            "each claim under one choice has its statement inside, in `inner`",
+        )
+        _only(
+            one,
+            {"inner"} if "open" in data else _A_CLAIM,
+            "a claim under one choice has a field that is not read",
+        )
+        rules.append(_ask_inside(one["inner"], data))
+    _ask(len(set(rules)) == 1, _ONE_KIND)
+    _ask(
+        all("follows" not in one["inner"] for one in claims[1:]),
+        "the motions that define numbers of claims under one choice are written once, in the "
+        "first claim",
+    )
+    rule = rules[0]
+    statement = _read_claims(data, atoms, rule)
+    parts: list[Statement] = []
+    for one in claims:
+        # Each claim is a walk of the whole table, which the work of the file pays (ADR 129).
+        _spend(_TERM * len(atoms))
+        inside = one["inner"]
+        part = _read_claims(inside, atoms, rule, parts[0].follows if parts else None)
+        _ask("construction" in inside, "a claim is missing its construction")
+        part.bounds |= _read_construction(
+            atoms,
+            inside["construction"],
+            {field: getattr(part, field) for field in _CLAIM_FIELDS},
+            variable_inverses=rule in ("numbers", "partials"),
+        )
+        parts.append(part)
+    _ask(
+        len({one.exact for one in parts}) == 1 and len({bool(one.rates) for one in parts}) == 1,
+        _ONE_KIND,
+    )
+    statement.chosen = _read_chosen(data.get("chosen"), atoms)
+    statement.inner = parts[0]
+    statement.fields_chosen = _read_chosen_fields(data.get("chosen_fields", []), atoms, statement)
+    statement.inner = None
+    statement.under_one_choice = [
+        replace(statement, inner=part, witnessed=[], field_witnessed=[], under_one_choice=[])
+        for part in parts
+    ]
+    return statement
+
+
 def _read_chosen_fields(
     data: Json, atoms: Sequence[Atom], statement: Statement
 ) -> dict[str, list[int]]:
@@ -533,9 +649,13 @@ def _read_chosen_fields(
     return fields
 
 
-def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
+def _read_claims(
+    data: Json, atoms: list[Atom], about: str, shared: list[Definition] | None = None
+) -> Statement:
     """The claims and the motion of a statement, in atoms that are read. `about` is the rule
-    that the atoms are asked to fit: its own, or that of the statement inside "same_for_all"."""
+    that the atoms are asked to fit: its own, or that of the statement inside "same_for_all".
+    `shared` are the motions that define numbers of a claim under one choice after the first,
+    which the first holds (ADR 140): this one holds none of its own, and is asked of them."""
     n = len(atoms)
     _ask(
         about in _FIELDS_IN or all(atom.jet is None for atom in atoms),
@@ -569,7 +689,15 @@ def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
         # first (ADR 127).
         for one in data["follows"]:
             _ask_short(one.get("name") if isinstance(one, dict) else None)
-    follows = _read_definitions(data["follows"], atoms) if "follows" in data else []
+    if shared is not None:
+        _ask(
+            "follows" not in data,
+            "the motions that define numbers of claims under one choice are written once, in the "
+            "first claim",
+        )
+        follows = shared
+    else:
+        follows = _read_definitions(data["follows"], atoms) if "follows" in data else []
     _ask(
         around or bool(follows) or all(atom.kind != "follow" for atom in atoms),
         "a number is defined by no motion of the statement",
@@ -690,7 +818,8 @@ def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
     )
     if follows:
         statement.follows = follows
-        _check_definitions(statement)
+        # The keys of the numbers of shared motions were worked out with the first claim.
+        _check_definitions(statement, keyed=shared is not None)
     if _EVERYWHERE & data.keys():
         _ask(
             data["rule"] in _FIELDS_IN_MOTION,

@@ -26,7 +26,7 @@ from .printing import (
     _Print,
     _shown_name,
 )
-from .statements import Definition, Ending, Moment, Premise, Says, Statement
+from .statements import Definition, Ending, Moment, Premise, Says, Statement, _inside
 from .work import _TERM, _spend, _TooMuchWork, bounded
 
 
@@ -514,29 +514,8 @@ def _same_for_all_words(
     bounds = [claim for atom in listed for claim in _witness_bound_claims(atoms[atom], _atom(atom))]
     if lists or bounds:
         lines.append(f"given: {claims([*lists, *bounds])}")
-    groups = [sorted(members) for members in s.chosen.values()]
-    made = [
-        f"made of {names(members)} alone" if members else "the same for all of this"
-        for members in groups
-    ]
     numbers = list(s.chosen)
-    if not s.fields_chosen and len(numbers) == 1:
-        chosen = f"there is a number {names(numbers)}, {made[0]}"
-    elif not s.fields_chosen and all(group == groups[0] for group in groups):
-        chosen = f"there are numbers {names(numbers)}, {made[0]}"
-    elif not s.fields_chosen:
-        each = [f"{atoms[number].name}, {one}" for number, one in zip(numbers, made, strict=True)]
-        chosen = "there are numbers " + ", and ".join(each)
-    else:
-        each = [
-            f"a number {atoms[number].name}, {one}"
-            for number, one in zip(numbers, made, strict=True)
-        ]
-        each += [
-            _field_in_words(inner, name, members, s.polynomials)
-            for name, members in s.fields_chosen.items()
-        ]
-        chosen = ("there is " if len(each) == 1 else "there are ") + ", and ".join(each)
+    chosen = _chosen_in_words(s, inner)
     said = [
         *(
             claim
@@ -553,6 +532,119 @@ def _same_for_all_words(
     rest_of = replace(inner, given=rest, everywhere=[inner.everywhere[n] for n in others])
     fields = set(s.fields_chosen)
     return lines + _words(rest_of, {*listed, *numbers}, first, fields, naming, frees, True)
+
+
+def _chosen_in_words(s: Statement, inner: Statement) -> str:
+    """The start of the line of what "same_for_all" chooses: "there is a number C, made of k
+    alone", or "there are ...", with its fields, without what is claimed of them."""
+    atoms = inner.atoms
+
+    def names(found: Iterable[int]) -> str:
+        return ", ".join(atoms[atom].name for atom in found)
+
+    groups = [sorted(members) for members in s.chosen.values()]
+    made = [
+        f"made of {names(members)} alone" if members else "the same for all of this"
+        for members in groups
+    ]
+    numbers = list(s.chosen)
+    if not s.fields_chosen and len(numbers) == 1:
+        return f"there is a number {names(numbers)}, {made[0]}"
+    if not s.fields_chosen and all(group == groups[0] for group in groups):
+        return f"there are numbers {names(numbers)}, {made[0]}"
+    if not s.fields_chosen:
+        each = [f"{atoms[number].name}, {one}" for number, one in zip(numbers, made, strict=True)]
+        return "there are numbers " + ", and ".join(each)
+    each = [
+        f"a number {atoms[number].name}, {one}" for number, one in zip(numbers, made, strict=True)
+    ]
+    each += [
+        _field_in_words(inner, name, members, s.polynomials)
+        for name, members in s.fields_chosen.items()
+    ]
+    return ("there is " if len(each) == 1 else "there are ") + ", and ".join(each)
+
+
+def _claims_under_one_choice_words(
+    s: Statement, naming: _Names | None = None, frees: _Frees | None = None
+) -> list[str]:
+    """What several claims under one choice say (ADR 140): what is said once for all of them,
+    then each claim, after a line "claim 1 of 2:".
+
+    Once, above the claims: the whole numbers, the motions that define numbers, which the claims
+    share, what the lists hold and what is given of them, which is one list for all (the checker
+    asks it), the line of what is chosen with what is claimed of it in all the claims, each
+    printed once, and the declaration of each field that is not chosen. Then each claim says the
+    rest of what it says, as the statement inside one claim does after its line of what is chosen.
+    The words above read the rule, `exact` and the motion of the first claim, which the checker
+    asks to be the same in all of them.
+    """
+    views = s.under_one_choice
+    first = views[0]
+    inner = first.inner
+    assert inner is not None
+    atoms = inner.atoms
+    frees = frees if frees is not None else _Frees(atoms)
+
+    def claims(found: Sequence[Claim]) -> str:
+        return _claims_in_words(atoms, found, naming)
+
+    def names(found: Iterable[int]) -> str:
+        return ", ".join(atoms[atom].name for atom in found)
+
+    lists, _, _ = _numbers_givens(first, frees)
+    listed = sorted(_all_listed(first))
+    lines = _wholes_in_words(atoms)
+    lines += _definitions_in_words(inner, naming, hosts=False)
+    if listed and inner.rates:
+        if inner.rule == "tells" or inner.exact:
+            lines.append(
+                f"{names(listed)} "
+                + (
+                    "is an exact number, a fraction such as 3/7, and never changes"
+                    if len(listed) == 1
+                    else "are exact numbers, fractions such as 3/7, and never change"
+                )
+            )
+        else:
+            lines.append(f"{names(listed)} never change" + ("s" if len(listed) == 1 else ""))
+    bounds = [claim for atom in listed for claim in _witness_bound_claims(atoms[atom], _atom(atom))]
+    if lists or bounds:
+        lines.append(f"given: {claims([*lists, *bounds])}")
+    numbers = list(s.chosen)
+    bounded = [
+        claim for number in numbers for claim in _witness_bound_claims(atoms[number], _atom(number))
+    ]
+    parts = [claims(bounded)] if bounded else []
+    rests = []
+    for view in views:
+        part = view.inner
+        assert part is not None
+        _, claimed, rest = _numbers_givens(view, frees)
+        held, others = _premises_split(view, frees)
+        parts += [claims([one]) for one in claimed]
+        parts += [_premise_in_words(atoms, part.everywhere[index], naming) for index in held]
+        rests.append(replace(part, given=rest, everywhere=[part.everywhere[n] for n in others]))
+    # What two claims claim alike is printed once: by its words, which are what is claimed.
+    once = list(dict.fromkeys(parts))
+    _spend(_TERM * len(parts))
+    which = "".join(f"{part}, and " for part in once)
+    lines.append(
+        f"{_chosen_in_words(s, inner)}, with which {which}each of these {len(views)} claims is so"
+    )
+    declared = {one.name: one.jet for one in atoms if one.jet is not None}
+    for name, jet in declared.items():
+        if name in s.fields_chosen:
+            continue
+        coordinates = ", ".join(atoms[axis].name for axis, _ in jet.coordinates)
+        everywhere = ", defined at every point" if inner.rates else ""
+        lines.append(
+            f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
+        )
+    for number, claim in enumerate(rests, start=1):
+        lines.append(f"claim {number} of {len(views)}:")
+        lines += _words(claim, {*listed, *numbers}, True, set(declared), naming, frees, True)
+    return lines
 
 
 def _field_in_words(
@@ -631,11 +723,15 @@ def _in_words(s: Statement) -> list[str]:
     """The lines of `in_words`, made in its print."""
     frees = _Frees(s.atoms)
     if not s.lets:
+        if s.under_one_choice:
+            return _claims_under_one_choice_words(s, frees=frees)
         if s.inner is not None:
             return _same_for_all_words(s, frees=frees)
         return _words(s, set(), frees=frees)
     naming = _Names(len(s.atoms), s.lets, _ask_names_bind_nothing(s, frees))
-    if s.inner is not None:
+    if s.under_one_choice:
+        said = _claims_under_one_choice_words(s, naming, frees)
+    elif s.inner is not None:
         said = _same_for_all_words(s, naming, frees)
     else:
         said = _words(s, set(), naming=naming, frees=frees)
@@ -650,7 +746,8 @@ def _names_header(s: Statement) -> list[str]:
     as the unknowns in it do. Without this line, a reader who took a name for one number fixed
     where its line is would read "at every moment: room > 0" as a claim about one number.
     """
-    about = s.inner if s.inner is not None else s.asked if s.asked is not None else s
+    # Several claims under one choice are of one rule, all with a motion or none (ADR 140).
+    about = next(iter(_inside(s)), s)
     if about.rule == "no_closed_orbit":
         return ["each name stands for its formula at each place"]
     if about.rates:
@@ -684,7 +781,8 @@ def _bound(s: Statement) -> tuple[set[int], list[Definition]]:
     found: set[int] = set()
     definitions: list[Definition] = []
     # What a question about a motion asks binds what it binds (ADR 132).
-    inside = [one for one in (s.inner, s.asked) if one is not None]
+    # And each claim under one choice (ADR 140), whose views bind the numbers too.
+    inside = [*s.under_one_choice, *_inside(s)]
     for one in (s, *inside):
         for ending in (*one.endings, *one.assumed):
             found |= ending.some
@@ -697,7 +795,7 @@ def _bound(s: Statement) -> tuple[set[int], list[Definition]]:
             found.add(one.root_at)
         found |= one.witness_terms.keys()
         found |= one.fresh | one.varies | ({one.grows} if one.grows is not None else set())
-        definitions += one.follows
+        definitions += [d for d in one.follows if not any(d is other for other in definitions)]
         if one.indexed is not None:
             position, members, _ = one.indexed
             found |= {position, *members}

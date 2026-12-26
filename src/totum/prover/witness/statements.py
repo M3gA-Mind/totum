@@ -243,8 +243,27 @@ def _write_same_for_all(book: Book, table: _Table, shown: Shown) -> dict[str, An
     numbers holds, from what is given of the lists alone (`_numbers_givens`).
 
     The witness of the statement inside gives the numbers no value: the second checker works each
-    out from its formula there.
+    out from its formula there. With several claims (ADR 140), `inner` is a list of them, each
+    with what one claim has beside `chosen`, all in the one table.
     """
+    if shown.under_one_choice:
+        bodies = [_one_claim(book, table, part) for part in shown.under_one_choice]
+        _, chosen, fields = bodies[0][0]
+        claims = [
+            {"inner": record, **proof, **field_proof}
+            for (record, _, _), proof, field_proof in bodies
+        ]
+        return {"inner": claims, "chosen": chosen, **({"chosen_fields": fields} if fields else {})}
+    (record, chosen, fields), proof, field_proof = _one_claim(book, table, shown)
+    picked: dict[str, Any] = {"chosen_fields": fields} if fields else {}
+    return {"inner": record, "chosen": chosen, **proof, **picked, **field_proof}
+
+
+def _one_claim(
+    book: Book, table: _Table, shown: Shown
+) -> tuple[tuple[dict[str, Any], list[Any], list[Any]], dict[str, Any], dict[str, Any]]:
+    """One claim of `same_for_all`, written: the statement inside, with the numbers and fields
+    as the file names them; the formulas and their proofs; and the witnesses and their proofs."""
     inner = shown.inner
     assert inner is not None
     if inner.everywhere:
@@ -274,9 +293,9 @@ def _write_same_for_all(book: Book, table: _Table, shown: Shown) -> dict[str, An
         ]
         for one, members in shown.fields_chosen
     ]
-    picked: dict[str, Any] = {"chosen_fields": fields} if fields else {}
+    named = (record, chosen, fields)
     if shown.open:
-        return {"inner": record, "chosen": chosen, **picked}
+        return named, {}, {}
     places = {id(claim): index for index, claim in enumerate(inner.given)}
     choice = [[_data(table.formula(formula)), places[id(claim)]] for formula, claim in shown.choice]
 
@@ -290,13 +309,14 @@ def _write_same_for_all(book: Book, table: _Table, shown: Shown) -> dict[str, An
     # The second checker puts each formula in as it is written, where the prover may have
     # simplified it away, as in C k with C = 1/k. So each proof gives every formula a value too.
     formulas = {atom for formula, _ in shown.choice for atom in _atoms_in(table.formula(formula))}
+    field_proof: dict[str, Any] = {}
     if fields:
         premises = list(inner.everywhere)
         where_at = [
             next(n for n, one in enumerate(premises) if one is premise)
             for _, premise in shown.field_choice
         ]
-        picked |= {
+        field_proof = {
             "field_choice": [
                 [_data(table.formula(witness)), place]
                 for (witness, _), place in zip(shown.field_choice, where_at, strict=True)
@@ -309,16 +329,14 @@ def _write_same_for_all(book: Book, table: _Table, shown: Shown) -> dict[str, An
                 for where, proofs in shown.field_proofs
             ],
         }
-    return {
-        "inner": record,
-        "chosen": chosen,
+    proof = {
         "choice": choice,
         "defined": [valued(formula, given) for formula, given in shown.choice],
         "claimed": [
             _Writer(book, table, _one_of(about)).end(proof, formulas) for proof in _proofs(shown)
         ],
-        **picked,
     }
+    return named, proof, field_proof
 
 
 def _write_point(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
