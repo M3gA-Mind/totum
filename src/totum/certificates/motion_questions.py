@@ -119,6 +119,13 @@ def _ask_motion_question(s: Statement) -> None:
         "in a question, a number that a motion defines is in no claim given, at first or at "
         "every moment, so far",
     )
+    # The side no needs a `lasts_for` with the same rates (`_check_lasting`), which takes none, so
+    # such a question could be answered yes alone. In a way or an assumption one is taken.
+    _ask(
+        all(s.atoms[atom].kind != "follow" for atom in _reachable(s.atoms, *asked.rates.values())),
+        "in a question, a number that a motion defines is in no rate, so far: the answer no needs "
+        "a lasts_for, which takes none",
+    )
     for way in asked.endings:
         for part in way.says:
             _ask(part.by is None, "a part of a way with a deadline has no other side yet")

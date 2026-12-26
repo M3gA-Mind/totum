@@ -18,15 +18,16 @@ A nilpotent matrix uses rate zero by default.
 provably positive. Rates share a unit and are unitless or in inverse time.
 
 [`follow`](../every-case/numbers-a-motion-defines.md) defines numbers for claims of `show`, the rates of `lasts`,
-`happens`, `hits`, `eventually` and `joined`, the parts of what a motion says that
-[ADR 126](../../adr/0126-numbers-a-motion-defines-in-claims.md) lists for each rule, what a way of `goes` and an
-ending of `tells` say, and the statement inside `same_for_all`, so far: not in what is given, not as a derivative
-in a rate, not in the direction of a derivative in the start, not where something holds at every point, and not
-in `first`, `by`, an event, `when`, `either_fixed` or the formula of a number. `lasts`, `joined` and `answers`
-take `ends` in their `using`. Its start and its `at_time` are made of the arguments and pi, with roots, one over,
-waves and logs of them, built with `where=` where they have a value; its rates and `until` are smooth, and only
-first derivatives in an argument are given. `ends` takes a `lasts_for` as what shows that the motion goes on, and
-not `reaches` or a `joined` with `by`. A motion that starts on its level (`leaving`) is not taken.
+`happens`, `hits`, `eventually`, `joined` and `goes` (in `goes` at arguments that are polynomials in plain unknowns,
+moving or fixed, [ADR 137](../../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)), the parts of what a motion
+says that [ADR 126](../../adr/0126-numbers-a-motion-defines-in-claims.md) lists for each rule, what a way of `goes` and
+an ending of `tells` say, and the statement inside `same_for_all`, so far: not in what is given, not as a derivative in
+a rate, not in the direction of a derivative in the start, not where something holds at every point, and not in `first`,
+`by`, an event, `when`, `either_fixed` or the formula of a number. `lasts`, `joined` and `answers` take `ends` in their
+`using`. Its start and its `at_time` are made of the arguments and pi, with roots, one over, waves and logs of them,
+built with `where=` where they have a value; its rates and `until` are smooth, and only first derivatives in an argument
+are given. `ends` takes a `lasts_for` as what shows that the motion goes on, and not `reaches` or a `joined` with `by`.
+A motion that starts on its level (`leaving`) is not taken.
 
 [`tangent`](../every-case/joining.md#derivatives-in-the-start) gives derivatives in the start up to
 order 12, along directions and in numbers that never change and are moved wherever they are, at a
@@ -209,7 +210,8 @@ a `goes` from it that goes the other side, and a `lasts_for`
   a failing place after a moment by a deadline or one that a link waits for, `never` of a moment that comes after
   another, or `never_when` after first moments.
 - What holds at every moment is of `>` and `>=` alone. What is asked takes no premise, field or derivative in the
-  start, and no number that a motion defines in what is given, at first or at every moment.
+  start, and no number that a motion defines in what is given, at first, at every moment or in its rates: the side
+  no needs a `lasts_for` with those rates, which takes none. In a way or an assumption one is taken.
 - The other side of a chain that fails at what is so from its last moment on has one moment more than the chain, and
   a statement holds at most 16 moments. So a way of 16 moments that fails so has no answer no.
 - A first moment of the other side is of a polynomial of unknowns, and with `==` not above zero at the point; a formula

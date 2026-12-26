@@ -245,8 +245,28 @@ def _check_definitions(s: Statement) -> None:
         )
 
 
-_IN_RATES = ("lasts", "happens", "hits", "eventually", "joined")
-"""The rules whose rates may hold a number that a motion defines, by its value (ADR 120)."""
+_IN_RATES = ("lasts", "happens", "hits", "eventually", "joined", "goes")
+"""The rules whose rates may hold a number that a motion defines, by its value: the five of
+ADR 120, and `goes` (ADR 137), whose ways are shown by a `joined` with the same rates and whose
+splits read the rates only by their keys. `tells` is not one: a method works its numbers out
+exactly, and these numbers cannot be."""
+
+_POLYNOMIAL_ARGUMENTS = (
+    "in the rates of goes, a number that a motion defines is at arguments that are polynomials in "
+    "plain unknowns, moving or fixed, so far: make any other argument, such as a root, pi or a "
+    "whole number, a plain unknown of its own, with its rate or what is given of it"
+)
+"""Why such a number in the rates of `goes` is at plain arguments (ADR 137): a limit of scope,
+which no argument for `goes` rests on.
+
+No rule of `goes` needs a motion from a start to be the only one. Each argues for every motion
+that obeys the rates (ADR 120), and the one reader that needs a motion to be unique, `_carried`
+in `rules_joined`, takes no rate that is not a polynomial in what moves and what is fixed. So the
+rates may hold `sqrt(F)` or `sqrt(sqrt(x**2))`, which have no derivative where what is under the
+root is 0, as any rate may. A root, a wave or pi as an argument is taken by nothing that needs it
+yet. A field, or another such number, as an argument is not argued for: what a premise at every
+point says at the arguments, and how a key and `_change` read a number inside another one's
+arguments. The same motion can be written with such an argument as an unknown of its own."""
 
 
 def _without_held(s: Statement) -> Statement:
@@ -316,8 +336,9 @@ def _without_held(s: Statement) -> Statement:
 
 def _ask_where_they_are(s: Statement) -> None:
     """Decision 1 of ADR 126: a number that a motion defines is only in the parts that
-    `_without_held` leaves out, and in the rates of the five rules of ADR 120, by its value and
-    not as a derivative.
+    `_without_held` leaves out, and in the rates of the rules of `_IN_RATES`, by its value and not
+    as a derivative. In the rates of `goes` it is at polynomials in plain unknowns, moving or fixed
+    (ADR 137).
     """
     atoms = s.atoms
 
@@ -343,6 +364,15 @@ def _ask_where_they_are(s: Statement) -> None:
         "a derivative of a number that a motion defines is in no rate: it needs a motion of "
         "order 2, so far",
     )
+    if s.rule == "goes":
+        numbers = [atom for atom in _reachable(atoms, *s.rates.values()) if atoms[atom].follow]
+        members = [one for number in numbers for one in atoms[number].members]
+        # Each term of each argument is looked at once, and charged before it is.
+        _spend(_TERM * sum(len(one) for one in members))
+        _ask(
+            all(atoms[part].kind == "unknown" for one in members for part in _atoms_in(one)),
+            _POLYNOMIAL_ARGUMENTS,
+        )
 
 
 def _ask_in_rates_alone(atoms: Sequence[Atom], *formulas: Polynomial) -> None:

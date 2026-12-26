@@ -35,6 +35,9 @@ parts are read by their fields, so a formula that two parts share is still asked
 | `same_for_all` | the statement inside, by its rule | a number's formula, a claimed given, a list |
 | every other rule | nothing | everything |
 
+Since [ADR 137](0137-numbers-a-motion-defines-in-the-rates-of-goes.md), the rates of `goes` may hold one too, by its
+value, at arguments that are polynomials in plain unknowns, moving or fixed.
+
 Also refused everywhere: the direction of a derivative in the start (`tangent`), and a derivative (`[jet ...]`) in a
 rate. The parts refused are those that a rule reads beside its claims (what counts down, a level, a share, `when`),
 or works out at an exact point (the witness of an event, which meets the start and what holds at every moment), and

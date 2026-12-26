@@ -90,3 +90,4 @@ its rates never says that its goal is sure to come. An event makes nothing of it
 
 - The five rules read `follows`; `_check_definitions` asks the rest at read time; `_check_event` refuses such a number
   in an event. Every statement without one reads and prints as before.
+- [ADR 137](0137-numbers-a-motion-defines-in-the-rates-of-goes.md) adds the rates of `goes`, by the same argument.

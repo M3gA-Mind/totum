@@ -293,7 +293,9 @@ every other rule. A question about a motion has its own limits, in
 - In the rates, and in what is taken for true at first, at every moment, or of each motion of `goes`, no root, one
   over something, log, integral, or number that a motion defines is made of a number or a field that is chosen
   ([ADR 126](../../adr/0126-numbers-a-motion-defines-in-claims.md)): `sqrt(C - 2)` in a rate has no value at C = 0,
-  and then no motion is spoken of. A polynomial that a bad choice makes false is not caught. A root of what is
+  and then no motion is spoken of. A polynomial that a bad choice makes false is not caught, nor a number that a
+  motion defines at an unknown of rate 0 that starts at a chosen number
+  ([ADR 137](../../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)). A root of what is
   written as a square, as `abs(x - C)` is, is taken. `sqrt(1 + C**2)` and `1 / (1 + C**2)` have a value for every
   C too, and are still refused, as only a square is read as written.
 - `show` says one claim, with `show`, `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, `tells`, or

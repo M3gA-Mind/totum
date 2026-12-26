@@ -296,14 +296,16 @@ first moment at which g >= 0, are numbers of its arguments: `flight.end(s)(u, h)
 from the height h is in the air. A claim of `show` may speak of them, with `ends(flight, at=[u, h], first=...,
 goes=...)` in `using`, which gives them a value from a `joined` with `first` and a `lasts_for` about the motion, as
 it is written. `along=[(u1, [(y, dy), ...])]` adds derivatives in an argument, and `flight.end(y, by=u1)(u, h)` is
-the derivative of the landing height, with the moment moving too, and `names=[let(...), ...]` names parts of the
-rates of those derivatives for the words. Such numbers may be in the rates of a motion,
-in what it says, as `H - top.end(y)(p, w) >= 0` that lasts, and in `goes`, `tells` and `same_for_all`, with
-`example` and `meets=[...]` for a start; the start and the time may have roots of the arguments, built with
-`where=[...]`. So may rates that divide, as `lambda: [(x, 1 / x), (s, 1)], where=[x > 0]`: a wrong `where` is not
-refused, and `max(x, -x)` is then x. See [numbers that a motion defines](every-case/numbers-a-motion-defines.md), and ADRs
+the derivative of the landing height, with the moment moving too, and `names=[let(...), ...]` names parts of the rates
+of those derivatives for the words. Such numbers may be in the rates of a motion (of `goes` at arguments that are
+polynomials in plain unknowns, moving or fixed), in what it says, as `H - top.end(y)(p, w) >= 0` that lasts, and in
+`goes`, `tells` and `same_for_all`, with `example` and `meets=[...]` for a start; the start and the time may have roots
+of the arguments, built with `where=[...]`. So may rates that divide, as `lambda: [(x, 1 / x), (s, 1)], where=[x > 0]`:
+a wrong `where` is not refused, and `max(x, -x)` is then x. See
+[numbers that a motion defines](every-case/numbers-a-motion-defines.md), and ADRs
 [119](../adr/0119-numbers-a-motion-defines.md), [120](../adr/0120-numbers-a-motion-defines-in-rates.md),
-[126](../adr/0126-numbers-a-motion-defines-in-claims.md) and [134](../adr/0134-definitions-whose-rates-divide.md).
+[126](../adr/0126-numbers-a-motion-defines-in-claims.md), [134](../adr/0134-definitions-whose-rates-divide.md),
+[136](../adr/0136-names-inside-a-definition.md) and [137](../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md).
 
 ## Changing metric coordinates
 

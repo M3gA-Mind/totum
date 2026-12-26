@@ -186,6 +186,26 @@ for true only premises that are here, word for word: it is shown in the same blo
 and `after`, is no point of a premise, and `either_fixed` is not split by a field, as `F(0) >= 0`.
 [`test_goes_with_fields.py`](../../tests/test_goes_with_fields.py) has the programs and the refusals.
 
+## Numbers that a motion defines in the rates
+
+A rate may be a number that a motion defines, by its value, at arguments that are polynomials in plain unknowns, moving
+or fixed ([ADR 137](../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)): the slow rate of an averaged motion
+is a mean over the fast motion through the state. A sum that gathers how long a ball thrown at w is in the air never
+falls:
+
+```python
+rates = [(w, 1), (z, flight.end(s)(w, h))]
+up = ending("the sum never falls", says(always=[z >= 0]))
+goes(rates, [w == w0, z == z0], [up], by=answers(up, [the_time_in_the_air_adds_up]))
+```
+
+A way is shown by a `lasts` that takes `ends(...)` in its `using`, as for any rate with such a number. The motion
+obeys its rates only where they have a value, so it ends where the number has none, and a way says nothing past that
+moment. Whoever writes a goal so shows that the number has a value on the whole region of its starts. A question
+takes none in its rates, as its side no needs a `lasts_for` with them, which takes none.
+[`test_defined_numbers_in_goes_rates.py`](../../tests/test_defined_numbers_in_goes_rates.py) has the programs and the
+refusals.
+
 ## Why it is so
 
 A way shown by `answers` is shown for all motions at once, by a [`joined`](every-case/joining.md) for each thing that

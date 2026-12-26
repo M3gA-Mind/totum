@@ -122,7 +122,10 @@ With `at_time`, the moment moves only if tau is made of u1.
 A rate of `lasts`, `happens`, `hits`, `eventually` or `joined` may be such a number at formulas of the state:
 `(z, flight.end(s)(w, h))` adds up the flight time of a throw at w. A proof at a moment gets facts about it from
 `ends` there, from what is so at that moment: `lasts` takes `ends(...)` in its `using`. It is a value there, not a
-derivative ([ADR 120](../../adr/0120-numbers-a-motion-defines-in-rates.md)).
+derivative ([ADR 120](../../adr/0120-numbers-a-motion-defines-in-rates.md)). A rate of `goes` may be one too, at
+arguments that are polynomials in plain unknowns, moving or fixed, and its ways are shown by such a `lasts`
+([ADR 137](../../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)). The motion obeys its rates only where
+they have a value: where the number has none, it ends, and what a way says is so up to then.
 
 ## Rates that divide
 
@@ -210,7 +213,7 @@ a shown theorem that says the claim there: `show(1 - top.end(y)(0, 1) >= 0, usin
 | `lasts` | rates; `always`, `never_falls`, `so`; `throughout` (not with events) |
 | `happens`, `hits`, `eventually` | rates; `throughout` |
 | `joined` | rates; `start`, `throughout`, `always`, `once` (not `by` or `first`) |
-| `goes` | `start`, `throughout`, what its ways and assumptions say |
+| `goes` | rates, at polynomials in plain unknowns, moving or fixed; `start`, `throughout`, what its ways and assumptions say |
 | `tells` | what its endings say |
 | `same_for_all` | the statement inside, by its rule |
 

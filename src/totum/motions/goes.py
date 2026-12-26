@@ -391,11 +391,13 @@ def goes(
 
     Inside `stated` it has no `by`: it says only what is so, and shows nothing.
 
-    **Numbers that a motion defines** (ADR 126) may be in `start`, `throughout`, and what the ways
-    and assumptions say, not in a way's `by` or `first`, nor in a number of `some` or `for_each`.
-    The ways are shown by `joined`, so `answers(..., using=[ends(...)])` gives each of their
-    proofs what `ends` says at the state. `example` names the start, and `meets` the theorems
-    that show its claims there, as for `lasts`.
+    **Numbers that a motion defines** may be in `start`, `throughout`, and what the ways and
+    assumptions say (ADR 126), and in the rates, by their value, at arguments that are polynomials
+    in plain unknowns, moving or fixed (ADR 137). Not in a way's `by` or `first`, nor in a number
+    of `some` or `for_each`. The ways are shown by `joined`, so `answers(..., using=[ends(...)])`
+    gives each of their proofs what `ends` says at the state, and a `lasts` with such a rate takes
+    `ends` in its `using`. `example` names the start, and `meets` the theorems that show its claims
+    there, as for `lasts`.
     """
     caller = sys._getframe(1).f_code
     open_why = stating()

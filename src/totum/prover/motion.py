@@ -10,6 +10,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from totum.certificates.follows import _IN_RATES, _POLYNOMIAL_ARGUMENTS
 from totum.errors import ChemError
 
 if TYPE_CHECKING:
@@ -271,12 +272,14 @@ class Shown:
     def _ask_defined_numbers(self) -> None:
         """Refuse a number that a motion defines where `certificates/` refuses it (ADRs 119-126).
 
-        It is in the claims of `show`; in the rates of the five rules of ADR 120, by its value; and
-        in what a motion says, rule by rule, as `follows._without_held` leaves it. Never in what is
-        given, and the unknowns and arguments of its motion are in no other part of the statement.
+        It is in the claims of `show`; in the rates of the rules that the second checker lists
+        (`NUMBERS_IN_RATES`), by its value, and in those of `goes` at polynomials in plain
+        unknowns, moving or fixed (ADRs 120, 137); and in what a motion says, rule by rule, as
+        `follows._without_held` leaves it. Never in what is given, and the unknowns and arguments
+        of its motion are in no other part of the statement.
         """
         from totum.prover.core.claims import Claim
-        from totum.prover.core.unknowns import _all_names_in, _parts_of
+        from totum.prover.core.unknowns import _all_names_in, _is_ordinary_name, _parts_of
 
         def names_in(*formulas: object) -> list[_Name]:
             parts = [
@@ -353,6 +356,19 @@ class Shown:
                     "a derivative of a number that a motion defines is in no rate: it needs a "
                     "motion of order 2, so far"
                 )
+            arguments = [
+                argument
+                for name in names_in(*rates)
+                if name.follow is not None
+                for argument in name.follow.arguments
+            ]
+            if self.rule == "goes" and not all(
+                not one.below
+                and not one.needs
+                and all(_is_ordinary_name(part) for part in _all_names_in(one.top))
+                for one in arguments
+            ):
+                raise ChemError(_POLYNOMIAL_ARGUMENTS)
         own = {
             one.number
             for name in defined
@@ -461,11 +477,12 @@ def _refuse_numbers_said(formulas: Iterable[object]) -> None:
         )
 
 
-NUMBERS_IN_RATES = ("lasts", "happens", "hits", "eventually", "joined")
-"""The rules whose rates may have numbers that a motion defines, as `certificates/` takes them."""
+NUMBERS_IN_RATES: tuple[str, ...] = _IN_RATES
+"""The rules whose rates may have numbers that a motion defines: the second checker's own list,
+so the two take the same (ADRs 120, 137)."""
 
 
-DEFINED_IN = ("numbers", *NUMBERS_IN_RATES, "goes", "tells")
+DEFINED_IN = ("numbers", *NUMBERS_IN_RATES, "tells")
 """The rules that may speak of numbers that a motion defines at all, as `certificates/` has it."""
 
 

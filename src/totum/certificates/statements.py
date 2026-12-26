@@ -442,7 +442,8 @@ class Statement:
     rule takes for true (ADR 132). The question's own claims are then empty."""
     follows: list[Definition] = field(default_factory=list)
     """The motions that define the numbers that its claims, or its rates, speak of: for "numbers"
-    (ADR 119), and for the rates of lasts, happens, hits, eventually and joined (ADR 120)."""
+    (ADR 119), for the rates of lasts, happens, hits, eventually and joined (ADR 120) and of goes
+    (ADR 137), and for what a motion says (ADR 126)."""
     lets: tuple[Let, ...] = ()
     """The names that its words print for formulas, in order (ADR 124). Nothing but `in_words`
     reads them, so the statement is the same, to every rule, as the one without them. For
