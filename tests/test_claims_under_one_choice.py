@@ -454,17 +454,40 @@ def test_refuses_a_claim_that_names_a_given_of_another(spring: dict[str, Any]) -
     )
 
 
-def test_refuses_a_claim_that_is_open_when_the_rest_is_not(spring: dict[str, Any]) -> None:
-    forged = copy.deepcopy(spring)
-    statement_of(forged, "one_bound_for_the_place_and_the_speed")["inner"][1]["inner"]["open"] = "x"
-    assert why(forged).startswith("one_bound_for_the_place_and_the_speed: ")
+def stated_numbers() -> dict[str, Any]:
+    """The stated goal of two claims about one number, with no proof."""
+    return written(
+        NUMBERS.format(
+            example="(example=[k == 1, C == 2])",
+            around='with stated("one number for two claims"):\n        ',
+            chosen="C",
+        )
+    )
 
 
-def test_refuses_a_claim_that_says_nothing(spring: dict[str, Any]) -> None:
-    forged = copy.deepcopy(spring)
-    second = statement_of(forged, "one_bound_for_the_place_and_the_speed")["inner"][1]["inner"]
+def test_refuses_a_claim_that_is_not_open_when_the_rest_is() -> None:
+    forged = stated_numbers()
+    del statement_of(forged, "one_number_for_two_claims")["inner"][1]["inner"]["open"]
+    assert why(forged) == (
+        "one_number_for_two_claims: the statement inside is open if the one around it is, and only "
+        "then"
+    )
+
+
+@pytest.mark.parametrize("stated", [False, True])
+def test_refuses_a_claim_that_says_nothing(stated: bool) -> None:
+    """Its claim and the construction of it are taken out, shown or stated."""
+    forged = (
+        stated_numbers()
+        if stated
+        else written(NUMBERS.format(example="", around="", chosen="(C, 1 + 1 / k)"))
+    )
+    second = statement_of(forged, "one_number_for_two_claims")["inner"][1]["inner"]
     second["always"] = []
-    assert why(forged).startswith("one_bound_for_the_place_and_the_speed: ")
+    second["construction"] = [one for one in second["construction"] if one[0] != "always"]
+    if "proofs" in second:
+        second["proofs"] = []
+    assert why(forged) == "one_number_for_two_claims: it says nothing"
 
 
 # What is claimed of Z at every point, said around both claims: it is in each, and printed once.
@@ -596,6 +619,43 @@ def test_every_walk_of_the_statement_inside_goes_through_inside() -> None:
                     if isinstance(node, ast.Attribute) and node.attr == "inner":
                         found.add(f"{path.name}:{function.name}")
     assert found == ALLOWED_INNER, sorted(found ^ ALLOWED_INNER)
+
+
+def test_every_reader_of_what_the_prover_said_inside_is_known() -> None:
+    """The same of the language and the prover: with several claims a `Shown` has no `inner` and
+    holds them in `under_one_choice`, so each reader of `Shown.inner` is one that runs on one
+    claim, or asks for several first (ADR 140)."""
+    import ast
+
+    root = Path(__file__).parent.parent / "src/totum"
+    found = set()
+    for folder in ("language", "prover", "checking"):
+        for path in sorted((root / folder).rglob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for function in ast.walk(tree):
+                if isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
+                    for node in ast.walk(function):
+                        if isinstance(node, ast.Attribute) and node.attr == "inner":
+                            found.add(f"{path.relative_to(root)}:{function.name}")
+    assert found == ALLOWED_PROVER_INNER, sorted(found ^ ALLOWED_PROVER_INNER)
+
+
+ALLOWED_PROVER_INNER = {
+    # What is claimed of what is chosen, of one claim: `same_for_all` calls it on each.
+    "language/choices.py:_claimed_premises",
+    # The examples and what is only stated: each reads `under_one_choice` first.
+    "language/theorems.py:check_once",
+    "language/theorems.py:theorem",
+    # What is given of the lists, of one claim: the writer and `_claimed` call it on each.
+    "prover/core/placement.py:_numbers_givens",
+    # The atoms that a statement says: several claims are walked first, each in turn.
+    "prover/witness/book.py:_say",
+    # The writer of one claim, which the writer of several calls on each.
+    "prover/witness/statements.py:_one_claim",
+    # Not a statement: the `inner` of a window and of a step of a proof.
+    "prover/witness/writer.py:_from_window",
+    "prover/witness/writer.py:increase",
+}
 
 
 ALLOWED_INNER = {
