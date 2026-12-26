@@ -219,6 +219,17 @@ def _ask_first(run: Run, d: Definition, other: Statement, named: dict[int, objec
     )
 
 
+_NO_ENDS_NESTED = (
+    "a definition whose rates hold another's numbers has no `ends` yet: its `goes` would be a "
+    "lasts_for with such a rate, which takes none"
+)
+
+_NO_ENDS_FIELD = (
+    "a definition that holds a field has no `ends` yet: its `goes` would be a lasts_for with a "
+    "field, which takes none"
+)
+
+
 def _ends(run: Run, step: Sequence[Json]) -> None:
     """`["ends", d, at, first, names, given, goes, names, given, start, below]` (ADR 119).
 
@@ -250,6 +261,9 @@ def _ends(run: Run, step: Sequence[Json]) -> None:
     _ask(len(step) in (11, 12), "the step `ends` has ten parts, or eleven with `values`")
     _, number, at, first, names, given, goes, goes_names, goes_given, begins, below = step[:11]
     index, d = _definition(run, number)
+    # Its `goes` would be a `lasts_for` with such a rate, which takes none (ADR 145, 146).
+    _ask("follow" not in d.holds, _NO_ENDS_NESTED)
+    _ask(not d.fields, _NO_ENDS_FIELD)
     values = _arguments(run, d, at)
     at_args = dict(zip(d.arguments, values, strict=True))
     _ask_start_has_values(run, d, at_args, step[11] if len(step) == 12 else None)

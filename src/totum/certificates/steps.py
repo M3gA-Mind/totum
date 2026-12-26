@@ -150,8 +150,10 @@ class Run:
         self.premises: Sequence[Premise] = ()
         """What the statement takes for true at every point, for `at_point` and `differentiated`."""
         self.definitions: Sequence[Definition] = ()
-        self.nested: frozenset[int] = frozenset()
         """The motions of the statement that define numbers, for `ends`, `at_end` and `jet`."""
+        self.nested: frozenset[int] = frozenset()
+        """The unknowns and arguments of its definitions whose rates hold another's numbers, at
+        which no step is (`follow_steps._ask_not_inside`, ADR 145)."""
 
     @property
     def facts(self) -> list[Claim]:

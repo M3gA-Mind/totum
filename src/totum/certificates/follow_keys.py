@@ -13,7 +13,7 @@ it works (ADR 129).
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Container, Mapping, Sequence
 from typing import TYPE_CHECKING
 
 from .atoms import Atom, _atoms_in, _in_order
@@ -40,7 +40,8 @@ Each is smooth wherever it has a value, and a root, a log, and one over somethin
 it is of is above zero, or not zero. Gamma has poles, and a floor, a least, an integral, a whole
 number, and a field are not taken: what they mean at the end of another motion is not argued. A
 definition's rates may also hold a number of an earlier definition (ADR 145,
-`follows._held_numbers`), which a claim that `ends` puts in may not."""
+`follows._held_numbers`), which a claim that `ends` puts in may not, and a derivative of a field
+of the statement (ADR 146, `follows._fields_held`), which `_carried` never makes again."""
 
 
 # --- As written. ---
@@ -63,9 +64,16 @@ class _Nested(_AsWritten):
     unknown, its `by` and the shapes of its arguments (ADR 145), and a field's derivative by
     the field's name, unit, order, index, the units of its coordinates and its arguments, the
     four things that `Placed` matches a jet by, and its name (ADR 146). So the key of a
-    definition whose
-    rates hold another's numbers holds the other's key, as one shape: two outers alike but for the
-    inner's rates have two keys. Every formula with no such number has the shape it had."""
+    definition whose rates hold another's numbers holds the other's key, as one shape: two outers
+    alike but for the inner's rates have two keys. Each inner key is made into a shape once in a
+    walk, spent by its length. Every formula with no such number has the shape it had."""
+
+    def __init__(
+        self, atoms: Sequence[Atom], names: Mapping[int, object], kinds: Container[str]
+    ) -> None:
+        """As `_AsWritten`, with no inner key made into a shape yet."""
+        super().__init__(atoms, names, kinds)
+        self.wholes: dict[int, Shape] = {}
 
     def _parts(self, atom: int) -> list[int]:
         one = self.atoms[atom]
@@ -80,7 +88,12 @@ class _Nested(_AsWritten):
     def _made(self, atom: int) -> Shape:
         one = self.atoms[atom]
         if one.follow is not None:
-            whole = _interned(("definition", *one.follow.key))
+            whole = self.wholes.get(one.follow.definition)
+            if whole is None:
+                _spend(_TERM + len(one.follow.key))
+                whole = self.wholes[one.follow.definition] = _interned(
+                    ("definition", *one.follow.key)
+                )
             at = tuple(self._formula(member) for member in one.members)
             return _interned(("number", whole, one.follow.unknown, one.follow.by, at))
         if one.jet is not None:

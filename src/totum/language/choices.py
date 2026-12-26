@@ -521,6 +521,7 @@ def _ask_no_defined_numbers(
             "an unknown or an argument of a motion that defines numbers is a number the same for "
             "all, or in a list"
         )
+    _ask_no_chosen_field_inside([name.follow.definition for name in defined], fields)  # type: ignore[union-attr]
 
     # Each formula that is taken for true of the motion is written as the file will write it, and
     # asked what the second checker asks of it (`same_for_all._losing_a_value`): so the two refuse
@@ -541,6 +542,33 @@ def _ask_no_defined_numbers(
     why = _losing_a_value(table.atoms, written, chosen, named)
     if why is not None:
         raise ChemError(why)
+
+
+def _ask_no_chosen_field_inside(definitions: Sequence[object], fields: Sequence[Field]) -> None:
+    """A field that `same_for_all` chooses is in no motion that defines numbers, nor in one that
+    such a motion holds: the second checker's rule 5 of ADR 146, asked as the program says it, in
+    its words. A choice could leave the definition with no value, and the words would bind the
+    field after its use."""
+    if not fields:
+        return
+    waiting, seen = list(definitions), set[int]()
+    while waiting:
+        definition = waiting.pop()
+        if id(definition) in seen:
+            continue
+        seen.add(id(definition))
+        formulas = [
+            *definition.rates.values(),  # type: ignore[attr-defined]
+            *definition.start.values(),  # type: ignore[attr-defined]
+            definition.until,  # type: ignore[attr-defined]
+        ]
+        if any(_fields_in(one, fields) for one in formulas):
+            raise ChemError(
+                "a field that same_for_all chooses is in no motion that defines numbers, so far: "
+                "a choice could leave its numbers with no value"
+            )
+        parts = [part for one in formulas for part in _parts_of(one)]
+        waiting += [name.follow.definition for name in _all_names_in(*parts) if name.follow]
 
 
 def _ask_no_chosen_moment(inner: Shown, numbered: set[int], fields: Sequence[Field]) -> None:

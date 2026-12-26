@@ -260,6 +260,7 @@ class _Table:
             changed += list(definition.start.values())
         for one in changed:
             self.for_its_change(self.formula(one))
+        # Imported here: `witness.motions` imports this module.
         from totum.prover.witness.motions import _next_jets
 
         # The next derivative of each field in them, along each unknown and argument, which the

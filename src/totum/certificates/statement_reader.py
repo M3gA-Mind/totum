@@ -666,7 +666,7 @@ def _read_chosen_fields(
     # that hold a field, so a statement with none spends what it did.
     holding = [d for d in inner.follows if d.fields]
     if holding:
-        _spend(_TERM * len(holding))
+        _spend(_TERM * len(holding) * len(fields))
         _ask(
             not any(name in d.fields for d in holding for name in fields),
             "a field that same_for_all chooses is in no motion that defines numbers, so far: a "

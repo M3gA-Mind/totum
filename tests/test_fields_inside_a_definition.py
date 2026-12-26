@@ -9,17 +9,20 @@ way to break that is refused here, in the second checker's words, and by the pro
 """
 
 import copy
-import re
 from dataclasses import replace
+from fractions import Fraction
+from typing import Any
 
 import pytest
 from test_defined_numbers_in_claims import Data, number_of, problem, written
 
 from totum import certificates
 from totum.certificates.core import Polynomial, Refused
-from totum.certificates.follow_keys import _carried
+from totum.certificates.follow_keys import _carried, _key
+from totum.certificates.follow_steps import _at_end
 from totum.certificates.polynomials import _atom
 from totum.certificates.statement_reader import _read_statement
+from totum.certificates.steps import Run
 from totum.certificates.words import in_words
 from totum.certificates.work import _Budget, _opened
 from totum.prover.witness.table import NotWritten
@@ -221,8 +224,7 @@ def pinned():
                 [ending("e", says(always=[zz == 0]))], example=[a == 1, b == 1, zz == 0])),
         )
 """
-    with pytest.raises(NotWritten, match=re.escape(CHOSEN)):
-        written(program + pinned)
+    assert problem(program + pinned) == CHOSEN
 
 
 def test_a_field_is_not_declared_over_a_definition_own_unknown() -> None:
@@ -283,3 +285,164 @@ def test_the_key_holds_the_field_declaration(pushed: Data) -> None:
         if "jet" in one:
             one["jet"]["order"] = 3
     assert key(pushed) != key(other)
+
+
+# --- Each part of the key of a field's derivative (rule 4). ---
+
+
+def read(data: Data, name: str) -> Any:
+    with _opened(_Budget(10**9, "too much")):
+        return _read_statement(data["statements"][number_of(data, name)])
+
+
+@pytest.mark.parametrize("part", ["name", "index", "order", "unit", "coordinate unit", "arguments"])
+def test_each_part_of_a_field_derivative_is_in_the_key(pushed: Data, part: str) -> None:
+    """The field's name, the derivative's index, the field's order, its unit, the units of its
+    coordinates and the arguments: change one, and the definition is another, as `Placed`
+    reads a jet."""
+    s = read(pushed, "the_mean_push_is_small")
+    [d] = s.follows
+    [number] = [n for n, one in enumerate(s.atoms) if one.jet is not None and n in rates(s, d)]
+    one = s.atoms[number]
+    jet = one.jet
+    assert jet is not None
+    other = {
+        "name": replace(one, name="G"),
+        "index": replace(one, jet=replace(jet, index=(1,))),
+        "order": replace(one, jet=replace(jet, order=3)),
+        "unit": replace(one, jet=replace(jet, dimension=(1, *jet.dimension[1:]))),
+        "coordinate unit": replace(
+            one,
+            jet=replace(jet, coordinates=tuple((axis, (1, *u[1:])) for axis, u in jet.coordinates)),
+        ),
+        "arguments": replace(one, members=({((d.unknowns[1], 1),): 1},)),
+    }[part]
+    atoms = list(s.atoms)
+    atoms[number] = other
+    with _opened(_Budget(10**9, "too much")):
+        assert _key(atoms, d) != _key(s.atoms, d)
+
+
+def rates(s: Any, d: Any) -> set[int]:
+    from totum.certificates.formulas import _reachable
+
+    with _opened(_Budget(10**9, "too much")):
+        return _reachable(s.atoms, *d.rates)
+
+
+# --- `at_end` with the step itself: a cited motion with G is another; no claim with F is carried.
+
+TOP_TURN = """
+x, u, m, s = unknown("x"), unknown("u"), unknown("m"), unknown("s")
+x1, u1, q = unknown("x1"), unknown("u1"), unknown("q")
+a, b = unknown("a"), unknown("b")
+F = field("F", "1", of=[q], order=2)
+rates = [(x, u), (u, -1), (m, F(x)), (s, 1)]
+turn = follow(
+    "turn", rates, of=[x1, u1], start=[(x, x1), (u, u1**2 + 1), (m, 0), (s, 0)], clock=s,
+    until=-u >= 0,
+)
+
+
+@theorem
+def it_keeps_time():
+    return lasts(rates, always=[], never_falls=[s >= 0])
+
+
+@theorem
+def at_the_top():
+    # What is given fixes the arguments, as the definition's own `first` has them.
+    with given(u1**2 + 1 > 0, x1**2 >= 0):
+        return joined(
+            [it_keeps_time], rates, once=[F(x) ** 2 + 1 > 0], start=turn.starts(), first=-u >= 0
+        )
+
+
+@theorem
+def at_the_top_in_time():
+    with given(u1**2 + 1 > 0, x1**2 >= 0):
+        return joined([it_keeps_time], rates, once=[s >= 0], start=turn.starts(), first=-u >= 0)
+
+
+@theorem
+def its_numbers():
+    with stated("its numbers are numbers"):
+        return goes(
+            [(a, 0), (b, 0)], [b > 0],
+            [ending("they are", says(always=[
+                turn.end(m)(a, b) ** 2 + turn.end(s)(a, b) ** 2 >= 0]))],
+            example=[a == 1, b == 1],
+        )
+"""
+
+
+def at_end_of(data: Data, cited: Data) -> None:
+    """The step `at_end` of the goal's definition at (a, b), citing `at_the_top` as written in
+    `cited`, as if `moving` had given the numbers at (a, b) a value."""
+    s = read(data, "its_numbers")
+    with _opened(_Budget(10**9, "too much")):
+        other = _read_statement(cited)
+        run = Run(s.atoms, [other])
+        run.definitions = s.follows
+        run.exist |= {n for n, one in enumerate(s.atoms) if one.follow is not None}
+        [d] = s.follows
+        by_name = {one.name: n for n, one in enumerate(other.atoms) if one.kind == "unknown"}
+        names = [by_name.get(s.atoms[x].name) for x in (*d.unknowns, *d.arguments)]
+        place = {one.name: n for n, one in enumerate(s.atoms) if one.kind == "unknown"}
+        a, b = place["a"], place["b"]
+        at = [[["1", [[a, 1]]]], [["1", [[b, 1]]]]]
+        # What the cited statement is given, at (a, b), as facts of this proof.
+        run.facts.append((">", {((b, 2),): Fraction(1), (): Fraction(1)}))
+        run.facts.append((">=", {((a, 2),): Fraction(1)}))
+        _at_end(run, ["at_end", 0, at, 0, names, [0, 1]])
+
+
+@pytest.fixture(scope="module")
+def topped() -> Data:
+    return written(TOP_TURN)
+
+
+def test_a_claim_with_a_field_at_the_end_is_not_carried(topped: Data) -> None:
+    """The invariant, end to end: the cited `joined` is about this motion, with this F, and its
+    claim `F(x)**2 + 1 > 0` at the end would tie a value of F to the definition's numbers.
+    `_carried` refuses it."""
+    cited = topped["statements"][number_of(topped, "at_the_top")]
+    with pytest.raises(Refused, match="a kind that the motion does not take"):
+        at_end_of(topped, cited)
+
+
+def test_a_claim_with_no_field_at_the_end_is_carried(topped: Data) -> None:
+    """The same step with a claim of `_OWN` atoms alone is taken: so what refuses the one above is
+    the derivative of F in its claim, and nothing else."""
+    at_end_of(topped, topped["statements"][number_of(topped, "at_the_top_in_time")])
+
+
+def test_a_cited_motion_with_another_field_is_another_motion(topped: Data) -> None:
+    """The same `joined`, with G in place of F: `_cited` compares the rates as written, a
+    derivative by its field, and refuses it."""
+    cited = copy.deepcopy(topped["statements"][number_of(topped, "at_the_top")])
+    for one in cited["atoms"]:
+        if "jet" in one:
+            one["jet"]["name"] = "G"
+    with pytest.raises(Refused, match="cites is about another motion, as written"):
+        at_end_of(topped, cited)
+
+
+# --- D6 across definitions, and `ends` in its own words. ---
+
+
+def test_a_field_is_not_declared_over_another_definition_unknown() -> None:
+    """`field F of (g2)` beside `motion other ...: g2 changes at the rate 1`: one name bound twice.
+    The prover asks each definition alone, so the statement's rule refuses it as it is written."""
+    other = """
+g1, g2, k1 = unknown("g1"), unknown("g2"), unknown("k1")
+other = follow("other", [(g1, 1), (g2, 1)], of=[k1], start=[(g1, 0), (g2, k1)], clock=g1, at_time=1)
+"""
+    program = TURN.replace(
+        'F = field("F", "1", of=[q], order=2)', other + 'F = field("F", "1", of=[g2], order=2)'
+    )
+    claim = ONLY.replace(
+        "turn.end(m)(a, b) ** 2 >= 0", "turn.end(m)(a, b) ** 2 + other.end(g2)(b) ** 2 >= 0"
+    )
+    with pytest.raises(NotWritten, match=COORDINATE):
+        written(program + claim)

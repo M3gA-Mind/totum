@@ -9,6 +9,7 @@ with its exact words, and by the prover where a program can say it.
 """
 
 import copy
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -16,9 +17,11 @@ from test_defined_numbers_in_claims import Data, alone, atom, forged, number_of,
 
 from totum import certificates
 from totum.certificates.core import Polynomial, Refused
-from totum.certificates.follow_keys import _carried
+from totum.certificates.follow_keys import _carried, _key
+from totum.certificates.follow_steps import _jet
 from totum.certificates.polynomials import _atom
 from totum.certificates.statement_reader import _read_statement
+from totum.certificates.steps import Run
 from totum.certificates.work import _Budget, _opened
 
 # The programs are proved once, in one process, for all the tests that change what they wrote.
@@ -492,5 +495,196 @@ def test_a_chain_of_definitions_is_read_in_work_linear_in_its_depth() -> None:
     assert max(steps) <= 1.2 * min(steps), work
 
 
-def _unused(*_: Any) -> None:
-    """Keep the imports of the helpers that some tests may need."""
+# --- The held walk along each inner number (rule 5). ---
+
+ROOT = "the change of a root needs one over that root"
+
+
+def test_the_walk_differentiates_along_each_inner_number(drifting: Data) -> None:
+    """`sqrt(top.y(p, w))` in a rate has no derivative where top.y is 0, and the walk along the
+    number asks one over the root, which the rates lack: refused. Without that walk, from
+    top.y = 0 the motion u' = sqrt(top.y) would have two solutions, and ADR 119's argument would
+    fail."""
+
+    def change(statement: Data, data: Data) -> None:
+        p, w = atom(statement, "p"), atom(statement, "w")
+        statement["atoms"].append({"follow": [0, 0, [alone(p), alone(w)], None]})
+        height = len(statement["atoms"]) - 1
+        statement["atoms"].append({"root": alone(height)})
+        statement["follows"][1]["rates"][0] = [["-1", [[height + 1, 1]]]]
+
+    assert forged(drifting, NAME, change) == ROOT
+
+
+def test_the_prover_refuses_a_root_of_an_inner_number() -> None:
+    """The prover builds no root of a number whose value it cannot show where it builds it, as it
+    builds no root of a moving unknown without `where`."""
+    program = TOP + DRIFT.replace("[(p, 0), (w, 0)", "[(p, -sqrt(top.end(y)(p, w))), (w, 0)") + GOAL
+    assert problem(program) == (
+        "'top.y(p, w) >= 0' speaks of top.y(p, w), a number that a motion defines, which has a "
+        "value only where the motion gets to its end: show that with `ends` in `using` of `show`"
+    )
+
+
+def test_the_walk_takes_what_the_rates_hold_along_an_inner_number(drifting: Data) -> None:
+    """`1 / top.s(p, w)`: its change along the number is minus its square, made of what is in the
+    rates, so it is taken."""
+    changed = copy.deepcopy(drifting)
+    statement = changed["statements"][number_of(changed, NAME)]
+    statement["atoms"].append({"inverse": alone(inner(statement, "p", "w"))})
+    statement["follows"][1]["rates"][2] = alone(len(statement["atoms"]) - 1)
+    assert not certificates.check(changed).problems
+
+
+# --- Each part of the key of an inner number (rule 7). ---
+
+
+def read(data: Data, name: str) -> Any:
+    with _opened(_Budget(10**9, "too much")):
+        return _read_statement(data["statements"][number_of(data, name)])
+
+
+@pytest.mark.parametrize("part", ["unknown", "by", "arguments"])
+def test_each_part_of_an_inner_number_is_in_the_outer_key(tangents: Data, part: str) -> None:
+    """The inner's unknown, its `by` and its arguments: change one, and the outer is another
+    definition, so no fact about the one is read of the other."""
+    s = read(tangents, "it_grows_with_the_speed")
+    outer = s.follows[1]
+    [number] = [
+        n
+        for n, one in enumerate(s.atoms)
+        if one.follow
+        and one.follow.definition == 0
+        and one.follow.by is None
+        and one.follow.unknown == 2
+        and n in _in_rates(s, outer)
+    ]
+    one = s.atoms[number]
+    assert one.follow is not None
+    if part == "unknown":
+        changed = replace(one, follow=replace(one.follow, unknown=0))
+    elif part == "by":
+        changed = replace(one, follow=replace(one.follow, by=1))
+    else:
+        changed = replace(one, members=tuple(reversed(one.members)))
+    atoms = list(s.atoms)
+    atoms[number] = changed
+    with _opened(_Budget(10**9, "too much")):
+        assert _key(atoms, outer) != _key(s.atoms, outer)
+
+
+def _in_rates(s: Any, d: Any) -> set[int]:
+    from totum.certificates.formulas import _reachable
+
+    with _opened(_Budget(10**9, "too much")):
+        return _reachable(s.atoms, *d.rates)
+
+
+# --- Rule 9 for `jet` and `at_end`, and `ends` of an outer in its own words. ---
+
+SUMS_ALONG = (
+    SUMS.replace(
+        "    until=-y >= 0,\n)\ncarry",
+        "    until=-y >= 0, along=[(u1, [(y, dy1), (v, dv1)]), (h1, [(y, dy2), (v, dv2)])],\n)\n"
+        "carry",
+    )
+    .replace(
+        "start=[(p, p1), (q, q1), (m, 0), (c, 0)], clock=c, at_time=1,",
+        "start=[(p, p1), (q, q1), (m, 0), (c, 0)], clock=c, at_time=1,\n"
+        "    along=[(p1, [(p, dp), (q, dq), (m, dm)])],",
+    )
+    .replace(
+        'w, z, r = (unknown(n) for n in ("w", "z", "r"))',
+        'w, z, r = (unknown(n) for n in ("w", "z", "r"))\n'
+        "dy1, dv1, dy2, dv2, dp, dq, dm = (unknown(n) for n in "
+        '("dy1", "dv1", "dy2", "dv2", "dp", "dq", "dm"))',
+    )
+)
+
+
+@pytest.fixture(scope="module")
+def sums() -> Data:
+    return written(SUMS_ALONG)
+
+
+def the_ends_step(statement: Data) -> list[Any]:
+    found: list[list[Any]] = [
+        step for proof in statement["proofs"] for step in proof if step[0] == "ends"
+    ]
+    [step] = found
+    return step
+
+
+def test_no_at_end_step_is_at_an_outer_unknowns(sums: Data) -> None:
+    def change(statement: Data, data: Data) -> None:
+        step = the_ends_step(statement)
+        p, q = atom(statement, "p"), atom(statement, "q")
+        statement["proofs"][0].insert(0, ["at_end", step[1], [alone(p), alone(q)], *step[3:6]])
+
+    assert forged(sums, "the_time_in_the_air_adds_up", change) == AT_ITS_OWN
+
+
+def test_no_jet_step_is_at_an_outer_unknowns(sums: Data) -> None:
+    """The inner's first jets at (p, q) are in the outer's derivatives' rates, so in the list."""
+
+    def change(statement: Data, data: Data) -> None:
+        p, q = atom(statement, "p"), atom(statement, "q")
+        at = [alone(p), alone(q)]
+        [jet] = [
+            n for n, one in enumerate(statement["atoms"]) if one.get("follow") == [0, 2, at, 0]
+        ]
+        statement["proofs"][0].insert(0, ["jet", jet])
+
+    assert forged(sums, "the_time_in_the_air_adds_up", change) == AT_ITS_OWN
+
+
+def test_ends_of_an_outer_is_refused_in_its_own_words(sums: Data) -> None:
+    def change(statement: Data, data: Data) -> None:
+        the_ends_step(statement)[1] = 1
+
+    assert forged(sums, "the_time_in_the_air_adds_up", change) == (
+        "a definition whose rates hold another's numbers has no `ends` yet: its `goes` would be "
+        "a lasts_for with such a rate, which takes none"
+    )
+
+
+# --- No fact holds an inner number: the `jet` step itself (ADR 145). ---
+
+JETS = """
+@theorem
+def all_of_its_numbers():
+    with stated("its numbers and derivatives are numbers"):
+        return goes(
+            [(a, 0), (b, 0)], [b > 0],
+            [ending("they are", says(always=[sum(
+                one ** 2 for one in (
+                    *(drift.end(x)(a, b) for x in (p, w, z, c, dp, dw, dz)),
+                    drift.end(c, by=w1)(a, b), drift.end(z, by=w1)(a, b),
+                )
+            ) >= 0]))],
+            example=[a == 1, b == 1],
+        )
+"""
+
+
+def test_the_jet_of_an_unknown_whose_rate_holds_an_inner_number_is_refused() -> None:
+    """Even where `moving` would give every number of drift at (a, b) a value, the jet fact of z
+    holds its rate, top.s(p, w), at the end, and `_carried` makes no inner number again."""
+    data = written(TOP + TANGENTS + JETS)
+    s = read(data, "all_of_its_numbers")
+    run = Run(s.atoms, [])
+    run.definitions = s.follows
+    run.exist |= {n for n, one in enumerate(s.atoms) if one.follow and one.follow.definition == 1}
+    [z_jet] = [
+        n
+        for n, one in enumerate(s.atoms)
+        if one.follow
+        and one.follow.definition == 1
+        and one.follow.unknown == 2
+        and one.follow.by is not None
+    ]
+    with (
+        _opened(_Budget(10**9, "too much")),
+        pytest.raises(Refused, match="a kind that the motion"),
+    ):
+        _jet(run, ["jet", z_jet])

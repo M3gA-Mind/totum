@@ -126,7 +126,7 @@ def _check_definition(
     names: set[str],
     seen: set[int],
     known: dict[int, bool],
-    index: int = 0,
+    index: int,
 ) -> frozenset[int]:
     """What `_check_definitions` asks of one definition by itself: its name, its unknowns and
     arguments, and its motion (steps 1 to 4 there).
@@ -135,8 +135,9 @@ def _check_definition(
     in the statement, and this one's are added. `known` is the statement's record of which atoms
     have a value whatever is true. The prover's `follow` runs this too, on the definition as it
     writes it, so that it refuses what is refused here, in the same words (ADR 134). `index` is
-    its place in the list: it may hold numbers of the definitions before it alone (ADR 145).
-    It gives back those numbers, and their first jets in its derivatives' rates.
+    its place in the list: it may hold numbers of the definitions before it alone (ADR 145); it
+    has no default, so that a caller says which. It gives back those numbers, their first jets in
+    its derivatives' rates, and the derivatives of fields that it holds (ADR 146).
     """
     _ask(
         type(definition.name) is str
@@ -176,8 +177,9 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
        defines is made of its arguments alone.
     3. **Smooth.** Every atom of the rates and of `until` is of `_OWN`, or a number of an earlier
        definition by its value at plain unknowns, which the walk holds as a variable, as it is C^1
-       wherever it has a value (`_held_numbers`, ADR 145); the start and the time are sums of
-       products of the arguments, numbers, and pi. Each atom that the derivative of a
+       wherever it has a value (`_held_numbers`, ADR 145), or a derivative of a field of the
+       statement of one order less than the field (`_fields_held`, ADR 146); the start is made of
+       the same kinds of the arguments, the time of `_OWN` alone. Each atom that the derivative of a
        rate, or of `until`, along each unknown and each argument needs, and each atom of `until`,
        is in the rates of the motion itself, at any depth, or has a value whatever is true. So
        where the rates have a value, they and `until` are continuously differentiable in the
@@ -206,9 +208,11 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
             numbers.setdefault(atom.follow.definition, []).append(number)
     inside: set[int] = set()
     nested: set[int] = set()
+    derivatives: set[int] = set()
     for index, definition in enumerate(s.follows):
         held = _check_definition(atoms, definition, names, seen, s.values, index)
         numbers_held = {atom for atom in held if atoms[atom].follow is not None}
+        derivatives |= held - numbers_held
         if numbers_held:
             inside |= numbers_held
             nested |= {*definition.unknowns, *definition.arguments}
@@ -228,6 +232,15 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
                 assert follow is not None
                 atoms[number] = replace(atoms[number], follow=replace(follow, key=whole))
     s.nested = frozenset(nested)
+    # A field's coordinates are no unknown or argument of any definition of the statement, which
+    # the definition's first line binds, beside the field's line (ADR 146): `_fields_held` asks
+    # it of the definition's own, and this of the others.
+    if derivatives:
+        _spend(_TERM * len(derivatives))
+        for derivative in sorted(derivatives):
+            jet = atoms[derivative].jet
+            assert jet is not None
+            _ask(not {axis for axis, _ in jet.coordinates} & seen, _COORDINATE)
     outside = [*_said(s), *s.rates.values(), *(_atom(x) for x in (*s.rates, *s.fixed))]
     # The numbers in a definition's rates are at its own unknowns: they are inside it.
     outside += [
@@ -424,12 +437,13 @@ def _ask_none_defined(atoms: Sequence[Atom], why: str, *formulas: Polynomial) ->
 
 
 def _check_motion(
-    atoms: Sequence[Atom], d: Definition, known: dict[int, bool], index: int = 0
+    atoms: Sequence[Atom], d: Definition, known: dict[int, bool], index: int
 ) -> frozenset[int]:
     """Steps 1 to 4 of `_check_definitions`, for one definition. `known` is the statement's
     record of which atoms have a value whatever is true (`_has_a_value`), and `index` the
     place of the definition in its list. It gives back the numbers of earlier definitions
-    that its rates hold, with their jets (`_held_numbers`)."""
+    that its rates hold, with their jets (`_held_numbers`), and the derivatives of fields that
+    its rates, `until` and start hold (`_fields_held`)."""
     base = d.base()
     tangents = {w for _, _, w in d.tangents}
     _ask(d.clock in base, "a motion that defines numbers has a clock among its unknowns")
@@ -618,13 +632,13 @@ def _held_numbers(
         assert follow is not None
         if atom in held or follow.by is None:
             continue
-        same = numbers.get((follow.definition, follow.unknown), [])
-        _spend(_TERM * len(same))
-        if any(
-            atoms[n].follow.key == follow.key and atoms[n].members == atoms[atom].members  # type: ignore[union-attr]
-            for n in same
-        ):
-            jets.add(atom)
+        # Each comparison is spent by the size of what it compares, as `_again` spends it.
+        members = atoms[atom].members
+        for n in numbers.get((follow.definition, follow.unknown), []):
+            _spend(_TERM + sum(len(member) for member in members))
+            if atoms[n].follow.key == follow.key and atoms[n].members == members:  # type: ignore[union-attr]
+                jets.add(atom)
+                break
     return inner, jets
 
 

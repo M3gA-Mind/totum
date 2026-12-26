@@ -465,12 +465,12 @@ class Statement:
     """For "whether" about a motion: what it asks, an open "goes" with the same atoms, which no
     rule takes for true (ADR 132). The question's own claims are then empty."""
     follows: list[Definition] = field(default_factory=list)
-    nested: frozenset[int] = frozenset()
-    """The unknowns and arguments of the definitions whose rates hold numbers of another:
-    the numbers in those rates are at them, and no step may be (ADR 145)."""
     """The motions that define the numbers that its claims, or its rates, speak of: for "numbers"
     (ADR 119), for the rates of lasts, happens, hits, eventually and joined (ADR 120) and of goes
     (ADR 137), and for what a motion says (ADR 126)."""
+    nested: frozenset[int] = frozenset()
+    """The unknowns and arguments of the definitions whose rates hold numbers of another:
+    the numbers in those rates are at them, and no step may be (ADR 145)."""
     lets: tuple[Let, ...] = ()
     """The names that its words print for formulas, in order (ADR 124). Nothing but `in_words`
     reads them, so the statement is the same, to every rule, as the one without them. For
