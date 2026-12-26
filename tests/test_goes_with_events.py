@@ -22,6 +22,7 @@ import pytest
 from totum import certificates
 from totum.certificates import statement_reader
 from totum.checking.checker import check
+from totum.language import theorems
 from totum.motions import goes_events, joins
 from totum.prover.witness.book import Book
 
@@ -279,7 +280,10 @@ def it_counts_later():
                 by=answers(never_below, [counting_later]))
 """
     )
-    assert problem(program).endswith("theorem 'counting_later' has another event than this motion")
+    assert problem(program) == (
+        "for the answer 'the count is never below zero': theorem 'counting_later' does not fit "
+        "here: theorem 'counting_later' has another event than this motion: another level"
+    )
     with _prover_lets(joins, "_ask_event_link"):
         data = written(program)
     assert why(data) == "a link has another event than this one"
@@ -492,9 +496,12 @@ def chosen():
                               [ending("below", says(always=[C - k >= 0]))], events=[tick]),
         )
 """
-    assert why(written(program)) == (
-        "numbers the same for all are not around a `goes` with an event, so far"
+    assert (
+        problem(program) == "numbers the same for all are not around a `goes` with an event, so far"
     )
+    with _prover_lets(theorems, "_ask_no_event_inside"):
+        data = written(program)
+    assert why(data) == "numbers the same for all are not around a `goes` with an event, so far"
 
 
 def test_the_page_shows_what_the_checker_prints(tick: Data) -> None:
@@ -522,3 +529,126 @@ def asked():
     )
     checked = certificates.check(written(program))
     assert not checked.problems and [name for name, _, _ in checked.resting] == ["asked"]
+
+
+# --- BL-1 of the code review: the prover refuses what the second checker refuses. ---
+
+ANOTHER_STEP = """x, k = unknown("x"), unknown("k")
+tick = event([(x, 0), (k, k + 1)], first=x - 1 >= 0)
+still = event([(x, 0)], first=x - 1 >= 0)
+stays = ending("k never rises", says(always=[-k >= 0]))
+@theorem
+def k_kept_by_another_event():
+    return lasts([(x, 1), (k, 0)], always=[], never_falls=[k >= 0, -k >= 0], events=[still],
+                 example=[x == 0, k == 0])
+@theorem
+def k_never_rises():
+    return goes([(x, 1), (k, 0)], [x == 0, k == 0], [stays], events=[tick],
+                by=answers(stays, [k_kept_by_another_event]))
+"""
+"""A `lasts` whose event has the same level but steps less: it would show that k never rises."""
+
+STEPS_WHAT_DOES_NOT_JUMP = """x, y, k = unknown("x"), unknown("y"), unknown("k")
+tick = event([(x, 0), (k, k + 1)], first=x - 1 >= 0)
+resets_y = event([(x, 0), (k, k + 1), (y, 0)], first=x - 1 >= 0)
+low = ending("y stays at most one", says(always=[1 - y >= 0]))
+@theorem
+def y_follows_x():
+    return lasts([(x, 1), (y, 1), (k, 0)], always=[], never_falls=[x - y >= 0, y - x >= 0],
+                 events=[resets_y], so=[x <= 1], example=[x == 0, y == 0, k == 0])
+@theorem
+def y_stays_low():
+    return goes([(x, 1), (y, 1), (k, 0)], [x == 0, y == 0, k == 0], [low], events=[tick],
+                by=answers(low, [y_follows_x]))
+"""
+"""A `lasts` whose event also resets y, which does not jump here: it would show y at most one."""
+
+SIDES_WITHOUT_THE_EVENT = """x, k, K = unknown("x"), unknown("k"), unknown("K")
+tick = event([(x, 0), (k, k + 1)], first=x - 1 - K**2 >= 0)
+stays = ending("k never rises", says(always=[-k >= 0, K**2 - k >= 0]))
+rates = [(x, 1), (k, 0)]
+@theorem
+def k_stays_put():
+    return lasts([(k, 0)], always=[], never_falls=[k >= 0, -k >= 0], example=[k == 0])
+@theorem
+def side_a():
+    with given(K >= 0):
+        return goes(rates, [x == 0, k == 0], [stays], by=answers(stays, [k_stays_put]))
+@theorem
+def side_b():
+    with given(K < 0):
+        return goes(rates, [x == 0, k == 0], [stays], by=answers(stays, [k_stays_put]))
+@theorem
+def k_never_rises():
+    return goes(rates, [x == 0, k == 0], [stays], events=[tick],
+                by=either_fixed(K >= 0, side_a, side_b))
+"""
+"""A split on a fixed number whose sides are motions with no event, where k does never rise."""
+
+
+def test_the_prover_refuses_a_link_with_the_level_but_another_step() -> None:
+    assert problem(ANOTHER_STEP) == (
+        "for the answer 'k never rises': theorem 'k_kept_by_another_event' does not fit here: "
+        "theorem 'k_kept_by_another_event' has another event than this motion: it does not step k "
+        "as the event here does"
+    )
+
+
+def test_the_prover_refuses_a_link_that_steps_what_does_not_jump_here() -> None:
+    assert problem(STEPS_WHAT_DOES_NOT_JUMP) == (
+        "for the answer 'y stays at most one': theorem 'y_follows_x' does not fit here: theorem "
+        "'y_follows_x' has an event that steps y, which does not jump here"
+    )
+
+
+def test_the_prover_refuses_sides_of_a_split_without_the_event() -> None:
+    assert problem(SIDES_WITHOUT_THE_EVENT) == (
+        "theorem 'side_a' is about a motion with another event: a side has the same event as "
+        "here, its level, its guards and the steps of each case"
+    )
+
+
+def test_the_prover_refuses_a_goes_with_an_event_in_a_premise_block() -> None:
+    program = """
+x, k, t, eps = unknown("x"), unknown("k"), unknown("t"), unknown("eps")
+F = field("F", "1", of=[t], order=1)
+tick = event([(x, 0), (k, k + 1)], first=x - 1 >= 0)
+
+
+@theorem
+def pushed():
+    with given(eps > 0):
+        with everywhere([F(t)**2 <= eps**2], at=[t], example=[(F, 0)]):
+            with stated("asked"):
+                return goes([(x, 1), (k, 0)], [x == 0, k == 0],
+                            [ending("never", says(always=[-k >= 0]))], events=[tick])
+"""
+    assert problem(program) == (
+        "a `goes` with an event takes no premise at every point and no number that a motion "
+        "defines, so far: each would need its own argument across the jumps"
+    )
+
+
+def test_the_prover_refuses_a_goes_with_an_event_and_a_defined_number() -> None:
+    from test_defined_numbers_in_claims import TOP
+
+    program = (
+        TOP
+        + """
+
+n, q = unknown("n"), unknown("q")
+tick = event([(q, 0), (n, n + 1)], first=q - 1 >= 0)
+
+
+@theorem
+def asked_with_a_defined_number():
+    with stated("asked"):
+        return goes([(p, w), (w, -1), (n, 0), (q, 1)], [q == 0, n == 0, H - p >= 0],
+                    [ending("never", says(always=[-n >= 0]))],
+                    assuming=[says(always=[H - top.end(y)(p, w) >= 0])], events=[tick])
+"""
+    )
+    assert problem(program) == (
+        "a `goes` with an event takes no premise at every point and no number that a motion "
+        "defines, so far: each would need its own argument across the jumps"
+    )

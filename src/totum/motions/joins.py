@@ -1267,12 +1267,14 @@ def _by_its_deadline(told: _Told, placed: Placed, shown: Shown) -> Proof:
 
 def _ask_event_link(told: _Told, event: Jump, placed: Placed, shown: Shown) -> None:
     """A theorem in a way of a `goes` with an event (ADR 143): a `lasts` with the same event, at
-    the start, or one that carries nothing that the event steps. `certificates/` checks the rest:
-    that each case steps what it carries as the event here does."""
+    the start, or one that carries nothing that the event steps. As `certificates/` asks it
+    (`events_in_goes._ask_event_link`): the level and the guards, put in, are these, in order; each
+    of its unknowns that is put in for what jumps is put in for one unknown that jumps, and stepped
+    in each case as that one is here; and it steps nothing else."""
     stepped = set(event.steps) | set(event.chosen)
     name = placed.of.name
+    carried = [*(shown.rates or {}), *shown.fixed, *placed.by]
     if not shown.events:
-        carried = [*(shown.rates or {}), *shown.fixed, *placed.by]
         if any(_mentions(_in_place_of(_names[n], placed), stepped) for n in carried):
             raise ChemError(
                 f"theorem '{name}' follows the motion without its event, and carries what the "
@@ -1288,7 +1290,45 @@ def _ask_event_link(told: _Told, event: Jump, placed: Placed, shown: Shown) -> N
             "where the level of the event is below zero"
         )
     if not _is_plain_zero(_replaced(jump.level, placed.by) - event.level):
-        raise ChemError(f"theorem '{name}' has another event than this motion")
+        raise ChemError(f"theorem '{name}' has another event than this motion: another level")
+    if len(jump.guards) != len(event.guards) or not all(
+        one.kind == other.kind and _is_plain_zero(_replaced(one.of, placed.by) - other.of)
+        for one, other in zip(jump.guards, event.guards, strict=True)
+    ):
+        raise ChemError(f"theorem '{name}' has another event than this motion: other guards")
+    theirs = [_case_steps(jump, n) for n in range(len(jump.guards) + 1)]
+    ours = [_case_steps(event, n) for n in range(len(event.guards) + 1)]
+    moved = {number for steps in theirs for number in steps}
+    for number in dict.fromkeys(carried):
+        value = _in_place_of(_names[number], placed)
+        if not _mentions(value, stepped):
+            if number in moved:
+                raise ChemError(
+                    f"theorem '{name}' has an event that steps {_names[number].text}, which does "
+                    "not jump here"
+                )
+            continue
+        lone = _alone(value)
+        if lone is None or lone.number not in stepped:
+            raise ChemError(
+                f"theorem '{name}' puts what jumps here in for {_names[number].text}, and not one "
+                "unknown that jumps alone"
+            )
+        for there, here in zip(theirs, ours, strict=True):
+            if number not in there or not _is_plain_zero(
+                _replaced(there[number], placed.by) - here[lone.number]
+            ):
+                raise ChemError(
+                    f"theorem '{name}' has another event than this motion: it does not step "
+                    f"{lone.text} as the event here does"
+                )
+
+
+def _case_steps(jump: Jump, number: int) -> dict[int, Unknown]:
+    """What one case of an event makes of each unknown that it steps (ADR 142)."""
+    if jump.cases:
+        return dict(jump.cases[number].steps)
+    return {**jump.steps, **{n: values[number] for n, values in jump.chosen.items()}}
 
 
 def _in_place_of(name: _Name, placed: Placed) -> Unknown:

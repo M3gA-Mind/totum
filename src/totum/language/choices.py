@@ -606,6 +606,13 @@ def _ask_values(order: Sequence[_Name], formulas: Mapping[int, Unknown], listed:
         _now.given[:] = around
 
 
+def _ask_no_event_inside(inner: Shown) -> None:
+    """As `same_for_all._ask_numbers` refuses it: a choice could make the level, or a guard, of a
+    number alone (ADR 143)."""
+    if inner.rule == "goes" and inner.events:
+        raise ChemError("numbers the same for all are not around a `goes` with an event, so far")
+
+
 def _ask_said(
     inner: Shown,
     numbered: set[int],
@@ -623,6 +630,7 @@ def _ask_said(
     taken for true of the motion and names a number or a chosen field names what moves too; a
     moment that `goes` assumes to come names neither; and what `first` says the moment is of
     names what moves, in the checker's order."""
+    _ask_no_event_inside(inner)
     said = _said_inside(inner, [claim for _, claim in choice], [p for _, p in field_choice])
     if fields:
         _ask_fields_said(inner, fields, field_choice, said, alone=alone)

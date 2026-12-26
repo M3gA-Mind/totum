@@ -13,7 +13,15 @@ from collections.abc import Mapping, Sequence
 from totum.errors import ChemError
 from totum.motions.methods import Ending
 from totum.prover.core.claims import Claim
-from totum.prover.core.unknowns import Unknown, _all_names_in, _is_ordinary_name, _mentions
+from totum.prover.core.state import _now
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _is_ordinary_name,
+    _is_plain_zero,
+    _mentions,
+    _parts_of,
+)
 from totum.prover.events import _events
 from totum.prover.motion import InStartShown, Jump
 from totum.prover.motions.lasting import _has_to_happen
@@ -26,6 +34,7 @@ def _event_of_goes(
     assumed: Sequence[Ending],
     endings: Sequence[Ending],
     tangent: InStartShown | None,
+    start: Sequence[Claim] = (),
 ) -> Jump | None:
     """The event of a `goes`, with its level and its `when`, or None if it has none."""
     if not events:
@@ -40,6 +49,18 @@ def _event_of_goes(
             "a `goes` with an event takes no derivatives in the start, so far: after an event "
             "they would not be derivatives of the motion with its jumps"
         )
+    said = [*changing.values(), *(claim.of for claim in (*nature, *start))]
+    said += [
+        claim.of
+        for ending in (*assumed, *endings)
+        for part in ending.parts
+        for claim in part.claims()
+    ]
+    defined = any(
+        name.follow is not None for name in _all_names_in(*(p for f in said for p in _parts_of(f)))
+    )
+    if _now.everywhere or defined:
+        raise ChemError(_NOT_ACROSS_JUMPS)
     level, [one] = _has_to_happen(jumps, changing, nature)
     assert level is not None
     rate = one.when[1].of
@@ -83,6 +104,44 @@ def _ask_assumed_without_jumps(always: Sequence[Claim], stepped: set[int]) -> No
             "be so of the state that each event makes, and not just before it, where the proofs "
             "about the event take it"
         )
+
+
+_NOT_ACROSS_JUMPS = (
+    "a `goes` with an event takes no premise at every point and no number that a motion defines, "
+    "so far: each would need its own argument across the jumps"
+)
+"""What `certificates/` refuses of such a `goes` (`_ask_goes_event`), in the prover's words."""
+
+
+def _same_events(one: Sequence[Jump], other: Sequence[Jump]) -> bool:
+    """Whether two motions have the same events: the level, the guards in order and by kind, and
+    each case's steps, as `certificates/` compares them (`rules_methods._events_key`)."""
+    if len(one) != len(other):
+        return False
+    for a, b in zip(one, other, strict=True):
+        if (a.level is None) != (b.level is None) or (
+            a.level is not None and b.level is not None and not _is_plain_zero(a.level - b.level)
+        ):
+            return False
+        if len(a.guards) != len(b.guards) or not all(
+            x.kind == y.kind and _is_plain_zero(x.of - y.of)
+            for x, y in zip(a.guards, b.guards, strict=True)
+        ):
+            return False
+        for number in range(len(a.guards) + 1):
+            mine, theirs = _steps_of(a, number), _steps_of(b, number)
+            if mine.keys() != theirs.keys() or not all(
+                _is_plain_zero(mine[n] - theirs[n]) for n in mine
+            ):
+                return False
+    return True
+
+
+def _steps_of(jump: Jump, number: int) -> dict[int, Unknown]:
+    """What one case of an event makes of each unknown that it steps."""
+    if jump.cases:
+        return dict(jump.cases[number].steps)
+    return {**jump.steps, **{n: values[number] for n, values in jump.chosen.items()}}
 
 
 def _plain(formula: Unknown) -> bool:

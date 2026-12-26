@@ -17,7 +17,7 @@ from types import CodeType
 from totum.certificates.endings import _SURE_IN_A_WAY
 from totum.checking.evidence import assume, keep_shown, stating, use_theorem
 from totum.errors import ChemError
-from totum.motions.goes_events import _event_of_goes
+from totum.motions.goes_events import _event_of_goes, _same_events
 from totum.motions.joins import (
     Assumed,
     _by_the_deadline,
@@ -443,7 +443,7 @@ def goes(
     assumed = [_assumption(one) for one in _listed(assuming, "assuming", "assumptions")]
     past = [_assumption(one, "before") for one in _listed(before, "before", "parts of the past")]
     _ask_its_past(past, tangent)
-    jump = _event_of_goes(events, changing, nature, assumed, endings, tangent)
+    jump = _event_of_goes(events, changing, nature, assumed, endings, tangent, begun)
     if not isinstance(exact, bool):
         raise ChemError(f"`exact` is True or False, and not {exact!r}")
     numbers = {n for one in endings for part in one.parts for n in part.for_each}
@@ -710,6 +710,12 @@ def _side(
         raise ChemError(
             f"theorem '{name}' is about another motion: a side has the same rates, `start`, and "
             "`throughout`"
+        )
+    # And the same event, as `certificates/` asks by `_moves_alike` (ADR 143).
+    if not _same_events(shown.events, () if here.event is None else (here.event,)):
+        raise ChemError(
+            f"theorem '{name}' is about a motion with another event: a side has the same event as "
+            "here, its level, its guards and the steps of each case"
         )
     for claim in shown.given:
         if not any(_is_one_claim(claim, other) for other in (*here.given, *taken)):
