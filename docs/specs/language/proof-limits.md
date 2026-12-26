@@ -32,9 +32,10 @@ A motion that starts on its level (`leaving`) is not taken.
 [`tangent`](../every-case/joining.md#derivatives-in-the-start) gives derivatives in the start up to
 order 12, along directions and in numbers that never change and are moved wherever they are, at a
 time held fixed: not the derivative at a return or a hit whose moment moves with the start. Its rates
-are made of sums, products, roots, one over, waves, e, logs, atan, erf, Gamma of what never changes
-and whole numbers; Gamma of what moves is refused, as the checker knows no derivative of Gamma'. No field is taken in
-its rates yet. An unknown that the start does not move may not lean on one that it does, nor on a
+are made of sums, products, roots, one over, waves, e, logs, atan, erf, Gamma of what never changes,
+whole numbers and fields; Gamma of what moves is refused, as the checker knows no derivative of Gamma'. A field needs
+one order more than its derivatives in the rates of the derivatives, and a moved start takes none
+([ADR 138](../../adr/0138-fields-in-the-rates-of-derivatives-in-the-start.md)). An unknown that the start does not move may not lean on one that it does, nor on a
 moved number, nor be inside a root, a log, atan or Gamma. What the derivative divides by has to be
 in the motion's own rates: write `(1 + x**2) / sqrt(1 + x**2)` for `sqrt(1 + x**2)`. A direction
 holds no moved number, nothing taken for true ties a moved number to anything else, and a number
@@ -129,7 +130,7 @@ claim that it cannot show, with a case if it finds one.
   premise names no chosen number; a bound that a chosen delta puts on a field is said through one more fixed number d,
   with the premise `F(y)^2 <= d` and `delta - d >= 0` given. With a field chosen, a premise that names what is chosen
   is claimed of it ([ADR 121](../../adr/0121-fields-known-to-exist.md)). A
-  `tangent` takes a premise about a field that its rates are without. `lasts_for` takes no whole number and no
+  `tangent` takes a premise about a field, in its rates or not: what the derivatives are rests on no premise. `lasts_for` takes no whole number and no
   field, and a step that moves on takes no premise at every point and no field in its rates. See
   [ADR 113](../../adr/0113-what-holds-at-every-point.md) and
   [ADR 114](../../adr/0114-differentiate-an-identity-on-an-open-set.md).
@@ -170,7 +171,7 @@ claim that it cannot show, with a case if it finds one.
 - A whole unknown is a fixed number of a motion only by `lasts`, `happens`, `hits`, `settles`, `eventually`,
   `returns`, `joined`, `tells` and `goes`, and never has a rate. A number of a way of `goes` is a plain unknown,
   and its formula may be made of whole numbers that are fixed. A list of `same_for_all` may hold one. The rates of
-  a `tangent` take none yet. A floor is in no motion. The prover uses one fact of whole
+  a `tangent` take one, as it is fixed (ADR 125). A floor is in no motion. The prover uses one fact of whole
   numbers by itself, `P - 1 >= 0` from `P > 0`; floors and divisors are written by hand. See
   [ADR 108](../../adr/0108-whole-numbers-in-motions.md).
 - A root or a log that cancels is still asked to have a value, as a division that cancels is. See

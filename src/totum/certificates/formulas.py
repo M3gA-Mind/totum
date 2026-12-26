@@ -45,6 +45,7 @@ from .work import (
     _add_numbers,
     _current,
     _divide_numbers,
+    _field_key,
     _keeping,
     _Kept,
     _multiply_numbers,
@@ -685,9 +686,16 @@ def _members_work(one: Atom) -> int:
     return _TERM + sum(map(len, one.members))
 
 
-def _next_jet(atoms: Sequence[Atom], one: Atom, index: tuple[int, ...]) -> int | None:
-    """The first jet of the same field at the same arguments with this index, by a pass over the
-    atoms that is spent first, as is each comparison of arguments."""
+def _next_jet(
+    atoms: Sequence[Atom], one: Atom, index: tuple[int, ...], budget: _Budget | None = None
+) -> int | None:
+    """The first jet of the same field at the same arguments with this index: from the index of a
+    budget when `atoms` is the budget's own tuple of them (ADR 138), its arguments spent as one
+    comparison, and else by a pass over the atoms that is spent first, as is each comparison of
+    arguments."""
+    if budget is not None and budget.atoms is not None and atoms is budget.atoms:
+        _spend(_members_work(one))
+        return budget.fields.get(_field_key(one.name, index, one.members))
     _spend(_TERM * len(atoms))
     for number, part in enumerate(atoms):
         if part.jet is not None and part.name == one.name and part.jet.index == index:
@@ -709,7 +717,7 @@ def _jet_steps(run: _Changes, one: Atom, budget: _Budget | None) -> _Steps:
             continue
         index = tuple(count + (i == slot) for i, count in enumerate(jet.index))
         _ask(sum(index) <= jet.order, "a partial derivative exceeds the field's declared order")
-        higher = _next_jet(atoms, one, index)
+        higher = _next_jet(atoms, one, index, budget)
         _ask(higher is not None, "a field derivative needs the next jet at the same arguments")
         assert higher is not None
         needed.add(higher)

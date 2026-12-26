@@ -120,6 +120,13 @@ class _TooMuchWork(Refused):
     The prover refuses to write what the checker refuses for it (`driver._Session`)."""
 
 
+def _field_key(
+    name: str, index: tuple[int, ...], members: tuple[Polynomial, ...]
+) -> tuple[object, ...]:
+    """Where a budget's index keeps a jet: its field's name, its index, and its arguments."""
+    return (name, index, tuple(frozenset(member.items()) for member in members))
+
+
 class _Budget:
     """An allowance of work: what is left of it, what to say past it, and what it is a part of.
 
@@ -134,6 +141,8 @@ class _Budget:
     the tuple of atoms that it is given, which nothing can change in place, and it is read only for
     that tuple (`formulas._first_atom`): for any other list, even the one the tuple was made from, a
     pass finds the atom, so the index is never read for atoms that are not the ones it was made of.
+    `fields` is the same for the derivatives of a field (ADR 138): the first jet of each name and
+    index at each arguments, so that `formulas._next_jet` finds the next one without a pass.
 
     `kept` is the weight that is kept against it (`_keeping`), and `inner` the words of the caps
     that are open inside it (`_within`), the innermost last.
@@ -150,6 +159,7 @@ class _Budget:
         "_left",
         "_sized",
         "atoms",
+        "fields",
         "first",
         "inner",
         "kept",
@@ -174,8 +184,11 @@ class _Budget:
         self.parent = parent
         self.atoms: tuple[Atom, ...] | None = None if atoms is None else tuple(atoms)
         self.first: dict[tuple[str, frozenset[tuple[Monomial, Fraction]]], int] = {}
+        self.fields: dict[tuple[object, ...], int] = {}
         for number, one in enumerate(self.atoms or ()):
             self.first.setdefault((one.kind, frozenset(one.of.items())), number)
+            if one.jet is not None:
+                self.fields.setdefault(_field_key(one.name, one.jet.index, one.members), number)
         self.kept = 0
         self.inner: list[str] = []
 

@@ -285,6 +285,8 @@ moved along (1, 0), and the second checker differentiates the rates again. The w
 for the rates of u and z, which `--evidence` lists. Give more unknowns for higher orders,
 `along=[(q, u, uu), (w, z, zz)]`, and `moving=L` in place of `direction` for the derivative in a
 number that never changes, moved wherever it is; a tangent of a tangent gives mixed derivatives. The
+rates may hold a field, of one order more than its derivatives in the rates of the derivatives
+([ADR 138](../adr/0138-fields-in-the-rates-of-derivatives-in-the-start.md)). The
 moment is held: see [joining theorems](every-case/joining.md#derivatives-in-the-start),
 [ADR 116](../adr/0116-derivatives-in-the-start.md) and
 [ADR 125](../adr/0125-higher-derivatives-in-the-start.md).

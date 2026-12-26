@@ -22,7 +22,6 @@ from .formulas import (
     _has_a_value,
     _reachable,
     _unknowns,
-    _unknowns_and_wholes,
     _vanishes,
 )
 from .polynomials import _add, _atom, _by_power, _number, _polynomial, _weight
@@ -41,10 +40,14 @@ the 12 unknowns of three masses in the plane does 386,969, in 0.7 s; order 3 wou
 
 _SMOOTH_OR_WHOLE = ("unknown", "pi", "sin", "cos", "root", "inverse", "exp", "log", "whole")
 _ANALYTIC_SMOOTH = ("atan", "erf_integral", "gamma", "gamma_prime")
+_FIELD = "jet"
+"""A field and its derivatives at some arguments (ADR 112): in the rates, not in a moved start
+(ADR 138). It is as smooth as its declared order less its own, which step 8 holds to the order
+of the derivatives in the start."""
 
 _NOT_SMOOTH = (
     "a derivative in the start needs rates made of sums, products, roots, one over, waves, e, "
-    "logs, atan, erf, Gamma of what never changes, and whole numbers"
+    "logs, atan, erf, Gamma of what never changes, whole numbers, and fields"
 )
 _IN_START = "derivatives in the start too large to check"
 """The words of `_MOST_WORK` as a cap of its own (`work._within`): when the statement's own budget
@@ -225,6 +228,38 @@ def _smooth_or_whole(atoms: Sequence[Atom], *formulas: Polynomial) -> bool:
     )
 
 
+def _smooth_whole_or_field(atoms: Sequence[Atom], *formulas: Polynomial) -> bool:
+    """Whether every atom of these rates, at any depth, is one that `_smooth_or_whole` takes, or a
+    field at some arguments (ADR 138). `_change` differentiates a field by the chain rule, one
+    order higher in each slot whose argument moves, and refuses past its declared order, so step 8
+    holds each field to the order of the derivatives. A moved start takes no field yet: it keeps
+    `_smooth_or_whole`."""
+    return all(
+        atoms[atom].kind in (*_SMOOTH_OR_WHOLE, *_ANALYTIC_SMOOTH, _FIELD)
+        for atom in _reachable(atoms, *formulas)
+    )
+
+
+def _ask_nothing_tied(atoms: Sequence[Atom], params: set[int], claims: Sequence[Claim]) -> None:
+    """With moved numbers, a claim that is taken for true and holds one names nothing else.
+
+    It would tie the two, and could be read as another start, or as moving what is held:
+    `given: c - L == 0`, or `x - L - c t == 0` at every moment. A field is held too (ADR 138), so
+    a claim that holds a moved number holds no field: `given: V(L) == 0` could be read as a field
+    chosen again with L, so that V(L + h) = 0. Only the unknowns and whole numbers that a field's
+    arguments hold are seen by `_unknowns_and_wholes`, so a field is asked of by itself.
+    """
+    for _, of in claims:
+        reached = _reachable(atoms, of)
+        held = {atom for atom in reached if atoms[atom].kind in ("unknown", "whole")}
+        _ask(
+            not held & params
+            or (held <= params and all(atoms[atom].kind != _FIELD for atom in reached)),
+            "when a number is moved, what is taken for true of it names nothing else, as that "
+            "would tie it to what is held",
+        )
+
+
 def _unit(size: int, i: int) -> tuple[int, ...]:
     return tuple(int(j == i) for j in range(size))
 
@@ -276,12 +311,14 @@ def _check_in_start(s: Statement) -> InStart:
     2. No rate of B has an unknown of T in it, at any depth.
     3. Every unknown in the rates of B moves or is fixed, so B is a flow with fixed numbers.
     4. Every rate, of B and of T, is made of atoms that `_change` differentiates where they have a
-       value, or of whole numbers, which are fixed (ADR 108) and which `_change` passes over.
+       value, of whole numbers, which are fixed (ADR 108) and which `_change` passes over, or of
+       fields at some arguments (ADR 138), which it differentiates up to their declared order.
     5. No rate of O has an unknown of X or of P in it. A direction is made of fixed unknowns that
        are not limits and not moved. With P, each x of X has one claim at first that names it,
        `x - S == 0`, with S made of such unknowns, smooth atoms and whole numbers; a claim at
        first that names P is one of those, or the start of a block; and a claim that is taken for
-       true, given, at every moment, assumed or at every point, that names P names nothing else.
+       true, given, at every moment, assumed or at every point, that names P names nothing else,
+       and holds no field (`_ask_nothing_tied`).
     6. **The starts.** A block of the first order along a direction starts at that direction,
        written as it is, also over a denominator (`_starting_at`). A block with two or more units
        of directions, or one of a direction and one of P, starts at 0, as no direction holds P. A
@@ -302,8 +339,14 @@ def _check_in_start(s: Statement) -> InStart:
 
     **Why that is enough.** Let U be the states of B, with P near its value, at which every atom of
     the rates of B has a value. By 8 every atom that a derivative through K asks for has one there
-    too, and each is smooth on an open set where it and what it asks for have a value (ADR 116), so
-    U is open and the rates are C^K in the state and P on it. A whole number is one fixed number.
+    too. Each atom but a field is smooth on an open set where it and what it asks for have a value
+    (ADR 116). A field is defined at every point, so it has a value wherever its arguments do, and
+    one of index j of a field declared through order r is C^(r - j): its partial derivatives
+    through that order exist and are continuous (ADR 105). Step 8 asks the field one order more
+    at each of its K levels, along each unknown of B and P that its arguments hold, and `_change`
+    refuses an order past the declared one, so j + K <= r for every field whose arguments move. So
+    U is open and the rates are C^K in the state and P on it; no bound on a field is used, as the
+    theorem below is local. A whole number is one fixed number.
     A motion of B stays in U. The flow from xi(h) = S(p + h_P) + sum h_i d_i, with the rates at
     p + h_P, is then C^K in h near 0 at each moment of the motion, and d/dt commutes with the
     derivatives in h (Hartman, Ordinary Differential Equations, chapter V, section 4, "Higher
@@ -315,6 +358,8 @@ def _check_in_start(s: Statement) -> InStart:
     wherever the rates of B have a value. The system is triangular: the rate of w_a is Df w_a and
     terms of lower blocks, with coefficients that are continuous along the motion, so by induction
     on the order each block is the one solution from its start, and it goes on as long as B's.
+    The meaning of the blocks rests on no premise at every point: it holds for every field of the
+    declared order, and a premise only narrows which fields a claim is about (ADR 113, 138).
 
     **Work.** All of it is spent from the statement's budget too (ADR 129), as the walks and the
     primitives spend it, and the index of the atoms that `_MOST_WORK`'s budget holds is spent as a
@@ -387,7 +432,7 @@ def _checked_in_start(s: Statement, kept: _Kept) -> InStart:
         "an unknown in the rates has no rate and is not fixed, so there is no derivative in the "
         "start",
     )
-    _ask(_smooth_or_whole(atoms, *s.rates.values()), _NOT_SMOOTH)
+    _ask(_smooth_whole_or_field(atoms, *s.rates.values()), _NOT_SMOOTH)
     others = base - set(tracked)
     unmoved = _unknowns(atoms, *(rates[atom] for atom in others))
     _ask(
@@ -407,7 +452,7 @@ def _checked_in_start(s: Statement, kept: _Kept) -> InStart:
             )
     order = found.order()
     # The index of the budget is made of every atom, by its kind and what it is made of.
-    _spend(sum(_pass_work(one.of) for one in atoms))
+    _spend(sum(_pass_work(one.of) + sum(map(_pass_work, one.members)) for one in atoms))
     budget = _Budget(_MOST_WORK, _TOO_LARGE, atoms)
     # From here on the atoms are the budget's tuple of them, whose index `_change` reads.
     assert budget.atoms is not None
@@ -480,9 +525,7 @@ def _checked_in_start(s: Statement, kept: _Kept) -> InStart:
         "derivative",
     )
     if params:
-        # What is taken for true is of the motion as it is. If it held a moved number and
-        # anything else, it would tie the two, and could be read as another start, or as
-        # moving what is held: `given: c - L == 0`, or `x - L - c t == 0` at every moment.
+        # What is taken for true is of the motion as it is (`_ask_nothing_tied`).
         taken = [
             *s.given,
             *s.throughout,
@@ -494,13 +537,7 @@ def _checked_in_start(s: Statement, kept: _Kept) -> InStart:
             ),
             *(claim for premise in s.everywhere for claim in (*premise.where, *premise.claims)),
         ]
-        for _, of in taken:
-            held = _unknowns_and_wholes(atoms, of)
-            _ask(
-                not held & params or held <= params,
-                "when a number is moved, what is taken for true of it names nothing else, as that "
-                "would tie it to what is held",
-            )
+        _ask_nothing_tied(atoms, params, taken)
     needed: set[int] = set()
     slopes = []
     for i, move in enumerate(moves):

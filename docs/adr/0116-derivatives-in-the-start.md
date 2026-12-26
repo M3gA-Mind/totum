@@ -76,7 +76,8 @@ Decided against:
   tangent begins, the second checker asks `_check_tangent` when it reads the statement, as all it needs is the rates,
   `fixed` and the start, and the words say what the tangents are after the start. The joined that shows an answer
   or a way needs no tangent, as its claims are shown by its links.
-- **Rates that are not smooth**, and a root, log, atan or Gamma of an unknown without a pair, whose derivative along
+- **Rates that are not smooth** (a field is taken since
+  [ADR 138](0138-fields-in-the-rates-of-derivatives-in-the-start.md)), and a root, log, atan or Gamma of an unknown without a pair, whose derivative along
   it the rates do not have, even where the flow is differentiable, such as x' = x sqrt(t).
 - **A tangent whose motion ends before x's.** It is refused, though the claim would still be true while both go on:
   `x' = 2 - sqrt(x**2)` from -1 has `dx' = -x dx / sqrt(x**2)`, which ends at x = 0, where x goes on.

@@ -471,7 +471,7 @@ def test_the_second_checker_refuses_a_question_with_such_a_rate() -> None:
             "goes(tangent([(w, 1), (z, flight.end(s)(w0, h))], along=[(w, a), (z, b)], "
             "direction=[1, 0]), start, [up])",
             "a derivative in the start needs rates made of sums, products, roots, one over, "
-            "waves, e, logs, atan, erf, Gamma of what never changes, and whole numbers",
+            "waves, e, logs, atan, erf, Gamma of what never changes, whole numbers, and fields",
         ),
     ],
     ids=["a chosen number in its arguments", "a derivative in the start"],
@@ -611,7 +611,7 @@ def moved() -> Data:
 
 NOT_SMOOTH = (
     "a derivative in the start needs rates made of sums, products, roots, one over, waves, e, "
-    "logs, atan, erf, Gamma of what never changes, and whole numbers"
+    "logs, atan, erf, Gamma of what never changes, whole numbers, and fields"
 )
 
 

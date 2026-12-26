@@ -369,9 +369,18 @@ goes, or that have what the motion's own rates do not: write `(1 + x**2) / sqrt(
 long as the motion. An unknown not in `along`, such as a clock, starts where it did: its rate may
 not lean on one that is, nor on a moved number. Only `joined`, `tells` and `goes` say this; another
 word takes a tangent as rates. The moment is held, so at a return or a first hit, whose time moves
-with the start, this is not the derivative of the state there. See
-[ADR 116](../../adr/0116-derivatives-in-the-start.md) and
-[ADR 125](../../adr/0125-higher-derivatives-in-the-start.md).
+with the start, this is not the derivative of the state there.
+
+The rates may hold a field and its slopes, as `-partial(V(q), q)` for a swing in any potential V. A
+field needs one order more than its derivatives in the rates of the derivatives: with V' in the
+rates, the first derivatives in the start need V of order 3, and the second of order 4 (and a field
+at a clock, which the start does not move, its own order and that of the derivatives). The
+derivatives are so for every field of that order, whatever is taken for true of it at every point.
+With a moved number L, a field is held as all else is, so nothing taken for true may tie it to L:
+`given(V(L) == 0)` is refused. A moved start takes no field yet. See
+[ADR 116](../../adr/0116-derivatives-in-the-start.md),
+[ADR 125](../../adr/0125-higher-derivatives-in-the-start.md) and
+[ADR 138](../../adr/0138-fields-in-the-rates-of-derivatives-in-the-start.md).
 
 ## What each proof contributes
 
