@@ -28,6 +28,9 @@ a rate, not in the direction of a derivative in the start, not where something h
 built with `where=` where they have a value; its rates and `until` are smooth, and only first derivatives in an argument
 are given. `ends` takes a `lasts_for` as what shows that the motion goes on, and not `reaches` or a `joined` with `by`.
 A motion that starts on its level (`leaving`) is not taken.
+A definition may hold numbers of an earlier one in its rates and `until`, by value at plain unknowns
+([ADR 145](../../adr/0145-definitions-whose-rates-hold-another-definitions-numbers.md)); such an outer has no `ends`
+yet, `at_end` and `jet` carry no inner number, no step is at its own unknowns, and no question holds it.
 
 [`tangent`](../every-case/joining.md#derivatives-in-the-start) gives derivatives in the start up to
 order 12, along directions and in numbers that never change and are moved wherever they are, at a
