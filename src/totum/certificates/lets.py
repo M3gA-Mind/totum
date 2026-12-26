@@ -93,6 +93,8 @@ _LINE_WORDS = frozenset(
         # greatest value over a window. A later line with a new word would refuse a name that a file
         # written before it holds.
         *("claimed", "comes", "fixed", "followed", "greatest", "have", "moments", "none", "while"),
+        # The words of a field that is a polynomial (ADR 139).
+        *("coefficients", "polynomial"),
     )
 )
 """Every word that the lines of a statement are made of, which a name may not be, so that a name

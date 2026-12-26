@@ -486,18 +486,26 @@ def _read_chosen_fields(
     """The fields of "same_for_all", in order, each with the list of what it is made of beside
     its coordinates (ADR 121). Each is a field of the statement inside, which is about a motion.
     A list holds plain unknowns and whole numbers (ADR 123), each fixed in the motion, as
-    `_ask_numbers` asks. With no number, there is at least one field."""
+    `_ask_numbers` asks. With no number, there is at least one field. A field said to be a
+    polynomial is put in `statement.polynomials` (ADR 139)."""
     _ask(isinstance(data, list), "the fields of numbers the same for all are not a list")
     inner = statement.inner
     assert inner is not None
     names = {atom.name for atom in atoms if atom.jet is not None}
     fields: dict[str, list[int]] = {}
     for pair in data:
+        # A third word "polynomial" says that the field is one, with fractions for its
+        # coefficients (ADR 139). Anything else there is refused, as a reader that does not know
+        # the mark refuses it too.
         _ask(
-            isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], list),
-            "a field is named with the list of what it is made of",
+            isinstance(pair, list)
+            and len(pair) in (2, 3)
+            and isinstance(pair[1], list)
+            and (len(pair) == 2 or pair[2] == "polynomial"),
+            'a field is named with the list of what it is made of, and with "polynomial" if it is '
+            "said to be one",
         )
-        name, members = pair
+        name, members = pair[0], pair[1]
         _ask(type(name) is str and name in names, "a field that is chosen is not a field here")
         _ask(name not in fields, "a field is named twice")
         _ask(
@@ -515,6 +523,8 @@ def _read_chosen_fields(
             "a list holds a number, so far: list what that number is made of instead",
         )
         fields[name] = list(members)
+        if len(pair) == 3:
+            statement.polynomials.add(name)
     _ask(bool(statement.chosen or fields), "numbers the same for all name at least one")
     _ask(
         not fields or (inner.rule in _FIELDS_IN_MOTION and bool(inner.rates)),

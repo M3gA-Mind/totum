@@ -80,3 +80,5 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 137](0137-numbers-a-motion-defines-in-the-rates-of-goes.md) lets a number that a motion defines be in the rates of `goes`, by its value at polynomials in plain unknowns, moving or fixed, as averaged motions need, and has a question about a motion take none in its rates.
 
 [ADR 138](0138-fields-in-the-rates-of-derivatives-in-the-start.md) lets the rates of a motion with derivatives in the start hold fields, each of one order more than its derivatives in the rates of the derivatives where the start moves its arguments (at least j + K at a clock it does not move), and holds a field with all else when a number is moved.
+
+[ADR 139](0139-a-chosen-field-said-to-be-a-polynomial.md) lets `same_for_all` say that a field it chooses is a polynomial with fractions for its coefficients, with `polynomial=[...]`, and then takes only such a witness for it.

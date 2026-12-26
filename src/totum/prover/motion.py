@@ -213,6 +213,9 @@ class Shown:
     fields_chosen: tuple[tuple[Field, tuple[int, ...]], ...] = ()
     """For `same_for_all`: each field that it says there is, in order, with the unknowns of its
     list, beside its coordinates (ADR 121)."""
+    polynomial_fields: frozenset[int] = frozenset()
+    """For `same_for_all`: the ids of the `Field` objects of `fields_chosen` that it says are
+    polynomials (ADR 139). They live as long as this does, as `fields_chosen` holds them."""
     field_choice: tuple[tuple[Unknown, Premise], ...] = ()
     """For `same_for_all` that is shown: the witness of each field, in the order of
     `fields_chosen`, with the premise `F(y) == W(y)` at every point that `inner` takes for true."""

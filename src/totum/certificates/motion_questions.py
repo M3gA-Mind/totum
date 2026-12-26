@@ -59,7 +59,7 @@ _NOT_ASKED = frozenset(
         *("weight", "section", "point_witness", "witness_terms", "refuted", "given_words"),
         *("partial_words", "explicit_words", "matrix_rank", "indexed", "emergence", "handed"),
         *("by", "first", "moments", "inner", "chosen", "witnessed", "fields_chosen"),
-        *("field_witnessed", "stretch", "answer", "asked", "values"),
+        *("field_witnessed", "polynomials", "stretch", "answer", "asked", "values"),
         # What a proof found, or what is said of the statement and not by it: a side that is open
         # is one that the question rests on, and names print the same words in other letters.
         *("sure", "examples", "open", "lets"),

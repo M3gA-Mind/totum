@@ -292,7 +292,9 @@ witness is of an exact number above zero, to a power with whole coefficients in 
 `c ** N` for an unknown c, nor `2 ** (N / 2)`. A chosen number is a plain factor of what is claimed, and not inside
 such a power. See [ADR 123](../../adr/0123-whole-numbers-in-premises.md).
 
-See [the limits](limits.md#numbers-the-same-for-all) and [ADR 121](../../adr/0121-fields-known-to-exist.md).
+A field said to be a polynomial, with `polynomial=[U]`, prints so: see [what is
+chosen](../choices.md#a-field-that-is-a-polynomial). See [the limits](limits.md#numbers-the-same-for-all) and
+[ADR 121](../../adr/0121-fields-known-to-exist.md).
 
 ## Names in the printed words
 

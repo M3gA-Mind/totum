@@ -15,6 +15,7 @@ from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from types import CodeType, FunctionType
 from typing import overload
 
+from totum.certificates.fields_chosen import _NOT_A_POLYNOMIAL
 from totum.certificates.names import _LONGEST_NAME, _TOO_LONG
 from totum.certificates.same_for_all import _choosing_a_moment, _losing_a_value
 from totum.checking.evidence import (
@@ -197,7 +198,11 @@ _SAME_FOR_ALL = (
 
 
 def same_for_all(
-    numbers: Sequence[object], *, of: Sequence[object], show: Callable[[], object]
+    numbers: Sequence[object],
+    *,
+    of: Sequence[object],
+    show: Callable[[], object],
+    polynomial: Sequence[object] = (),
 ) -> bool:
     """Show that there are numbers, each made of its list alone, with which what `show` says is so.
 
@@ -238,6 +243,11 @@ def same_for_all(
     witness at every point, and what `claimed_everywhere` says of U inside `show` is claimed, and
     shown with the witness put in. The witness is not in the words. Inside `stated`, `numbers`
     takes the field alone, as `[U]`.
+
+    `polynomial` lists chosen fields that are said to be polynomials (ADR 139):
+    `same_for_all([(U, k * q**2)], of=[k], polynomial=[U], show=...)` says "there is a polynomial
+    U of (q) and (k), with fractions for its coefficients". Its witness is then a polynomial in
+    its coordinates and its list alone, with no whole power of a number in it, as `2 ** -N`.
     """
     why = stating()
     if not callable(show):
@@ -252,6 +262,7 @@ def same_for_all(
         [one for one in items if not _names_a_field(one)], bool(why), bool(picked)
     )
     fields, witnesses = _fields_of(picked, bool(why))
+    marked = _polynomials_of(polynomial, fields)
     lists, field_lists = _lists_of(of, order, fields)
     listed = {member.number for members in lists.values() for member in members}
     listed |= {member.number for members in field_lists.values() for member in members}
@@ -264,6 +275,10 @@ def same_for_all(
     for chosen_field in fields:
         if id(chosen_field) in witnesses:
             _ask_witness(chosen_field, witnesses[id(chosen_field)], field_lists[id(chosen_field)])
+            if id(chosen_field) in marked:
+                _ask_polynomial_witness(
+                    chosen_field, witnesses[id(chosen_field)], field_lists[id(chosen_field)]
+                )
     _ask_values(order, formulas, listed)
     numbered = {one.number for one in order}
     _ask_premises_around(_now.everywhere, fields, numbered)
@@ -301,6 +316,7 @@ def same_for_all(
         open=why,
         fields_chosen=picked_fields,
         field_choice=field_choice,
+        polynomial_fields=frozenset(marked),
         # The premises around it are the inner statement's, which its proofs use (ADR 121, 122).
         # The rule `same_for_all` is not a motion's, and takes nothing at every point itself.
         everywhere=(),
@@ -490,6 +506,37 @@ def _fields_of(items: Sequence[object], stated: bool) -> tuple[list[Field], dict
             raise ChemError(f"field {chosen._name} is named twice in `numbers`")
         fields.append(chosen)
     return fields, witnesses
+
+
+def _polynomials_of(items: Sequence[object], fields: Sequence[Field]) -> set[int]:
+    """The ids of the chosen fields that `polynomial` says are polynomials (ADR 139)."""
+    marked: set[int] = set()
+    for one in _listed(items, "polynomial", "fields"):
+        if not any(one is chosen for chosen in fields):
+            name = one._name if isinstance(one, Field) else str(one)
+            raise ChemError(f"`polynomial` lists fields that `same_for_all` chooses, not {name}")
+        assert isinstance(one, Field)
+        if id(one) in marked:
+            raise ChemError(f"field {one._name} is named twice in `polynomial`")
+        marked.add(id(one))
+    return marked
+
+
+def _ask_polynomial_witness(chosen: Field, witness: Unknown, members: Sequence[_Name]) -> None:
+    """A witness of a field said to be a polynomial is made of its coordinates and its list alone,
+    as plain unknowns and whole numbers, with exact coefficients: no whole power of a number, no
+    log, no division (ADR 139).
+
+    This is the rule that `certificates/fields_chosen.py` asks of the atoms of the file, asked here
+    of the prover's own names before anything is written, with the same words. It is an allow list,
+    as the checker's is, so that a witness that `_ask_witness` may take one day, on a region, never
+    reaches a file of a marked field that its checker would refuse. The two cannot be one function:
+    the checker reads the kinds of written atoms, and this reads names that are not written yet.
+    """
+    allowed = {one.number for one in (*chosen._coordinates, *members)}
+    names = _all_names_in(*_parts_of(witness))
+    if witness.below or not all(_is_unknown(one) and one.number in allowed for one in names):
+        raise ChemError(f"field {chosen._name}: {_NOT_A_POLYNOMIAL}, and not '{witness}'")
 
 
 def _ask_witness(chosen: Field, witness: Unknown, members: Sequence[_Name]) -> None:

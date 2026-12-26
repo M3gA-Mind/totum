@@ -9,7 +9,7 @@ atom by its role. The text is made here and not copied from the file.
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
-from collections.abc import Callable, Container, Iterable, Sequence
+from collections.abc import Callable, Container, Iterable, Sequence, Set
 from dataclasses import replace
 
 from .atoms import Atom
@@ -532,7 +532,10 @@ def _same_for_all_words(
             f"a number {atoms[number].name}, {one}"
             for number, one in zip(numbers, made, strict=True)
         ]
-        each += [_field_in_words(inner, name, members) for name, members in s.fields_chosen.items()]
+        each += [
+            _field_in_words(inner, name, members, s.polynomials)
+            for name, members in s.fields_chosen.items()
+        ]
         chosen = ("there is " if len(each) == 1 else "there are ") + ", and ".join(each)
     said = [
         *(
@@ -552,13 +555,22 @@ def _same_for_all_words(
     return lines + _words(rest_of, {*listed, *numbers}, first, fields, naming, frees, True)
 
 
-def _field_in_words(inner: Statement, name: str, members: Sequence[int]) -> str:
-    """A field that "same_for_all" says there is: its coordinates, its order, and its list."""
+def _field_in_words(
+    inner: Statement, name: str, members: Sequence[int], polynomials: Set[str] = frozenset()
+) -> str:
+    """A field that "same_for_all" says there is: its coordinates, its order, and its list. One
+    said to be a polynomial is said so, with its coordinates and list, and no order (ADR 139): a
+    polynomial has a value and every derivative at every point."""
     atoms = inner.atoms
     _spend(_TERM * len(atoms))
     jet = next(one.jet for one in atoms if one.jet is not None and one.name == name)
     coordinates = ", ".join(atoms[axis].name for axis, _ in jet.coordinates)
     listed = ", ".join(atoms[member].name for member in sorted(members))
+    if name in polynomials:
+        # ADR 139: the list is in brackets as the coordinates are, so that the ", and " which
+        # joins the items of "there are" is never inside one of them.
+        of = f"({coordinates}) and ({listed})" if members else f"({coordinates})"
+        return f"a polynomial {_shown_name(name)} of {of}, with fractions for its coefficients"
     made = (
         f"made of {listed} alone besides ({coordinates})"
         if members

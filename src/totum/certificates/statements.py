@@ -427,6 +427,10 @@ class Statement:
     field_witnessed: list[int] = field(default_factory=list)
     """For "same_for_all": where in the `everywhere` of `inner` the witness of each field is, once
     that is checked. A stated one has none."""
+    polynomials: set[str] = field(default_factory=set)
+    """For "same_for_all": the fields of `fields_chosen`, by name, that it says are polynomials
+    with fractions for their coefficients (ADR 139). The words of each say so, and its witness has
+    no whole power of an exact number in it."""
     everywhere: list[Premise] = field(default_factory=list)
     """What is taken for true at every point, of the fields of the statement (ADR 113)."""
     examples: dict[str, Polynomial] = field(default_factory=dict)

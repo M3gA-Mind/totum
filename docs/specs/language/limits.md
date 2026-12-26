@@ -314,7 +314,8 @@ every other rule. A question about a motion has its own limits, in
   its coordinates and its list: a division, a root, a jet, or another function is refused, even of the list alone, and
   so is a region on which the witness alone has a value. It may have whole powers of exact numbers above zero made of
   whole numbers of its list, as `2 ** -N`, and not `c ** N`, `2 ** (N / 2)` or `q ** N`
-  ([ADR 123](../../adr/0123-whole-numbers-in-premises.md)). A list holds no number or field. It is chosen
+  ([ADR 123](../../adr/0123-whole-numbers-in-premises.md)); one said to be a polynomial has none of them
+  ([ADR 139](../../adr/0139-a-chosen-field-said-to-be-a-polynomial.md)). A list holds no number or field. It is chosen
   only for a motion of `lasts`, `happens`, `hits`, `eventually`, `joined`, `tells`, or `goes`. What is
   claimed of it names nothing outside the lists and its points, with a chosen number as a plain factor; a premise
   that names it and something else is refused. A field that exists by an argument, as a fixed point or an invariant curve, cannot be said.

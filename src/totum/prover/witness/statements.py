@@ -266,7 +266,12 @@ def _write_same_for_all(book: Book, table: _Table, shown: Shown) -> dict[str, An
         for number, members in shown.chosen
     ]
     fields = [
-        [table._fields[one], [table.name(_names[member]) for member in members]]
+        [
+            table._fields[one],
+            [table.name(_names[member]) for member in members],
+            # A field said to be a polynomial (ADR 139).
+            *(["polynomial"] if id(one) in shown.polynomial_fields else []),
+        ]
         for one, members in shown.fields_chosen
     ]
     picked: dict[str, Any] = {"chosen_fields": fields} if fields else {}

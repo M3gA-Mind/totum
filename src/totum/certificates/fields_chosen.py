@@ -24,6 +24,14 @@ from .witnesses import _shows
 from .words import _premises_split
 from .work import _TERM, _keeping, _Kept, _spend
 
+_NOT_A_POLYNOMIAL = (
+    "a witness of a field that is said to be a polynomial is one in its coordinates and its list, "
+    "with fractions for its coefficients: not a whole power of a number, as 2 ** -N, a division, "
+    "a root, or another function"
+)
+"""Why a witness of a field that `same_for_all` says is a polynomial is refused (ADR 139). The
+prover checks the same rule on its own names, before it writes a file, with these words."""
+
 
 def _jet_of(atoms: Sequence[Atom], name: str) -> tuple[tuple[int, ...], int]:
     """The coordinates of a field, as atoms, and its order."""
@@ -71,6 +79,14 @@ def _check_field_choice(s: Statement, data: Json) -> dict[str, Polynomial]:
             all(atoms[atom].kind in ("unknown", "whole", "exp") for atom in _atoms_in(witness)),
             "a witness of a field is a polynomial in its coordinates and its list alone, so far: "
             "not a division, a root, a field, or another function",
+        )
+        # A field said to be a polynomial has its coordinates and list alone, as plain unknowns
+        # and whole numbers, with exact coefficients: so it is one with fractions for them, as its
+        # words say. This is an allow list, and stays one when other witnesses are taken.
+        _ask(
+            name not in s.polynomials
+            or all(atoms[atom].kind in ("unknown", "whole") for atom in _atoms_in(witness)),
+            _NOT_A_POLYNOMIAL,
         )
         for atom in _atoms_in(witness):
             if atoms[atom].kind == "exp":
