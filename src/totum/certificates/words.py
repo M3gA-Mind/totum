@@ -164,6 +164,18 @@ def _unused_letter(s: Statement, naming: _Names | None = None) -> str:
     return "h" * count
 
 
+def _held_by(s: Statement, name: str) -> bool:
+    """Whether a motion that defines numbers holds the field of this name (ADR 146).
+
+    Its motion reads the field at every point it passes, so in a claim about numbers too the
+    field is a function, defined at every point, and not free numbers at points."""
+    holding = [d for d in s.follows if d.fields]
+    if not holding:
+        return False
+    _spend(_TERM * len(holding))
+    return any(name in d.fields for d in holding)
+
+
 def _definitions_in_words(
     s: Statement, naming: _Names | None = None, hosts: bool = True
 ) -> list[str]:
@@ -997,7 +1009,8 @@ def _words(
             continue
         coordinates = ", ".join(s.atoms[axis].name for axis, _ in jet.coordinates)
         # In a motion it is at every point that the motion goes through, and so it says so.
-        everywhere = ", defined at every point" if s.rates else ""
+        # So it is where a motion that defines numbers reads it (ADR 146).
+        everywhere = ", defined at every point" if s.rates or _held_by(s, name) else ""
         lines.append(
             f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
         )

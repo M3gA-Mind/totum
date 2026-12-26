@@ -60,7 +60,10 @@ def _written(atoms: Sequence[Atom], names: Mapping[int, object]) -> _AsWritten:
 
 class _Nested(_AsWritten):
     """`_AsWritten`, with a number of another definition named by that definition's key, its
-    unknown, its `by` and the shapes of its arguments (ADR 145). So the key of a definition whose
+    unknown, its `by` and the shapes of its arguments (ADR 145), and a field's derivative by
+    the field's name, unit, order, index, the units of its coordinates and its arguments, the
+    four things that `Placed` matches a jet by, and its name (ADR 146). So the key of a
+    definition whose
     rates hold another's numbers holds the other's key, as one shape: two outers alike but for the
     inner's rates have two keys. Every formula with no such number has the shape it had."""
 
@@ -68,6 +71,9 @@ class _Nested(_AsWritten):
         one = self.atoms[atom]
         if one.follow is not None:
             _ask(bool(one.follow.key), "a number that a motion defines has no definition yet")
+            return [n for argument in one.members for n in _in_order(argument)]
+        if one.jet is not None:
+            # A field's coordinates name its slots, and are no unknowns of the motion.
             return [n for argument in one.members for n in _in_order(argument)]
         return super()._parts(atom)
 
@@ -77,6 +83,11 @@ class _Nested(_AsWritten):
             whole = _interned(("definition", *one.follow.key))
             at = tuple(self._formula(member) for member in one.members)
             return _interned(("number", whole, one.follow.unknown, one.follow.by, at))
+        if one.jet is not None:
+            jet = one.jet
+            units = tuple(dimension for _, dimension in jet.coordinates)
+            at = tuple(self._formula(member) for member in one.members)
+            return _interned(("field", one.name, jet.dimension, jet.order, jet.index, units, at))
         return super()._made(atom)
 
 

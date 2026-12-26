@@ -260,6 +260,17 @@ class _Table:
             changed += list(definition.start.values())
         for one in changed:
             self.for_its_change(self.formula(one))
+        from totum.prover.witness.motions import _next_jets
+
+        # The next derivative of each field in them, along each unknown and argument, which the
+        # checker's walk and the derivatives in `along` ask for (ADR 146).
+        moving: dict[int, Polynomial] = {
+            self.name(one): {} for one in (*definition.unknowns, *definition.arguments)
+        }
+        for one in changed:
+            for atom in sorted(_reachable(self.atoms, self.formula(one))):
+                if self.atoms[atom].jet is not None:
+                    _next_jets(self, atom, moving)
         record = {
             "name": definition.name,
             "unknowns": unknowns,

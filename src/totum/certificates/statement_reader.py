@@ -42,7 +42,7 @@ from .follows import _IN_RATES, _check_definitions, _read_definitions
 from .formulas import _has_derivative_jet, _reachable, _unknowns
 from .lets import _read_lets
 from .names import _ask_short
-from .polynomials import _ask_fixed, _ask_unknowns, _polynomial
+from .polynomials import _ask_fixed, _ask_unknowns, _atom, _polynomial
 from .premises import _read_examples, _read_premises
 from .statements import Definition, Emergence, Statement
 from .tangents import _check_in_start, _read_in_start, _read_tangent
@@ -462,6 +462,24 @@ def _read_question(data: Json, atoms: list[Atom]) -> Statement:
     return statement
 
 
+def _ask_premises_outside_definitions(s: Statement) -> None:
+    """A premise at every point speaks of no unknown or argument of a definition that holds a field
+    (ADR 146): its points and its claims are outside the definition, and a derivative of the field
+    at the definition's state is that definition's own atom."""
+    held = [d for d in s.follows if d.fields]
+    if not held:
+        return
+    own = {x for d in held for x in (*d.unknowns, *d.arguments)}
+    formulas = [_atom(x) for premise in s.everywhere for x in premise.at]
+    formulas += [of for premise in s.everywhere for _, of in (*premise.where, *premise.claims)]
+    _spend(_TERM * (len(own) + len(formulas)))
+    _ask(
+        not _reachable(s.atoms, *formulas) & own,
+        "an unknown or an argument of a motion that defines numbers is in another part of the "
+        "statement",
+    )
+
+
 def _read_chosen(data: Json, atoms: Sequence[Atom]) -> dict[int, list[int]]:
     """The numbers of "same_for_all", in order, each with the list of what it is made of."""
     _ask(isinstance(data, list), "numbers the same for all name at least one")
@@ -643,6 +661,17 @@ def _read_chosen_fields(
         fields[name] = list(members)
         if len(pair) == 3:
             statement.polynomials.add(name)
+    # A chosen field's definition would be of the witness; a choice could leave it with no value,
+    # and the words would bind the field after its use (ADR 146). Asked only of the definitions
+    # that hold a field, so a statement with none spends what it did.
+    holding = [d for d in inner.follows if d.fields]
+    if holding:
+        _spend(_TERM * len(holding))
+        _ask(
+            not any(name in d.fields for d in holding for name in fields),
+            "a field that same_for_all chooses is in no motion that defines numbers, so far: a "
+            "choice could leave its numbers with no value",
+        )
     _ask(bool(statement.chosen or fields), "numbers the same for all name at least one")
     _ask(
         not fields or (inner.rule in _FIELDS_IN_MOTION and bool(inner.rates)),
@@ -830,6 +859,7 @@ def _read_claims(
         )
         statement.everywhere = _read_premises(data.get("everywhere"), atoms)
         statement.examples = _read_examples(data.get("examples"), atoms)
+        _ask_premises_outside_definitions(statement)
         _ask(bool(statement.everywhere), "nothing holds at every point")
     if "tangent" in data or "in_start" in data:
         # `tangent` is how ADR 116 wrote one direction of the first order; it is read as that.

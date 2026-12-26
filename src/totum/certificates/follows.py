@@ -208,10 +208,15 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
     nested: set[int] = set()
     for index, definition in enumerate(s.follows):
         held = _check_definition(atoms, definition, names, seen, s.values, index)
-        if held:
-            inside |= held
+        numbers_held = {atom for atom in held if atoms[atom].follow is not None}
+        if numbers_held:
+            inside |= numbers_held
             nested |= {*definition.unknowns, *definition.arguments}
-            s.follows[index] = replace(definition, holds=frozenset({"follow"}))
+        fields = frozenset(atoms[atom].name for atom in held if atoms[atom].jet is not None)
+        if numbers_held or fields:
+            s.follows[index] = replace(
+                definition, holds=frozenset({"follow"} if numbers_held else ()), fields=fields
+            )
         # Each key is worked out once, right after its definition is checked, so that a later
         # definition that holds its numbers names them by it (ADR 145). It is read across
         # statements as the whole definition (`steps._atom_key`), as in `Placed`. With `keyed`,
@@ -441,18 +446,23 @@ def _check_motion(
         _unknowns(atoms, *d.start) <= arguments,
         "the start of a motion that defines numbers is made of its arguments",
     )
+    started = _reachable(atoms, *d.start)
     written = _reachable(atoms, *d.rates, d.until)
     there = _reachable(atoms, *(d.rate(x) for x in base))
     ending = _reachable(atoms, d.until)
     inner, jets = _held_numbers(atoms, d, index, written, there | ending)
     _ask(
-        all(atoms[atom].kind in _OWN or atom in inner or atom in jets for atom in written),
+        all(
+            atoms[atom].kind in _IN_A_DEFINITION or atom in inner or atom in jets
+            for atom in written
+        ),
         "a motion that defines numbers has rates made of sums, products, roots, one over, waves, "
         "e, logs, atan and erf",
     )
     _ask(not inner - there, _IN_ITS_RATES)
+    fields = _fields_held(atoms, d, there | ending | started)
     _ask(
-        all(atoms[atom].kind in _OWN for atom in _reachable(atoms, *d.start)),
+        all(atoms[atom].kind in _IN_A_DEFINITION for atom in started),
         "the start of a motion that defines numbers is made of sums, products, roots, one over, "
         "waves, e, logs, atan and erf of its arguments",
     )
@@ -508,7 +518,45 @@ def _check_motion(
         _NO_DERIVATIVE,
     )
     _check_tangents(atoms, d, there | jets, known)
-    return frozenset(inner | jets)
+    return frozenset(inner | jets | fields)
+
+
+_IN_A_DEFINITION = (*_OWN, "jet")
+"""The kinds of atom of a definition's rates, `until` and start: those of `_OWN`, and a derivative
+of a field of the statement (ADR 146), which has a value at every point."""
+
+_ORDER = (
+    "in a motion that defines numbers, a field needs one order more than its derivatives there: "
+    "declare it so"
+)
+
+_COORDINATE = (
+    "a field's coordinate is no unknown or argument of a motion that defines numbers: name it apart"
+)
+
+
+def _fields_held(atoms: Sequence[Atom], d: Definition, held: set[int]) -> set[int]:
+    """The derivatives of fields in a definition's base rates, `until` and start (ADR 146).
+
+    Each has an index i with |i| + 1 at most the field's declared order r. A field of order r has
+    continuous partials through order r at every point, so a derivative of order |i| at arguments
+    that are smooth formulas is C^(r - |i|), C^1 here: the rates, `until` and start are then C^1,
+    as ADR 119's argument asks, for each field of the declaration. It is asked directly of each
+    such atom, and not by a walk: the walk of the rates and `until` refuses a jet past r anyway,
+    but nothing walks a start without derivatives in an argument. A field's coordinates are not the
+    definition's own unknowns or arguments, which its first line binds. Each is spent first.
+    """
+    found = {atom for atom in held if atoms[atom].jet is not None}
+    if not found:
+        return found
+    _spend(_TERM * len(found))
+    own = {*d.unknowns, *d.arguments}
+    for atom in found:
+        jet = atoms[atom].jet
+        assert jet is not None
+        _ask(sum(jet.index) + 1 <= jet.order, _ORDER)
+        _ask(not {axis for axis, _ in jet.coordinates} & own, _COORDINATE)
+    return found
 
 
 _BEFORE = "a definition holds only numbers of definitions before it, so far"

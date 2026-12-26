@@ -110,6 +110,9 @@ class Definition:
     holds: frozenset[str] = frozenset()
     """What its rates hold beside `follows._OWN`, once it is checked: "follow" if they
     hold numbers of an earlier definition (ADR 145). It is no part of the key."""
+    fields: frozenset[str] = frozenset()
+    """The names of the fields whose derivatives its rates, `until` or start hold, once it
+    is checked (ADR 146). It is no part of the key, which names each jet by its field."""
 
     def __post_init__(self) -> None:
         """Note the place of each unknown, the first if one is there twice, so that its rate and

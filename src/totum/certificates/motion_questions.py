@@ -130,15 +130,21 @@ def _ask_motion_question(s: Statement) -> None:
         "a lasts_for, which takes none",
     )
     # Its side no would need the `ends` of such a definition, which no `lasts_for` can give:
-    # so it could be answered yes and never no (ADR 137, 145). Asked only of the definitions that
-    # hold more than `_OWN`, so a question with none spends what it did.
-    holding = [d for d in asked.follows if d.holds]
+    # so it could be answered yes and never no (ADR 137, 145, 146). Asked only of the definitions
+    # that hold more than `_OWN`, so a question with none spends what it did.
+    holding = [d for d in asked.follows if d.holds or d.fields]
     if holding:
         _spend(_TERM * len(holding))
         _ask(
             not any("follow" in d.holds for d in holding),
             "in a question, a number of a definition whose rates hold another's numbers has no "
             "side no yet: the answer no needs its ends, which a lasts_for cannot give",
+        )
+        # The same for a definition that holds a field (ADR 146).
+        _ask(
+            not any(d.fields for d in holding),
+            "in a question, a number of a motion that holds a field has no side no yet: the "
+            "answer no needs its ends, which a lasts_for cannot give",
         )
     for way in asked.endings:
         for part in way.says:

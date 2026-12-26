@@ -418,9 +418,10 @@ def test_a_field_in_a_moved_start_is_refused_in_the_checker_s_words() -> None:
     assert why(forged) == f"it: {prover_tangents._MOVED_START}"
 
 
-def test_a_field_stays_out_of_a_definition_and_its_names() -> None:
-    """Only the rates of `tangent` take a field: a definition's rates and its names keep their
-    own kinds (ADR 119, 136), which a wider predicate would loosen."""
+def test_a_field_stays_out_of_a_definition_names_and_off_its_unknowns() -> None:
+    """A definition's names keep their own kinds (ADR 136), which a wider predicate would loosen.
+    Its rates take a field since ADR 146, but not one declared over the definition's own unknown:
+    this test pinned the refusal of every field in a definition's rates before that record."""
     in_a_rate = (
         """
 F = field("F", "1", of=[y], order=3)
@@ -437,8 +438,8 @@ def it():
         + TRIVIALLY
     )
     assert refused(in_a_rate) == (
-        "a motion that defines numbers has rates made of sums, products, roots, one over, waves, "
-        "e, logs, atan and erf"
+        "a field's coordinate is no unknown or argument of a motion that defines numbers: name it "
+        "apart"
     )
     in_a_name = (
         """
