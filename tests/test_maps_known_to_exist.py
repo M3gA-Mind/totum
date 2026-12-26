@@ -991,9 +991,9 @@ def test_a_first_moment_of_a_field_alone_is_refused_by_the_prover() -> None:
 def test_a_first_moment_of_a_field_alone_is_refused_by_the_checker(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from totum.language import theorems
+    from totum.language import choices
 
-    monkeypatch.setattr(theorems, "_ask_said", lambda *_: None)
+    monkeypatch.setattr(choices, "_ask_said", lambda *_: None)
     data = written(NEVER_COMES)
     monkeypatch.undo()
     assert why(data) == (

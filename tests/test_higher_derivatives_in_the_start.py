@@ -16,7 +16,7 @@ import pytest
 from totum import certificates
 from totum.certificates import tangents
 from totum.checking.checker import check, check_file
-from totum.language import theorems
+from totum.language import choices
 from totum.prover.witness.book import Book
 
 
@@ -861,7 +861,7 @@ def test_a_number_the_same_for_all_made_of_a_moved_number_is_refused(
         "a moved number is not in the list of a number or a field the same for all"
     ]
     # Written as a prover that did not ask would write it, the second checker refuses it too.
-    monkeypatch.setattr(theorems, "_ask_said", lambda *_: None)
+    monkeypatch.setattr(choices, "_ask_said", lambda *_: None)
     assert why(written(lone)) == (
         "one_bound: a moved number is not in the list of a number or a field the same for all"
     )

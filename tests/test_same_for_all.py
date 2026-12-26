@@ -1285,9 +1285,9 @@ def test_a_first_moment_of_a_number_alone_is_refused_by_the_checker(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The file that the prover wrote before it asked this, which the checker took."""
-    from totum.language import theorems
+    from totum.language import choices
 
-    monkeypatch.setattr(theorems, "_ask_said", lambda *_: None)
+    monkeypatch.setattr(choices, "_ask_said", lambda *_: None)
     data = written(NEVER_COMES)
     monkeypatch.undo()
     assert why(data) == (
@@ -1423,9 +1423,9 @@ def test_an_assumption_of_how_a_motion_goes_names_what_moves(
         "number and nothing that moves: say it in a `given` around `same_for_all`, where it is "
         "claimed and shown"
     )
-    from totum.language import theorems
+    from totum.language import choices
 
-    monkeypatch.setattr(theorems, "_ask_said", lambda *_: None)
+    monkeypatch.setattr(choices, "_ask_said", lambda *_: None)
     data = written(ASSUMED_NUMBER)
     monkeypatch.undo()
     assert why(data) == (

@@ -158,6 +158,6 @@ Until then such a goal cannot be posted, which fails closed. No change is needed
 
 ## Consequences
 
-- `same_for_all` and `claimed_everywhere` take a list from `show`, in `language/theorems.py`.
+- `same_for_all` and `claimed_everywhere` take a list from `show`, in `language/choices.py`, which holds the words of `same_for_all` since this change.
 - `statement_reader.py` reads the claims, `same_for_all.py` checks each and compares them, and `words.py` prints them.
 - `tests/test_claims_under_one_choice.py` shows the words and each refusal, in files changed by hand.

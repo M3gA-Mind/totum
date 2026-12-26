@@ -119,6 +119,6 @@ the three-element entry, so an older reader neither states nor answers a marked 
 
 ## Consequences
 
-- `same_for_all` takes `polynomial=`, in `language/theorems.py`.
+- `same_for_all` takes `polynomial=`, in `language/choices.py`.
 - `statement_reader.py` reads the third element, `fields_chosen.py` asks the witness, and `words.py` prints the line.
 - `tests/test_polynomial_fields.py` shows the words, the files changed by hand, and the refusals on both sides.

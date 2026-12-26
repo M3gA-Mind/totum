@@ -97,17 +97,10 @@ from totum.language.chemistry import (
     same_bonds,
     simulate,
 )
+from totum.language.choices import claimed_everywhere, same_for_all
 from totum.language.laws import Law, law
 from totum.language.programs import Main, main
-from totum.language.theorems import (
-    Theorem,
-    claimed_everywhere,
-    let,
-    same_for_all,
-    sorry,
-    stated,
-    theorem,
-)
+from totum.language.theorems import Theorem, let, sorry, stated, theorem
 from totum.language.things import Thing, sample, thing
 from totum.language.values import exact, pulled_back
 from totum.laws.reductions import Reduction, reduction
