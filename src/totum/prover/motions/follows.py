@@ -284,7 +284,8 @@ def _built_where(claims: Sequence[Claim]) -> Iterator[None]:
 def _own(name: _Name) -> bool:
     """Whether a name is of a kind that a definition is made of, as the second checker takes it
     (`follow_keys._OWN`): an unknown, pi, a wave, a root, one over something, e, a log, atan or erf.
-    Gamma has poles, and no number that a motion defines is in another definition."""
+    Gamma has poles. A number of another definition may be in the rates and `until` alone
+    (ADR 145), as `follow` asks."""
     return (
         _smooth(name)
         and name.follow is None
@@ -471,7 +472,9 @@ def follow(
     allowed = set(own)
     for formula in (*base.values(), level):
         for one in _all_names_in(*_parts_of(formula)):
-            if not _own(one):
+            # A number of another definition is asked of by the second checker's rules, in
+            # its words, when the definition is written (ADR 145).
+            if not _own(one) and one.follow is None:
                 raise ChemError(
                     "a motion that defines numbers has rates made of sums, products, roots, one "
                     "over, waves, e, logs, atan and erf"

@@ -150,6 +150,7 @@ class Run:
         self.premises: Sequence[Premise] = ()
         """What the statement takes for true at every point, for `at_point` and `differentiated`."""
         self.definitions: Sequence[Definition] = ()
+        self.nested: frozenset[int] = frozenset()
         """The motions of the statement that define numbers, for `ends`, `at_end` and `jet`."""
 
     @property

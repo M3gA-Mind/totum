@@ -21,8 +21,12 @@ from .core import Json, Polynomial, _ask, _only
 from .follow_keys import _OWN, _key
 from .formulas import (
     _change,
+    _Changes,
+    _formula_change,
     _has_a_value,
     _reachable,
+    _run_change,
+    _Steps,
     _unknowns,
     _vanishes,
 )
@@ -122,14 +126,17 @@ def _check_definition(
     names: set[str],
     seen: set[int],
     known: dict[int, bool],
-) -> None:
+    index: int = 0,
+) -> frozenset[int]:
     """What `_check_definitions` asks of one definition by itself: its name, its unknowns and
     arguments, and its motion (steps 1 to 4 there).
 
     `names` and `seen` are the names, and the unknowns and arguments, of the definitions before it
     in the statement, and this one's are added. `known` is the statement's record of which atoms
     have a value whatever is true. The prover's `follow` runs this too, on the definition as it
-    writes it, so that it refuses what is refused here, in the same words (ADR 134).
+    writes it, so that it refuses what is refused here, in the same words (ADR 134). `index` is
+    its place in the list: it may hold numbers of the definitions before it alone (ADR 145).
+    It gives back those numbers, and their first jets in its derivatives' rates.
     """
     _ask(
         type(definition.name) is str
@@ -155,7 +162,7 @@ def _check_definition(
         "an unknown or an argument of a motion that defines numbers has no bound: say it in "
         "what is given",
     )
-    _check_motion(atoms, definition, known)
+    return _check_motion(atoms, definition, known, index)
 
 
 def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
@@ -167,8 +174,10 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
     2. **Closed.** The rates and `until` are made of its unknowns and arguments, the start of the
        arguments alone, and with `timed` the time at which it ends too. So each number that it
        defines is made of its arguments alone.
-    3. **Smooth.** Every atom of the rates and of `until` is of `_OWN`; the start and the time are
-       sums of products of the arguments, numbers, and pi. Each atom that the derivative of a
+    3. **Smooth.** Every atom of the rates and of `until` is of `_OWN`, or a number of an earlier
+       definition by its value at plain unknowns, which the walk holds as a variable, as it is C^1
+       wherever it has a value (`_held_numbers`, ADR 145); the start and the time are sums of
+       products of the arguments, numbers, and pi. Each atom that the derivative of a
        rate, or of `until`, along each unknown and each argument needs, and each atom of `until`,
        is in the rates of the motion itself, at any depth, or has a value whatever is true. So
        where the rates have a value, they and `until` are continuously differentiable in the
@@ -179,7 +188,8 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
        moves. No rate of the base, nor `until`, has one in it. Each atom of their rates is in the
        rates of the base or has a value whatever is true, as `_check_in_start` asks (ADR 125).
     5. **Fresh.** No unknown or argument of a definition is in any other part of the statement,
-       nor in the arguments of a number. What is given speaks of no number that a motion defines.
+       nor in the arguments of a number, but of one that a definition's own rates hold (ADR 145).
+       What is given speaks of no number that a motion defines.
 
     With `keyed`, the keys of the numbers are not worked out again: a claim under one choice
     after the first shares the definitions of the first, whose keys were worked out with it.
@@ -190,10 +200,37 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
     """
     atoms, seen = s.atoms, set[int]()
     names = set[str]()
-    for definition in s.follows:
-        _check_definition(atoms, definition, names, seen, s.values)
+    numbers: dict[int, list[int]] = {}
+    for number, atom in enumerate(atoms):
+        if atom.follow is not None:
+            numbers.setdefault(atom.follow.definition, []).append(number)
+    inside: set[int] = set()
+    nested: set[int] = set()
+    for index, definition in enumerate(s.follows):
+        held = _check_definition(atoms, definition, names, seen, s.values, index)
+        if held:
+            inside |= held
+            nested |= {*definition.unknowns, *definition.arguments}
+            s.follows[index] = replace(definition, holds=frozenset({"follow"}))
+        # Each key is worked out once, right after its definition is checked, so that a later
+        # definition that holds its numbers names them by it (ADR 145). It is read across
+        # statements as the whole definition (`steps._atom_key`), as in `Placed`. With `keyed`,
+        # the shared atoms already hold the keys that the first claim worked out.
+        if index in numbers and not keyed:
+            whole = _key(atoms, definition)
+            for number in numbers[index]:
+                follow = atoms[number].follow
+                assert follow is not None
+                atoms[number] = replace(atoms[number], follow=replace(follow, key=whole))
+    s.nested = frozenset(nested)
     outside = [*_said(s), *s.rates.values(), *(_atom(x) for x in (*s.rates, *s.fixed))]
-    outside += [member for atom in atoms if atom.follow is not None for member in atom.members]
+    # The numbers in a definition's rates are at its own unknowns: they are inside it.
+    outside += [
+        member
+        for number, atom in enumerate(atoms)
+        if atom.follow is not None and number not in inside
+        for member in atom.members
+    ]
     _ask(
         not _reachable(atoms, *outside) & seen,
         "an unknown or an argument of a motion that defines numbers is in another part of the "
@@ -204,15 +241,7 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
         "what is given speaks of no number that a motion defines: say it in the claim",
     )
     _ask_where_they_are(s)
-    # Each definition's key is worked out once, however many numbers it defines.
-    keys: dict[int, tuple[object, ...]] = {}
-    for number, atom in enumerate(atoms):
-        if atom.follow is not None and not keyed:
-            # Read across statements as the whole definition (`steps._atom_key`), as in `Placed`.
-            index = atom.follow.definition
-            if index not in keys:
-                keys[index] = _key(atoms, s.follows[index])
-            atoms[number] = atom = replace(atom, follow=replace(atom.follow, key=keys[index]))
+    for atom in atoms:
         follow = atom.follow
         if follow is None or follow.by is None:
             continue
@@ -389,9 +418,13 @@ def _ask_none_defined(atoms: Sequence[Atom], why: str, *formulas: Polynomial) ->
     _ask(all(atoms[atom].kind != "follow" for atom in _reachable(atoms, *formulas)), why)
 
 
-def _check_motion(atoms: Sequence[Atom], d: Definition, known: dict[int, bool]) -> None:
+def _check_motion(
+    atoms: Sequence[Atom], d: Definition, known: dict[int, bool], index: int = 0
+) -> frozenset[int]:
     """Steps 1 to 4 of `_check_definitions`, for one definition. `known` is the statement's
-    record of which atoms have a value whatever is true (`_has_a_value`)."""
+    record of which atoms have a value whatever is true (`_has_a_value`), and `index` the
+    place of the definition in its list. It gives back the numbers of earlier definitions
+    that its rates hold, with their jets (`_held_numbers`)."""
     base = d.base()
     tangents = {w for _, _, w in d.tangents}
     _ask(d.clock in base, "a motion that defines numbers has a clock among its unknowns")
@@ -408,11 +441,16 @@ def _check_motion(atoms: Sequence[Atom], d: Definition, known: dict[int, bool]) 
         _unknowns(atoms, *d.start) <= arguments,
         "the start of a motion that defines numbers is made of its arguments",
     )
+    written = _reachable(atoms, *d.rates, d.until)
+    there = _reachable(atoms, *(d.rate(x) for x in base))
+    ending = _reachable(atoms, d.until)
+    inner, jets = _held_numbers(atoms, d, index, written, there | ending)
     _ask(
-        all(atoms[atom].kind in _OWN for atom in _reachable(atoms, *d.rates, d.until)),
+        all(atoms[atom].kind in _OWN or atom in inner or atom in jets for atom in written),
         "a motion that defines numbers has rates made of sums, products, roots, one over, waves, "
         "e, logs, atan and erf",
     )
+    _ask(not inner - there, _IN_ITS_RATES)
     _ask(
         all(atoms[atom].kind in _OWN for atom in _reachable(atoms, *d.start)),
         "the start of a motion that defines numbers is made of sums, products, roots, one over, "
@@ -439,11 +477,12 @@ def _check_motion(atoms: Sequence[Atom], d: Definition, known: dict[int, bool]) 
         not _unknowns(atoms, *(d.rate(x) for x in base), d.until) & tangents,
         "the motion leans on a derivative in an argument",
     )
-    there = _reachable(atoms, *(d.rate(x) for x in base))
     needed: set[int] = set()
     for formula in (*(d.rate(x) for x in base), d.until):
         for y in (*base, *d.arguments):
-            _change(atoms, formula, {y: _number(1)}, needed)
+            _held_change(atoms, formula, {y: _number(1)}, needed, inner, None)
+        for n in sorted(inner):
+            _held_change(atoms, formula, {}, needed, inner, n)
     # With `timed`, the time, and what the clock is times, are made of the arguments alone, which
     # are fixed along the motion. At the arguments A of `ends`, `values` shows that each root and
     # log that they are made of is of what is above zero, and each one over something of what is
@@ -464,11 +503,106 @@ def _check_motion(atoms: Sequence[Atom], d: Definition, known: dict[int, bool]) 
     _ask(
         all(
             atom in there or atom in timed or _has_a_value(atoms, atom, known)
-            for atom in needed | _reachable(atoms, d.until)
+            for atom in needed | ending
         ),
         _NO_DERIVATIVE,
     )
-    _check_tangents(atoms, d, there, known)
+    _check_tangents(atoms, d, there | jets, known)
+    return frozenset(inner | jets)
+
+
+_BEFORE = "a definition holds only numbers of definitions before it, so far"
+
+_BY_VALUE = (
+    "a definition holds a number of another by its value, of that motion itself, so far: a "
+    "derivative, or the value of a derivative of its motion, needs a definition of order 2"
+)
+
+_PLAIN = (
+    "in a definition, a number of another is at arguments made of plain unknowns alone, so far: "
+    "make any other argument a plain unknown of its own, with its rate"
+)
+
+_IN_ITS_RATES = "a number of another motion in where a definition ends is in its rates too"
+
+
+def _held_numbers(
+    atoms: Sequence[Atom], d: Definition, index: int, written: set[int], held: set[int]
+) -> tuple[set[int], set[int]]:
+    """The numbers of earlier definitions that a definition holds, and their first jets (ADR 145).
+
+    `written` is every atom of its rates and `until`, and `held` those of its base rates and
+    `until`. A number there is of a definition before it (so the definitions are read in one pass
+    and none holds itself, at any depth), of that definition's motion itself and with no `by`, and
+    at arguments made of plain unknowns alone. Such a number is C^1 wherever it has a value (ADR
+    119), and so is a polynomial in unknowns: the walk of `_check_motion` holds it as a variable,
+    and never looks inside it or its arguments. A tangent's value at the end, or a jet, is only C^0
+    for a definition of order 1, and a root in an argument may be of 0. A first jet of such a
+    number, at the same arguments, may be in the rates of the derivatives in an argument, where the
+    chain rule puts it: it has a value wherever the number does.
+
+    Each atom asked of is spent first, and each jet is matched through an index of the numbers.
+    """
+    found = sorted(atom for atom in written if atoms[atom].follow is not None)
+    if not found:
+        return set(), set()
+    _spend(_TERM * len(found))
+    inner: set[int] = set()
+    numbers: dict[tuple[int, int], list[int]] = {}
+    for atom in found:
+        follow = atoms[atom].follow
+        assert follow is not None
+        _ask(follow.definition < index, _BEFORE)
+        _ask(bool(follow.key), "a number that a motion defines has no definition yet")
+        if atom not in held:
+            continue
+        tangents: tuple[tuple[int, int, int], ...] = follow.key[-1]  # type: ignore[assignment]
+        _ask(follow.by is None and all(w != follow.unknown for _, _, w in tangents), _BY_VALUE)
+        _ask(
+            all(atoms[part].kind == "unknown" for part in _reachable(atoms, *atoms[atom].members)),
+            _PLAIN,
+        )
+        inner.add(atom)
+        numbers.setdefault((follow.definition, follow.unknown), []).append(atom)
+    jets: set[int] = set()
+    for atom in found:
+        follow = atoms[atom].follow
+        assert follow is not None
+        if atom in held or follow.by is None:
+            continue
+        same = numbers.get((follow.definition, follow.unknown), [])
+        _spend(_TERM * len(same))
+        if any(
+            atoms[n].follow.key == follow.key and atoms[n].members == atoms[atom].members  # type: ignore[union-attr]
+            for n in same
+        ):
+            jets.add(atom)
+    return inner, jets
+
+
+def _held_change(
+    atoms: Sequence[Atom],
+    formula: Polynomial,
+    rates: dict[int, Polynomial],
+    needed: set[int],
+    held: set[int],
+    along: int | None,
+) -> Polynomial:
+    """`_change`, with each number in `held` as a variable: still, or moving at 1 if it is `along`.
+
+    With nothing held it is `_change` itself. Else it is the chain rule through the held numbers,
+    each C^1 wherever it has a value, at plain arguments (`_held_numbers`): what the change of the
+    rest needs is asked as for any formula, and their own derivatives need no atom (ADR 145).
+    """
+    if not held:
+        return _change(atoms, formula, rates, needed)
+
+    def first(run: _Changes) -> _Steps:
+        for n in held:
+            run.known[n] = _number(1) if n == along else {}
+        return (yield from _formula_change(run, formula, None))
+
+    return _run_change(atoms, rates, needed, first)
 
 
 def _time(d: Definition) -> Polynomial:

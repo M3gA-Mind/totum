@@ -48,7 +48,24 @@ def _arguments(run: Run, d: Definition, at: Json) -> tuple[Polynomial, ...]:
         isinstance(at, list) and len(at) == len(d.arguments),
         "a number of a motion is at one formula for each of its arguments",
     )
-    return tuple(run.read(one) for one in at)
+    values = tuple(run.read(one) for one in at)
+    _ask_not_inside(run, *values)
+    return values
+
+
+_AT_ITS_OWN = (
+    "a step is about a number at the unknowns of a motion that defines numbers, which only that "
+    "motion's own rates speak of"
+)
+
+
+def _ask_not_inside(run: Run, *formulas: Polynomial) -> None:
+    """No step is about a number at the unknowns of a definition whose rates hold another's
+    numbers (ADR 145). Such numbers are in the list of atoms, inside that definition; a fact
+    about one would be sound, as nothing else speaks of those unknowns, but nothing needs it,
+    and this is the safe side."""
+    if run.nested:
+        _ask(not _reachable(run.atoms, *formulas) & run.nested, _AT_ITS_OWN)
 
 
 def _number_at(
@@ -413,6 +430,7 @@ def _jet(run: Run, step: Sequence[Json]) -> None:
         follow is not None and follow.by is not None, "a jet step is of a derivative in an argument"
     )
     assert follow is not None and follow.by is not None
+    _ask_not_inside(run, *one.members)
     index, d = _definition(run, follow.definition)
     values = tuple(one.members)
     _ask(all(_atoms_in(member) <= run.exist for member in values), "it uses what may have no value")

@@ -107,6 +107,9 @@ class Definition:
     until: Polynomial
     timed: bool = False
     tangents: tuple[tuple[int, int, int], ...] = ()
+    holds: frozenset[str] = frozenset()
+    """What its rates hold beside `follows._OWN`, once it is checked: "follow" if they
+    hold numbers of an earlier definition (ADR 145). It is no part of the key."""
 
     def __post_init__(self) -> None:
         """Note the place of each unknown, the first if one is there twice, so that its rate and
@@ -459,6 +462,9 @@ class Statement:
     """For "whether" about a motion: what it asks, an open "goes" with the same atoms, which no
     rule takes for true (ADR 132). The question's own claims are then empty."""
     follows: list[Definition] = field(default_factory=list)
+    nested: frozenset[int] = frozenset()
+    """The unknowns and arguments of the definitions whose rates hold numbers of another:
+    the numbers in those rates are at them, and no step may be (ADR 145)."""
     """The motions that define the numbers that its claims, or its rates, speak of: for "numbers"
     (ADR 119), for the rates of lasts, happens, hits, eventually and joined (ADR 120) and of goes
     (ADR 137), and for what a motion says (ADR 126)."""

@@ -61,6 +61,8 @@ _NOT_ASKED = frozenset(
         *("by", "first", "moments", "inner", "under_one_choice", "chosen", "witnessed"),
         "fields_chosen",
         *("field_witnessed", "polynomials", "stretch", "answer", "asked", "values"),
+        # Worked out from `follows`, which is compared (ADR 145).
+        "nested",
         # What a proof found, or what is said of the statement and not by it: a side that is open
         # is one that the question rests on, and names print the same words in other letters.
         *("sure", "examples", "open", "lets"),
@@ -127,6 +129,17 @@ def _ask_motion_question(s: Statement) -> None:
         "in a question, a number that a motion defines is in no rate, so far: the answer no needs "
         "a lasts_for, which takes none",
     )
+    # Its side no would need the `ends` of such a definition, which no `lasts_for` can give:
+    # so it could be answered yes and never no (ADR 137, 145). Asked only of the definitions that
+    # hold more than `_OWN`, so a question with none spends what it did.
+    holding = [d for d in asked.follows if d.holds]
+    if holding:
+        _spend(_TERM * len(holding))
+        _ask(
+            not any("follow" in d.holds for d in holding),
+            "in a question, a number of a definition whose rates hold another's numbers has no "
+            "side no yet: the answer no needs its ends, which a lasts_for cannot give",
+        )
     for way in asked.endings:
         for part in way.says:
             _ask(part.by is None, "a part of a way with a deadline has no other side yet")

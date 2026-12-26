@@ -35,11 +35,12 @@ def _ask_definition(definition: Any) -> None:
     with the budget's words, as such a file would be.
     """
     table = _Table()
-    record = table.follows()[table.definition(definition)]
+    index = table.definition(definition)
+    record = table.follows()[index]
     atoms = tuple(table.atoms)
     try:
         with _opened(_budget_for({"atoms": table.data(), "follows": [record]})):
-            _check_definition(atoms, _definition_of(record, len(atoms)), set(), set(), {})
+            _check_definition(atoms, _definition_of(record, len(atoms)), set(), set(), {}, index)
     except Refused as refused:
         more = ""
         if str(refused) == _NO_DERIVATIVE and _lacks_one_over_a_root(

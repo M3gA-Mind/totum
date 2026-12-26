@@ -16,7 +16,7 @@ Trusts: the standard library, and the other modules of this folder. Nothing of t
 from collections.abc import Callable, Mapping, Sequence
 from typing import TYPE_CHECKING
 
-from .atoms import Atom, _atoms_in
+from .atoms import Atom, _atoms_in, _in_order
 from .core import Json, Polynomial, _ask
 from .formulas import (
     _MOST_TIMES,
@@ -26,7 +26,7 @@ from .formulas import (
     _wave_by_laws,
 )
 from .polynomials import _add, _atom, _number, _polynomial, _power, _times, _weight
-from .shapes import Shape, _AsWritten, _Step, _waited
+from .shapes import Shape, _AsWritten, _interned, _Step, _waited
 from .statements import Definition, Statement
 from .work import _TERM, _keeping, _spend
 
@@ -38,7 +38,9 @@ _OWN = ("unknown", "pi", "sin", "cos", "root", "inverse", "exp", "log", "atan", 
 
 Each is smooth wherever it has a value, and a root, a log, and one over something only where what
 it is of is above zero, or not zero. Gamma has poles, and a floor, a least, an integral, a whole
-number, and a field are not taken: what they mean at the end of another motion is not argued."""
+number, and a field are not taken: what they mean at the end of another motion is not argued. A
+definition's rates may also hold a number of an earlier definition (ADR 145,
+`follows._held_numbers`), which a claim that `ends` puts in may not."""
 
 
 # --- As written. ---
@@ -53,7 +55,29 @@ def _written(atoms: Sequence[Atom], names: Mapping[int, object]) -> _AsWritten:
     a value has another shape, as `1` and `(v - 5) / (v - 5)` do. Only the kinds of `_OWN` are
     taken.
     """
-    return _AsWritten(atoms, names, _OWN)
+    return _Nested(atoms, names, _OWN)
+
+
+class _Nested(_AsWritten):
+    """`_AsWritten`, with a number of another definition named by that definition's key, its
+    unknown, its `by` and the shapes of its arguments (ADR 145). So the key of a definition whose
+    rates hold another's numbers holds the other's key, as one shape: two outers alike but for the
+    inner's rates have two keys. Every formula with no such number has the shape it had."""
+
+    def _parts(self, atom: int) -> list[int]:
+        one = self.atoms[atom]
+        if one.follow is not None:
+            _ask(bool(one.follow.key), "a number that a motion defines has no definition yet")
+            return [n for argument in one.members for n in _in_order(argument)]
+        return super()._parts(atom)
+
+    def _made(self, atom: int) -> Shape:
+        one = self.atoms[atom]
+        if one.follow is not None:
+            whole = _interned(("definition", *one.follow.key))
+            at = tuple(self._formula(member) for member in one.members)
+            return _interned(("number", whole, one.follow.unknown, one.follow.by, at))
+        return super()._made(atom)
 
 
 def _shape(atoms: Sequence[Atom], a: Polynomial, names: Mapping[int, object]) -> Shape:
