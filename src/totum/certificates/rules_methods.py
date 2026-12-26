@@ -603,6 +603,8 @@ def _step(
         said = other.always[: len(other.start)] if other.so_when else other.always
     else:
         _ask(other.stretch is not None and other.sure, "it arrives by lasts_for")
+        # One with an event follows a motion with jumps, which a method does not (ADR 144).
+        _ask(not other.events, "a method arrives by a lasts_for without events")
         assert other.stretch is not None
         until = _add(placed.put(other.stretch[1]), by, -1)
         _ask(other.stretch[0] == tick and _vanishes(s.atoms, until), "it lasts for another time")
@@ -639,7 +641,7 @@ def _moves_alike(s: Statement, keys: _Keys) -> tuple[dict[str, Shape], set[Key],
 def _events_key(s: Statement, keys: _Keys) -> Key:
     """The events of a statement, by the names of their unknowns and the keys of their formulas:
     the level, each case's steps, and the guards. Only an event that has to happen is compared
-    (in `goes`, ADR 143), whose `when` the checker makes from its level,
+    (in `goes` and `lasts_for`, ADR 143 and 144), whose `when` the checker makes from its level,
     so `when` is not compared: a `goes` has none written."""
     level = None if s.must is None else keys.formula(s.must)
     jumps = tuple(

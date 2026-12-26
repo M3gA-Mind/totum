@@ -505,8 +505,9 @@ def test_the_page_shows_what_the_checker_prints(tick: Data) -> None:
     assert all(line in lines for line in shown.splitlines())
 
 
-def test_a_question_with_an_event_has_no_sides_yet() -> None:
-    """Its sides would have to have the event, and H to show that the events do not pile up."""
+def test_a_question_with_an_event_is_posed() -> None:
+    """With ADR 144 its sides have the event, and H shows that the events do not pile up. Before
+    that, such a question was refused, as nothing compared its event."""
     program = (
         TICK
         + """
@@ -519,4 +520,5 @@ def asked():
         )
 """
     )
-    assert problem(program) == "a question about a motion with an event has no sides yet"
+    checked = certificates.check(written(program))
+    assert not checked.problems and [name for name, _, _ in checked.resting] == ["asked"]

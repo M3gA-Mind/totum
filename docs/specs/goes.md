@@ -387,6 +387,16 @@ has no jump; no deadline, first moment or moments one after another. The level, 
 polynomials of unknowns, as a stated `goes` has no proof that they have a value. `either`, derivatives in the start,
 premises, numbers that a motion defines, and `same_for_all` around it are refused.
 
+### A question about a motion with an event
+
+What a [question](#questions-about-how-a-motion-goes) asks may have an event
+([ADR 144](../adr/0144-questions-with-events.md)). The side yes says the same event. The side no's F has it, and H is
+a `lasts_for` with it, `lasts_for(h, rates, clock=c, box=..., at_end=..., events=[tick])`. One unknown of H counts the
+events: its rate is 0 and each case of the event makes it one more, as k above. The box bounds it, so the events come
+at most so many times before the clock is h, and do not pile up before then. H prints "events pile up at no moment before
+c is h: k becomes k + 1 at each event, and is not above a number until then". "Is the count bounded?" is then answered no by a motion
+that ticks for ever: F shows "for each K, at some moment k - K > 0" by `counting` and a `hits` of the clock.
+
 ## Limits
 
 - Nothing builds on a `goes` but another `goes`: no `joined`, `comes_back`, or `goes_by` takes it, as its ways are true

@@ -292,6 +292,8 @@ def _ends(run: Run, step: Sequence[Json]) -> None:
         lasting.rule == "lasts_for" and lasting.stretch is not None,
         "`goes` cites a lasts_for, that the motion goes on for a time",
     )
+    # One with an event follows a motion with jumps, which a definition's motion is not (ADR 144).
+    _ask(not lasting.events, "`goes` cites a lasts_for of a motion without events")
     assert lasting.stretch is not None
     clock, time = lasting.stretch
     _ask(clock == lasting_which[d.clock], "the clock of what `goes` cites is the clock")

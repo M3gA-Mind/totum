@@ -162,6 +162,7 @@ _FIELDS = {
         "values",
         "smooth",
         "proofs",
+        "events",
     },
     "emerges": {*_MOTION, "clock", "until", "series", "errors", "remainders"},
     "comes_back": {*_MOTION, "back"},
@@ -231,6 +232,11 @@ _PARTS = {
     ),
     # The one event of a "goes" says what it does and when, and has no proofs (ADR 143).
     "goes": ("events", {"steps", "choose", "first"}),
+    # That of a "lasts_for" is the event of the "lasts" that it checks, with its proofs (ADR 144).
+    "lasts_for": (
+        "events",
+        {"steps", "when", "proofs", "witness", "first", "value", "leaves", "choose", "cases"},
+    ),
     "joined": (
         "links",
         {
@@ -302,7 +308,7 @@ def _read_fields(data: Json) -> None:
             _only(
                 proof, ("lasts", "share", "rest", "value"), "a proof has a field that is not read"
             )
-    if rule == "lasts" and isinstance(data.get("events"), list):
+    if rule in ("lasts", "lasts_for") and isinstance(data.get("events"), list):
         for event in data["events"]:
             # An event that chooses has its proofs in one entry for each case (ADR 142).
             cases = event.get("cases") if isinstance(event, dict) else None
@@ -966,8 +972,8 @@ def _read_point_witness(data: Json) -> dict[int, Fraction]:
     return found
 
 
-_EVENTS = ("lasts", "goes")
-"""The rules whose statements have events (ADR 117, ADR 143)."""
+_EVENTS = ("lasts", "goes", "lasts_for")
+"""The rules whose statements have events (ADR 117, ADR 143, ADR 144)."""
 
 
 _MOST_GUARDS = 8

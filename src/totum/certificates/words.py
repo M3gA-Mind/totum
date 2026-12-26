@@ -1128,7 +1128,22 @@ def _words(
             else:
                 which = "if no case before it is so"
             lines.append(f"the event's case {number + 1}, {which}: {made(own)}")
-        if s.must is not None and s.rule != "goes":
+        if s.must is not None and s.rule == "lasts_for" and s.stretch is not None:
+            # It shows that they do not, by a count that its box bounds (ADR 144).
+            tick, until = s.stretch
+            counted = [
+                s.atoms[atom].name
+                for atom, rate in sorted(s.rates.items())
+                if rate == {}
+                and all(case.get(atom) == _add(_atom(atom), _number(1)) for case in jump.cases)
+            ]
+            lines.append(
+                f"events pile up at no moment before {s.atoms[tick].name} is "
+                f"{_formula_in_words(s.atoms, until, naming)}: "
+                + ", ".join(f"{one} becomes {one} + 1" for one in counted)
+                + " at each event, and is not above a number until then"
+            )
+        elif s.must is not None and s.rule != "goes":
             lines.append("if events pile up at a moment, nothing is said from that moment on")
         elif s.must is not None:
             # What a "goes" says of its motions depends on which state counts at an event, and a

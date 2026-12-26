@@ -28,7 +28,7 @@ from .intervals import _exact, _exact_power
 from .polynomials import _add, _atom, _number, _polynomial, _put_atoms
 from .printing import _number_text, _shown_name
 from .rules_cases import _other_side as _not
-from .rules_methods import _claim_keys, _ending_key
+from .rules_methods import _claim_keys, _ending_key, _events_key
 from .shapes import Shape, _Keys
 from .statements import Ending, Moment, Says, Statement
 from .steps import Key
@@ -44,7 +44,8 @@ _FOR_EVER = frozenset(("never", "never_when", "again", "then_never"))
 _COMPARED = frozenset(
     (
         *("rule", "atoms", "given", "start", "throughout", "rates", "fixed", "endings"),
-        *("assumed", "past", "exact", "follows", "everywhere", "in_start", "bounds"),
+        *("assumed", "past", "exact", "follows", "everywhere", "in_start", "bounds", "events"),
+        "must",
     )
 )
 """The fields of a "goes" that its words read, which the side yes is compared by with what is
@@ -54,7 +55,7 @@ and its bounds as the bounds that its proofs took."""
 _NOT_ASKED = frozenset(
     (
         # Read by other rules, or not by "goes": none is set in a "goes" that its reader takes.
-        *("always", "goal", "witness", "at_once", "steps", "initial", "fresh", "events", "must"),
+        *("always", "goal", "witness", "at_once", "steps", "initial", "fresh"),
         *("so_when", "so", "limits", "each", "large", "varies", "grows", "root_at", "time"),
         *("weight", "section", "point_witness", "witness_terms", "refuted", "given_words"),
         *("partial_words", "explicit_words", "matrix_rank", "indexed", "emergence", "handed"),
@@ -92,8 +93,6 @@ def _ask_motion_question(s: Statement) -> None:
     own = (s.given, s.always, s.start, s.throughout, s.goal, s.rates, s.fixed, s.endings)
     _ask(not any(own), "a question about a motion says all that it asks in what it asks")
     _ask(asked.rule == "goes", "a question about a motion asks how it goes, so far")
-    # Its sides would have to have the event too, and H to show that the events do not pile up.
-    _ask(not asked.events, "a question about a motion with an event has no sides yet")
     _ask(
         all(atom.kind != "box_root" and atom.name != "pi" for atom in s.atoms),
         "a question speaks of a root of a box or of an unknown named pi, which print as a free "
@@ -283,6 +282,8 @@ def _says_what_is_asked(asked: Statement, other: Statement) -> str | None:
             "it says something else of the past",
         ),
         (_defined(asked), _defined(other), "a motion defines other numbers"),
+        # Its event, the level and each case (ADR 144).
+        (_events_key(asked, ours), _events_key(other, theirs), "it has another event"),
     )
     for here, there, why in pairs:
         if here != there:
@@ -960,6 +961,7 @@ def _check_shown(
             "it is cut where something else fails",
         ),
         (_defined(shown), _defined(asked), "a motion defines other numbers"),
+        (_events_key(shown, theirs), _events_key(asked, ours), "it has another event"),
     )
     for there, here, why in checks:
         _ask(there == here, f"the motion from the point is another one: {why}")
@@ -1024,6 +1026,11 @@ def _check_lasting(
         rates == _moving(asked, ours) and tick in lasting.rates,
         "how long it goes on is told of another motion",
     )
+    # The motion with the event, as asked, and its level below zero at the point (ADR 144).
+    _ask(
+        _events_key(lasting, theirs) == _events_key(asked, ours),
+        "how long it goes on is told of a motion with another event",
+    )
     forever = _for_ever(asked, lasting)
     fixed = _names(asked, asked.fixed)
     if forever is not None:
@@ -1041,7 +1048,8 @@ def _check_lasting(
         if atom.kind in ("unknown", "whole") and atom.name in names
     }
     at[tick] = Fraction(0)
-    for claim in lasting.start[1:]:
+    below = [] if lasting.must is None else [(">", _add({}, lasting.must, -1))]
+    for claim in [*lasting.start[1:], *below]:
         _ask(
             _holds(lasting.atoms, claim, at),
             "the point is not among the starts of how long it goes on",

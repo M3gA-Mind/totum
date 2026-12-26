@@ -370,16 +370,18 @@ def test_a_case_whose_guard_is_needed_but_missing_is_not_shown() -> None:
 
 _READERS = {
     "events_in_goes.py": 7,
+    "follows.py": 1,
     "lets.py": 1,
-    "motion_questions.py": 2,
+    "motion_questions.py": 1,
     "premises.py": 1,
     "rounds.py": 2,
     "rules_goes.py": 1,
     "rules_joined.py": 2,
-    "rules_methods.py": 3,
+    "rules_methods.py": 4,
     "rules_motion.py": 2,
     "same_for_all.py": 2,
-    "statement_reader.py": 11,
+    "statement_reader.py": 13,
+    "stretches.py": 8,
     "words.py": 3,
 }
 """How many times each module of `certificates/` names the events of a statement or of a file.

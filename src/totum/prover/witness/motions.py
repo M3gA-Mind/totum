@@ -527,6 +527,8 @@ def _write_lasts_for(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         ],
         "invariant": invariant["proofs"],
         **({"values": invariant["values"]} if "values" in invariant else {}),
+        # The event, with the proofs of the `lasts` about it (ADR 144).
+        **({"events": invariant["events"]} if invariant["events"] else {}),
         "smooth": smooth.steps,
         "proofs": at_end,
     }

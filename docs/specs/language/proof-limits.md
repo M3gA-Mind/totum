@@ -230,7 +230,8 @@ a `goes` from it that goes the other side, and a `lasts_for`
   of `each` takes away no atom of a claim that may have no value.
 - Numbers the same for all around what is asked are not done, nor a failing part that depends on the value of a way's
   numbers, nor a horizon from anything but `lasts_for`.
-- What is asked has no event, so far.
+- With an event, H is a `lasts_for` with it and a counter in its box; the forms of the other side that need a first
+  moment or moments one after another have no side no, as a way with an event has none.
 - A question is no fact that another proof may use. The prover's `fails_at` refuses a point that gives a whole unknown
   its value, which the checker takes.
 
