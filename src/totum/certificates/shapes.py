@@ -3,7 +3,7 @@
 Two checks ask what an atom is made of, all the way down. `steps` asks whether an atom here is
 the atom that another statement has there (`_Keys`: what `Placed`, `goes` and `tells` compare),
 and `follows` whether a motion that one statement defines is the one of another, as written
-(`_AsWritten`: what `follows._key` and the steps about such numbers compare).
+(`_AsWritten`: what `follow_keys._key` and the steps about such numbers compare).
 
 The atoms of a statement are a DAG: each is made of earlier ones, and many may share a part.
 Written out as nested tuples, what an atom is grows with the number of ways down to its parts,
@@ -278,7 +278,7 @@ class _Keys(_Walk):
 class _AsWritten(_Walk):
     """Each formula of one list as written, with each unknown named by `names`, pi as itself, and
     each other atom by its kind and what it is of: so two formulas of two statements have one
-    shape exactly when they are the same as written (`follows._shape`).
+    shape exactly when they are the same as written (`follow_keys._shape`).
 
     The atoms of a term that have one shape are one factor, with their powers added, and the terms
     of one shape are one, with their numbers added; a term whose number is then 0 is left out. An

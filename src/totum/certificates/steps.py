@@ -43,7 +43,7 @@ from .core import (
     _ask,
     _read_number,
 )
-from .follows import _at_end, _ends, _jet
+from .follow_steps import _at_end, _ends, _jet
 from .formulas import (
     _VALUED,
     _at,

@@ -283,7 +283,7 @@ def _built_where(claims: Sequence[Claim]) -> Iterator[None]:
 
 def _own(name: _Name) -> bool:
     """Whether a name is of a kind that a definition is made of, as the second checker takes it
-    (`follows._OWN`): an unknown, pi, a wave, a root, one over something, e, a log, atan or erf.
+    (`follow_keys._OWN`): an unknown, pi, a wave, a root, one over something, e, a log, atan or erf.
     Gamma has poles, and no number that a motion defines is in another definition."""
     return (
         _smooth(name)

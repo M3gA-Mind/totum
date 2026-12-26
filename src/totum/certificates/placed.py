@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from .atoms import _ANALYTIC, _COMPLEX_GAMMA, Atom, _atoms_in
 from .core import _NUMBERS, Claim, Json, Polynomial, _ask
-from .follows import _placed_number
+from .follow_keys import _placed_number
 from .formulas import _wave_by_laws
 from .points import _ask_inherited
 from .polynomials import _add, _atom, _number, _power, _times, _weight, _whole_valued

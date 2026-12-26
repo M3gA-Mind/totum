@@ -83,7 +83,9 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `atom_reader.py` | 957 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed, or nested deeper than 4,096 atoms, or of a field above order 32 |
 | `statements.py` | 508 | `Statement`, `Premise`, `Ending`, `Says`, `Moment`, `Emergence`, `Move`, `InStart`, `Let`, and `_Cited` (what a proof reads) |
 | `tangents.py` | 581 | Derivatives in the start of any order (ADR 116, ADR 125): that each block of a `joined`, `tells` or `goes` is the derivative of its unknown in the start, moved along directions or in numbers |
-| `follows.py` | 1,236 | Numbers that a motion defines: reading and checking definitions, the steps `ends`, `at_end` and `jet`, and what such an atom may stand for |
+| `follows.py` | 567 | Numbers that a motion defines: reading and checking definitions, and which parts of a statement may hold such a number |
+| `follow_keys.py` | 255 | What such a number is, as written: the key of a definition, shapes, what such an atom of another statement stands for here, and one formula of a table made again in another (`_carried`) |
+| `follow_steps.py` | 468 | The steps `ends`, `at_end` and `jet`, which give such numbers a value and facts |
 | `steps.py` | 1,303 | The steps of a proof: `Run`, which goes through them; the largest part to trust |
 | `points.py` | 217 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
 | `placed.py` | 352 | `Placed`: another statement, with formulas put in for its atoms, and what each atom may stand for |

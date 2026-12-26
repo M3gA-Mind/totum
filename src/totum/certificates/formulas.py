@@ -770,7 +770,7 @@ def _follow_steps(run: _Changes, one: Atom, budget: _Budget | None) -> _Steps:
             "the change of a derivative of a number that a motion defines is a second "
             "derivative, and a definition has order 1, so far",
         )
-        # Its key is the whole definition (`follows._key`): the reader gives it one before any
+        # Its key is the whole definition (`follow_keys._key`): the reader gives it one before any
         # claim is differentiated, and the prover's writer gives it the same one.
         _ask(bool(follow.key), "a number that a motion defines has no definition yet")
         tangents: tuple[tuple[int, int, int], ...] = follow.key[-1]  # type: ignore[assignment]
@@ -812,7 +812,7 @@ def _follow_change(
     F is a function of its arguments alone (ADR 119), C^1 where it has a value. So its rate is the
     sum, over each argument slot i whose formula moves, of J_i times the change of that formula,
     where J_i is the derivative of the same number of the same definition in argument i, with the
-    moment at which it ends moving too (`follows._jet`), at the same argument formulas as
+    moment at which it ends moving too (`follow_steps._jet`), at the same argument formulas as
     polynomials. Each J_i used is added to `needed`, so a proof that uses the rate shows that it
     has a value. A derivative J has no rate here: its change is a second derivative, and a
     definition has order 1. Nor has a number of a derivative of the motion (a tangent), whose

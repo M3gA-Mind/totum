@@ -1,8 +1,8 @@
 """Keys, shapes and walks over atoms: each atom worked out once and flat, with the old answers.
 
-`shapes` gives each atom and each formula one `Shape`, `follows._key` works each definition out
-once, and `follows._carried`, `points._instance` and `Run._let_exist_with_parts` walk with a list
-of their own. Each is held here to what the code before it gave, copied below as `then_...`, on
+`shapes` gives each atom and each formula one `Shape`, `follow_keys._key` works each definition
+out once, and `follow_keys._carried`, `points._instance` and `Run._let_exist_with_parts` walk with a
+list of their own. Each is held here to what the code before it gave, copied below as `then_...`, on
 random lists of atoms that share parts and hold the same atom twice. Then the hostile files that
 took minutes, and chains of atoms nested deeper than Python nests calls.
 """
@@ -26,11 +26,12 @@ from conftest import add_normalized_construction
 from reference_time import within_seconds
 
 from totum import certificates
-from totum.certificates import follows, shapes
+from totum.certificates import follow_keys, follows, shapes
 from totum.certificates.atom_reader import _DEEPEST_ATOMS, _read_atoms
 from totum.certificates.atoms import _COMPLEX_GAMMA, Atom, Follow, Jet, _atoms_in, _CheckedBox
 from totum.certificates.core import Claim, Polynomial, Refused, _ask
-from totum.certificates.follows import _OWN, _again, _carried, _key, _places, _read_definitions
+from totum.certificates.follow_keys import _OWN, _again, _carried, _key, _places
+from totum.certificates.follows import _read_definitions
 from totum.certificates.formulas import _window_parts
 from totum.certificates.points import _instance
 from totum.certificates.polynomials import _add, _atom, _number, _power, _put_atoms, _times
@@ -583,11 +584,11 @@ def test_shapes_tell_formulas_apart_exactly_as_the_nested_tuples_did(seed: int) 
             formulas += [{((b, 1), (a, 1)): Fraction(1)}, {((b, 2),): Fraction(1)}]
             formulas += [{((a, 1),): Fraction(1), ((b, 1),): Fraction(-1)}]
         then = [outcome(then_shape, atoms, f, names) for f in formulas]
-        now = [outcome(follows._shape, atoms, f, names) for f in formulas]
+        now = [outcome(follow_keys._shape, atoms, f, names) for f in formulas]
         same_pairs(then, now)
         # In the other order a formula has the same shape, or is refused too: maybe at another
         # atom first, as the atoms of a term are read in the order of their numbers.
-        written = follows._written(other, {where[n]: name for n, name in names.items()})
+        written = follow_keys._written(other, {where[n]: name for n, name in names.items()})
         for f, n in zip(formulas, now, strict=True):
             found = outcome(written.formula, moved(where, f))
             assert isinstance(found, Refusal) == isinstance(n, Refusal)
@@ -825,14 +826,14 @@ def test_shapes_are_made_in_the_same_order_under_any_hash_seed() -> None:
 import random, sys
 sys.path.insert(0, sys.argv[1])
 from test_keys_and_walks import random_keyed, random_written
-from totum.certificates import follows
+from totum.certificates import follow_keys
 from totum.certificates.core import Refused
 from totum.certificates.shapes import _Keys
 numbers = random.Random(7)
 atoms, written = random_keyed(numbers, 60), random_written(numbers, 30)
 keys = _Keys(atoms)
 found = [keys.atom(n).serial for n in range(len(atoms))]
-shaped = follows._written(written, {0: ("u", 0), 1: ("u", 1), 2: ("a", 0)})
+shaped = follow_keys._written(written, {0: ("u", 0), 1: ("u", 1), 2: ("a", 0)})
 for n in range(len(written)):
     try:
         found.append(shaped.formula({((n, 1),): 1}).serial)
@@ -867,8 +868,8 @@ def test_the_shape_of_a_chain_that_doubles_its_paths_is_worked_out_at_once() -> 
     with within_seconds(2):
         for depth in (20, 2000):
             atoms, top = chain_of_sines(depth), one_atom(depth)
-            first, second = (follows._shape(atoms, top, {0: ("u", k)}) for k in (0, 1))
-            assert first == follows._shape(chain_of_sines(depth), top, {0: ("u", 0)}) != second
+            first, second = (follow_keys._shape(atoms, top, {0: ("u", k)}) for k in (0, 1))
+            assert first == follow_keys._shape(chain_of_sines(depth), top, {0: ("u", 0)}) != second
 
 
 DEFINED: Data = {
@@ -975,7 +976,7 @@ def test_each_definition_has_its_key_worked_out_once(monkeypatch: pytest.MonkeyP
     atoms = data["statements"][0]["atoms"]
     atoms += [{"follow": [0, n % 2, [[[str(n + 2), [[0, 1]]]]], None]} for n in range(60)]
     made = []
-    key = follows._key
+    key = follow_keys._key
 
     def counted(atoms: Sequence[Atom], d: Definition) -> tuple[object, ...]:
         made.append(d)
@@ -1055,7 +1056,9 @@ def test_keys_and_shapes_of_atoms_nested_deep_need_no_call_in_a_call() -> None:
     with few_calls():
         assert _atom_key(atoms, _DEEP) != _atom_key(atoms, _DEEP - 1)
         assert _formula_key(atoms, top) == _formula_key(again, top)
-        assert follows._shape(atoms, top, {0: ("u", 0)}) != follows._shape(atoms, top, {0: 1})
+        assert follow_keys._shape(atoms, top, {0: ("u", 0)}) != follow_keys._shape(
+            atoms, top, {0: 1}
+        )
         assert _key(atoms, d) == _key(again, d)
 
 

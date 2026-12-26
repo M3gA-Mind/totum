@@ -22,7 +22,7 @@ from fractions import Fraction
 
 from .atoms import Atom, _atoms_in
 from .core import Claim, Json, Polynomial, _ask, _only, _read_number
-from .follows import _key
+from .follow_keys import _key
 from .formulas import _change, _has_a_value, _reachable, _unknowns
 from .intervals import _exact, _exact_power
 from .polynomials import _add, _atom, _number, _polynomial, _put_atoms
@@ -296,7 +296,7 @@ def _ways(keys: _Keys, endings: Sequence[Ending]) -> list[Key]:
 
 
 def _defined(s: Statement) -> Counter[object]:
-    """Each motion that defines numbers, whole (`follows._key`)."""
+    """Each motion that defines numbers, whole (`follow_keys._key`)."""
     _spend(_TERM * len(s.follows))
     return Counter(_key(s.atoms, one) for one in s.follows)
 

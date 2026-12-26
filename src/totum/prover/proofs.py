@@ -209,10 +209,10 @@ class Ended:
     `step` is what the writer writes (`motions/follows.py`), `which` the place of this fact among
     those that it gives, and `valued` the names that have a value once it is taken (ADR 119).
 
-    `defined` is what else has a value once this fact is taken, as the second checker gives one to
-    each atom of it (`follows._put_claims`): each root and log in it, by the number of its name, and
-    each divisor. `signs` shows of each divisor that is written as above zero that it is, from
-    the facts of the step and what was given before it (ADR 134).
+    `defined` is what else has a value once this fact is taken, as the second checker gives one
+    to each atom of it (`follow_steps._put_claims`): each root and log in it, by the number of its
+    name, and each divisor. `signs` shows of each divisor that is written as above zero that it is,
+    from the facts of the step and what was given before it (ADR 134).
 
     `alike` is whether the second checker reads this fact as it is here (`witness/at_the_end.py`).
     One that is not alike is never given to a proof.

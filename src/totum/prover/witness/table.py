@@ -25,8 +25,8 @@ from totum.certificates.atoms import _COMPLEX_GAMMA, _GAMMA_INTEGRALS, _atoms_in
 from totum.certificates.atoms import Follow as FollowAtom
 from totum.certificates.core import _TOO_MANY_DIGITS, _WHAT_A_NUMBER_IS, Refused
 from totum.certificates.folds import _lone_atom
-from totum.certificates.follows import _OWN, _again, _carried
-from totum.certificates.follows import _key as _definition_key
+from totum.certificates.follow_keys import _OWN, _again, _carried
+from totum.certificates.follow_keys import _key as _definition_key
 from totum.certificates.formulas import _reachable, _vanishes, _window_parts
 from totum.certificates.names import _LONGEST_NAME, _TOO_LONG
 from totum.certificates.polynomials import (
@@ -329,7 +329,7 @@ class _Table:
                 args = tuple(self.formula(arg) for arg in applied.arguments)
                 x = applied.definition.unknowns[applied.unknown]
                 # The key that the second checker gives it when it reads the statement
-                # (`follows._key`), so that `_change` here reads the same definition there.
+                # (`follow_keys._key`), so that `_change` here reads the same definition there.
                 written = _definition_of(self._follows[index], len(self.atoms))
                 try:
                     whole: tuple[object, ...] = _definition_key(self.atoms, written)
@@ -574,8 +574,8 @@ class _Table:
         """A formula there with `put` in, as the checker makes it, its atoms put in the table.
 
         The checker makes each atom again of exactly what it is of there with all of that put in
-        (`follows._carried`), and looks for it in the list. The prover writes a formula in a form
-        of its own: at x1 = 1/b, one over x + x1 is b over b x + 1. So an atom of the checker's
+        (`follow_keys._carried`), and looks for it in the list. The prover writes a formula in a
+        form of its own: at x1 = 1/b, one over x + x1 is b over b x + 1. So an atom of the checker's
         form may be in no formula of the prover's, and is put in here (ADR 134).
         """
         try:
