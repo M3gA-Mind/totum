@@ -123,8 +123,9 @@ A rate of `lasts`, `happens`, `hits`, `eventually` or `joined` may be such a num
 `(z, flight.end(s)(w, h))` adds up the flight time of a throw at w. A proof at a moment gets facts about it from
 `ends` there, from what is so at that moment: `lasts` takes `ends(...)` in its `using`. It is a value there, not a
 derivative ([ADR 120](../../adr/0120-numbers-a-motion-defines-in-rates.md)). A rate of `goes` may be one too, at
-arguments that are polynomials in plain unknowns, moving or fixed, and its ways are shown by such a `lasts`
-([ADR 137](../../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)). The motion obeys its rates only where
+arguments that are polynomials in plain unknowns, moving or fixed. Its ways are shown as any way of `goes` is,
+by `answers` with `joined` theorems; a `lasts` that takes `ends(...)` is one link such a theorem may use, and a
+way can also follow from what is assumed alone ([ADR 137](../../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)). The motion obeys its rates only where
 they have a value: where the number has none, it ends, and what a way says is so up to then.
 
 ## Rates that divide
