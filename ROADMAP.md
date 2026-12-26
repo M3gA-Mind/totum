@@ -97,7 +97,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   [a field said to be a polynomial, and several claims under one choice](docs/specs/choices.md),
   [derivatives in the start](docs/specs/language.md#derivatives-in-the-start) of a motion (`tangent`), and
   [numbers that a motion defines](docs/specs/every-case/numbers-a-motion-defines.md) (`follow`), in rates, in what a
-  motion says, and in `goes`, `tells` and `same_for_all`
+  motion says, and in `goes`, `tells` and `same_for_all`; a definition's rates may hold numbers of an earlier one, and
+  fields of the statement (ADR 145, 146)
 - [fields in motions](docs/specs/language/claims.md#fields-in-motions), [what holds at every point](docs/specs/language/claims.md#what-holds-at-every-point),
   and [fields that are known to exist](docs/specs/language/claims.md#fields-that-are-known-to-exist), with premises
   around numbers the same for all and in [how a motion goes](docs/specs/goes.md#fields-and-premises)

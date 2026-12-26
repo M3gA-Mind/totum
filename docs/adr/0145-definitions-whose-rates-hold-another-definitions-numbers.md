@@ -21,11 +21,23 @@ made of plain unknowns alone:
 
 ```python
 y, v, s, y1, v1 = (unknown(n) for n in ("y", "v", "s", "y1", "v1"))
-top = follow("top", [(y, v), (v, -1), (s, 1)], of=[y1, v1], start=[(y, y1), (v, v1), (s, 0)], clock=s,
-             until=-v >= 0)
+top = follow(
+    "top",
+    [(y, v), (v, -1), (s, 1)],
+    of=[y1, v1],
+    start=[(y, y1), (v, v1), (s, 0)],
+    clock=s,
+    until=-v >= 0,
+)
 p, w, z, c, p1, w1 = (unknown(n) for n in ("p", "w", "z", "c", "p1", "w1"))
-drift = follow("drift", [(p, 0), (w, 0), (z, top.end(s)(p, w)), (c, 1)], of=[p1, w1],
-               start=[(p, p1), (w, w1), (z, 0), (c, 0)], clock=c, at_time=1)
+drift = follow(
+    "drift",
+    [(p, 0), (w, 0), (z, top.end(s)(p, w)), (c, 1)],
+    of=[p1, w1],
+    start=[(p, p1), (w, w1), (z, 0), (c, 0)],
+    clock=c,
+    at_time=1,
+)
 ```
 
 ```text
@@ -102,7 +114,8 @@ end, as in ADR 119.
 **Facts.** Nothing new gives a fact about such a number.
 
 - `ends` for an outer cites a `lasts_for` with its rates, which takes no number that a motion defines. So no `ends`
-  of an outer can be shown, so far.
+  of an outer can be shown, so far, and the step says so in its own words: "a definition whose rates hold another's
+  numbers has no `ends` yet: its `goes` would be a lasts_for with such a rate, which takes none".
 - `at_end` and `jet` carry what they cite through `_carried`, which makes again only the kinds of `_OWN`. So a claim
   at the end that holds an inner number, and the jet fact of an unknown whose rate holds one, are refused: "it speaks
   of an atom of a kind that the motion does not take". A `jet` of the clock whose `until` reaches no such rate, and an

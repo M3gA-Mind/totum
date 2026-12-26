@@ -19,8 +19,14 @@ A field of the statement may be in a definition's rates, `until` and start:
 ```python
 x, u, m, s, x1, u1, q = (unknown(n) for n in ("x", "u", "m", "s", "x1", "u1", "q"))
 F = field("F", "1", of=[q], order=2)
-turn = follow("turn", [(x, u), (u, -x), (m, F(x)), (s, 1)], of=[x1, u1],
-              start=[(x, x1), (u, u1), (m, 0), (s, 0)], clock=s, at_time=2 * pi_angle)
+turn = follow(
+    "turn",
+    [(x, u), (u, -x), (m, F(x)), (s, 1)],
+    of=[x1, u1],
+    start=[(x, x1), (u, u1), (m, 0), (s, 0)],
+    clock=s,
+    at_time=2 * pi_angle,
+)
 ```
 
 With the premise `F(q)^2 <= eps^2` at every point, a stated goal prints:
@@ -48,8 +54,9 @@ a function there, not free numbers at points. A claim about numbers with no such
    motion that defines numbers, a field needs one order more than its derivatives there: declare it so". It is asked of
    each atom, not by a walk: the walk of the rates and `until` refuses a derivative past r anyway, but nothing walks a
    start without derivatives in an argument, and a field of order 0 in a start was taken without this rule.
-3. **Coordinates.** A field's coordinates are no unknown or argument of the definition, which its first line binds:
-   "a field's coordinate is no unknown or argument of a motion that defines numbers: name it apart".
+3. **Coordinates.** A field's coordinates are no unknown or argument of any definition of the statement, which its
+   first line binds beside the field's line: "a field's coordinate is no unknown or argument of a motion that defines
+   numbers: name it apart". Nor is a premise at every point at the unknowns of a definition that holds a field.
 4. **The key** (`follow_keys._Nested`) names a derivative by its field's name, unit, order, index, the units of its
    coordinates and its arguments' shapes: the four things that `Placed` matches a jet by ([ADR 112](0112-fields-in-motions.md)),
    and the name. So a definition with F of order 2 and one with F of order 3 are two definitions.
@@ -63,8 +70,12 @@ a function there, not free numbers at points. A claim about numbers with no such
 
 The prover's `follow` takes a field in the rates, `until` and start, writes the next derivatives that the checker's
 walk and the derivatives in `along` ask for, and works out the rates of those derivatives by the chain rule through the
-field. Every refusal is the checker's, in its words: the prover writes the definition and reads it as the checker
-does.
+field. Every refusal is the checker's, in its words: the prover asks each definition as the checker does when it is
+built, and a chosen field inside a definition when `same_for_all` is said (`_ask_no_chosen_field_inside`). What
+the checker asks of a whole statement (a coordinate that is another definition's unknown, a premise at a
+definition's unknowns) the prover meets when it writes the file. `ends` of such a definition is refused in words of
+its own: "a definition that holds a field has no `ends` yet: its `goes` would be a lasts_for with a field, which
+takes none".
 
 ## Why it cannot let a false claim be checked
 
@@ -98,7 +109,7 @@ statement's own premises are used only at points its proofs name (ADR 113), none
 
 **The other readers.** A definition is closed, so no substitution enters it: an event that makes x of x + 1 makes
 N_F(x) of N_F(x + 1) and leaves F inside as it is. ADR 126 rule 2 refuses a definition at a chosen number in a
-hypothesis, and rule 5 a chosen field inside one. The example of a premise is checked in proofs that read no
+hypothesis, and rule 5 above a chosen field inside one. The example of a premise is checked in proofs that read no
 definition. A question (rule 6) could take one in a way, but its side no would need the `ends`, so it could be
 answered yes and never no, which ADR 137 decided against. Methods refuse these numbers in what they work out.
 
