@@ -205,6 +205,7 @@
 "tests/test_cosmos.py::test_tully_fisher_is_refused_below_50_kilometres_a_second[30 km/s]": 3.1,
 "tests/test_defined_numbers_in_goes_rates.py::test_a_field_is_no_argument_of_such_a_number": 5.0,
 "tests/test_defined_numbers_in_goes_rates.py::test_a_field_rest_beside_such_a_number_in_one_rate": 5.1,
+"tests/test_defined_numbers_in_goes_rates.py::test_a_name_inside_a_definition_in_the_rates_of_goes": 22.4,
 "tests/test_defined_numbers_in_goes_rates.py::test_a_polynomial_of_the_state_is_an_argument": 5.1,
 "tests/test_defined_numbers_in_goes_rates.py::test_a_question_asks_of_no_such_number_in_its_rates": 5.0,
 "tests/test_defined_numbers_in_goes_rates.py::test_a_way_of_goes_takes_such_a_number_in_its_rates": 5.9,

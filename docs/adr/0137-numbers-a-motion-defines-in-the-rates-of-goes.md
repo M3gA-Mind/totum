@@ -171,4 +171,7 @@ Neither lets a false claim through. Each lets a goal say less than its words see
   (`test_refuses_such_a_number_in_the_rates_of_tells`); and the `lasts_for` case of
   `test_the_second_checker_takes_these_numbers_only_in_claims_and_some_rates` pins the reader's new list.
   `tests/test_defined_numbers_in_goes_rates.py` holds the rest.
+- A definition with names in its block ([ADR 136](0136-names-inside-a-definition.md)) is in the rates as any other:
+  its block prints before the rates of `goes`, and a name that also holds an unknown of `goes` is refused as ADR 136
+  says (`test_a_name_inside_a_definition_in_the_rates_of_goes`).
 - A proof file has the same format. Every statement taken before is taken, and prints, as before.

@@ -664,6 +664,71 @@ def test_no_rate_of_goes_takes_a_derivative_of_such_a_number() -> None:
     assert forged(data, "at_the_time_in_the_air", derivative) == ORDER_2
 
 
+def changed(program: str, *edits: tuple[str, str]) -> str:
+    """The program with each part replaced, every one of which it holds."""
+    for old, new in edits:
+        assert old in program, old
+        program = program.replace(old, new)
+    return program
+
+
+# `q` gathers the speed that the throw has lost, named inside the motion (ADR 136): it is s**2 / 2.
+RESTING = "example=[y == 1, v == 0, s == 0, q == 0, u1 == 0, h1 == 1]"
+NAMED = (
+    changed(
+        FLIGHT,
+        (
+            'y, v, s = (unknown(n) for n in ("y", "v", "s"))',
+            'y, v, s, q = (unknown(n) for n in ("y", "v", "s", "q"))',
+        ),
+        ("[(y, v), (v, -1), (s, 1)],", '[(y, v), (v, -1), (s, 1), (q, let("lost", u1 - v))],'),
+        ("start=[(y, h1), (v, u1), (s, 0)],", "start=[(y, h1), (v, u1), (s, 0), (q, 0)],"),
+        (
+            "s**2 / 2 - y >= 0,\n]",
+            "s**2 / 2 - y >= 0,\n    q - s**2 / 2 >= 0,\n    s**2 / 2 - q >= 0,\n]",
+        ),
+        ("never_falls=kept)", f"never_falls=kept, {RESTING})"),
+        ("(v, u1 - late, u1)],", f"(v, u1 - late, u1), (q, -1, late**2)],\n            {RESTING},"),
+    )
+    + SUM.split("\n\n@theorem\ndef the_sum_never_falls_stated")[0]
+)
+"""The sum of the times in the air, of a motion with a name in its block."""
+
+NAMED_SUM = [
+    "motion flight of (u1, h1): y changes at the rate v, v changes at the rate -1, s changes at "
+    "the rate 1 (its clock), q changes at the rate lost; at first: y - h1 == 0 and -lost == 0 and "
+    "s == 0 and q == 0; it ends at the first moment at which -y >= 0",
+    "each name stands for its formula at each moment of motion flight, in each line of that motion",
+    "lost stands for -v + u1",
+    "flight.y, flight.v, flight.s, flight.q of (u1, h1) are y, v, s, q at that moment; each has a "
+    "value only where -y is below 0 at the start, the motion goes on until that moment, and the "
+    "rate of -y is above 0 then",
+    *THE_SUM[len(DEFINITION) :],
+]
+
+
+def test_a_name_inside_a_definition_in_the_rates_of_goes() -> None:
+    """A name of the motion's own unknown and argument prints in the motion's block, ahead of the
+    rates of `goes` that hold its number, and is read by no rule: deleted, the file is that of the
+    program with the formula written out. A file that moves the name out of the block, with an
+    unknown of `goes`, fixed or moving, in its formula, is refused."""
+    from test_names_inside_a_definition import unnamed, without_names
+
+    data = written(NAMED)
+    assert said(data)["the_sum_never_falls"] == NAMED_SUM
+    assert without_names(data) == written(unnamed(NAMED))
+    for outside in ("h", "w"):
+
+        def with_it(statement: Data, _: Data, outside: str = outside) -> None:
+            [(_, formula)] = statement["let"]
+            formula.extend(alone(atom(statement, outside)))
+
+        assert forged(data, "the_sum_never_falls", with_it) == (
+            f"the name 'lost' stands for a formula of v, u1, of motion flight, and of {outside}, "
+            "outside it; name each part where it is"
+        )
+
+
 FIELD_REST = """
 q = unknown("q")
 D = field("D", "1", of=[q], order=1)
