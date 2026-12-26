@@ -1128,6 +1128,9 @@ def _claims_said(said: object) -> int:
             "the function in `show` gives what the word in it gives, True, or a list of two or "
             f"more of them, one for each claim, not {said!r}"
         )
+    # The list is what `show` gives back, once every word in it has run and proved its claim: so
+    # the claims cannot be counted before they are proved. A 33rd costs its proof, and is refused
+    # here, before anything is kept or written.
     if len(said) > _MOST_CLAIMS:
         raise ChemError(_TOO_MANY_CLAIMS)
     return len(said)

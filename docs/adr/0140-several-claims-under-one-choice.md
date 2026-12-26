@@ -80,7 +80,7 @@ written once, in the first claim, and a later claim with `follows` of its own is
    ([ADR 139](0139-a-chosen-field-said-to-be-a-polynomial.md)), and its own `witnessed` lists. The statement around
    has `inner` None and the views in `under_one_choice`, so a reader that reads only `inner` reads nothing and
    refuses; every walk of what is inside goes through `statements._inside`. Each claim is a walk of the whole table,
-   which the work pays for, and there are at most 32 (below).
+   which is charged, and there are at most 32, which is what bounds the work (below).
 2. **Each claim, as one claim.** `_check_one_claim` is the check of one claim, unchanged, run on each view with its
    record: its formulas, witnesses, the proofs that they have values, what is claimed of them, its premises, its own
    rule, and its exact witness. The open path runs `_check_open_claim` on each view.
@@ -120,8 +120,11 @@ refused (`test_refuses_a_later_claim_that_defines_numbers_of_its_own`).
 
 **Work (ADR 129).** Each claim walks the whole table. Claims and atoms both grow with the bytes and the allowance
 with the bytes alone, so without a bound the work would grow as their product: a file of 1,000 claims over 20,000
-atoms (about 4 MB) took 29 s and was accepted. At most 32 claims keeps the walks a small multiple of one statement's:
-32 claims over 20,000 atoms are checked in about 1 s.
+atoms (about 4 MB) took 29 s and was accepted. **The cap of 32 claims is what bounds this work.** Each claim's walk
+is charged too (`_TERM` for each atom of the table, as it is read and as it is checked), but that is a floor: it
+counts one pass where the reader and the check make several, and with the cap lifted the charges alone refuse
+nothing at these sizes. With the cap, the walks are at most 32 times one statement's: 32 claims over 20,000 atoms
+are checked in about 1 s, and over 200,000 atoms (4.1 MB) in about twice the time of one claim.
 
 ## No statement reads it
 

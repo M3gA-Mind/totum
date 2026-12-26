@@ -91,7 +91,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [methods that follow the motion](docs/specs/methods.md#a-method-that-follows-the-motion): a method keeps a place for
   the state, `lasts_for` shows that a motion goes on for a time in a closed box where its rates are smooth, and
   `moves_on` follows it there, as a damped spring with a cubic force is followed in steps until it swings past 1
-- [numbers the same for all](docs/specs/language.md#numbers-the-same-for-all) cases (`same_for_all`),
+- [numbers the same for all](docs/specs/language.md#numbers-the-same-for-all) cases (`same_for_all`), with
+  [a field said to be a polynomial, and several claims under one choice](docs/specs/choices.md),
   [derivatives in the start](docs/specs/language.md#derivatives-in-the-start) of a motion (`tangent`), and
   [numbers that a motion defines](docs/specs/every-case/numbers-a-motion-defines.md) (`follow`), in rates, in what a
   motion says, and in `goes`, `tells` and `same_for_all`

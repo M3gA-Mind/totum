@@ -560,16 +560,13 @@ def _read_claims_under_one_choice(data: Json, atoms: list[Atom]) -> Statement:
         )
         rules.append(_ask_inside(one["inner"], data))
     _ask(len(set(rules)) == 1, _ONE_KIND)
-    _ask(
-        all("follows" not in one["inner"] for one in claims[1:]),
-        "the motions that define numbers of claims under one choice are written once, in the "
-        "first claim",
-    )
+    # A later claim with motions of its own is refused by `_read_claims`, given the first's.
     rule = rules[0]
     statement = _read_claims(data, atoms, rule)
     parts: list[Statement] = []
     for one in claims:
-        # Each claim is a walk of the whole table, which the work of the file pays (ADR 129).
+        # Each claim is a walk of the whole table, charged here as one pass: a floor. What bounds
+        # the work of the claims is that there are at most `_MOST_CLAIMS` (ADR 129, 140).
         _spend(_TERM * len(atoms))
         inside = one["inner"]
         part = _read_claims(inside, atoms, rule, parts[0].follows if parts else None)
