@@ -21,7 +21,7 @@ from itertools import product
 from math import isqrt
 from typing import Any
 
-from .atoms import _COMPLEX_GAMMA, Atom, _atoms_in
+from .atoms import _COMPLEX_GAMMA, _KINDS_READ, _UNKNOWN_KIND, Atom, _atoms_in
 from .core import Claim, Json, Polynomial, Refused, _ask, _read_number
 from .intervals import _MOST_BITS, _TOO_MANY_BITS, _exact
 from .work import (
@@ -512,14 +512,15 @@ def _made_of(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
             one = atoms[atom]
             if budget is not None:
                 work += _TERM + _pass_work(one.of)
-                if one.kind in (*_COMPLEX_GAMMA, "jet", "follow"):
+                if one.kind in (*_COMPLEX_GAMMA, "jet", "follow", "partials"):
                     work += sum(map(_pass_work, one.members))
                 if work > room:
                     # Refused here if that is past its budget, or else measured, and asked again.
                     budget.spend(work)
                     work, room = 0, budget._surely()
+            _ask(one.kind in _KINDS_READ, _UNKNOWN_KIND)
             waiting += _atoms_in(one.of)
-            if one.kind in (*_COMPLEX_GAMMA, "jet", "follow"):
+            if one.kind in (*_COMPLEX_GAMMA, "jet", "follow", "partials"):
                 waiting += [part for arg in one.members for part in _atoms_in(arg)]
         elif budget is not None:
             work += _TERM

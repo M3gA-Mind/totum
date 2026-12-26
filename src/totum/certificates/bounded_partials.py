@@ -1,0 +1,492 @@
+"""A bound on every partial derivative of order a to b at once (ADR 147).
+
+A statement may hold an atom of the kind "partials" (`atoms.Bound`): P, the largest size of the
+partial derivatives d^alpha T(zeta) over each formula T of a template and each multi-index alpha
+over some of its slots, a <= |alpha| <= b, with zeta the atom's `members`, a formula for each slot.
+It is held only in a claim `B - P >= 0`, which is then the finite conjunction of |d^alpha T| <= B
+over those alpha, and that each has a value. This module reads what such a statement may be, and
+gives the two steps that read and show such a claim:
+
+- `_check_bounds` asks, once a statement is read, where such atoms are, in what shape, of what
+  templates, with fresh slots; `_ask_bounds_in_rule` refuses one anywhere in the atoms of a rule
+  that takes none.
+- `["partial", fact, k, alpha]` gives from a fact `B' - P >= 0` the conjunct at alpha of the k-th
+  formula: `B' - D >= 0` and `B' + D >= 0`, with D worked out by `_change` and put in at the
+  members by looking each atom up (`_at_members`). Nothing of D is read from the file.
+- `["all_partials", P, B]` gives `B - P >= 0` once each conjunct is a fact; their count is spent
+  first, worked out by the binomial in exact whole numbers.
+- `_example_goals` lists what an example has to meet of such a claim in a premise (ADR 113).
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
+"""
+
+from collections.abc import Callable, Iterator, Sequence
+from math import comb
+from typing import TYPE_CHECKING
+
+from .atom_reader import _parts
+from .atoms import Atom, Bound, _atoms_in
+from .bounds_shape import _BOUND, _bound_split, _holds_a_bound
+from .core import _FIELDS_IN_MOTION, Json, Polynomial, _ask
+from .formulas import _change, _reachable, _unknowns
+from .polynomials import _add, _atom, _number, _put_atoms
+from .shapes import _Step, _waited
+from .statements import Statement
+from .words import _said
+from .work import _TERM, _spend
+
+if TYPE_CHECKING:
+    from .steps import Run
+
+_BOUNDS_IN = ("numbers", *_FIELDS_IN_MOTION)
+"""The rules whose statements may hold a bound on partial derivatives: a claim of `show`, and
+what holds at every point of a motion of these (ADR 113)."""
+
+_NOT_IN_RULE = (
+    "a bound on partial derivatives is only for a claim about numbers that `show` makes, and for "
+    "what holds at every point of a motion of " + ", ".join(_FIELDS_IN_MOTION) + ", so far"
+)
+
+_NOT_HERE = (
+    "a bound on partial derivatives is only in a claim of show, or in a claim of what holds at "
+    "every point, so far"
+)
+
+_SHAPE = "a bound on partial derivatives is claimed as B - partials(...) >= 0, with B free of it"
+
+_INSIDE = "a bound on partial derivatives is in no atom: it is a claim's alone"
+
+_FRESH = (
+    "the slots of a bound on partial derivatives are unknowns of it alone, in no other part of "
+    "the statement, with no bound of their own"
+)
+
+_ITS_SLOTS = "the formulas of a bound on partial derivatives are made of its slots alone"
+
+_KINDS_IN = (
+    *("unknown", "pi", "sin", "cos", "exp", "log", "inverse", "root", "atan", "erf_integral"),
+    *("jet", "follow"),
+)
+"""What the template of a bound in a claim of show may be made of (ADR 147, class C): each is
+smooth where it has a value, a root where what it is of is above zero, a jet within its field's
+order, and a number that a motion defines through order 1."""
+
+_NOT_ITS_KIND = (
+    "a bound on partial derivatives is of sums, products, roots, one over, waves, e, logs, atan, "
+    "erf, fields and numbers that a motion defines, of its slots"
+)
+
+_AT_EVERY_POINT = (
+    "a bound on partial derivatives at every point is of a polynomial in its slots and in jets of "
+    "fields at polynomials of its slots, so far"
+)
+
+_ONE_ORDER = (
+    "a number that a motion defines has derivatives through order 1, so far: a bound on its "
+    "partial derivatives is of order 1 at most"
+)
+
+
+def _ask_bounds_in_rule(atoms: Sequence[Atom], about: str, rule: str) -> None:
+    """No bound on partial derivatives is anywhere in the atoms of a rule that takes none.
+
+    `about` is the rule that the atoms fit (that of the statement inside `same_for_all`), and
+    `rule` the statement's own. So every walk over the whole list of atoms of any other rule
+    meets none, whatever part it reads (review R2-1)."""
+    if any(atom.kind == _BOUND for atom in atoms):
+        _ask(about in _BOUNDS_IN and rule != "whether", _NOT_IN_RULE)
+
+
+def _check_bounds(s: Statement) -> None:
+    """Where each bound on partial derivatives of a statement is, its shape and its template.
+
+    1. No atom holds one: it is in claims alone, as a whole atom of a formula.
+    2. It is only in a claim of `show` (`always` of "numbers"), or of what holds at every point of
+       a motion, and there only as `B - P >= 0`, with B free of any.
+    3. Its slots are unknowns of it alone: in no other part of the statement, no point, nothing
+       fixed and nothing that moves, no unknown of a definition, with no bound, and in no other
+       template unless the templates are one. The template's unknowns are its slots.
+    4. Of what its template is made. In a claim of `show` (class C): sums, products, roots, one
+       over, waves, e, logs, atan, erf, jets and numbers that a motion defines, with each jet at
+       an argument that holds a slot of `of` within its field's order by b more, and such a number
+       only itself, of order b <= 1. At every point (class P): a polynomial in its slots and in jets
+       at polynomials of its slots (`Bound.total`), with the same orders of jets.
+    """
+    atoms = s.atoms
+    bounds = [n for n, atom in enumerate(atoms) if atom.kind == _BOUND]
+    if not bounds:
+        return
+    known = set(bounds)
+    _spend(_TERM * len(atoms))
+    for atom in atoms:
+        _ask(not _parts(atom) & known, _INSIDE)
+    in_show = [(kind, of) for kind, of in s.always] if s.rule == "numbers" else []
+    at_points = [claim for premise in s.everywhere for claim in premise.claims]
+    allowed = [*in_show, *at_points]
+    for formula in _said(s):
+        if _holds_a_bound(atoms, formula):
+            _ask(any(formula is of for _, of in allowed), _NOT_HERE)
+    shown: set[int] = set()
+    premised: set[int] = set()
+    for place, (kind, of) in enumerate(allowed):
+        if not _holds_a_bound(atoms, of):
+            continue
+        split = _bound_split(atoms, of)
+        _ask(kind == ">=" and split is not None, _SHAPE)
+        assert split is not None
+        (shown if place < len(in_show) else premised).add(split[0])
+    _ask_fresh(s, bounds)
+    for number in bounds:
+        bound = atoms[number].bound
+        assert bound is not None
+        _ask_template(atoms, bound, at_every_point=number in premised)
+
+
+def _ask_fresh(s: Statement, bounds: Sequence[int]) -> None:
+    """3 of `_check_bounds`: the slots of each template are its own."""
+    atoms = s.atoms
+    owner: dict[int, Bound] = {}
+    for number in bounds:
+        bound = atoms[number].bound
+        assert bound is not None
+        for slot in bound.slots:
+            _ask(owner.setdefault(slot, bound) == bound, _FRESH)
+    slots = set(owner)
+    _ask(
+        all(atoms[slot].above is None and atoms[slot].below is None for slot in slots)
+        and all(atoms[slot].range is None for slot in slots),
+        _FRESH,
+    )
+    defined = [*(rate for d in s.follows for rate in d.rates), *(d.until for d in s.follows)]
+    defined += [at for d in s.follows for at in d.start]
+    reached = _reachable(atoms, *_said(s), *defined)
+    others = reached | s.fixed | s.rates.keys() | s.limits.keys()
+    others |= {point for premise in s.everywhere for point in premise.at}
+    others |= {one for d in s.follows for one in (*d.unknowns, *d.arguments)}
+    _ask(not slots & others, _FRESH)
+
+
+def _ask_template(atoms: Sequence[Atom], bound: Bound, *, at_every_point: bool) -> None:
+    """4 of `_check_bounds`: what one template is made of, and the orders of what is in it."""
+    own = set(bound.slots)
+    _ask(_unknowns(atoms, *bound.formulas) <= own, _ITS_SLOTS)
+    reached = _reachable(atoms, *bound.formulas)
+    _ask(all(atoms[atom].kind != "whole" for atom in reached), _ITS_SLOTS)
+    if at_every_point:
+        _ask(bound.total, _AT_EVERY_POINT)
+    differentiated = {bound.slots[place] for place in bound.of}
+    for atom in sorted(reached):
+        one = atoms[atom]
+        _ask(one.kind in _KINDS_IN, _NOT_ITS_KIND)
+        if not _reachable(atoms, _atom(atom)) & differentiated:
+            continue
+        if one.jet is not None:
+            needed = sum(one.jet.index) + bound.most
+            _ask(
+                needed <= one.jet.order,
+                f"a bound on partial derivatives of order {bound.most} of field {one.name} "
+                f"needs it of order {needed}: declare it so",
+            )
+        if one.follow is not None:
+            _ask(one.follow.by is None and bound.most <= 1, _ONE_ORDER)
+
+
+# --- Multi-indices. ---
+
+
+def _count(n: int, least: int, most: int) -> int:
+    """How many multi-indices over n slots have an order from `least` to `most`: exact."""
+    return comb(n + most, n) - (comb(n + least - 1, n) if least > 0 else 0)
+
+
+def _indices(n: int, least: int, most: int) -> Iterator[tuple[int, ...]]:
+    """Each multi-index over n slots of an order from `least` to `most`: by order, then with the
+    first slot's count highest. Its count is spent by the caller first."""
+    for order in range(least, most + 1):
+        yield from _of_order(n, order)
+
+
+def _of_order(n: int, order: int) -> Iterator[tuple[int, ...]]:
+    """Each multi-index over n slots of exactly this order, the first slot's count highest."""
+    if n == 1:
+        yield (order,)
+        return
+    for first in range(order, -1, -1):
+        for rest in _of_order(n - 1, order - first):
+            yield (first, *rest)
+
+
+def _index(bound: Bound, data: Json) -> tuple[int, ...]:
+    """A multi-index of a step: a whole number for each slot of `of`, of an order in range."""
+    _ask(
+        isinstance(data, list)
+        and len(data) == len(bound.of)
+        and all(type(count) is int and count >= 0 for count in data),
+        "a partial derivative of a bound is a count for each slot that it is in",
+    )
+    _ask(
+        bound.least <= sum(data) <= bound.most,
+        "a partial derivative of a bound is of an order that it bounds",
+    )
+    return tuple(data)
+
+
+# --- What a partial derivative is, at the members. ---
+
+
+def _derivative(atoms: Sequence[Atom], bound: Bound, k: int, index: Sequence[int]) -> Polynomial:
+    """d^alpha of the k-th formula of a template, in its slots, by `_change` along each slot of
+    `of` with the rate 1 and every other slot still (ADR 94's replay)."""
+    found = bound.formulas[k]
+    for place, count in zip(bound.of, index, strict=True):
+        for _ in range(count):
+            found = _change(atoms, found, {bound.slots[place]: _number(1)}, set())
+    return found
+
+
+def _all_slots(atoms: Sequence[Atom]) -> set[int]:
+    """The slots of every template of a list of atoms, once a pass over them is spent."""
+    _spend(_TERM * len(atoms))
+    return {slot for atom in atoms if atom.bound is not None for slot in atom.bound.slots}
+
+
+def _at_members(run: Run, number: int, formula: Polynomial) -> Polynomial:
+    """A formula of a template's slots, with the members of the bound put in for them.
+
+    Each atom that holds a slot is looked up among the atoms, with the members put in its
+    arguments first, inner ones first: a jet as `points._instance` finds one, a number that a motion
+    defines by its key, unknown, `by` and arguments, and a wave, e, a log, a root, one over, atan
+    or erf by its kind and what it is of. None is made; a missing one is refused. Then no slot of
+    any template is left in it, at any depth (review F3)."""
+    atoms = run.atoms
+    one = atoms[number]
+    bound = one.bound
+    assert bound is not None
+    put = dict(zip(bound.slots, one.members, strict=True))
+    slots = _all_slots(atoms)
+    found = _rebuilt(atoms, formula, put, slots, run.same)
+    _ask(
+        not _reachable(atoms, found) & slots,
+        "a partial derivative of a bound is not one at its members: a slot is left in it",
+    )
+    return found
+
+
+def _rebuilt(
+    atoms: Sequence[Atom],
+    formula: Polynomial,
+    put: dict[int, Polynomial],
+    slots: set[int],
+    same: Callable[[Polynomial, Polynomial], bool],
+) -> Polynomial:
+    """`formula` with `put` in for the slots, each atom that holds one found again here."""
+    known: dict[int, Polynomial] = {}
+    holds: dict[int, bool] = {}
+
+    def reaches(number: int) -> bool:
+        if number not in holds:
+            holds[number] = bool(_reachable(atoms, _atom(number)) & slots)
+        return holds[number]
+
+    def ready(number: int) -> Polynomial | None:
+        if number in put:
+            return put[number]
+        if number in known:
+            return known[number]
+        return None if reaches(number) else _atom(number)
+
+    def put_in(a: Polynomial) -> _Step:
+        values: dict[int, Polynomial] = {}
+        for n in _atoms_in(a):
+            found = ready(n)
+            values[n] = (yield n) if found is None else found
+        return _put_atoms(a, values, keep=True)
+
+    def value(number: int) -> _Step:
+        one = atoms[number]
+        if one.kind in ("jet", "follow"):
+            arguments = []
+            for argument in one.members:
+                arguments.append((yield from put_in(argument)))
+            _spend(_TERM * len(atoms))
+            match = next(
+                (
+                    n
+                    for n, atom in enumerate(atoms)
+                    if atom.kind == one.kind
+                    and atom.name == one.name
+                    and atom.jet == one.jet
+                    and _same_follow(atom, one)
+                    and len(atom.members) == len(arguments)
+                    and all(same(a, b) for a, b in zip(atom.members, arguments, strict=True))
+                ),
+                None,
+            )
+        else:
+            _ask(one.kind in _KINDS_IN, _NOT_ITS_KIND)
+            inside = yield from put_in(one.of)
+            _spend(_TERM * len(atoms))
+            match = next(
+                (
+                    n
+                    for n, atom in enumerate(atoms)
+                    if atom.kind == one.kind and not reaches(n) and same(atom.of, inside)
+                ),
+                None,
+            )
+        _ask(
+            match is not None,
+            "a partial derivative of a bound needs an atom at its members: write it",
+        )
+        assert match is not None
+        known[number] = _atom(match)
+        return known[number]
+
+    return _waited(put_in(formula), value)
+
+
+def _same_follow(atom: Atom, one: Atom) -> bool:
+    """Whether two atoms are the same number that a motion defines, or neither is one."""
+    if atom.follow is None or one.follow is None:
+        return atom.follow is None and one.follow is None
+    mine, theirs = atom.follow, one.follow
+    return (mine.definition, mine.unknown, mine.by, mine.key) == (
+        theirs.definition,
+        theirs.unknown,
+        theirs.by,
+        theirs.key,
+    )
+
+
+# --- The steps. ---
+
+
+def _partial(run: Run, step: Sequence[Json]) -> None:
+    """`["partial", fact, k, alpha]`: one conjunct of a bound that is a fact (ADR 147).
+
+    The fact is `B' - P >= 0`, P once with the number -1, and P has a value in the run: an upper
+    bound on P is a true one however it was found. It gives `B' - D >= 0` and `B' + D >= 0`, with
+    D the partial derivative at alpha of the k-th formula, at the members. Where P has a value
+    its members are where every partial through its order has one, so the atoms of D have one.
+    """
+    _ask(len(step) == 4, "a partial step names a fact, a formula and a multi-index")
+    _, fact, k, alpha = step
+    kind, of = run.fact(fact)
+    split = _bound_split(run.atoms, of)
+    _ask(kind == ">=" and split is not None, "a partial step is of a fact B - partials(...) >= 0")
+    assert split is not None
+    number, rest = split
+    _ask(number in run.exist, "a bound on partial derivatives there may have no value")
+    bound = run.atoms[number].bound
+    assert bound is not None
+    _ask(type(k) is int and 0 <= k < len(bound.formulas), "a bound has no such formula")
+    index = _index(bound, alpha)
+    found = _at_members(run, number, _derivative(run.atoms, bound, k, index))
+    run._let_exist(_atoms_in(found))
+    run.facts.append((">=", _add(rest, found, -1)))
+    run.facts.append((">=", _add(rest, found)))
+
+
+def _all_partials(run: Run, step: Sequence[Json]) -> None:
+    """`["all_partials", P, B]`: `B - P >= 0`, once each conjunct is a fact (ADR 147).
+
+    For each formula and each multi-index in range, `B - D >= 0` and `B + D >= 0` are facts of
+    the run, with the atoms of D among those that have a value; then so is P, and so is B - P. The
+    count of the conjuncts is spent before any is listed (ADR 129)."""
+    _ask(len(step) == 3, "an all_partials step names a bound and what it is at most")
+    _, number, data = step
+    atoms = run.atoms
+    _ask(
+        type(number) is int and 0 <= number < len(atoms) and atoms[number].kind == _BOUND,
+        "an all_partials step names a bound on partial derivatives",
+    )
+    one = atoms[number]
+    bound = one.bound
+    assert bound is not None
+    _ask(
+        all(_atoms_in(member) <= run.exist for member in one.members),
+        "the members of a bound may have no value",
+    )
+    most = run.read(data)
+    n = len(bound.of)
+    _spend(_TERM * len(bound.formulas) * _count(n, bound.least, bound.most))
+    for k in range(len(bound.formulas)):
+        for index in _indices(n, bound.least, bound.most):
+            found = _at_members(run, number, _derivative(atoms, bound, k, index))
+            _ask(_atoms_in(found) <= run.exist, "a partial derivative of a bound may have no value")
+            for sign in (-1, 1):
+                _ask(
+                    _is_a_fact(run, _add(most, found, sign)),
+                    "a partial derivative of a bound is not shown",
+                )
+    run.exist.add(number)
+    run.facts.append((">=", _add(most, _atom(number), -1)))
+
+
+def _is_a_fact(run: Run, goal: Polynomial) -> bool:
+    """Whether `goal >= 0` is a fact of the run, as `>=` or `>`; each fact compared is spent."""
+    _spend(_TERM * len(run.facts))
+    return any(kind in (">=", ">") and run.same(of, goal) for kind, of in run.facts)
+
+
+_BOUND_STEPS = {"partial": _partial, "all_partials": _all_partials}
+"""The steps of a proof about a bound on partial derivatives (`steps.Run.go`)."""
+
+
+# --- Examples. ---
+
+
+def _example_goals(
+    atoms: Sequence[Atom], of: Polynomial, values: dict[int, Polynomial]
+) -> list[Polynomial]:
+    """What an example has to meet of a claim `B - P >= 0` of a premise, each `goal >= 0`.
+
+    `values` are the jets with the example fields put in (`premises._example_values`), so each
+    formula of the template is a polynomial E in its slots. Its partials past its degree in the
+    slots of `of` are 0: for each formula, each multi-index in range up to that degree gives
+    `B - D >= 0` and `B + D >= 0`, D the partial of E at the members; and if some multi-index of
+    the range is past the degree of some formula, `B >= 0` once more (review R2-7). Each count is
+    spent before it is listed."""
+    split = _bound_split(atoms, of)
+    assert split is not None
+    number, rest = split
+    one = atoms[number]
+    bound = one.bound
+    assert bound is not None
+    most = _put_atoms(rest, values, keep=True)
+    members = [_put_atoms(member, values, keep=True) for member in one.members]
+    put = dict(zip(bound.slots, members, strict=True))
+    differentiated = {bound.slots[place] for place in bound.of}
+    goals: list[Polynomial] = []
+    past = False
+    for formula in bound.formulas:
+        example = _put_atoms(formula, values, keep=True)
+        _ask(
+            not _reachable(atoms, example) - set(bound.slots) - _fixed_in(atoms, example),
+            _AT_EVERY_POINT,
+        )
+        degree = max(
+            (sum(power for atom, power in term if atom in differentiated) for term in example),
+            default=0,
+        )
+        top = min(bound.most, degree)
+        past = past or bound.most > degree
+        _spend(_TERM * _count(len(bound.of), bound.least, top) if top >= bound.least else _TERM)
+        if top < bound.least:
+            continue
+        for index in _indices(len(bound.of), bound.least, top):
+            found = example
+            for place, count in zip(bound.of, index, strict=True):
+                for _ in range(count):
+                    found = _change(atoms, found, {bound.slots[place]: _number(1)}, set())
+            at = _put_atoms(found, put, keep=True)
+            goals += [_add(most, at, -1), _add(most, at)]
+    if past:
+        goals.append(most)
+    return goals
+
+
+def _fixed_in(atoms: Sequence[Atom], formula: Polynomial) -> set[int]:
+    """The unknowns and whole numbers of a formula of an example: what the example is made of
+    beside its coordinates, which `premises._check_examples` asks to be fixed."""
+    return {atom for atom in _atoms_in(formula) if atoms[atom].kind in ("unknown", "whole")}

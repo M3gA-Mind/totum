@@ -269,7 +269,7 @@ class Book:
             }
             for premise in shown.everywhere
         ]
-        shown_by: list[list[list[Step]]] = []
+        shown_by: list[list[list[Step] | dict[str, list[list[Step]]]]] = []
         # What is claimed at every point of `same_for_all` is shown with the witness put in, or is
         # still to be shown in a stated one: it has no example proofs (ADR 121).
         held = [p for p in shown.everywhere if not p.claimed]
@@ -280,7 +280,16 @@ class Book:
                 continue
             where, proofs = next(proved)
             whole = _one_of([*given, *where])
-            shown_by.append([_Writer(self, table, whole).end(proof) for proof in proofs])
+            # A bound on partial derivatives has a proof for each partial of the example in its
+            # range, in the second checker's order (ADR 147).
+            shown_by.append(
+                [
+                    {"partials": [_Writer(self, table, whole).end(one) for one in proof]}
+                    if isinstance(proof, list)
+                    else _Writer(self, table, whole).end(proof)
+                    for proof in proofs
+                ]
+            )
         # That each premise has a value wherever it holds, from what is given but `without`, as
         # the example proofs, and its `where` (ADR 122, 123). One claimed of what `same_for_all`
         # chooses has it from what is given of the lists alone, which `_write_same_for_all` writes.

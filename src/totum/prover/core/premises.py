@@ -15,6 +15,7 @@ from types import TracebackType
 
 from totum.checking.evidence import assume
 from totum.errors import ChemError
+from totum.prover.core.bounds import _Bounded, _holds_a_bound, _instances_of
 from totum.prover.core.claims import Claim
 from totum.prover.core.domains import _is_defined
 from totum.prover.core.fields import Field, _differentiate
@@ -221,6 +222,7 @@ def _ask_polynomial(premise: Premise, examples: bool = True) -> None:
             _is_unknown(name)
             or name.jet is not None
             or (claimed and (name.exp is not None or name.log is not None))
+            or (claimed and name.bound is not None)
             for name in names
         ):
             raise ChemError(
@@ -228,7 +230,15 @@ def _ask_polynomial(premise: Premise, examples: bool = True) -> None:
                 "with no division, root or other function but e to a power or a log of fixed "
                 f"numbers in what it claims, and not '{one}'"
             )
-        for name in names if examples else ():
+        # The fields of a bound's template need an example too (ADR 147).
+        inside = [
+            part
+            for name in names
+            if isinstance(name.bound, _Bounded)
+            for formula in name.bound.formulas
+            for part in _all_names_in(*_parts_of(formula))
+        ]
+        for name in [*names, *inside] if examples else ():
             if name.jet is not None and not any(
                 field is name.jet.field for field, _ in premise.examples
             ):
@@ -280,11 +290,20 @@ def _examples_of(premises: Iterable[Premise]) -> dict[int, Unknown]:
     return {key: value for key, (_, value) in found.items()}
 
 
-def _met(premise: Premise, examples: dict[int, Unknown]) -> tuple[list[Claim], list[Claim]]:
-    """The claims of a premise for the example fields, and where it holds for them."""
+def _met(
+    premise: Premise, examples: dict[int, Unknown]
+) -> tuple[list[Claim], list[Claim | list[Claim]]]:
+    """The claims of a premise for the example fields, and where it holds for them. A bound on
+    partial derivatives is what the example has to meet of each partial in its range, a list, in
+    the second checker's order (ADR 147)."""
     known: dict[int, Unknown] = {}
     where = [Claim(_with_examples(c.of, examples, known), c.kind) for c in premise.where]
-    claims = [Claim(_with_examples(c.of, examples, known), c.kind) for c in premise.claims]
+    claims: list[Claim | list[Claim]] = [
+        _instances_of(c, _with_examples, examples, known)
+        if _holds_a_bound(c)
+        else Claim(_with_examples(c.of, examples, known), c.kind)
+        for c in premise.claims
+    ]
     return where, claims
 
 
@@ -299,7 +318,8 @@ def _ask_met(premise: Premise, given: Sequence[Claim], without_formulas: bool = 
     _now.given[:] = [*given, *where]
     try:
         for claim, example in zip(premise.claims, claims, strict=True):
-            if example.proof() is not None:
+            met = example if isinstance(example, list) else [example]
+            if all(proof is not None for proof in _proofs_of(met)):
                 continue
             if without_formulas:
                 raise ChemError(
@@ -315,9 +335,22 @@ def _ask_met(premise: Premise, given: Sequence[Claim], without_formulas: bool = 
         _now.given[:] = before
 
 
+def _proofs_of(claims: Sequence[Claim]) -> list[Proof | None]:
+    """A proof of each claim, with what is given now: one search for each claim that differs, as
+    the partials of an example of a bound are often one claim many times (ADR 147)."""
+    found: dict[tuple[object, ...], Proof | None] = {}
+    proofs = []
+    for claim in claims:
+        key = (claim.kind, frozenset(claim.of.top.items()), frozenset(claim.of.below.items()))
+        if key not in found:
+            found[key] = claim.proof()
+        proofs.append(found[key])
+    return proofs
+
+
 def _example_proofs(
     premises: Sequence[Premise], given: Sequence[Claim]
-) -> list[tuple[list[Claim], list[Proof]]]:
+) -> list[tuple[list[Claim], list[Proof | list[Proof]]]]:
     """For each premise, where it holds and a proof of each claim, for the example fields."""
     examples = _examples_of(premises)
     found = []
@@ -326,12 +359,15 @@ def _example_proofs(
         for premise in premises:
             where, claims = _met(premise, examples)
             _now.given[:] = [*given, *where]
-            proofs = []
+            proofs: list[Proof | list[Proof]] = []
             for claim in claims:
-                proof = claim.proof()
-                if proof is None:
-                    raise ChemError(f"the example does not meet '{claim}' at every point")
-                proofs.append(proof)
+                listed = claim if isinstance(claim, list) else [claim]
+                each = []
+                for one, proof in zip(listed, _proofs_of(listed), strict=True):
+                    if proof is None:
+                        raise ChemError(f"the example does not meet '{one}' at every point")
+                    each.append(proof)
+                proofs.append(each if isinstance(claim, list) else each[0])
             found.append((where, proofs))
     finally:
         _now.given[:] = before
@@ -423,6 +459,9 @@ def _at_point(premise: Premise, values: dict[int, Unknown], axes: tuple[_Name, .
     found = []
     for which, claim in enumerate(premise.claims):
         if axes and claim.kind != "==":
+            continue
+        if _holds_a_bound(claim):
+            # A bound is used by the step `partial` alone, which the search does not take yet.
             continue
         of = claim.of
         for axis in axes:

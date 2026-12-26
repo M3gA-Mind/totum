@@ -183,6 +183,13 @@ def _ask_premises_claimed(s: Statement, frees: _Frees) -> None:
     for index in claimed:
         premise = inner.everywhere[index]
         formulas = [of for _, of in (*premise.where, *premise.claims)]
+        # A bound on partial derivatives claimed of what is chosen would be shown from the
+        # witness by each of its partials: not done (ADR 147). One whose template holds a chosen
+        # field is claimed, as `_premises_split` sees inside the template.
+        _ask(
+            all(atoms[atom].kind != "partials" for of in formulas for atom in _atoms_in(of)),
+            "a bound on partial derivatives is not claimed of what same_for_all chooses, so far",
+        )
         fields = _fields_named(atoms, *formulas, fields=frees.fields)
         named = _free(atoms, *formulas, frees=frees)
         numbers = named & s.chosen.keys()

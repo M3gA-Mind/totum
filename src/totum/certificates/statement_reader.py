@@ -13,6 +13,7 @@ from fractions import Fraction
 
 from .atom_reader import _read_atoms
 from .atoms import Atom
+from .bounded_partials import _ask_bounds_in_rule, _check_bounds
 from .constructions import _read_construction
 from .core import (
     _FIELDS_IN_MOTION,
@@ -716,6 +717,9 @@ def _read_claims(
         about in _NUMBERS or all(atom.kind != "floor" for atom in atoms),
         "floors are only for what is about numbers: a floor of what moves jumps",
     )
+    # As a floor, a least and a number that a motion defines: none in the atoms of a rule that
+    # takes none, so that no walk over all of them meets one (ADR 147, review R2-1).
+    _ask_bounds_in_rule(atoms, about, data["rule"])
     _ask(
         about in (*_NUMBERS, *_WHOLE_IN_MOTION) or all(atom.kind != "whole" for atom in atoms),
         "this rule takes no whole number. A whole number may be in a claim about numbers, and a "
@@ -924,6 +928,7 @@ def _read_claims(
         )
     if statement.rule == "refutes":
         _ask(type(statement.refuted) is int, "a refutation names its statement")
+    _check_bounds(statement)
     return statement
 
 

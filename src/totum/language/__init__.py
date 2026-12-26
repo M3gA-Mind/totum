@@ -134,6 +134,7 @@ from totum.prover import integral as integral
 from totum.prover import integral_substitution as integral_substitution
 from totum.prover import least as least
 from totum.prover import motion as motion
+from totum.prover import partials_at_most as partials_at_most
 from totum.prover import show as show
 from totum.prover import tangent as tangent
 from totum.prover import whether as whether

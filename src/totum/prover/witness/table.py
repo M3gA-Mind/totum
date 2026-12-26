@@ -21,7 +21,7 @@ from totum.certificates.atom_reader import (
     _TOO_HIGH_ORDER,
     _depths,
 )
-from totum.certificates.atoms import _COMPLEX_GAMMA, _GAMMA_INTEGRALS, _atoms_in
+from totum.certificates.atoms import _COMPLEX_GAMMA, _GAMMA_INTEGRALS, Bound, _atoms_in
 from totum.certificates.atoms import Follow as FollowAtom
 from totum.certificates.core import _TOO_MANY_DIGITS, _WHAT_A_NUMBER_IS, Refused
 from totum.certificates.folds import _lone_atom
@@ -40,6 +40,7 @@ from totum.certificates.polynomials import (
 from totum.certificates.statements import Definition
 from totum.errors import ChemError
 from totum.prover.core.arithmetic import _Below
+from totum.prover.core.bounds import _Bounded
 from totum.prover.core.claims import Claim
 from totum.prover.core.fields import Field
 from totum.prover.core.state import _PLAIN, _Name, _names
@@ -168,6 +169,8 @@ class _Table:
             return (1, "jet", name.number)
         if name.follow is not None:
             return (1, "follow", name.number)
+        if name.bound is not None:
+            return (1, "partials", name.number)
         if name.complex_rule is not None:
             rule = name.complex_rule
             return (
@@ -355,6 +358,8 @@ class _Table:
                     Atom("follow", label, members=args, follow=place), name
                 )
             return self._names[name.number]
+        if name.bound is not None:
+            return self.bounded(name)
         if name.jet is not None:
             if name.number not in self._names:
                 jet = name.jet
@@ -447,6 +452,31 @@ class _Table:
                     name,
                 )
             self._names[name.number] = atom
+        return self._names[name.number]
+
+    def bounded(self, name: _Name) -> int:
+        """The atom for a bound on partial derivatives (ADR 147): its slots and the atoms of its
+        template first, then its members, then it."""
+        if name.number not in self._names:
+            bounded = name.bound
+            assert isinstance(bounded, _Bounded)
+            slots = tuple(self.name(slot) for slot in bounded.slots)
+            formulas = tuple(self.formula(one) for one in bounded.formulas)
+            members = tuple(self.polynomial(top) for top in bounded.members)
+            own = set(slots)
+            total = all(
+                atom in own
+                or (
+                    self.atoms[atom].jet is not None
+                    and all(_atoms_in(member) <= own for member in self.atoms[atom].members)
+                )
+                for formula in formulas
+                for atom in _atoms_in(formula)
+            )
+            record = Bound(slots, bounded.of, bounded.least, bounded.most, formulas, total)
+            self._names[name.number] = self._new(
+                Atom("partials", members=members, bound=record), name
+            )
         return self._names[name.number]
 
     def least(self, name: _Name) -> int:
@@ -921,6 +951,19 @@ class _Table:
                 found.append({"box_root": [atom.name, source, atom.coordinate]})
             elif atom.kind == "least":
                 found.append({"least": [_data(member) for member in atom.members]})
+            elif atom.bound is not None:
+                bound = atom.bound
+                found.append(
+                    {
+                        "partials": {
+                            "slots": list(bound.slots),
+                            "of": list(bound.of),
+                            "orders": [bound.least, bound.most],
+                            "formulas": [_data(formula) for formula in bound.formulas],
+                            "at": [_data(member) for member in atom.members],
+                        }
+                    }
+                )
             elif atom.kind == "integral":
                 written: dict[str, Any] = {
                     "of": _data(atom.of),

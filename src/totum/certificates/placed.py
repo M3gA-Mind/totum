@@ -22,7 +22,7 @@ from .follow_keys import _placed_number
 from .formulas import _wave_by_laws
 from .points import _ask_inherited
 from .polynomials import _add, _atom, _number, _power, _times, _weight, _whole_valued
-from .shapes import _Keys
+from .shapes import _Keys, _template_key
 from .statements import Premise, Statement
 from .wave_integrals import _wave_angle_atoms
 from .work import _TERM, _Kept, _spend, bounded
@@ -240,7 +240,18 @@ class Placed:
                 value, why = run.read(entry[0]), run.fact(entry[1])
                 _ask(why[0] in (">", ">=") and run.same(why[1], value), "a root may be below zero")
                 _ask(run.same(_times(value, value), self.put(atom.of)), "it is another root")
+            elif atom.kind == "partials":
+                value = run.read(entry)
+                self._ask_same_bound(there, value)
             else:
+                # Only these reach here, as each other kind has its branch above: an unknown, one
+                # over something, and a jet in a rule about numbers. Any other kind is refused, so
+                # that a kind added later is not put in for any formula (ADR 147, review F1, R2-5).
+                _ask(
+                    atom.kind in ("unknown", "inverse")
+                    or (atom.jet is not None and other.rule in _NUMBERS),
+                    "an atom of this kind is not put in for another value yet",
+                )
                 value = run.read(entry)
                 if atom.kind == "inverse":
                     one = _times(value, self.put(atom.of))
@@ -253,6 +264,31 @@ class Placed:
                     _same_atom(self, angle_atom, angle_value),
                     "an angle of a wave may stand only for itself",
                 )
+
+    def _ask_same_bound(self, there: int, value: Polynomial) -> None:
+        """A bound on partial derivatives stands only for the same bound here: one atom, of a
+        template with the same key, of the same slots, orders and kind, at the members there with
+        the formulas put in (ADR 147). Else a shown `2 - P >= 0` could be read with P := 3."""
+        run, other = self.run, self.other
+        here = _lone_atom(value)
+        mine, theirs = run.atoms, other.atoms
+        _ask(
+            here is not None and mine[here].kind == "partials",
+            "a bound on partial derivatives stands only for the same bound at the arguments put in",
+        )
+        assert here is not None
+        ours, its = mine[here], theirs[there]
+        assert ours.bound is not None and its.bound is not None
+        _ask(
+            _template_key(mine, ours.bound) == _template_key(theirs, its.bound)
+            and len(ours.members) == len(its.members)
+            and all(
+                run.same(mine_member, self.put(member))
+                for mine_member, member in zip(ours.members, its.members, strict=True)
+            )
+            and all(_atoms_in(member) <= run.exist for member in ours.members),
+            "a bound on partial derivatives stands only for the same bound at the arguments put in",
+        )
 
     def _ask_same_jet(self, atom: Atom, value: Polynomial) -> None:
         """In a motion, a field's jet stands only for the same jet, at the arguments put in.

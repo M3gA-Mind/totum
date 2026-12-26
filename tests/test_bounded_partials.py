@@ -1,0 +1,670 @@
+"""A bound on every partial derivative of order a to b at once (ADR 147).
+
+`partials_at_most(f, of=[...], orders=(a, b), bound=B)` is one claim, `B - P >= 0`, with P the
+largest size of those partial derivatives. These tests hold what it says, where it may be, how a
+premise's example meets it, the steps `partial` and `all_partials`, and what the second checker
+refuses in files written by hand, each in its words.
+"""
+
+import copy
+import json
+from collections.abc import Callable
+from fractions import Fraction
+from textwrap import dedent
+from typing import Any
+
+import pytest
+from conftest import add_normalized_construction
+
+from totum import certificates
+from totum.certificates import formulas, frees, points, polynomials, shapes, steps
+from totum.certificates.atoms import Atom
+from totum.certificates.core import Refused
+from totum.checking.checker import check
+from totum.prover.witness.book import Book
+from totum.prover.witness.table import NotWritten
+
+Data = dict[str, Any]
+
+HEAD = """
+x, v, y, z, c = unknown("x"), unknown("v"), unknown("y"), unknown("z"), unknown("c")
+x1, x2 = unknown("x1"), unknown("x2")
+F = field("F", "1", of=[y], order=4)
+G = field("G", "1", of=[y, z], order=5)
+"""
+
+
+def ran(program: str) -> Any:
+    return check("from totum import *\n" + HEAD + dedent(program), "bounds.totum.py")
+
+
+def written(program: str) -> Data:
+    """The proofs of a program, as another program would read them from a file."""
+    result = ran(program)
+    assert result.ok, [problem.message for problem in result.problems]
+    book = Book()
+    for one in result.theorems:
+        book.add(one)
+    found: Data = json.loads(json.dumps(book.data()))
+    return found
+
+
+def said(data: Data) -> dict[str, list[str]]:
+    """What the second checker prints for each theorem, shown or resting on what is stated."""
+    checked = certificates.check(data)
+    assert not checked.problems, checked.problems
+    shown = [(name, lines) for name, [lines] in checked.theorems]
+    resting = [(name, lines) for name, [lines], _ in checked.resting]
+    return dict([*shown, *resting])
+
+
+def why(data: Data) -> str:
+    problems = certificates.check(data).problems
+    assert problems, "it was accepted"
+    return problems[0]
+
+
+def refused(program: str) -> str:
+    """Why a program is refused: by the prover, or by the second checker as its proof is written
+    (`Book.add`, which asks the second checker's reader of each statement)."""
+    result = ran(program)
+    if not result.ok:
+        return str(result.problems[0].message)
+    book = Book()
+    with pytest.raises(NotWritten) as caught:
+        for one in result.theorems:
+            book.add(one)
+    return str(caught.value)
+
+
+SPRING = """
+SMALL = everywhere([partials_at_most(F(y), of=[y], orders=(0, 3), bound=1)], at=[y],
+                   example=[(F, 0)])
+
+
+@theorem
+def spring():
+    with SMALL:
+        return lasts([(x, v), (v, -x + F(x))], always=[x**2 + v**2 + 1 > 0])
+"""
+
+SQUARE = """
+SMALL = everywhere(
+    [partials_at_most([G(y, z), c * G(y, z)], of=[y, z], orders=(1, 2), bound=4)],
+    at=[y, z],
+    where=[1 - y**2 >= 0, 1 - z**2 >= 0],
+    example=[(G, y**2 / 4 + y * z / 4)],
+)
+
+
+@theorem
+def pushed():
+    with given(c**2 <= 1):
+        with SMALL:
+            return lasts([(x, v), (v, -x + G(x, v))], always=[x**2 + v**2 + 1 > 0])
+"""
+
+POTENTIAL = """
+@theorem(example=[x1 == 1, x2 == 0])
+def near_a_point_mass():
+    with stated("the potential of a point mass is bounded with its partials away from it"):
+        with given(x1**2 + x2**2 >= 1):
+            return show(
+                partials_at_most(1 / sqrt(x1**2 + x2**2), of=[x1, x2], orders=(0, 2), bound=6)
+            )
+"""
+
+
+# --- What it says. ---
+
+
+def test_a_bound_at_every_point_prints_as_the_conjunction_it_is() -> None:
+    assert said(written(SPRING))["spring"] == [
+        "field F of (y) through order 4, defined at every point",
+        "at every point y: F(y) and each of its partial derivatives in y through order 3 has a "
+        "value, not above 1 and not below -1",
+        "x changes at the rate v",
+        "v changes at the rate -x + F(x)",
+        "at first: x**2 + v**2 + 1 > 0",
+        "so, from then on: x**2 + v**2 + 1 > 0",
+    ]
+
+
+def test_a_bound_of_two_formulas_from_order_one_where_a_premise_holds() -> None:
+    lines = said(written(SQUARE))["pushed"]
+    assert lines[1] == (
+        "at every point (y, z) with -y**2 + 1 >= 0 and -z**2 + 1 >= 0: each partial derivative "
+        "of G(y, z) and c * G(y, z) in (y, z) of order 1 to 2 has a value, not above 4 and not "
+        "below -4"
+    )
+
+
+def test_a_stated_show_of_a_bound_with_roots_and_division() -> None:
+    lines = said(written(POTENTIAL))["near_a_point_mass"]
+    assert lines[:2] == [
+        "given: x1**2 + x2**2 - 1 >= 0",
+        "so: (1 / (sqrt(x1**2 + x2**2))) and each of its partial derivatives in (x1, x2) through "
+        "order 2 has a value, not above 6 and not below -6",
+    ]
+
+
+def test_an_example_is_checked_against_each_partial_of_the_bound() -> None:
+    message = refused(
+        """
+        @theorem(example=[x1 == 1, x2 == 0])
+        def too_small():
+            with stated("a bound that fails at its example"):
+                with given(x1**2 + x2**2 >= 1):
+                    return show(partials_at_most(x1**3, of=[x1], orders=(0, 3), bound=5))
+        """
+    )
+    assert "fails at its example" in message
+
+
+def test_an_example_of_a_premise_meets_each_partial_in_its_range() -> None:
+    message = refused(SQUARE.replace("y**2 / 4 + y * z / 4", "4 * y**2"))
+    assert message.startswith("the example does not meet '4 - partials(")
+
+
+def test_the_example_proofs_are_one_for_each_partial_and_one_for_the_bound_past_its_degree() -> (
+    None
+):
+    statement = written(SPRING)["statements"][0]
+    [[shown]] = statement["examples_shown"]
+    # F = 0: the partial of order 0, twice, and the bound itself, as 3 > 0.
+    assert len(shown["partials"]) == 3
+    statement = written(SQUARE)["statements"][0]
+    [[shown]] = statement["examples_shown"]
+    # Each formula is quadratic: orders 1 and 2 in (y, z), 5 indices, twice, and no more.
+    assert len(shown["partials"]) == 2 * 2 * 5
+
+
+# --- Where it may be, and in what shape. ---
+
+
+def test_a_bound_is_refused_in_what_is_given() -> None:
+    assert refused(
+        """
+        @theorem
+        def given_a_bound():
+            with given(partials_at_most(x**2, of=[x], orders=(0, 1), bound=3)):
+                return show(x**2 >= 0)
+        """
+    ).endswith(
+        "a bound on partial derivatives is only in a claim of show, or in a claim of what holds "
+        "at every point, so far"
+    )
+
+
+def test_a_bound_is_refused_in_what_a_motion_says() -> None:
+    assert refused(
+        """
+        SMALL = everywhere([F(y) ** 2 <= 1], at=[y], example=[(F, 0)])
+
+        @theorem
+        def in_a_motion():
+            with SMALL:
+                return lasts(
+                    [(x, v), (v, -x + F(x))],
+                    always=[x**2 + v**2 + 1 > 0],
+                    never_falls=[partials_at_most(x**2 + v**2, of=[x], orders=(0, 1), bound=9)],
+                )
+        """
+    ).startswith("a bound on partial derivatives has no rate")
+
+
+def test_a_template_with_e_of_a_slot_is_refused_at_every_point() -> None:
+    """The review's counterexample: with e^y, no field meets |e^y| <= 0, and an example of 0 for
+    F would else meet it by one proof of 0 >= 0. The prover does not write e of a slot, so the
+    file is changed by hand: a bound of e^ys + F(ys) in ys, of order 1, at most 0."""
+    data = written(SPRING)
+    statement = data["statements"][0]
+    atoms = statement["atoms"]
+    slot = next(n for n, one in enumerate(atoms) if one.get("name") == "y_slot")
+    jet = next(n for n, one in enumerate(atoms) if "jet" in one and n > slot)
+    place = next(n for n, one in enumerate(atoms) if "partials" in one)
+    bound = atoms[place]
+    atoms[place] = {"exp": [term(1, (slot, 1))]}
+    bound["partials"]["formulas"] = [[term(1, (place, 1)), term(1, (jet, 1))]]
+    bound["partials"]["orders"] = [1, 1]
+    atoms.append(bound)
+    statement["everywhere"][0]["claims"] = [[">=", [term(-1, (len(atoms) - 1, 1))]]]
+    assert why(data).endswith(
+        "a bound on partial derivatives at every point is of a polynomial in its slots and in jets "
+        "of fields at polynomials of its slots, so far"
+    )
+
+
+def test_a_field_bounded_past_its_order_by_the_orders_asked() -> None:
+    assert refused(
+        """
+        SMALL = everywhere([partials_at_most(F(y), of=[y], orders=(0, 5), bound=1)],
+                           at=[y], example=[(F, 0)])
+
+        @theorem
+        def too_high():
+            with SMALL:
+                return lasts([(x, v), (v, -x + F(x))], always=[x**2 + v**2 + 1 > 0])
+        """
+    ).endswith(
+        "a bound on partial derivatives of order 5 of field F needs it of order 5: declare it so"
+    )
+
+
+# --- Files written by hand. ---
+
+
+def number(value: Fraction | int) -> list[Any]:
+    return [[str(value), []]]
+
+
+def term(value: Fraction | int, *factors: tuple[int, int]) -> list[Any]:
+    return [str(value), [list(one) for one in factors]]
+
+
+FRESH = (
+    "the slots of a bound on partial derivatives are unknowns of it alone, in no other part of "
+    "the statement, with no bound of their own"
+)
+SHAPE = "a bound on partial derivatives is claimed as B - partials(...) >= 0, with B free of it"
+NOT_HERE = (
+    "a bound on partial derivatives is only in a claim of show, or in a claim of what holds at "
+    "every point, so far"
+)
+
+SLOT, BOUND = 1, 2
+"""The atoms of `square_bound`: x, its slot, and P, the largest of |x^2|, |2x|, |2|."""
+
+ATOMS = [
+    {"name": "x"},
+    {"name": "xs"},
+    {
+        "partials": {
+            "slots": [SLOT],
+            "of": [0],
+            "orders": [0, 2],
+            "formulas": [[term(1, (SLOT, 2))]],
+            "at": [[term(1, (0, 1))]],
+        }
+    },
+]
+
+INSTANCES = [
+    [term(2), term(-1, (0, 2))],
+    [term(2), term(1, (0, 2))],
+    [term(2), term(-2, (0, 1))],
+    [term(2), term(2, (0, 1))],
+    [],
+    [term(4)],
+]
+"""2 - x^2, 2 + x^2, 2 - 2x, 2 + 2x, 2 - 2 and 2 + 2: what `all_partials` asks of P <= 2."""
+
+
+def square_bound(instances: list[list[Any]] = INSTANCES) -> Data:
+    """A statement that `2 - P >= 0`, shown from each of its partials, which it takes as given."""
+    given = [[">=", one] for one in instances]
+    steps = [["given", ">=", one, False] for one in instances]
+    steps.append(["all_partials", BOUND, number(2)])
+    data = {
+        "format": 2,
+        "theorems": [{"name": "square_bound", "file": "", "shows": [0]}],
+        "statements": [
+            {
+                "rule": "numbers",
+                "proofs": [steps],
+                "given": given,
+                "always": [[">=", [term(2), term(-1, (BOUND, 1))]]],
+                "start": [],
+                "throughout": [],
+                "goal": [],
+                "witness": [[0, "0"]],
+                "atoms": copy.deepcopy(ATOMS),
+            }
+        ],
+    }
+    return add_normalized_construction(data)
+
+
+def test_all_partials_shows_a_bound_from_each_partial() -> None:
+    assert said(square_bound())["square_bound"][-1] == (
+        "so: x**2 and each of its partial derivatives in x through order 2 has a value, not above "
+        "2 and not below -2"
+    )
+
+
+def test_all_partials_asks_for_each_partial() -> None:
+    assert why(square_bound(INSTANCES[:3] + INSTANCES[4:])).endswith(
+        "a partial derivative of a bound is not shown"
+    )
+
+
+def test_all_partials_spends_its_count_before_it_lists_them() -> None:
+    """Orders 0 to 32 in 40 slots are about 10^20 partials, refused before any is listed."""
+    slots = list(range(1, 41))
+    atoms: list[Data] = [{"name": "x"}, *({"name": f"s{n}"} for n in slots)]
+    atoms.append(
+        {
+            "partials": {
+                "slots": slots,
+                "of": list(range(40)),
+                "orders": [0, 32],
+                "formulas": [[term(1, (1, 2))]],
+                "at": [[term(1, (0, 1))]] * 40,
+            }
+        }
+    )
+    data = {
+        "format": 2,
+        "theorems": [{"name": "too_many", "file": "", "shows": [0]}],
+        "statements": [
+            {
+                "rule": "numbers",
+                "proofs": [[["all_partials", 41, number(2)]]],
+                "given": [],
+                "always": [[">=", [term(2), term(-1, (41, 1))]]],
+                "start": [],
+                "throughout": [],
+                "goal": [],
+                "witness": [],
+                "atoms": atoms,
+            }
+        ],
+    }
+    assert "more work than its size allows" in why(add_normalized_construction(data))
+
+
+def placed_on(bound_value: list[Any]) -> Data:
+    """`square_bound`, and a statement that uses its claim with `bound_value` put in for P."""
+    data = square_bound()
+    constants = [[">=", one] for one in (number(2), number(2), number(2), number(2), [], number(4))]
+    steps = [["given", ">=", one, False] for _, one in constants]
+    into = [number(0), None, bound_value]
+    steps.append(["use", 0, 0, into, list(range(6)), []])
+    data["theorems"].append({"name": "used", "file": "", "shows": [1]})
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "proofs": [steps],
+            "given": constants,
+            "always": [[">=", [term(-1)]]],
+            "start": [],
+            "throughout": [],
+            "goal": [],
+            "witness": [],
+            "atoms": [{"name": "q"}],
+        }
+    )
+    return add_normalized_construction(data)
+
+
+def test_a_bound_stands_only_for_the_same_bound_where_it_is_used() -> None:
+    """The review's S2: with P := 3, `2 - P >= 0` would be `-1 >= 0`, and anything follows."""
+    assert why(placed_on(number(3))).endswith(
+        "a bound on partial derivatives stands only for the same bound at the arguments put in"
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "words"),
+    [
+        (
+            lambda s: s["always"].__setitem__(0, [">=", [term(-2), term(1, (BOUND, 1))]]),
+            SHAPE,
+        ),
+        (
+            lambda s: s["always"].__setitem__(0, [">=", [term(2), term(-2, (BOUND, 1))]]),
+            SHAPE,
+        ),
+        (
+            lambda s: s["always"].__setitem__(0, [">", [term(2), term(-1, (BOUND, 1))]]),
+            SHAPE,
+        ),
+        (
+            lambda s: s["given"].append([">=", [term(5), term(-1, (BOUND, 1))]]),
+            NOT_HERE,
+        ),
+        (
+            lambda s: s["given"].append([">=", [term(1, (SLOT, 2))]]),
+            FRESH,
+        ),
+        (
+            lambda s: s["atoms"][SLOT].__setitem__("above", "0"),
+            FRESH,
+        ),
+        (
+            lambda s: s["atoms"][BOUND]["partials"].__setitem__("orders", [2, 1]),
+            "a bound on partial derivatives is of orders a to b, with 0 <= a <= b <= 32",
+        ),
+        (
+            lambda s: s["atoms"][BOUND]["partials"].__setitem__("of", [0, 0]),
+            "a bound on partial derivatives is in some of its slots, each once",
+        ),
+        (
+            lambda s: s["atoms"][BOUND]["partials"].__setitem__("slots", [0]),
+            FRESH,
+        ),
+        (
+            lambda s: s["atoms"][BOUND]["partials"].__setitem__("formulas", [[term(1, (0, 2))]]),
+            "the formulas of a bound on partial derivatives are made of its slots alone",
+        ),
+    ],
+    ids=[
+        "a lower bound",
+        "twice the bound",
+        "a strict bound",
+        "in what is given",
+        "a slot in what is given",
+        "a slot with a bound",
+        "orders backwards",
+        "a slot twice",
+        "a slot that is a member",
+        "a template of another unknown",
+    ],
+)
+def test_a_bound_written_by_hand_is_read_as_its_shape_says(change: Any, words: str) -> None:
+    data = square_bound()
+    statement = data["statements"][0]
+    statement.pop("construction")
+    change(statement)
+    add_normalized_construction(data)
+    assert why(data).endswith(words)
+
+
+def test_a_bound_is_in_no_atom() -> None:
+    data = square_bound()
+    statement = data["statements"][0]
+    statement.pop("construction")
+    statement["atoms"].append({"root": [term(1, (BOUND, 1))]})
+    add_normalized_construction(data)
+    assert why(data).endswith("a bound on partial derivatives is in no atom: it is a claim's alone")
+
+
+def test_a_bound_is_refused_in_a_rule_that_takes_none() -> None:
+    data = square_bound()
+    statement = data["statements"][0]
+    statement["rule"] = "cases"
+    assert why(data).endswith(
+        "a bound on partial derivatives is only for a claim about numbers that `show` makes, and "
+        "for what holds at every point of a motion of lasts, happens, hits, eventually, joined, "
+        "tells, goes, so far"
+    )
+
+
+# --- The step `partial`. ---
+
+
+def partial_from(index: list[Any], k: int = 0) -> Data:
+    """`square_bound`, and a statement that uses its claim at x and shows `2 + x^2 >= 0` from it
+    by the step `partial`, which gives B - D and then B + D."""
+    data = square_bound()
+    data["theorems"].append({"name": "from_the_bound", "file": "", "shows": [1]})
+    steps = [["given", ">=", one, False] for one in INSTANCES]
+    steps.append(["use", 0, 0, [[term(1, (0, 1))], None, [term(1, (2, 1))]], list(range(6)), []])
+    steps.append(["partial", 6, k, index])
+    other = copy.deepcopy(data["statements"][0])
+    other.pop("construction")
+    other["proofs"] = [steps]
+    other["always"] = [[">=", [term(2), term(1, (0, 2))]]]
+    data["statements"].append(other)
+    return add_normalized_construction(data)
+
+
+def test_a_partial_step_gives_one_conjunct_of_a_bound() -> None:
+    assert said(partial_from([0]))["from_the_bound"][-1] == "so: x**2 + 2 >= 0"
+
+
+@pytest.mark.parametrize(
+    ("index", "k", "words"),
+    [
+        ([3], 0, "a partial derivative of a bound is of an order that it bounds"),
+        ([0, 0], 0, "a partial derivative of a bound is a count for each slot that it is in"),
+        ([0], 1, "a bound has no such formula"),
+    ],
+    ids=["past its order", "two slots", "no such formula"],
+)
+def test_a_partial_step_is_in_range(index: list[Any], k: int, words: str) -> None:
+    assert why(partial_from(index, k)).endswith(words)
+
+
+# --- Walks over atoms meet no kind that they do not know (review F5). ---
+
+
+def test_every_walk_refuses_an_atom_of_a_kind_it_does_not_know() -> None:
+    atoms = [Atom("unknown", "x"), Atom("zz", of={((0, 1),): Fraction(1)})]
+    walks: list[Callable[[], object]] = [
+        lambda: formulas._parts_reached(atoms, 1),
+        lambda: polynomials._made_of(atoms, {((1, 1),): Fraction(1)}),
+        lambda: frees._Frees(atoms).atom(1),
+        lambda: shapes._Keys(atoms).atom(1),
+        lambda: formulas._change(atoms, {((1, 1),): Fraction(1)}, {0: {(): Fraction(1)}}, set()),
+        lambda: points._instance(atoms, {((1, 1),): Fraction(1)}, {}, lambda a, b: a == b),
+        lambda: steps.Run(atoms, [])._let_exist({1}),
+    ]
+    for walk in walks:
+        with pytest.raises(Refused, match="an atom of an unknown kind"):
+            walk()
+
+
+def test_a_bound_has_no_rate() -> None:
+    data = square_bound()
+    statement = certificates.statement_reader._read_statement(data["statements"][0])
+    with pytest.raises(Refused, match="a bound on partial derivatives has no rate"):
+        formulas._change(
+            statement.atoms, {((BOUND, 1),): Fraction(1)}, {0: {(): Fraction(1)}}, set()
+        )
+
+
+def test_a_name_is_not_of_a_bound() -> None:
+    data = square_bound()
+    statement = data["statements"][0]
+    statement["let"] = [["Q", [term(2), term(-1, (BOUND, 1))]]]
+    assert why(data).endswith(
+        "the name 'Q' is of a bound on partial derivatives, which no name stands for"
+    )
+
+
+# --- More of the guard, and the walks that a bound reaches. ---
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        "cases",
+        "there_is",
+        "refutes",
+        "partials",
+        "each_n",
+        "encloses",
+        "settles",
+        "comes_back",
+        "no_closed_orbit",
+        "lasts_for",
+    ],
+)
+def test_a_bound_is_in_the_atoms_of_no_rule_that_takes_none(rule: str) -> None:
+    """Every walk over the whole list of atoms of these rules then meets none (review R2-1)."""
+    data = square_bound()
+    statement = data["statements"][0]
+    statement["rule"] = rule
+    if rule in ("there_is", "refutes", "encloses", "comes_back"):
+        statement.pop("proofs")
+    assert why(data).endswith(
+        "a bound on partial derivatives is only for a claim about numbers that `show` makes, and "
+        "for what holds at every point of a motion of lasts, happens, hits, eventually, joined, "
+        "tells, goes, so far"
+    )
+
+
+def test_a_bound_is_refused_in_what_lasts_written_by_hand() -> None:
+    """The prover refuses a bound in what a motion says by its rate; the second checker by its
+    part, read from a file."""
+    data = written(SPRING)
+    statement = data["statements"][0]
+    [claim] = statement["everywhere"][0]["claims"]
+    statement["always"].append(claim)
+    statement["start"].append(claim)
+    assert why(data).endswith(NOT_HERE)
+
+
+def test_a_bound_is_a_number_of_its_own_to_vanishes() -> None:
+    """A difference in which a bound does not cancel is not zero, and is no refusal (R2-3)."""
+    statement = certificates.statement_reader._read_statement(square_bound()["statements"][0])
+    atoms = statement.atoms
+    one: dict[Any, Fraction] = {((BOUND, 1),): Fraction(1)}
+    assert not formulas._vanishes(atoms, polynomials._add(one, {(): Fraction(2)}, -1))
+    assert formulas._vanishes(atoms, polynomials._add(one, one, -1))
+
+
+def at_two_points() -> list[Atom]:
+    """y, its slot, F at the slot, P of F at y, x, P of F at x: a premise's bound at two points."""
+    from totum.certificates.atoms import Bound, Jet
+    from totum.certificates.core import Polynomial
+
+    y: Polynomial = {((0, 1),): Fraction(1)}
+    s: Polynomial = {((1, 1),): Fraction(1)}
+    x: Polynomial = {((4, 1),): Fraction(1)}
+    plain = (0,) * 7
+    jet = Jet(((0, plain),), plain, 4, (0,), plain)
+    bound = Bound((1,), (0,), 0, 3, ({((2, 1),): Fraction(1)},), True)
+    return [
+        Atom("unknown", "y"),
+        Atom("unknown", "ys"),
+        Atom("jet", "F", members=(s,), jet=jet),
+        Atom("partials", members=(y,), bound=bound),
+        Atom("unknown", "x"),
+        Atom("partials", members=(x,), bound=bound),
+    ]
+
+
+def test_a_premise_at_a_point_finds_its_bound_there() -> None:
+    """At y := x the bound at y is the bound at x, found among the atoms, not left as it is (F3)."""
+    atoms = at_two_points()
+    claim = {(): Fraction(1), ((3, 1),): Fraction(-1)}
+    same = lambda a, b: formulas._vanishes(atoms, polynomials._add(a, b, -1))  # noqa: E731
+    found = points._instance(atoms, claim, {0: {((4, 1),): Fraction(1)}}, same)
+    assert found == {(): Fraction(1), ((5, 1),): Fraction(-1)}
+    with pytest.raises(Refused, match="needs a bound on partial derivatives that is not an atom"):
+        points._instance(atoms, claim, {0: {((4, 2),): Fraction(1)}}, same)
+
+
+def test_a_partial_is_rebuilt_at_the_members_by_finding_each_atom() -> None:
+    from totum.certificates.bounded_partials import _rebuilt
+
+    atoms = at_two_points()
+    same = lambda a, b: formulas._vanishes(atoms, polynomials._add(a, b, -1))  # noqa: E731
+    with pytest.raises(Refused, match="needs an atom at its members: write it"):
+        _rebuilt(atoms, {((2, 1),): Fraction(1)}, {1: {((4, 1),): Fraction(1)}}, {1}, same)
+
+
+def test_the_walks_read_a_bound_by_its_members_and_key_it_by_its_template() -> None:
+    """`_made_of`, `frees` and the keys go to a bound's members, and two bounds of one template
+    at other members have other keys and one template key (F4, F5)."""
+    atoms = at_two_points()
+    p_at_y: dict[Any, Fraction] = {((3, 1),): Fraction(1)}
+    assert polynomials._made_of(atoms, p_at_y) == {3, 0}
+    assert frees._Frees(atoms).atom(3) == frozenset({0})
+    keys = shapes._Keys(atoms)
+    assert keys.atom(3) != keys.atom(5)
+    bound_y, bound_x = atoms[3].bound, atoms[5].bound
+    assert bound_y is not None and bound_x is not None
+    assert shapes._template_key(atoms, bound_y) == shapes._template_key(atoms, bound_x)

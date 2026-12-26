@@ -58,6 +58,7 @@ from totum.prover.core.arithmetic import _Below as _Below
 from totum.prover.core.arithmetic import _multiply as _multiply
 from totum.prover.core.arithmetic import _power as _power
 from totum.prover.core.arithmetic import _written_out as _written_out
+from totum.prover.core.bounds import partials_at_most as partials_at_most
 from totum.prover.core.cases import _SIZES as _SIZES
 from totum.prover.core.cases import _a_case as _a_case
 from totum.prover.core.cases import _Case as _Case

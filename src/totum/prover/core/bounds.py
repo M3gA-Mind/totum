@@ -1,0 +1,271 @@
+"""A bound on every partial derivative of order a to b at once: `partials_at_most` (ADR 147).
+
+`partials_at_most(F(y), of=[y], orders=(0, 3), bound=1)` is the claim that F(y) and each of its
+partial derivatives in y through order 3 has a value and is at most 1 in size. It is one claim
+`1 - P >= 0`, where P is a name of its own: the largest size of those partial derivatives. P is
+written with a template, the formulas with each unknown in them put in by a fresh slot, and the
+unknowns themselves as its members (`_Table.bounded`), so that the second checker reads the
+partials in the slots, at the members, also where another statement puts formulas in.
+
+What may hold one, and how it is read, is the second checker's (`certificates/bounded_partials`):
+a claim of `show`, and a claim of `everywhere`, whose example meets each partial derivative of it
+in the range (`_instances_of`). Nothing here proves such a claim.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from fractions import Fraction
+from math import comb
+
+from totum.errors import ChemError
+from totum.prover.core.claims import Claim
+from totum.prover.core.fields import _differentiate
+from totum.prover.core.state import _PLAIN, _Name, _names
+from totum.prover.core.substitution import _Formal, _replaced
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _alone,
+    _formula,
+    _is_ordinary_name,
+    _named,
+    _parts_of,
+)
+from totum.prover.polynomials import Polynomial
+
+_HIGHEST = 32
+"""The highest order of a bound, as of a field (`certificates.atom_reader._HIGHEST_ORDER`)."""
+
+
+@dataclass(frozen=True, eq=False)
+class _Bounded:
+    """What a bound on partial derivatives is of: formulas of its slots, and where."""
+
+    slots: tuple[_Name, ...]
+    of: tuple[int, ...]
+    least: int
+    most: int
+    formulas: tuple[Unknown, ...]
+    members: tuple[Polynomial, ...]
+
+
+_bounds: dict[tuple[object, ...], _Name] = {}
+"""Each bound made so far, by what it is of, so that one claim made twice is one atom."""
+
+
+def partials_at_most(
+    formula: object, *, of: Sequence[object], orders: Sequence[int], bound: object
+) -> Claim:
+    """Claim that each partial derivative of `formula` in `of`, of the orders `orders = (a, b)`,
+    has a value and is at most `bound` in size.
+
+    `formula` is a formula, or a list of them, all in one unit. `of` are distinct unknowns without
+    a unit. With a = 0 the formula itself is among them. It is one claim, `bound - P >= 0`, that
+    `show` may make and `everywhere` may take for true, with an example that meets each partial
+    derivative in the range (ADR 147). At every point, the formula is a polynomial in its unknowns
+    and in fields at them. Nothing proves such a claim yet but a written proof.
+    """
+    formulas = list(formula) if isinstance(formula, (list, tuple)) else [formula]
+    if not formulas:
+        raise ChemError("say what the partial derivatives are of, as partials_at_most(F(y), ...)")
+    read = [_formula(one, partials=True) for one in formulas]
+    if any(one is None for one in read):
+        raise ChemError("say what the partial derivatives are of: formulas, as F(y) or 1 / y")
+    # A slope `partial(F(y), y)` is its jet: the formula of jets that it is, as a premise reads it.
+    tops = [
+        Unknown(one.top, one.below, one.dimension, needs=one.needs)
+        for one in read
+        if one is not None
+    ]
+    unit = tops[0].dimension
+    if any(one.dimension != unit for one in tops):
+        raise ChemError("the formulas of a bound on partial derivatives have one unit")
+    if not (
+        isinstance(orders, (list, tuple))
+        and len(orders) == 2
+        and all(type(n) is int for n in orders)
+        and 0 <= orders[0] <= orders[1] <= _HIGHEST
+    ):
+        raise ChemError(
+            f"the orders of a bound are a pair (a, b) of whole numbers, 0 <= a <= b <= {_HIGHEST}"
+        )
+    axes = []
+    for one in of:
+        name = _alone(one) if isinstance(one, Unknown) else None
+        if name is None or not _is_ordinary_name(name) or name in axes:
+            raise ChemError("a bound on partial derivatives is in distinct unknowns, as of=[y]")
+        if name.dimension != _PLAIN:
+            raise ChemError(
+                f"a bound on partial derivatives is in unknowns without a unit, not {name.text}"
+            )
+        axes.append(name)
+    if not axes:
+        raise ChemError("say in which unknowns, as of=[y]")
+    most = _formula(bound)
+    if most is None or most.dimension != unit:
+        raise ChemError("the bound of partial derivatives is a formula in their unit")
+    unknowns = [
+        name
+        for name in _all_names_in(*(part for one in tops for part in _parts_of(one)))
+        if _is_ordinary_name(name)
+    ]
+    for name in axes:
+        if name not in unknowns:
+            unknowns.append(name)
+    places = tuple(unknowns.index(name) for name in axes)
+    key = (
+        tuple((frozenset(one.top.items()), frozenset(one.below.items())) for one in tops),
+        places,
+        orders[0],
+        orders[1],
+        tuple(name.number for name in unknowns),
+    )
+    found = _bounds.get(key)
+    if found is None:
+        # Fresh slots for each bound: the slots of a template are its own (ADR 147).
+        slots = tuple(_named(f"{name.text}_slot", name.dimension) for name in unknowns)
+        put = {
+            name.number: Unknown({((slot.number, 1),): Fraction(1)}, {}, slot.dimension)
+            for name, slot in zip(unknowns, slots, strict=True)
+        }
+        # The template is the function of its slots that the formula is of its unknowns, where
+        # it has a value: so nothing is asked of a slot, as `ends` puts numbers in (`_Formal`).
+        template = tuple(
+            _replaced(one, put, specialize_jets=True, formal=_Formal()) for one in tops
+        )
+        members: tuple[Polynomial, ...] = tuple(
+            {((name.number, 1),): Fraction(1)} for name in unknowns
+        )
+        text = f"partials({', '.join(name.text for name in unknowns)})"
+        found = _named(text, unit)
+        found.bound = _Bounded(slots, places, orders[0], orders[1], template, members)
+        _bounds[key] = found
+    whole = Unknown({((found.number, 1),): Fraction(1)}, {}, unit)
+    return Claim(most - whole, ">=")
+
+
+def _split(claim: Claim) -> tuple[_Name, Unknown] | None:
+    """If a claim is B - P >= 0 with P a bound, P and B; else None."""
+    if claim.kind != ">=":
+        return None
+    top = claim.of.top
+    found = [
+        (monomial, number)
+        for monomial, number in top.items()
+        if any(_names[x].bound is not None for x, _ in monomial)
+    ]
+    if len(found) != 1:
+        return None
+    [(monomial, number)] = found
+    if number != -1 or len(monomial) != 1 or monomial[0][1] != 1:
+        return None
+    rest = {term: value for term, value in top.items() if term != monomial}
+    return _names[monomial[0][0]], Unknown(rest, claim.of.below, claim.of.dimension)
+
+
+def _holds_a_bound(claim: Claim) -> bool:
+    """Whether a claim holds a bound on partial derivatives."""
+    return any(_names[x].bound is not None for monomial in claim.of.top for x, _ in monomial)
+
+
+def _instances_of(
+    claim: Claim, with_examples: object, examples: object, known: object
+) -> list[Claim]:
+    """What an example has to meet of a claim `B - P >= 0` at every point, in the order in which
+    the second checker lists it (`bounded_partials._example_goals`): for each formula, each
+    multi-index up to its degree in the slots, `B - D >= 0` and `B + D >= 0`, D at the members;
+    and `B >= 0` once more if some multi-index in range is past some degree."""
+    assert callable(with_examples)
+    split = _split(claim)
+    if split is None:
+        raise ChemError("a bound on partial derivatives is claimed as bound - partials(...) >= 0")
+    name, rest = split
+    bounded = name.bound
+    assert isinstance(bounded, _Bounded)
+    most = with_examples(rest, examples, known)
+    put = {
+        slot.number: with_examples(Unknown(member, {}, slot.dimension), examples, known)
+        for slot, member in zip(bounded.slots, bounded.members, strict=True)
+    }
+    axes = [bounded.slots[place] for place in bounded.of]
+    found: list[Claim] = []
+    past = False
+    for formula in bounded.formulas:
+        example = with_examples(formula, examples, known)
+        if example.below:
+            raise ChemError("the example of a bound on partial derivatives is a polynomial")
+        degree = max(
+            (
+                sum(power for x, power in term if any(x == a.number for a in axes))
+                for term in example.top
+            ),
+            default=0,
+        )
+        top_order = min(bounded.most, degree)
+        past = past or bounded.most > degree
+        if top_order < bounded.least:
+            continue
+        if comb(len(axes) + top_order, len(axes)) > 100_000:
+            raise ChemError("the example of a bound has too many partial derivatives to meet here")
+        for index in _indices(len(axes), bounded.least, top_order):
+            value = example
+            for axis, count in zip(axes, index, strict=True):
+                for _ in range(count):
+                    value = _differentiate(value, axis)
+            at = _replaced(value, put, specialize_jets=True)
+            found += [Claim(most - at, ">="), Claim(most + at, ">=")]
+    if past:
+        found.append(Claim(most, ">="))
+    return found
+
+
+def _each_partial(claim: Claim) -> list[Claim]:
+    """A claim `B - P >= 0` as the conjunction that it is: `B - D >= 0` and `B + D >= 0` for each
+    formula and each multi-index in range, D at the members. So an exact example checks each
+    (`given._instance_counterexample`); a bound with more than 10,000 is not checked so."""
+    split = _split(claim)
+    if split is None:
+        raise ChemError("a bound on partial derivatives is claimed as bound - partials(...) >= 0")
+    name, most = split
+    bounded = name.bound
+    assert isinstance(bounded, _Bounded)
+    axes = [bounded.slots[place] for place in bounded.of]
+    count = len(bounded.formulas) * (
+        comb(len(axes) + bounded.most, len(axes))
+        - (comb(len(axes) + bounded.least - 1, len(axes)) if bounded.least else 0)
+    )
+    if count > 10_000:
+        raise ChemError(
+            f"a bound on {count} partial derivatives is too many to check at an example"
+        )
+    put = {
+        slot.number: Unknown(member, {}, slot.dimension)
+        for slot, member in zip(bounded.slots, bounded.members, strict=True)
+    }
+    found: list[Claim] = []
+    for formula in bounded.formulas:
+        for index in _indices(len(axes), bounded.least, bounded.most):
+            value = formula
+            for axis, many in zip(axes, index, strict=True):
+                for _ in range(many):
+                    value = _differentiate(value, axis, formal=True)
+            at = _replaced(value, put, specialize_jets=True, formal=_Formal())
+            found += [Claim(most - at, ">="), Claim(most + at, ">=")]
+    return found
+
+
+def _indices(n: int, least: int, most: int) -> list[tuple[int, ...]]:
+    """Each multi-index over n slots of an order from `least` to `most`, in the second checker's
+    order (`bounded_partials._indices`): by order, then with the first slot's count highest."""
+    found: list[tuple[int, ...]] = []
+    for order in range(least, most + 1):
+        found += _of_order(n, order)
+    return found
+
+
+def _of_order(n: int, order: int) -> list[tuple[int, ...]]:
+    if n == 1:
+        return [(order,)]
+    return [
+        (first, *rest) for first in range(order, -1, -1) for rest in _of_order(n - 1, order - first)
+    ]

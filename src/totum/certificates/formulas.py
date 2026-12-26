@@ -27,7 +27,16 @@ from collections.abc import Callable, Generator, Iterator, Sequence
 from fractions import Fraction
 from math import isqrt
 
-from .atoms import _ANALYTIC, _COMPLEX_GAMMA, Atom, _atoms_in, _jet_dependencies
+from .atoms import (
+    _ANALYTIC,
+    _BY_MEMBERS,
+    _COMPLEX_GAMMA,
+    _KINDS_READ,
+    _UNKNOWN_KIND,
+    Atom,
+    _atoms_in,
+    _jet_dependencies,
+)
 from .core import Monomial, Polynomial, Refused, _ask
 from .polynomials import (
     _add,
@@ -149,8 +158,9 @@ def _parts_reached(atoms: Sequence[Atom], atom: int) -> list[int]:
         # Only the value is a formula in the state; the rest is how it was checked.
         parts = list(_atoms_in(one.value))
         return parts + _window_parts(one) if one.opaque else parts
-    if one.kind in ("least", *_COMPLEX_GAMMA, "jet", "follow"):
+    if one.kind in _BY_MEMBERS:
         return [a for member in one.members for a in _atoms_in(member)]
+    _ask(one.kind in _KINDS_READ, _UNKNOWN_KIND)
     return list(_atoms_in(one.of))
 
 
@@ -259,6 +269,7 @@ _OPAQUE = frozenset(
         "jet",
         "follow",
         "least",
+        "partials",
         "exp",
         "log",
         "pi",
@@ -622,6 +633,8 @@ def _atom_rate(run: _Changes, atom: int, budget: _Budget | None) -> _Steps:
         return {}
     if one.kind == "least":
         raise Refused("the least of some numbers has no rate")
+    if one.kind == "partials":
+        raise Refused("a bound on partial derivatives has no rate")
     if one.kind == "integral" and one.between:
         # Its value was shown for the ends as they are, so nothing that it is made of may move.
         assert one.by is not None
@@ -642,6 +655,9 @@ def _atom_rate(run: _Changes, atom: int, budget: _Budget | None) -> _Steps:
             "an open integral depends on a name that changes in this motion",
         )
         return {}
+    # The kinds that are differentiated by what they are of, below: any other is refused, and not
+    # given the rate 0 of an empty `of` (ADR 147). A certified root has none, and is a constant.
+    _ask(one.kind in ("inverse", "exp", "log", "root", "box_root", *_ANALYTIC), _UNKNOWN_KIND)
     rate = yield one.of, budget
     if rate and one.kind == "inverse":
         rate = _times(_number(-1), _times_within(_power(_atom(atom), 2), rate, budget))
@@ -932,6 +948,9 @@ def _parts_for_a_value(atoms: Sequence[Atom], atom: int, budget: _Budget | None)
         return _atoms_in(one.of) if _square_root(one.of, spend) is not None else False
     if one.kind == "jet":
         return _jet_dependencies(one)
+    if one.bound is not None:
+        # A bound of polynomials in jets has a value wherever its members have one (ADR 147).
+        return _jet_dependencies(one) if one.bound.total else False
     return one.kind in _VALUED
 
 

@@ -353,6 +353,7 @@ from totum import other_side as other_side
 from totum import oxygen as oxygen
 from totum import ozone as ozone
 from totum import partial as partial
+from totum import partials_at_most as partials_at_most
 from totum import periodic_orbit as periodic_orbit
 from totum import ph as ph
 from totum import phase as phase

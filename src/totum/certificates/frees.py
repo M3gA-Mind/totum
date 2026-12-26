@@ -12,8 +12,8 @@ Trusts: the standard library, and the other modules of this folder. Nothing of t
 
 from collections.abc import Iterable, Sequence
 
-from .atoms import _COMPLEX_GAMMA, Atom, _atoms_in
-from .core import Polynomial
+from .atoms import _BY_MEMBERS, _KINDS_READ, _UNKNOWN_KIND, Atom, _atoms_in
+from .core import Polynomial, _ask
 from .formulas import _parts_reached
 from .printing import _by_parts
 from .work import _TERM, _current, _Kept, _pass_work, _spend
@@ -118,8 +118,9 @@ class _Frees(_Table[int]):
             if _by_parts(one):
                 inside += one.rates.values()
             return _atoms_in_all(*inside)
-        if one.kind in ("least", *_COMPLEX_GAMMA, "jet", "follow"):
+        if one.kind in _BY_MEMBERS:
             return _atoms_in_all(*one.members)
+        _ask(one.kind in _KINDS_READ, _UNKNOWN_KIND)
         return _atoms_in_all(one.of)
 
     def _made(self, atom: int) -> frozenset[int]:
@@ -136,8 +137,9 @@ class _Frees(_Table[int]):
                 bound |= one.rates.keys() | _atoms_in_all(*one.rates.values())
             ends = self._union(*one.at_from.values(), *one.at_to.values())
             return frozenset((self._union(*inside) - bound) | ends)
-        if one.kind in ("least", *_COMPLEX_GAMMA, "jet", "follow"):
+        if one.kind in _BY_MEMBERS:
             return frozenset(self._union(*one.members))
+        _ask(one.kind in _KINDS_READ, _UNKNOWN_KIND)
         return frozenset(self._union(one.of))
 
     def _union(self, *formulas: Polynomial) -> set[int]:
@@ -168,8 +170,13 @@ class _Fields(_Table[str]):
     """
 
     def _reached(self, atom: int) -> list[int]:
-        """What one atom depends on, as `_reachable` goes down from it."""
+        """What one atom depends on, as `_reachable` goes down from it, and the atoms of the
+        template of a bound on partial derivatives: the fields that it is of are named by its
+        words, and a premise that holds one names them (ADR 147, review F6)."""
         parts = _parts_reached(self.atoms, atom)
+        bound = self.atoms[atom].bound
+        if bound is not None:
+            parts = [*parts, *_atoms_in_all(*bound.formulas)]
         _spend(_TERM * (1 + len(parts)))
         return parts
 

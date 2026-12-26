@@ -13,7 +13,7 @@ Trusts: the standard library, and the other modules of this folder. Nothing of t
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 
-from .atoms import Atom, _atoms_in
+from .atoms import _KINDS_READ, _UNKNOWN_KIND, Atom, _atoms_in
 from .core import Claim, Json, Polynomial, _ask
 from .formulas import _change
 from .polynomials import _atom, _number, _put_atoms
@@ -51,7 +51,11 @@ def _instance(
             return put[number]
         if number in known:
             return known[number]
-        return _atom(number) if atoms[number].jet is None else None
+        one = atoms[number]
+        _ask(one.kind in _KINDS_READ, _UNKNOWN_KIND)
+        # A jet, and a bound on partial derivatives, are found again at the points (ADR 147):
+        # left as they are, each would be one free number at every instance.
+        return _atom(number) if one.jet is None and one.bound is None else None
 
     def put_in(a: Polynomial) -> _Step:
         """A formula with the points put in, each jet in it found first."""
@@ -75,11 +79,18 @@ def _instance(
             (
                 n
                 for n, atom in enumerate(atoms)
-                if atom.name == one.name
+                if atom.kind == one.kind
+                and atom.name == one.name
                 and atom.jet == one.jet
+                and atom.bound == one.bound
+                and len(atom.members) == len(arguments)
                 and all(same(a, b) for a, b in zip(atom.members, arguments, strict=True))
             ),
             None,
+        )
+        _ask(
+            found is not None or one.bound is None,
+            "a premise at that point needs a bound on partial derivatives that is not an atom here",
         )
         _ask(found is not None, "a premise at that point needs a jet that is not an atom here")
         assert found is not None

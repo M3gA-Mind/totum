@@ -558,6 +558,11 @@ class Unknown(OwnArithmetic):
                     continue
             elif name.follow is not None:
                 rate = _follow_change(name, rates, formal, _field_partial)
+            elif name.bound is not None:
+                raise ChemError(
+                    "a bound on partial derivatives has no rate: it is claimed in `show` or taken "
+                    "for true by `everywhere` alone"
+                )
             elif name.trig is not None:
                 rate = _wave_change(name, rates, formal=formal, field_partial=_field_partial)
             elif name.square is not None:
@@ -737,6 +742,7 @@ def _is_unknown(name: _Name) -> bool:
         and name.box_root is None
         and name.jet is None
         and name.follow is None
+        and name.bound is None
     )
 
 
@@ -872,6 +878,9 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                     waiting.extend(part for arg in name.jet.arguments for part in _parts_of(arg))
                 elif name.follow is not None:
                     waiting.extend(part for arg in name.follow.arguments for part in _parts_of(arg))
+                elif name.bound is not None:
+                    # Its members, and not its template, whose slots are its own (ADR 147).
+                    waiting.extend(name.bound.members)  # type: ignore[attr-defined]
                 else:
                     inside = (name.square, name.inverse, name.exp, name.log, name.analytic_of)
                     waiting += [a for a in inside if a is not None]
@@ -1204,6 +1213,7 @@ def _is_ordinary_name(name: _Name) -> bool:
         and name.box_root is None
         and name.jet is None
         and name.follow is None
+        and name.bound is None
     )
 
 

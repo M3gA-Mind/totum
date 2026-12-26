@@ -863,7 +863,13 @@ def _claimed_premises(
         for premise in inner.everywhere:
             if not premise.claimed:
                 continue
-            where, claims = _met(premise, dict(witnesses))
+            where, met = _met(premise, dict(witnesses))
+            claims = [claim for claim in met if not isinstance(claim, list)]
+            if len(claims) != len(met):
+                raise ChemError(
+                    "a bound on partial derivatives is not claimed of what same_for_all chooses, "
+                    "so far"
+                )
             where = [_put_into(claim, formulas) for claim in where]
             _now.given[:] = [*about, *where]
             proofs = tuple(_need(_put_into(claim, formulas), why) for claim in claims)
