@@ -96,6 +96,8 @@ proof.
   with no change and be left so. Nothing is said after events pile up, and `joined` does not take such a `lasts`. Its
   level takes no field, and a whole number in it is fixed. Inside `same_for_all`, a `when` of `so` names something
   that moves.
+- A [`goes` with an event](../goes.md#a-motion-with-an-event) has one, that has to happen, and assumes nothing of
+  what it steps. See [ADR 143](../../adr/0143-one-event-in-goes.md).
 - A step that [chooses](../every-case/lasts.md#events-that-choose) (`choose`) has at most eight guards, the same in
   every `choose` of its event, each a polynomial of plain unknowns with a rate or fixed, with `>=`, `<=`, `>` or `<`.
 - [`settles_at`](../every-case/in-the-end.md#approach-a-named-equilibrium) takes autonomous

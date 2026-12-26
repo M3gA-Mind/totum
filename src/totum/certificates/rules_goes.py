@@ -67,6 +67,10 @@ def _check_goes(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     elif "either_fixed" in by:
         _check_either_fixed(s, by, before)
     elif "either" in by:
+        # Its sides would need an argument of their own across the jumps (ADR 143).
+        _ask(
+            not s.events, "a motion with an event is not split by the whole life of a claim, so far"
+        )
         _check_either(s, by, before)
     else:
         _ask(False, "it shows one way, or splits the motions in two")

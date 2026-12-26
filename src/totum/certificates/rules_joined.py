@@ -18,6 +18,7 @@ from collections.abc import Callable, Sequence
 from .atoms import _atoms_in
 from .core import _MOTIONS, Claim, Json, Polynomial, _ask, _only
 from .endings import _CHAIN_SO
+from .events_in_goes import _ask_event_link, _below_at_first
 from .follows import _ask_none_defined
 from .formulas import _ask_held_still, _change, _unknowns, _unknowns_and_wholes, _vanishes
 from .moments import _Chain
@@ -240,7 +241,8 @@ def _check_links(s: Statement, data: Json, before: Sequence[Statement], kept: _K
     to the next kept in `kept`."""
     whole = [*s.given, *s.throughout]
     ever: list[Claim] = []
-    begun: list[Claim] = list(s.start)
+    # With the event of a "goes", its level is below zero at the start (ADR 143).
+    begun: list[Claim] = [*s.start, *_below_at_first(s)]
     now: list[Claim] = []
     followed: list[Polynomial] = []
     waits = False
@@ -336,8 +338,15 @@ def _check_links(s: Statement, data: Json, before: Sequence[Statement], kept: _K
             type(held) is bool and (cut is not None or not held),
             "a link has a field that is not read",
         )
-        # Its claims are of the motion with its events, which has to have them.
-        _ask(other.must is None, "it is about a motion with an event that this one does not have")
+        # Its claims are of the motion with its events, which has to have them. In the joined of a
+        # way of a "goes" with an event, a link is one with this event, or carries nothing that
+        # the event steps (ADR 143).
+        if s.events:
+            _ask_event_link(s, other, placed, advanced)
+        else:
+            _ask(
+                other.must is None, "it is about a motion with an event that this one does not have"
+            )
         # What follows only at some moments is not of every moment.
         always = other.always[: len(other.start)] if other.so_when else other.always
         if other.rule == "tells":
@@ -464,7 +473,9 @@ def _check_links(s: Statement, data: Json, before: Sequence[Statement], kept: _K
     # A claim at every moment may stop being true first, and the motion ends there. What is given
     # is about nothing that moves (`_check_fixed`), so it cannot. Nor can an unknown that no link
     # follows: `_carried` asks for each link. With `by` or `first`, the words say when it comes.
+    # With an event, the events may pile up before the goal: nothing says that it comes (m-3).
     s.sure = waits and sure and not s.throughout and s.by is None and s.first is None
+    s.sure = s.sure and not s.events
 
 
 def _ask_by_a_deadline(s: Statement) -> int:

@@ -207,7 +207,8 @@ at which all of `when` is ([ADR 131](../../adr/0131-claims-at-the-moments-at-whi
 
 - It is not in an answer from later, in what `goes` assumes, with `first`, or after moments one after another.
 - `when` holds no number that a motion defines. `abs` says the same only for a strict `when`.
-- No event in `goes` ties the moments of one motion together, as the time since the last or a count of them.
+- An [event in `goes`](../goes.md#a-motion-with-an-event) ties the moments of one motion together, as a count of
+  them; a `lasts` with it is a link only at the start of a way's joined, and nothing assumed names what it steps.
 
 ## Questions about how a motion goes
 
@@ -229,6 +230,7 @@ a `goes` from it that goes the other side, and a `lasts_for`
   of `each` takes away no atom of a claim that may have no value.
 - Numbers the same for all around what is asked are not done, nor a failing part that depends on the value of a way's
   numbers, nor a horizon from anything but `lasts_for`.
+- What is asked has no event, so far.
 - A question is no fact that another proof may use. The prover's `fails_at` refuses a point that gives a whole unknown
   its value, which the checker takes.
 

@@ -297,6 +297,14 @@ def _block_in_words(
     return lines
 
 
+_PILE_IN_GOES = (
+    "if events pile up at a moment, or an event is followed at once by another, the motion ends at "
+    "that moment, and nothing is said of it from that moment on"
+)
+"""The end of the life of a motion of "goes" with an event (ADR 143). A `lasts` shows that its
+event leaves its level, and prints the shorter line of ADR 117."""
+
+
 def _said(s: Statement) -> list[Polynomial]:
     """Every formula that the words of a statement may name, but for those of a method's proof."""
     said = [*s.rates.values(), *s.limits.values(), *([s.weight] if s.weight is not None else [])]
@@ -1120,8 +1128,13 @@ def _words(
             else:
                 which = "if no case before it is so"
             lines.append(f"the event's case {number + 1}, {which}: {made(own)}")
-        if s.must is not None:
+        if s.must is not None and s.rule != "goes":
             lines.append("if events pile up at a moment, nothing is said from that moment on")
+        elif s.must is not None:
+            # What a "goes" says of its motions depends on which state counts at an event, and a
+            # way that waits has to see that a pile ends the motion (ADR 143, the review's M-1).
+            lines.append("at the moment of an event, the values are what the event makes")
+            lines.append(_PILE_IN_GOES)
     # A bound is taken for true as what is given is, so it is said also where no proof used it. Two
     # proofs of one statement then read the same. One on the start of what moves says nothing later.
     moves = s.rates.keys() | s.steps.keys() | {atom for jump in s.events for atom in jump.moved()}

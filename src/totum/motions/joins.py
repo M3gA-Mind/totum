@@ -30,6 +30,7 @@ from totum.prover import (
     ONE,
     Assumption,
     Claim,
+    Jump,
     Link,
     Placed,
     Proof,
@@ -139,6 +140,9 @@ class _Told:
     named: Placed | None = None
     """In `joined`, the theorem that `comes` names: it is that one that waits, and no other. In a
     part of an ending or a way, None: the one theorem of the stretch that waits."""
+    event: Jump | None = None
+    """In a part of a way of a `goes` with an event (ADR 143): that event. A theorem is then a
+    `lasts` with it, at the start, or carries nothing that the event steps."""
 
     helps: Sequence[Help] = ()
     """Steps such as `ends` (ADR 126), which give facts at the state at a moment."""
@@ -503,6 +507,7 @@ def put_together(
     caller: CodeType | None = None,
     so: Sequence[Claim] = (),
     when: Sequence[Claim] = (),
+    event: Jump | None = None,
 ) -> tuple[Shown, list[str]]:
     """What `joined` does once it has read what it was told: what is shown, and what that assumes.
 
@@ -535,7 +540,7 @@ def put_together(
         told = _Told(
             changing, ever, _now.given[len(ever) :], helpers, by=by, first=first, given=fixed
         )
-        told.helps, told.caller = helps, caller
+        told.helps, told.caller, told.event = helps, caller, event
         # What has no rate in these has to be fixed: a deadline, and what may not jump.
         if by is not None:
             told.followed.append(by[1])
@@ -1130,7 +1135,9 @@ def _about_this_motion(
         raise ChemError("an existential return cannot be used for every start")
     _ask_premises_here(placed, shown)
     _check_placement(placed, shown)
-    if any(jump.level is not None for jump in shown.events):
+    if told.event is not None:
+        _ask_event_link(told, told.event, placed, shown)
+    elif any(jump.level is not None for jump in shown.events):
         raise ChemError(
             f"theorem '{placed.of.name}' is about a motion with an event that has to happen, and "
             "`joined` follows the motion without it"
@@ -1256,6 +1263,32 @@ def _by_its_deadline(told: _Told, placed: Placed, shown: Shown) -> Proof:
         return _need(Claim(late - due, ">="), why, told.helpers)
     finally:
         _now.given[:] = before
+
+
+def _ask_event_link(told: _Told, event: Jump, placed: Placed, shown: Shown) -> None:
+    """A theorem in a way of a `goes` with an event (ADR 143): a `lasts` with the same event, at
+    the start, or one that carries nothing that the event steps. `certificates/` checks the rest:
+    that each case steps what it carries as the event here does."""
+    stepped = set(event.steps) | set(event.chosen)
+    name = placed.of.name
+    if not shown.events:
+        carried = [*(shown.rates or {}), *shown.fixed, *placed.by]
+        if any(_mentions(_in_place_of(_names[n], placed), stepped) for n in carried):
+            raise ChemError(
+                f"theorem '{name}' follows the motion without its event, and carries what the "
+                "event steps: say it of the rest of the motion, or show it with the event"
+            )
+        return
+    [jump] = shown.events
+    if shown.rule != "lasts" or jump.level is None or event.level is None:
+        raise ChemError(f"theorem '{name}' has another event than this motion")
+    if told.later:
+        raise ChemError(
+            f"theorem '{name}' follows the motion with its event, and is taken only at the start, "
+            "where the level of the event is below zero"
+        )
+    if not _is_plain_zero(_replaced(jump.level, placed.by) - event.level):
+        raise ChemError(f"theorem '{name}' has another event than this motion")
 
 
 def _in_place_of(name: _Name, placed: Placed) -> Unknown:

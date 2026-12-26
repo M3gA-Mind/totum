@@ -346,6 +346,47 @@ these ways". A side yes prints "answer: yes, all of it is so".
   the way, needs the motion to go on until D; every other needs a motion that goes on for ever: a `lasts_for` whose
   time is a fresh unknown h, given only `h > 0`, and in no rate and no claim of its start.
 
+## A motion with an event
+
+`goes` takes one event that has to happen, which may [choose](every-case/lasts.md#events-that-choose)
+([ADR 143](../adr/0143-one-event-in-goes.md)). Its motions jump at the first moment after the start, and after each
+event, at which the level is not below zero:
+
+```python
+x, k, c = unknown("x"), unknown("k"), unknown("c")
+tick = event([(x, 0), (k, k + 1)], first=x - 1 >= 0)
+keeps_up = ending("the count keeps up with the clock", says(always=[k + 2 - c >= 0]))
+
+
+@theorem
+def it_keeps_up():
+    return goes(
+        [(x, 1), (k, 0), (c, 1)],
+        [x == 0, k == 0, c == 0],
+        [keeps_up],
+        events=[tick],
+        by=answers(keeps_up, [counting]),
+    )
+```
+
+Here `counting` is a `lasts` with the same event that shows `k + 1 + x - c >= 0` and `x <= 1`. The words say which
+state counts at an event, and that a pile of events ends the motion:
+
+```text
+at the first moment after the start at which x - 1 >= 0, and at the first after each event, an event happens, and at no other: x becomes 0, k becomes k + 1
+at the moment of an event, the values are what the event makes
+if events pile up at a moment, or an event is followed at once by another, the motion ends at that moment, and nothing is said of it from that moment on
+```
+
+A way is shown by three kinds of link. A `lasts` with this event, at the start of the way's joined: its level, guards
+and steps, put in, are these. A theorem about what the event does not step, as a `hits` of the clock alone, which may
+wait: what it follows has no jump. And an assumed part with `always`. Each assumption names nothing that the event
+steps: else it would be so of the state that each event makes, while a `lasts` with the event takes it for true just
+before, and a false way could be shown. A way says `always`, `once` (also `for_each`), and `so` with a `when` of what
+has no jump; no deadline, first moment or moments one after another. The level, its change and each guard are
+polynomials of unknowns, as a stated `goes` has no proof that they have a value. `either`, derivatives in the start,
+premises, numbers that a motion defines, and `same_for_all` around it are refused.
+
 ## Limits
 
 - Nothing builds on a `goes` but another `goes`: no `joined`, `comes_back`, or `goes_by` takes it, as its ways are true
@@ -362,6 +403,9 @@ these ways". A side yes prints "answer: yes, all of it is so".
 - A field in the rates of a `tangent` needs one order more than its derivatives in the rates of the derivatives
   ([ADR 138](../adr/0138-fields-in-the-rates-of-derivatives-in-the-start.md)); a moved start takes none. An assumption that names a field
   and nothing that moves may leave no field, and then the claim says nothing, which is true.
+- With an event: one, that has to happen; ways with no deadline, first moment or chain; assumptions of `always` that
+  name nothing that it steps; no `either`, no `same_for_all` around it; a `lasts` with it is a link only at the
+  start. So a proof that a count stops after some moment, as a body that leaves for good, cannot yet be written.
 - A question about a motion takes no way with a deadline, or with `so` after a moment; no chain whose first moment is
   by a deadline or says what is so up to it, and no failing place after a moment that is not a first moment;
   no `throughout` with `==` or `!=`; no premise, field or derivative in the start; and no number that a motion defines

@@ -563,9 +563,41 @@ def _stated(table: _Table, shown: Shown) -> dict[str, Any]:
         assumed = {"assuming": _endings(table, shown.assuming, False)} if shown.assuming else {}
         # What it says of the past (ADR 141), only when it says something.
         past = {"before": _endings(table, shown.past, False)} if shown.past else {}
-        return {**data, "ways": _endings(table, shown.endings), **assumed, **past, **exact}
+        # The one event (ADR 143): what it makes, and when. It has no proofs of its own.
+        events = {"events": _events_of(table, shown)} if shown.events else {}
+        return {
+            **data,
+            "ways": _endings(table, shown.endings),
+            **assumed,
+            **past,
+            **exact,
+            **events,
+        }
     assert shown.rule == "tells", shown.rule
     return {**data, "endings": _endings(table, shown.endings)}
+
+
+def _events_of(table: _Table, shown: Shown) -> list[dict[str, Any]]:
+    """The event of a "goes", as its file writes it: the shared steps, the choice, and the level."""
+    found = []
+    for jump in shown.events:
+        assert jump.level is not None
+        one: dict[str, Any] = {
+            "steps": [
+                [table.name(_names[n]), _data(table.formula(of))] for n, of in jump.steps.items()
+            ]
+        }
+        if jump.guards:
+            one["choose"] = {
+                "guards": [table.claim(guard) for guard in jump.guards],
+                "steps": [
+                    [table.name(_names[n]), [_data(table.formula(of)) for of in values]]
+                    for n, values in jump.chosen.items()
+                ],
+            }
+        one["first"] = _data(table.formula(jump.level))
+        found.append(one)
+    return found
 
 
 def _placed_in(method: dict[str, Any]) -> list[Any]:

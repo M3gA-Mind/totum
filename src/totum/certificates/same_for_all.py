@@ -123,6 +123,11 @@ def _ask_numbers(s: Statement, frees: _Frees, *, alone: bool = True) -> None:
     assert inner is not None
     if inner.follows:
         _ask_defined_numbers(s)
+    # A choice could make the level, or a guard, of a number alone (ADR 143): not yet argued.
+    _ask(
+        not (inner.rule == "goes" and inner.events),
+        "numbers the same for all are not around a `goes` with an event, so far",
+    )
     _ask_hypotheses_keep_a_value(s)
     outside = (s.given, s.always, s.start, s.throughout, s.goal, s.rates, s.fixed, s.witness)
     _ask(

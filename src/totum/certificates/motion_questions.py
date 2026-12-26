@@ -92,6 +92,8 @@ def _ask_motion_question(s: Statement) -> None:
     own = (s.given, s.always, s.start, s.throughout, s.goal, s.rates, s.fixed, s.endings)
     _ask(not any(own), "a question about a motion says all that it asks in what it asks")
     _ask(asked.rule == "goes", "a question about a motion asks how it goes, so far")
+    # Its sides would have to have the event too, and H to show that the events do not pile up.
+    _ask(not asked.events, "a question about a motion with an event has no sides yet")
     _ask(
         all(atom.kind != "box_root" and atom.name != "pi" for atom in s.atoms),
         "a question speaks of a root of a box or of an unknown named pi, which print as a free "

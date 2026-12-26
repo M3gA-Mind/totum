@@ -38,6 +38,7 @@ from .endings import (
     _read_moments,
     _read_past,
 )
+from .events_in_goes import _ask_goes_event
 from .follows import _IN_RATES, _check_definitions, _read_definitions
 from .formulas import _has_derivative_jet, _reachable, _unknowns
 from .lets import _read_lets
@@ -169,6 +170,7 @@ _FIELDS = {
     "goes": {
         *_MOTION,
         *("ways", "assuming", "before", "exact", "by", "tangent", "in_start", "follows"),
+        "events",
     },
     "no_closed_orbit": {*_MOTION, "weight", "proofs"},
     "there_is": {"witness"},
@@ -227,6 +229,8 @@ _PARTS = {
         "events",
         {"steps", "when", "proofs", "witness", "first", "value", "leaves", "choose", "cases"},
     ),
+    # The one event of a "goes" says what it does and when, and has no proofs (ADR 143).
+    "goes": ("events", {"steps", "choose", "first"}),
     "joined": (
         "links",
         {
@@ -837,8 +841,8 @@ def _read_claims(
         grows=grows if data["rule"] == "each_n" else None,
         time=time,
         root_at=data["at"] if data["rule"] == "root" and type(data.get("at")) is int else -1,
-        events=_read_events(data.get("events", []), atoms) if data["rule"] == "lasts" else [],
-        must=_read_must(data.get("events", []), n) if data["rule"] == "lasts" else None,
+        events=_read_events(data.get("events", []), atoms) if data["rule"] in _EVENTS else [],
+        must=_read_must(data.get("events", []), n) if data["rule"] in _EVENTS else None,
         endings=(
             _read_endings(data["endings"], atoms)
             if data["rule"] == "tells"
@@ -893,12 +897,14 @@ def _read_claims(
         statement.in_start = _check_in_start(statement)
     if statement.rule in _WHOLE_IN_MOTION:
         _ask_wholes_fixed(statement)
-    if statement.rule == "lasts":
+    if statement.rule in _EVENTS:
         _ask_events_move_what_has_a_rate(statement)
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
     if goes:
         _ask_how_it_goes(statement)
+        if statement.events:
+            _ask_goes_event(statement)
     if statement.moments:
         _ask_the_chain(statement)
     if statement.rule == "emerges":
@@ -958,6 +964,10 @@ def _read_point_witness(data: Json) -> dict[int, Fraction]:
         _ask(atom not in found, "a witness gives each unknown only once")
         found[atom] = _read_number(value, "a witness value is not exact")
     return found
+
+
+_EVENTS = ("lasts", "goes")
+"""The rules whose statements have events (ADR 117, ADR 143)."""
 
 
 _MOST_GUARDS = 8

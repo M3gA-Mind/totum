@@ -604,7 +604,7 @@ def _fill_places(statement: dict[str, Any], size: int) -> None:
         one
         for jump in statement.get("events", [])
         for entry in jump.get("cases", [jump])
-        for one in [*entry["proofs"], *entry.get("leaves", [])]
+        for one in [*entry.get("proofs", []), *entry.get("leaves", [])]
     ]
     for proof in placed:
         proof["into"] += [None] * (size - len(proof["into"]))

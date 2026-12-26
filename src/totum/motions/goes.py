@@ -17,6 +17,7 @@ from types import CodeType
 from totum.certificates.endings import _SURE_IN_A_WAY
 from totum.checking.evidence import assume, keep_shown, stating, use_theorem
 from totum.errors import ChemError
+from totum.motions.goes_events import _event_of_goes
 from totum.motions.joins import (
     Assumed,
     _by_the_deadline,
@@ -59,7 +60,7 @@ from totum.prover import (
 from totum.prover.core.placement import Help
 from totum.prover.core.premises import _taken_here
 from totum.prover.core.unknowns import _wholes_in
-from totum.prover.motion import InStartShown
+from totum.prover.motion import InStartShown, Jump
 from totum.prover.motions.follows import meeting
 from totum.prover.motions.tangents import _as_checked, _in_the_start
 
@@ -205,6 +206,8 @@ class _Ways(_Going):
 
     throughout: list[Claim] = field(default_factory=list)
     assumed: list[Ending] = field(default_factory=list)
+    event: Jump | None = None
+    """The event of the motion, if it has one (ADR 143): each link follows the motion with it."""
 
     def _part(
         self,
@@ -270,6 +273,7 @@ class _Ways(_Going):
                         when=part.when,
                         helps=helps,
                         caller=self.caller,
+                        event=self.event,
                     )
             except ChemError as error:
                 raise ChemError(f"{what}: {error}") from error
@@ -355,6 +359,7 @@ def goes(
     example: Sequence[object] = (),
     meets: Sequence[object] = (),
     before: Sequence[object] = (),
+    events: Sequence[object] = (),
 ) -> bool:
     """Show that each motion from a start goes one of some ways, for the rest of its life.
 
@@ -410,6 +415,12 @@ def goes(
     gives each of their proofs what `ends` says at the state, and a `lasts` with such a rate takes
     `ends` in its `using`. `example` names the start, and `meets` the theorems that show its claims
     there, as for `lasts`.
+
+    **An event** (ADR 143): `events=[event(steps, first=g >= 0)]`, one that has to happen, which
+    may `choose`. Each motion then jumps at the first moment after the start, and after each event,
+    at which g >= 0, and its life ends where the events pile up or one does not leave its level.
+    A way is shown by a `lasts` with the same event, from the start, and by theorems about what
+    the event does not step; what it assumes names nothing that the event steps.
     """
     caller = sys._getframe(1).f_code
     open_why = stating()
@@ -432,6 +443,7 @@ def goes(
     assumed = [_assumption(one) for one in _listed(assuming, "assuming", "assumptions")]
     past = [_assumption(one, "before") for one in _listed(before, "before", "parts of the past")]
     _ask_its_past(past, tangent)
+    jump = _event_of_goes(events, changing, nature, assumed, endings, tangent)
     if not isinstance(exact, bool):
         raise ChemError(f"`exact` is True or False, and not {exact!r}")
     numbers = {n for one in endings for part in one.parts for n in part.for_each}
@@ -453,7 +465,16 @@ def goes(
         )
     names = [_names[number] for number in sorted(still)]
     here = _Here(
-        changing, tuple(fixed), tuple(begun), tuple(nature), endings, assumed, exact, tangent, past
+        changing,
+        tuple(fixed),
+        tuple(begun),
+        tuple(nature),
+        endings,
+        assumed,
+        exact,
+        tangent,
+        past,
+        jump,
     )
     if open_why:
         if by is not None:
@@ -485,11 +506,21 @@ def goes(
                 waits,
                 throughout=nature,
                 assumed=assumed,
+                event=jump,
             )
+            if jump is not None:
+                # The level is below zero at the start, which the statement assumes (ADR 117).
+                assert jump.level is not None
+                going.begun = [*begun, Claim(-jump.level, ">")]
             record = going._answered(by, fixed)
         elif isinstance(by, EitherFixed):
             record = _split_fixed(by, here, still, caller)
         elif isinstance(by, Either):
+            if jump is not None:
+                raise ChemError(
+                    "a motion with an event is not split by the whole life of a claim, so far: "
+                    "its sides would need an argument across the jumps"
+                )
             record = _split(by, here, still, not_exact, caller)
         else:
             raise ChemError(
@@ -516,6 +547,7 @@ class _Here:
     exact: bool
     tangent: InStartShown | None = None
     past: list[Ending] = field(default_factory=list)
+    event: Jump | None = None
 
     def shown(self, still: set[int], method: object = None, open: str = "") -> Shown:
         """What is kept of it, with its proof or what is still to be shown."""
@@ -533,6 +565,7 @@ class _Here:
             method=method,
             open=open,
             in_start=self.tangent,
+            events=() if self.event is None else (self.event,),
         )
 
 

@@ -369,6 +369,9 @@ class _Method:
                 # Its proofs may give the numbers that a motion defines a value by `ends`, at a
                 # moment, as any joined (ADR 126). Those of the method itself do not.
                 follows=s.follows,
+                # The event of a "goes" (ADR 143): its links follow the motion with it.
+                events=s.events,
+                must=s.must,
             )
             _check_joined(one, proof, self.before)
             s.bounds |= one.bounds
@@ -626,11 +629,30 @@ def _claim_keys(keys: _Keys, claims: Iterable[Claim]) -> list[Key]:
     return [(kind, keys.formula(of)) for kind, of in claims]
 
 
-def _moves_alike(s: Statement, keys: _Keys) -> tuple[dict[str, Shape], set[Key]]:
-    """How a motion goes and where it begins, by the names of its unknowns. `keys` are those of
-    its atoms."""
+def _moves_alike(s: Statement, keys: _Keys) -> tuple[dict[str, Shape], set[Key], Key]:
+    """How a motion goes and where it begins, by the names of its unknowns, and its events (ADR
+    143): the level, each case's steps and the guards. `keys` are those of its atoms."""
     rates = {s.atoms[atom].name: keys.formula(rate) for atom, rate in s.rates.items()}
-    return rates, set(_claim_keys(keys, s.start))
+    return rates, set(_claim_keys(keys, s.start)), _events_key(s, keys)
+
+
+def _events_key(s: Statement, keys: _Keys) -> Key:
+    """The events of a statement, by the names of their unknowns and the keys of their formulas:
+    the level, each case's steps, and the guards. Only an event that has to happen is compared
+    (in `goes`, ADR 143), whose `when` the checker makes from its level,
+    so `when` is not compared: a `goes` has none written."""
+    level = None if s.must is None else keys.formula(s.must)
+    jumps = tuple(
+        (
+            tuple(
+                tuple(sorted((s.atoms[atom].name, keys.formula(of)) for atom, of in case.items()))
+                for case in jump.cases
+            ),
+            tuple(_claim_keys(keys, jump.guards)),
+        )
+        for jump in s.events
+    )
+    return level, jumps
 
 
 def _ending_key(keys: _Keys, ending: Ending) -> Key:
