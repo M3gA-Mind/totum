@@ -1587,3 +1587,27 @@ def test_a_bound_of_a_held_definition_is_refused_under_a_choice() -> None:
     a, b = (next(n for n, one in enumerate(atoms) if one.get("name") == name) for name in "ab")
     for data in _bounded_under_a_choice(statement, number, a, b):
         assert why(data).endswith(HELD)
+
+
+def test_two_bounds_alike_but_for_their_unit_are_two_bounds() -> None:
+    """A bound is made once for what it is of (`_bounds`), so one in metres must not take the
+    template of the same one without a unit: its example, checked by its partials, would then
+    subtract a length from a number (review of PR 989)."""
+    result = ran(
+        """
+        @theorem(example=[x == 0])
+        def plain():
+            with stated("x is at most 1 in size"):
+                return show(partials_at_most(x, of=[x], orders=(0, 0), bound=1))
+
+        @theorem(example=[x == 0])
+        def in_metres():
+            with stated("x metres is at most a metre in size"):
+                return show(
+                    partials_at_most(
+                        x * quantity("1 m"), of=[x], orders=(0, 0), bound=quantity("1 m")
+                    )
+                )
+        """
+    )
+    assert result.ok, [problem.message for problem in result.problems]

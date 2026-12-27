@@ -120,6 +120,8 @@ def partials_at_most(
         orders[0],
         orders[1],
         tuple(name.number for name in unknowns),
+        # Two formulas alike but for their unit are two bounds: the template keeps the unit.
+        unit,
     )
     found = _bounds.get(key)
     if found is None:
