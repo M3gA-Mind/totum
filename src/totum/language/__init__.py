@@ -124,6 +124,7 @@ from totum.numbers.tables import read_nist_levels as read_nist_levels
 from totum.prover import Field as Field
 from totum.prover import Motion as Motion
 from totum.prover import at_end as at_end
+from totum.prover import choose as choose
 from totum.prover import ends as ends
 from totum.prover import everywhere as everywhere
 from totum.prover import field as field

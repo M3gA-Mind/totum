@@ -219,6 +219,8 @@ def test_the_words_of_the_proofs_are_words_of_the_language() -> None:
         "taylor_bound",
         "field",
         "whether",
+        "partials_at_most",
+        "choose",
     ):
         assert getattr(language, word) is getattr(totum, word)
 
