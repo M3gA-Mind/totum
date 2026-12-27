@@ -1045,3 +1045,134 @@ def a_plasma_with_no_field_no_electrons_or_no_colour_is_refused():
         and light_stops_above_the_critical_density.applies(True, density, quantity("1 um"))
         and not light_stops_above_the_critical_density.applies(True, density, 0 * quantity("1 um"))
     )
+
+
+# How a fully ionized gas resists a current: Spitzer's resistivity and the Coulomb logarithm.
+_SPITZER = (
+    "Spitzer and Harm, Transport phenomena in a completely ionized gas, Phys. Rev. 89, 977"
+    " (1953), doi:10.1103/PhysRev.89.977, in the SI form of Wikipedia, Spitzer resistivity,"
+    " https://en.wikipedia.org/wiki/Spitzer_resistivity, read on 2026-12-28, with the Coulomb"
+    " logarithm of Vorberger and Gericke, arXiv:1307.6664, eq. 3"
+)
+_hbar = _constants.reduced_planck
+_SPITZER_FACTOR = 4 * sqrt(2 * pi) / 3
+
+
+def coulomb_logarithm(density, temperature, charge_number=1):
+    """ln Lambda = ln(1 + L^2 / (r^2 + l^2)) / 2, the log of how far over how near collisions count.
+
+    L is the electrons' Debye length, the farthest an ion's pull is felt; r = Z e^2 / (4 pi
+    eps0 k T) is how near a thermal electron comes to the ion, and l = hbar / sqrt(m k T) the
+    electron's wavelength, which takes over when it is the larger. When L is far the larger,
+    this is ln(4 pi n L^3), the log of the plasma parameter, for Z = 1.
+    """
+    _need("m^-3", density=density)
+    _need("K", temperature=temperature)
+    _need(None, charge_number=charge_number)
+    far = debye_length(density, temperature)
+    near = charge_number * _constants.coulomb * _e**2 / (_k * temperature)
+    wave = _hbar / sqrt(_m_e * _k * temperature)
+    return log(1 + far**2 / (near**2 + wave**2)) / 2
+
+
+def spitzer_resistivity(temperature, coulomb_log, charge_number=1):
+    """eta = 4 sqrt(2 pi) / 3 Z e^2 sqrt(m) ln Lambda / ((4 pi eps0)^2 (k T)^(3/2)), in ohm m.
+
+    It is the resistivity across a magnetic field; along a field, or with none, the page gives
+    about half as much for Z = 1 (a factor near 1 / 1.976).
+    """
+    _need("K", temperature=temperature)
+    _need(None, coulomb_log=coulomb_log, charge_number=charge_number)
+    # The square has a unit that is a square, (ohm m)^2, so its root can be taken.
+    rest = sqrt(_e**4 * _m_e / ((4 * pi * _eps) ** 4 * (_k * temperature) ** 3))
+    return _SPITZER_FACTOR * charge_number * coulomb_log * rest
+
+
+def _a_weakly_coupled_plasma(resistivity, temperature, coulomb_log, charge_number):
+    """The resistivity and the temperature are above zero, the charge is a whole number from 1
+    up, and the Coulomb logarithm is at least 5, so that far collisions outweigh near ones."""
+    try:
+        _need("ohm m", resistivity=resistivity)
+        _need("K", temperature=temperature)
+        _in(None, coulomb_log=coulomb_log)
+    except ChemError:
+        return False
+    whole = isinstance(charge_number, int) and not isinstance(charge_number, bool)
+    return whole and charge_number >= 1 and coulomb_log >= 5
+
+
+@law(when=_a_weakly_coupled_plasma, source=_SPITZER)
+def spitzer(resistivity, temperature, coulomb_log, charge_number):
+    """A fully ionized gas resists a current as Z ln Lambda / T^(3/2), whatever its density.
+
+    The resistivity and the temperature are above zero, the charge is a whole number from 1
+    up, and the Coulomb logarithm is at least 5, so that far collisions outweigh near ones.
+    Each electron is slowed by many small deflections from ions, summed from the nearest
+    approach out to the Debye length: that sum is the Coulomb logarithm, and the only place
+    the density enters. A hotter electron is deflected less, so a hot plasma conducts better.
+    This is the resistivity across a field (Spitzer's transverse value). The page gives values
+    of 5 to 15 for the logarithm in most plasmas; below 5 the plasma is too dense or cold for
+    many small deflections.
+    """
+    return agrees(resistivity, spitzer_resistivity(temperature, coulomb_log, charge_number))
+
+
+_EV = quantity("1 eV") / _k
+
+
+@theorem
+def a_plasma_at_one_electronvolt_resists_like_1_03e_4_ohm_metres_per_unit_logarithm():
+    """At 1 eV, Z = 1 and ln Lambda = 1 the formula gives 1.031e-4 ohm m, and it falls as T^(-3/2).
+
+    So 100 eV is a thousand times better a conductor, and Z = 2 doubles the resistivity.
+    """
+    one = spitzer_resistivity(_EV, 1)
+    return (
+        quantity("1.030e-4 ohm m") < one < quantity("1.032e-4 ohm m")
+        and agrees(spitzer_resistivity(100 * _EV, 1), one / 1000)
+        and agrees(spitzer_resistivity(_EV, 1, 2), 2 * one)
+    )
+
+
+@theorem
+def a_kiloelectronvolt_plasma_has_a_log_of_15_set_by_the_electron_wave():
+    """At 1e20 electrons per cubic metre and 1 keV, ln Lambda is 14.8 and eta is 4.8e-8 ohm m.
+
+    There the electron's wavelength, 8.7e-12 m, is longer than its nearest approach, 1.4e-12 m,
+    and sets the near end, so ln Lambda is 1.8 below ln(4 pi n L^3) = 16.6.
+    """
+    density, hot = quantity("1e20 m^-3"), 1000 * _EV
+    log_ = coulomb_logarithm(density, hot)
+    eta = spitzer_resistivity(hot, log_)
+    plain = log(3 * debye_number(density, hot))
+    return (
+        exact("14.7") < log_ < exact("14.9")
+        and exact("16.5") < plain < exact("16.7")
+        and quantity("4.7e-8 ohm m") < eta < quantity("4.9e-8 ohm m")
+        and spitzer(eta, hot, log_, 1)
+    )
+
+
+@theorem
+def far_collisions_give_the_log_of_the_plasma_parameter():
+    """At 1 eV and 1e18 per cubic metre, ln Lambda = 8.53, within 1% of ln(4 pi n L^3) = 8.55.
+
+    There the nearest approach, 1.4e-9 m, is five times the electron's wavelength, and the
+    Debye length over it is 4 pi n L^3, the plasma parameter, which is 3 times `debye_number`.
+    """
+    density = quantity("1e18 m^-3")
+    full = coulomb_logarithm(density, _EV)
+    plain = log(3 * debye_number(density, _EV))
+    return abs(full / plain - 1) < exact("0.01") and exact("8.4") < full < exact("8.7")
+
+
+@theorem
+def a_dense_cold_plasma_and_odd_charges_are_outside_spitzer():
+    """A logarithm below 5, a charge of 1/2 or True, and a resistivity with no unit are refused."""
+    warm, eta = 10 * _EV, quantity("1e-5 ohm m")
+    return (
+        not spitzer.applies(eta, warm, 4, 1)
+        and not spitzer.applies(eta, warm, 10, exact("0.5"))
+        and not spitzer.applies(eta, warm, 10, True)
+        and not spitzer.applies(exact("1e-5"), warm, 10, 1)
+    )

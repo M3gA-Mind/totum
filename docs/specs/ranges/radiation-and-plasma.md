@@ -45,3 +45,4 @@ These laws continue the [ranges catalog](../ranges.md#ranges-that-are-checked).
 | `the_field_leads_below_a_beta_of_one` | `plasma` | The pressure is above zero and the field is not zero, so the ratio means something. |
 | `electrons_run_away_above_the_critical_field` | `plasma` | The field, the density and the Coulomb logarithm are above zero. |
 | `light_stops_above_the_critical_density` | `plasma` | The density and the wavelength are above zero. |
+| `spitzer` | `plasma` | The resistivity and the temperature are above zero, the charge is a whole number from 1 up, and the Coulomb logarithm is at least 5, so that far collisions outweigh near ones. |
