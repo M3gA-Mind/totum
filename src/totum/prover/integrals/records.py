@@ -178,6 +178,7 @@ def _between_shown(one: _Integral) -> bool:
         found = False
         if ends is not None:
             _now.given[:] = _between_given(one, *ends)
+            # Nothing here puts a premise in at a point yet; this keeps a later search from it.
             _now.running = running | {one.by.number}
             found = _valued_between(one)
     finally:

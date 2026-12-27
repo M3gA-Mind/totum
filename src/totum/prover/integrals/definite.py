@@ -341,7 +341,8 @@ def _integral_between(
     saved, running = _now.given[:], _now.running
     try:
         # Only where the parameter is, and what says nothing of it, is given between the ends, and
-        # the parameter runs, so that no premise about it is read there.
+        # the parameter runs, so that no premise about it is read there. Nothing here puts a
+        # premise in at a point yet; this keeps a later search there from doing so.
         _now.given[:] = _between_given(record, *ends)
         _now.running = running | {name.number}
         try:

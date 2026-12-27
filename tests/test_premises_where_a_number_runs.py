@@ -167,6 +167,9 @@ def test_without_the_premise_inside_the_proof_does_not_add_up() -> None:
 
 
 def test_a_premise_is_not_differentiated_inside_an_increase_over_one_of_its_numbers() -> None:
+    """This pins where the refusal sits: before what `differentiated` asks of the claim. The claim
+    here is not an equation, so the file was refused before, in other words. The hole itself, an
+    equation of a premise about eps differentiated inside a run over eps, is `DIFFERENTIATED`."""
     file = _forged_rate()
     file.rest[2][6][0] = ["differentiated", 0, 0, [file.number("y")], [file.at("x")], []]
     assert _refused(file.data) == RUNS
@@ -299,14 +302,15 @@ F = field("F", "1", of=[y], order=1)
 def grows():
     with given(k > 0):
         with everywhere([F(y)**2 >= k**2], at=[y], where=[eps > 0], example=[(F, k)]):
-            return lasts([(x, 0), (z, 0)], [z + 1 > 0])
+            return lasts([(x, F(x)), (z, 0)], [z + 1 > 0])
 """
 
 
 def test_a_premise_is_not_read_where_a_number_of_where_it_holds_runs() -> None:
     """Its claim `F(y)^2 >= k^2` is not about eps, but where it holds is. For eps = -1 the premise
     says nothing of F, and F = 0 meets it. Inside `increases` over eps from 1 to 2, eps > 0, and
-    the claim at x would be read of that F too."""
+    the claim at x would be read of that F too: before, this file was taken, with `F(x)^2 >= k^2`
+    a fact there."""
     file = _File(WHERE)
     plain, one = _formula((1, {"eps": 1}), names=file), _formula((1, {}), names=file)
     inside = [
@@ -376,3 +380,113 @@ def test_the_prover_writes_no_premise_where_one_of_its_numbers_runs(
     with pytest.raises(NotWritten) as refused:
         Book().add(result.theorems[0])
     assert str(refused.value) == RUNS.removeprefix("grows: ")
+
+
+def _not_shown(source: str) -> str:
+    """What the prover says of a program it does not show."""
+    result = check(dedent(source), "runs.totum.py")
+    [problem] = result.problems
+    return problem.message
+
+
+HEAD = """
+x, z, y, eps, k, w = (unknown(name) for name in ("x", "z", "y", "eps", "k", "w"))
+F = field("F", "1", of=[y], order=1)
+"""
+
+# The false claim of FALLS, with the premises read in a run over w inside the run over eps.
+NESTED = (
+    HEAD
+    + """
+@theorem
+def falls():
+    with given(k > 0, k**2 <= eps**2):
+        with everywhere([F(y)**2 <= eps**2, F(y)**2 >= k**2], at=[y], example=[(F, k)]):
+            inner = increases(w * (eps**2 - k**2), by=w, start=0, end=1,
+                              using=[F(x)**2 <= eps**2, F(x)**2 >= k**2])
+            ramp = increases(eps**3 - 3 * k**2 * eps, by=eps, start=0, end=1, using=[inner])
+            return lasts([(x, 0), (z, 1 - 3 * k**2)], [z + 1 > 0], using=[ramp])
+"""
+)
+
+
+def test_the_prover_reads_no_premise_inside_a_run_inside_a_run_over_one_of_its_numbers() -> None:
+    """In the run over w, eps runs too, as the run over eps is around it."""
+    assert _not_shown(NESTED).startswith("'eps^2 - F(x)^2 >= 0' does not hold in every case")
+
+
+def test_the_prover_writes_no_premise_inside_a_run_inside_a_run_over_one_of_its_numbers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Its writer knows each number that runs around the run over w, and so refuses too."""
+    monkeypatch.setattr(premises, "_about_what_runs", lambda *_: False)
+    result = check(dedent(NESTED), "runs.totum.py")
+    assert result.ok, [problem.message for problem in result.problems]
+    with pytest.raises(NotWritten) as refused:
+        Book().add(result.theorems[0])
+    assert str(refused.value) == RUNS.removeprefix("grows: ")
+
+
+# `F(x)^2 >= k^2` is asked for inside `increases` over eps from 1 to 2, where eps > 0.
+WHERE_RUNS = (
+    HEAD
+    + """
+@theorem
+def grows():
+    with given(k > 0):
+        with everywhere([F(y)**2 >= k**2], at=[y], where=[eps > 0], example=[(F, k)]):
+            ramp = increases(eps, by=eps, start=1, end=2, using=[F(x)**2 >= k**2])
+            return lasts([(x, F(x)), (z, 0)], [z + 1 > 0], using=[ramp])
+"""
+)
+
+
+def test_the_prover_reads_no_premise_where_a_number_of_where_it_holds_runs() -> None:
+    """The premise holds only where eps > 0, for the one eps of the statement: so it is not read
+    where eps runs, and `F(x)^2 >= k^2` is not shown there. For eps = -1, F = 0 meets it."""
+    assert _not_shown(WHERE_RUNS).startswith("'- k^2 + F(x)^2 >= 0' does not hold in every case")
+
+
+# Inside `increases` over the point y of the premise, the premise at y is read.
+OVER_THE_POINT = (
+    HEAD
+    + """
+@theorem
+def grows():
+    with given(k > 0, k**2 <= eps**2):
+        with everywhere([F(y)**2 <= eps**2, F(y)**2 >= k**2], at=[y], example=[(F, k)]):
+            ramp = increases(y * (eps**2 - k**2), by=y, start=0, end=1,
+                             using=[F(y)**2 <= eps**2, F(y)**2 >= k**2])
+            return lasts([(x, 0), (z, eps**2 - k**2)], [z + 1 > 0], using=[ramp])
+"""
+)
+
+
+def test_the_prover_reads_a_premise_inside_a_run_over_its_point() -> None:
+    """A point stands for any number, so the premise holds at each y between the ends."""
+    lines = _words(_written(OVER_THE_POINT))
+    assert lines[3] == "z changes at the rate eps**2 - k**2"
+
+
+# A false claim: F = eps y and k = eps meet the premises and what is given, x does not move, and
+# z falls at the rate -(1 - k)^3 - k^3, which is -1/4 at k = 1/2. Before, the prover showed it,
+# reading `F'(x) - eps == 0`, the first premise differentiated, inside `increases` over eps.
+DIFFERENTIATED = """
+x, z, y, eps, k = (unknown(name) for name in ("x", "z", "y", "eps", "k"))
+F = field("F", "1", of=[y], order=2)
+
+@theorem
+def falls():
+    with given(k - eps == 0):
+        with everywhere([F(y) - eps * y == 0, F(y) - k * y == 0], at=[y], example=[(F, eps * y)]):
+            ramp = increases(-(eps - k)**3 / 3, by=eps, start=0, end=1,
+                             using=[partial(F(x), x) - k == 0, partial(F(x), x) - eps == 0])
+            return lasts([(x, partial(F(x), x) - k), (z, -(1 - k)**3 - k**3)], [z + 1 > 0],
+                         using=[ramp])
+"""
+
+
+def test_the_prover_differentiates_no_premise_where_one_of_its_numbers_runs() -> None:
+    assert _not_shown(DIFFERENTIATED).startswith(
+        "'- eps + F(x) jet (1,) == 0' does not hold in every case"
+    )

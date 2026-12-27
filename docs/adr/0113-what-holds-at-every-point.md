@@ -94,7 +94,7 @@ F. So a false `lasts` was checked: with the premises `F(y)^2 <= eps^2` and `F(y)
 the given hold, and z falls at the rate -2. The prover wrote that proof on its own from a program, too. Between the
 ends of an integral over eps, the same premises gave 1 / eps a value at each eps from -1 to 1.
 
-Since then each run knows every number that runs around it, its own and that of each run it is in. `at_point` and
+Now each run knows every number that runs around it, its own and that of each run it is in. `at_point` and
 `differentiated` refuse a claim of a premise whose unknowns, or those of its `where`, but its points, include one of
 them: "a premise at every point is about one value of each of its numbers: it is not read where one of them runs".
 A point may run: the premise at the point w, for each w between the ends, is the premise at each point. Another claim

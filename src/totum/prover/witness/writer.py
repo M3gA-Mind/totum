@@ -522,7 +522,8 @@ class _Writer:
         """
         assert isinstance(at.premise, Premise)
         if _about_what_runs(at.premise, at.which, self.runners):
-            # The search puts in no such premise (`_instances`); this is so for any other way.
+            # The search puts in no such premise (`premises._at_point`); this is so for any other
+            # way.
             raise NotWritten(_RUNS_HERE)
         number = next(n for n, one in enumerate(self.table.premises) if one is at.premise)
         values = [self.table.formula(value) for value in at.at]
