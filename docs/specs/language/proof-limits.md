@@ -271,9 +271,11 @@ numbers is a number of its arguments ([ADR 148](../../adr/0148-the-least-or-grea
 - Only with `at_time`: no window up to the first moment of an `until`, between events, or of a whole life.
 - Only in what `show` claims, also inside `same_for_all`: in no rule of a motion, rate, `given`, `when` or template
   of `partials_at_most`, and it has no rate, jet or derivative.
-- Only of a motion whose rates hold no number of another definition and no field, and only of its own unknowns.
+- Only of a motion whose rates, start and end hold no number of another definition and no field, and only of its own
+  unknowns.
 - Nothing says that a statement's own motion, from the definition's start, is on one side of it at each moment.
-- `over_window` cites a `lasts` alone (not a `joined`), with no events and no `when`.
+- `over_window` cites a `lasts` alone (not a `joined`), with no events and no `when`, and `in_window` a `lasts_for`
+  with no event: one with an event follows the motion with its jumps.
 
 ## Bounds on pi
 

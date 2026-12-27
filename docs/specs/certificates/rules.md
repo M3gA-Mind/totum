@@ -308,7 +308,7 @@ A definition with `timed` may have `extremes`, `[[name, "least" or "greatest", f
 `{"follow": [definition, null, arguments, null, k]}` is the k-th at the arguments: only in the claims of `numbers`.
 `["over", d, k, at, cited, names, given, start, which, window, values, rates]` cites a `lasts` about the motion as
 written, with nothing or exactly `-until >= 0` in `throughout`, and gives it a value, `sigma (m - c) >= 0` and
-`sigma (f(start) - m) >= 0`; `["inside", d, k, at, cited, names, given, start, which, late]` cites a `lasts_for` and
+`sigma (f(start) - m) >= 0`; `["inside", d, k, at, cited, names, given, start, which, late]` cites a `lasts_for` with no event and
 gives `sigma (c - m) >= 0` ([ADR 148](../../adr/0148-the-least-or-greatest-over-a-window.md)).
 
 ## One induction that rests on another

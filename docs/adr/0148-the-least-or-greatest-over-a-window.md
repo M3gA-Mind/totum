@@ -48,8 +48,8 @@ arguments, each atom of the kinds of `follow_keys._OWN`, at any depth, and in th
 is true (`follows._check_extremes`). So f has a value at every moment of x, and at s(A) where the rates do.
 
 **Rules of the definition** (`_check_extremes`): it is `timed` (a window up to the first moment of another `until`
-would need the moment before it); its rates hold no number of another definition and no field (the motion that a
-step cites is then of `_OWN` alone); each extreme has a plain name, not a function word, not the name of one of its
+would need the moment before it); its rates, start and end hold no number of another definition and no field (the
+motion that a step cites is then of `_OWN` alone); each extreme has a plain name, not a function word, not the name of one of its
 unknowns or arguments, and not that of another extreme. The prover's `follow(..., least=, greatest=)` asks the same,
 by the checker's own `_check_definition` (ADR 134).
 
@@ -73,7 +73,9 @@ gives the number at A a value and two facts, `sigma (m - c(A)) >= 0` and `sigma 
 **`["inside", d, k, at, cited, names, given, start, which, late]`** (`in_window`) needs the number to have its value
 already, and adds `sigma (c(A) - m) >= 0`, or `> 0` when Q is strict.
 
-- `cited` is a shown `lasts_for` about the motion as written, whose clock is the definition's.
+- `cited` is a shown `lasts_for` about the motion as written, with no event, whose clock is the definition's. A
+  `lasts_for` with an event ([ADR 144](0144-questions-with-events.md)) follows the motion with its jumps, and its
+  `at_end` is of the state after them, which the definition's motion, with none, never reaches.
 - `given` at A, `start` (but the clock) at s(A); `which` names a claim Q of its `at_end`, of the kind `>=`, `>` or
   `==` (a `!=` says nothing on one side), and c = f + sigma Q must be made of the arguments alone.
 - `late`: T(A) - h(A) >= 0, with h the time of the `lasts_for`.
@@ -141,8 +143,10 @@ the bound over the non-empty W(A) is a number m with sigma (m - c(A)) >= 0, and 
 sigma (f(s(A)) - m) >= 0. A strict P gives `>=` alone: the greatest lower bound of numbers above c may be c. The
 atoms of f(s(A)) get a value only after `rates` and `values` (review m4): each is in the rates or always has one.
 
-**`inside`.** The `lasts_for` starts at s(A) (its start, but the clock, holds there; its clock is the definition's and
-starts at 0). It shows that x goes on at least until the clock is h(A), and h(A) > 0 by its given, so h(A) < tau(A).
+**`inside`.** The `lasts_for` has no event, so it speaks of the motion that obeys the rates alone, as the definition's
+does; one with an event speaks of the motion that jumps, and would read the state after a jump as x(h) (the code
+review's B1, refused by name). It starts at s(A) (its start, but the clock, holds there; its clock is the definition's
+and starts at 0). It shows that x goes on at least until the clock is h(A), and h(A) > 0 by its given, so h(A) < tau(A).
 With `late`, h(A) <= T(A), so t = h(A) is in W(A). There sigma (c(A) - f(x(t))) = Q >= 0, strict if Q is, and
 sigma (f(x(t)) - m) >= 0 by what m is. They add up to the fact.
 
@@ -178,6 +182,11 @@ smooth; a jet of such a number has no `by` here, and `_read_follow` refuses one.
 number (`_number_at`, `_jets`, `_derivative_of`, `_at_the_end`, the prover's `entries`, which keeps it apart) compare
 an int unknown or `by`, which it lacks; those that key it compare `extreme_key`; those that differentiate refuse it.
 `Follow.unknown` is `int | None`, so mypy listed every reader that indexes the unknowns with it, and each now asks.
+A guard that is per word is not a kind test: `_cited` refuses a cited statement with events only for the `goes` of
+`ends` (ADR 144), so `over` and `inside` each ask it of what they cite, and so do the prover's two words. The other
+readers that cite a `lasts`, a `lasts_for` or a `goes` were read for it too: `ends` (its `goes`; its `first` is a
+`joined`, which has no events), `at_end`, a method's `arrives` and `stays`, which refuse events, a question, which
+takes one by ADR 144, and the links of `joined`, which refuse an event that has to happen.
 
 **Work** ([ADR 129](0129-bounded-work-for-every-check.md)). Each new pass is spent as any: `_check_extremes` once per
 definition, the step lookups by `_TERM` an atom, every made formula through `_carried`. A statement without extremes
@@ -210,7 +219,11 @@ programs of the wave-6 compare, the words and the work are those of the base, by
   moment at which it is reached, as a number; a refusal of a let name like an extreme's (review B42): names of
   ADR 136 are not asked against extremes, so far.
 - The prover does not look for `over_window` or `in_window` itself; they are given in `using`. It picks the first
-  claim of the cited theorem that has a formula of the arguments on its other side.
+  claim of the cited theorem that has a formula of the arguments on its other side. In two places it is stricter
+  than the second checker: it asks the cited theorem's fixed numbers to be among the arguments where the checker
+  asks them to be exactly those that are there, and it takes no other side that divides (`1/(1 + w^2)` less
+  itself), which the checker would take. Neither gives a false claim; a file that the checker would take may not
+  be written.
 - The site's reader of the five-part atom, `extremes` and the new line.
 
 ## Consequences

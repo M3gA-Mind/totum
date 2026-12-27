@@ -83,8 +83,8 @@ runs off, as w' = w^2 does at 1/w1, is open at that end, and the number still ha
 
 - The formula is made of the unknowns of the motion itself (the clock too, but not its derivatives in `along`) and
   the arguments, of the kinds that its rates are made of, each in its rates or with a value whatever is true.
-- A definition with a least or greatest ends at `at_time`, and its rates hold no number of another definition and no
-  field, so far.
+- A definition with a least or greatest ends at `at_time`, and its rates, start and end hold no number of another
+  definition and no field, so far.
 - It has no rate as its arguments move, as the moment at which it is reached may jump: so it is only in what `show`
   claims, also inside `same_for_all` around `show`. Every rule of a motion refuses it, and so does each place that
   differentiates a number: the rates of another definition, a bound on partial derivatives, a jet.
@@ -98,7 +98,7 @@ s(A), that the time is not below 0, and that the start, the time and the rates h
 number its value and two facts: m - c(A) >= 0, and f at s(A) less m is not below 0 (each the other way round for a
 greatest). A strict P still gives `>=`: the least of numbers above c may be c.
 
-`in_window(d, "m", at=A, by=thm)`, after it, cites a `lasts_for` whose clock is the definition's, with a claim Q at its
+`in_window(d, "m", at=A, by=thm)`, after it, cites a `lasts_for` with no event whose clock is the definition's, with a claim Q at its
 end of which f + Q (f - Q for a greatest) is a formula c of the arguments, and its time not past T(A). It gives
 c(A) - m >= 0, or > 0 if Q is strict.
 
