@@ -117,6 +117,24 @@ d x(t*)/d u1  = w_x + f_x * d t*/d u1
 For the ball the two terms cancel: every flight lands at 0, so `flight.y(u, h) [jet u1=1] == 0` is shown.
 With `at_time`, the moment moves only if tau is made of u1.
 
+## Derivatives of a higher order
+
+`follow(..., order=K)`, K from 2 to 12, lets a claim speak of the derivatives of the numbers through order K:
+`top.end(y, by=[v1, v1])(p, w)` is how the height at the top of a throw bends with the speed, the derivative twice in
+v1, with the moment moving too, printed `top.y(p, w) [jet v1=2]`. The list has one entry for each time it is
+differentiated, in any order: `by=[v1, y1, v1]` and `by=[y1, v1, v1]` are one number, `[jet y1=1, v1=2]`. The line of
+the numbers says "each has derivatives in its arguments through order K wherever it has a value", and each such index
+used has a line of its own. A motion that passes the checks of order 1 is smooth where its numbers have a value, so
+these are the ordinary partial derivatives there ([ADR 149](../../adr/0149-derivatives-of-any-order-of-numbers-a-motion-defines.md)).
+
+They are said, not shown: no step gives one a value yet, so a claim about one is open, as a stated goal. They need no
+tangents, are in no rate, in nothing given, and have no change where their arguments move; the step `jet` gives first
+derivatives alone, which still need their tangents. A motion of order 2 or more holds no field and no number of
+another motion, and is made of sums, products, roots, one over, waves, e, logs, atan and erf alone. A bound on its
+partial derivatives ([ADR 147](../../adr/0147-a-bound-on-every-partial-at-once.md)) may be of order up to K, of the
+number itself. An order above 12, or a derivative past the motion's order, is refused: "a derivative of order 4 of a
+number of a motion of order 3: declare order=4".
+
 ## In the rates of another motion
 
 A rate of `lasts`, `happens`, `hits`, `eventually` or `joined` may be such a number at formulas of the state:
@@ -278,5 +296,5 @@ start to that time, as `low.bound("m")(u, t)`: see [the least or greatest over a
 ## Not done
 
 `leaving` for a motion that starts on its level, a number of the motion's own future that keeps its value without
-derivatives, derivatives of higher order, `reaches` or `by` as what shows that the motion goes on, these numbers in
+derivatives, a value of a derivative of order 2 or more, `reaches` or `by` as what shows that the motion goes on, these numbers in
 what holds at every point, and `ends` of a definition whose rates hold another's numbers or a field.
