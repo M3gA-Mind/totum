@@ -1245,3 +1245,19 @@ def test_a_star_with_no_size_and_one_spun_past_break_up_are_refused() -> None:
     assert not stars.a_radiative_surface_darkens_with_its_gravity.applies(
         pull, polar, edge, fastest / 2, hot, 0 * hot
     )
+
+
+def test_isostasy_balances_columns_and_refuses_a_sinking_crust() -> None:
+    earth = use("earth_figure")
+    crust, mantle = quantity("2750 kg m^-3"), quantity("3300 kg m^-3")
+    root = earth.airy_root(quantity("1000 m"), crust, mantle)
+    assert root == quantity("5000 m")
+    assert earth.airy_isostasy(root, quantity("1000 m"), crust, mantle)
+    assert not earth.airy_isostasy.applies(root, quantity("1000 m"), mantle, crust)
+    assert earth.pratt_density(quantity("1000 m"), quantity("9000 m"), crust) == quantity(
+        "2475 kg m^-3"
+    )
+    with pytest.raises(ChemError, match="mantle must be denser than the crust"):
+        earth.airy_root(quantity("1000 m"), mantle, crust)
+    with pytest.raises(ChemError, match="water must be lighter than the crust"):
+        earth.airy_antiroot(quantity("1000 m"), crust, mantle, mantle)
