@@ -23,6 +23,7 @@ One file per area. Tests are deterministic and offline.
 | `test_ionosphere.py` | Knight's current along an auroral field line: how it grows with the drop and the mirror, and what it refuses. |
 | `test_kpz.py` | The Kardar-Parisi-Zhang exponents of a growing front: the line's three, the Galilean relation alpha + z = 2, and exponents outside the laws. |
 | `test_language.py` | The vocabulary of the language: elements, units, theorems, laws. |
+| `test_lattice_gases.py` | A tagged particle in the symmetric exclusion process on a line: its spread grows as the square root of time, the rate and the time enter only as their product, and what the program refuses. |
 | `test_laws_once_in_part.py` | Pascal, Gay-Lussac's volumes, Joule, and Beer and Lambert: cases that the library does not try itself, and what is refused. |
 | `test_library.py` | `use`, and that the whole library of laws in `src/lib/` checks. |
 | `test_library_edges.py` | Library programs at the edges of their range: bounds that must hold, and where they stop. |
