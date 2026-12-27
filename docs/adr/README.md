@@ -99,4 +99,4 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 
 [ADR 147](0147-a-bound-on-every-partial-at-once.md) lets one claim bound every partial derivative of order a to b at once, as an atom held only in `B - P >= 0`, read only as the finite conjunction it is, and teaches every walk over atoms to refuse a kind it does not know.
 
-[ADR 152](0152-examples-that-name-a-fields-value.md) lets an example name a field's value or jet wherever it names a case, held to the example of the field's premise at every point, lets a stated `show` hold a field's jets in its claim, and asks no checked instance of a stated claim about a number that a motion defines.
+[ADR 152](0152-examples-that-name-a-fields-value.md) lets an example name a field's value or jet wherever it names a case, held to the example of the field's premise at every point, lets a stated `show` hold a field's jets in its claim, and asks no checked instance of a stated claim of a defined number that no `meets` can serve.

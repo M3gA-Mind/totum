@@ -41,7 +41,7 @@ from totum.prover import (
     _unknown_evidence,
 )
 from totum.prover.branches import _Made, every_path, reached_by
-from totum.prover.core.given import _listed, _speaks_of_a_defined_number
+from totum.prover.core.given import _listed, _no_example_can_meet
 from totum.prover.core.unknowns import (
     _let,
 )
@@ -207,7 +207,9 @@ def theorem(
 
     A claim with a number that a motion defines cannot be worked out at an example (ADR 126):
     `meets` holds shown theorems about numbers that say it there, with the example's numbers put
-    in, as for `lasts`. A stated claim of such a number needs no example, as none can check it.
+    in, as for `lasts`. A stated claim needs no example where no `meets` can serve: of a number
+    of a definition that holds a field or another definition's number, or beside a derivative of
+    a field (ADR 152).
 
     An example may name a field's value or jet that the claim speaks of, as
     `partial(V(a), a) == 0` (ADR 152).
@@ -340,10 +342,12 @@ def theorem(
         # through time, so a theorem that shows nothing else cannot be given a checked instance:
         # it stays a gap, which the plan lists, as `stated` says.
         # A question that is stated has no side yet, so no example can check it either. Nor can
-        # one work out a number that a motion defines, which a stated claim about numbers speaks
-        # of: it holds at an example only as a theorem of `meets` says, and for some definitions
-        # no such theorem can be shown (ADR 146). So it needs none; an example that is given is
-        # checked above all the same (ADR 152).
+        # one check a stated claim about numbers that speaks of a number that a motion defines
+        # where no theorem of `meets` can serve: of a definition that holds a field or another
+        # definition's number, whose `ends` the second checker refuses (ADR 145, 146), or beside a
+        # derivative of a field, which the prover puts no numbers into. So it needs none, unless
+        # it takes premises at every point; an example that is given is checked all the same
+        # (ADR 152).
         only_methods = bool(shown) and all(
             isinstance(one, Shown)
             and (
@@ -352,7 +356,8 @@ def theorem(
                     or (
                         bool(one.open)
                         and (inside.inner or inside).rule == "numbers"
-                        and _speaks_of_a_defined_number((inside.inner or inside).always)
+                        and not (inside.inner or inside).everywhere
+                        and _no_example_can_meet((inside.inner or inside).always)
                     )
                     for inside in (one.under_one_choice or (one,))
                 )

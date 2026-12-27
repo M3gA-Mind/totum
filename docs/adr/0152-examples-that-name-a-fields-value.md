@@ -20,7 +20,8 @@ Three of them refused goals that can be said:
    derivatives"). The second checker reads such an open statement: rule "numbers", the jet in `always`.
 3. A stated `show` whose goal speaks of a number that a motion defines needs a theorem of `meets` to hold at an
    example (ADR 126). For a definition that holds a field, or another definition's numbers, `ends` is refused (ADR 145,
-   146), so no such theorem can be shown, and the theorem had no checked instance. A bound on partial derivatives of
+   146), so no such theorem can be shown, and the theorem had no checked instance. Nor can one be checked of a claim
+   that also holds a field's derivative. A bound on partial derivatives of
    such a number was worse: the example was asked a number for the defined number inside the bound.
 
 ## Decision
@@ -31,19 +32,39 @@ Three of them refused goals that can be said:
    the example's jets there: otherwise the example is refused in words, "the example gives F(b) jet (1,) the value 1/2,
    but the example of F at every point gives 0 there: give it that value". So the example field and the example
    state together meet all that is taken for true, and the guard says what it said before: there is such a motion.
-   `goes` and a theorem's example take derivatives of a field in the example too.
-2. **A stated `show` may hold a field's jets in its claim.** It is written as an open claim about numbers. What it
-   takes for true may hold a field's value, and not a derivative of one: the second checker reads a derivative premise
-   only with a residual, for a shown claim ("a field derivative premise needs a residual"), so the prover keeps its
-   refusal there ("partial derivatives must be shown in a claim about numbers"). A theorem that cites such a claim is
-   refused by the prover, which does not put formulas into a partial derivative.
-3. **A stated claim about numbers whose goal speaks of a number that a motion defines needs no checked instance**,
-   also inside a bound on partial derivatives, as a stated `tells` or `goes` needs none. With an example, it is still
-   checked there as ADR 126 says. A bound is taken apart into its partials first, so that the defined numbers inside
-   one are seen.
+   `goes` and a theorem's example take derivatives of a field in the example too. The field values are held to the
+   premises only once the case meets what is given, so an example of another way through a theorem is passed over.
+   A field at another field's value, as F at G(b), is at the case's value of G(b). A theorem's example is held to the
+   premises of its statement too, but no statement that a theorem's example checks has premises at every point until
+   a `show` can sit inside an `everywhere` block (W6-P): that half takes effect then.
+2. **A stated `show` may hold a field's jets in its claim**, also inside `same_for_all`. It is written as an open
+   claim about numbers. What it takes for true may hold a field's value, and not a derivative of one: the second
+   checker reads a derivative premise only with a residual, for a shown claim ("a field derivative premise needs a
+   residual"), so the prover keeps its refusal there ("partial derivatives must be shown in a claim about numbers").
+   A theorem that cites such a claim is refused by the prover, which does not put formulas into a partial derivative.
+3. **A stated claim about numbers needs no checked instance where no theorem of `meets` can serve it**, as a stated
+   `tells` or `goes` needs none. That is a claim that speaks of a number that a motion defines (also inside a bound on
+   partial derivatives) and either
+   - of a definition that holds a field or a number of another definition, whose `ends` the second checker refuses
+     (ADR 145, 146), so that no `meets` theorem can be shown; or
+   - beside a derivative of a field, as the prover puts no numbers into a formula built with a partial derivative
+     ("cannot substitute into a partial derivative in this proof").
+
+   A claim of a plain definition still needs its instance, with `meets`, as before. So does a stated claim under
+   premises at every point, and every claim that is shown. With an example, it is checked there as ADR 126 says. A
+   bound is taken apart into its partials first, so that the defined numbers inside one are seen.
 
 An example that names no field reads as before. What is given that speaks of a field, at an example that names none,
 is no case; it was a crash ("KeyError").
+
+## What it costs
+
+The checked instance catches a false goal at an example: a stated claim that the clock of a one-second flight reads 2
+at its end is refused for having none. For the claims of Decision 3 that catch is gone: such a claim, if false, is
+stated and printed, and stays open. What is given is still met, as `given` refuses a block in which no case is found,
+field values too. A claim that is shown still needs `meets`, and the second checker trusts no instance at all. The
+broader form, no instance for every stated claim of a defined number, was turned down: for a plain definition a
+`meets` theorem can be shown, and the instance is the only catch of a false goal there.
 
 ## Why it is sound
 

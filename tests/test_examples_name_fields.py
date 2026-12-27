@@ -285,20 +285,26 @@ def test_the_instance_of_a_claim_holds_a_named_value_to_its_premises() -> None:
     assert _instance_counterexample([a == 0, c == 1, V(a) == 1], given, goals) == (True, None)
 
 
-# --- 3. A stated claim about a number that a motion defines needs no checked instance. ---
+# --- 3. A stated claim of a defined number that no `meets` can serve needs no instance. ---
 
 THROW = """
-y, v, s, dy, dv = (unknown(n) for n in ("y", "v", "s", "dy", "dv"))
+y, v, s, dy, dv, z = (unknown(n) for n in ("y", "v", "s", "dy", "dv", "z"))
 u1, h1, h, w, C = (unknown(n) for n in ("u1", "h1", "h", "w", "C"))
+G = field("G", "1", of=[z], order=2)
 flight = follow("flight", [(y, v), (v, -1), (s, 1)], of=[u1, h1],
                 start=[(y, h1), (v, u1), (s, 0)], clock=s, at_time=1,
                 along=[(u1, [(y, dy), (v, dv)])])
+pushed = follow("pushed", [(y, v), (v, -1 + G(y)), (s, 1)], of=[u1, h1],
+                start=[(y, h1), (v, u1), (s, 0)], clock=s, at_time=1)
+p, q, r, p1, q1 = (unknown(n) for n in ("p", "q", "r", "p1", "q1"))
+lofted = follow("lofted", [(p, flight.end(y)(q, q1)), (q, 0), (r, 1)], of=[p1, q1],
+                start=[(p, 0), (q, p1), (r, 0)], clock=r, at_time=1)
 
 
 @theorem
 def a_slow_throw_stays_low():
     with given(h > 0, C > 0, w > 0, 1 - w > 0, 1 - h > 0):
-        with stated("the height after one second, and its slope in the speed, are at most C"):
+        with stated("the height after one second is at most C"):
             return show(CLAIM)
 
 
@@ -310,18 +316,50 @@ def trivial():
 
 
 @pytest.mark.parametrize(
+    ("claim", "printed"),
+    [
+        # A definition that holds a field: the second checker refuses its `ends` (ADR 146).
+        ("C - pushed.end(y)(w, h) >= 0", "pushed.y(w, h)"),
+        # A definition whose rates hold another's number: its `ends` is refused too (ADR 145).
+        ("C - lofted.end(p)(w, h) >= 0", "lofted.p(w, h)"),
+        # A derivative of a field beside the number: the prover puts no numbers into it.
+        ("C - flight.end(y)(w, h) * partial(G(h), h) >= 0", "flight.y(w, h)"),
+    ],
+)
+def test_a_stated_claim_no_meets_can_serve_needs_no_instance(claim: str, printed: str) -> None:
+    """No example of these can be checked, as no theorem of `meets` can be shown for it: the
+    stated claim is written without an example, as a stated `goes` is, and the checker prints it."""
+    words = said(written(THROW.replace("CLAIM", claim), "[]"))["a_slow_throw_stays_low"]
+    assert words[-1].startswith("so: "), words
+    assert printed in words[-1], words
+
+
+@pytest.mark.parametrize(
     "claim",
     [
-        "C - flight.end(y)(w, h) >= 0",
+        "flight.end(s)(w, h) - 2 >= 0",
         "partials_at_most(flight.end(y)(w, h), of=[w], orders=(0, 1), bound=C)",
     ],
 )
-def test_a_stated_claim_about_a_defined_number_needs_no_instance(claim: str) -> None:
-    """No case works out the height of a throw: the stated claim is written without an example,
-    as a stated `goes` is, and the second checker prints it."""
-    words = said(written(THROW.replace("CLAIM", claim), "[]"))["a_slow_throw_stays_low"]
-    assert words[-1].startswith("so: "), words
-    assert "flight.y(w, h)" in words[-1], words
+def test_a_stated_claim_of_a_plain_definition_still_needs_its_instance(claim: str) -> None:
+    """Of a plain definition, `meets` can serve, so the instance is still asked: it catches the
+    false claim that the clock reads 2 after one second (review X1)."""
+    found = problems(THROW.replace("CLAIM", claim), "[]")
+    assert any("has no checked instance" in one for one in found), found
+
+
+def test_a_shown_claim_on_a_stated_one_still_needs_its_instance() -> None:
+    """A claim that is shown from the stated one is not stated itself, so it is asked its instance
+    (review X3)."""
+    text = THROW.replace("CLAIM", "C - pushed.end(y)(w, h) >= 0").replace(
+        "@theorem\ndef trivial",
+        "@theorem\ndef higher():\n"
+        "    with given(h > 0, C > 0, w > 0, 1 - w > 0, 1 - h > 0):\n"
+        "        return show(2 * C - pushed.end(y)(w, h) >= 0, using=[a_slow_throw_stays_low])\n"
+        "\n\n@theorem\ndef trivial",
+    )
+    found = problems(text, "[]")
+    assert any("unproved theorem 'higher'" in one and "no checked instance" in one for one in found)
 
 
 def test_an_example_of_a_claim_about_a_defined_number_is_still_checked() -> None:
@@ -332,3 +370,79 @@ def test_an_example_of_a_claim_about_a_defined_number_is_still_checked() -> None
     ).replace("CLAIM", "partials_at_most(flight.end(y)(w, h), of=[w], orders=(0, 1), bound=C)")
     found = problems(text, "[h == Fraction(1, 2), C == 1, w == Fraction(1, 2)]")
     assert any("as no theorem of `meets` shows it there" in one for one in found), found
+
+
+# --- 4. Fields at a field's value, the order of the checks, and numbers the same for all. ---
+
+
+def test_an_example_names_a_field_at_another_fields_value() -> None:
+    """F at the point G(b): F's example is 0 there, whatever G(b) is, and G has no example, so its
+    value is any number (review X2: this was a KeyError)."""
+    text = SPRING.replace(
+        'F = field("F", "1", of=[y], order=1)',
+        'F = field("F", "1", of=[y], order=1)\nG = field("G", "1", of=[y], order=1)',
+    ).replace("a - F(b) == 0]", "a - F(G(b)) == 0]")
+    example = "[c == 1, x == 0, v == 0, a == 0, b == 0, G(b) == 3, F(G(b)) == 0]"
+    words = said(written(text, example))["a_spring_pushed_by_a_small_force_keeps_its_push_small"]
+    assert any("F(G(b))" in line for line in words), words
+    found = problems(
+        text, example.replace("F(G(b)) == 0", "F(G(b)) == 1").replace("a == 0", "a == 1")
+    )
+    assert any("but the example of F at every point gives 0 there" in one for one in found), found
+
+
+def test_an_example_of_another_way_is_passed_over_not_refused() -> None:
+    """An example that does not meet what this way through a theorem is given is of another way:
+    it is passed over, before its field values are held to a premise (review X5)."""
+    from totum import everywhere, field, partials_at_most, unknown
+    from totum.prover.core.given import _instance_counterexample
+
+    a, c, y = unknown("a"), unknown("c"), unknown("y")
+    V = field("V", "1", of=[y], order=1)
+    low = everywhere(
+        [partials_at_most(V(y), of=[y], orders=(0, 0), bound=c)], at=[y], example=[(V, 0)]
+    ).premise
+    example = [a == 0, c == 1, V(a) == Fraction(1, 2)]
+    assert _instance_counterexample(example, [c > 2], [c - V(a) >= 0], (low,)) == (False, None)
+
+
+SOME_BOUND = """
+a, c, y, k, C = (unknown(n) for n in ("a", "c", "y", "k", "C"))
+V = field("V", "1", of=[y], order=1)
+
+
+@theorem(example=EXAMPLE)
+def some_bound_on_the_slope():
+    with given(k > 0):
+        with stated("some C bounds the slope"):
+            return same_for_all([C], of=[k], show=lambda: show(C - partial(V(a), a) >= 0))
+
+
+@theorem
+def trivial():
+    with given(c > 0):
+        return show(c**2 > 0)
+"""
+SOME_EXAMPLE = "[a == 0, k == 1, C == 1, partial(V(a), a) == 0]"
+
+
+def test_numbers_the_same_for_all_around_a_stated_slope() -> None:
+    """`same_for_all` around a stated `show` with a field's jet: the checker prints it (X6)."""
+    words = said(written(SOME_BOUND, SOME_EXAMPLE))["some_bound_on_the_slope"]
+    assert words == [
+        "given: k > 0",
+        "there is a number C, made of k alone, with which all that follows is so",
+        "field V of (y) through order 1",
+        "so: C - V(a) [jet y=1] >= 0",
+    ]
+
+
+def test_a_slope_past_the_order_inside_numbers_the_same_for_all_is_refused() -> None:
+    """A forged file: the jet in the claim inside `same_for_all` is of order 2, past V's order 1."""
+    forged = copy.deepcopy(written(SOME_BOUND, SOME_EXAMPLE))
+    statement = forged["statements"][0]
+    [jet] = [one["jet"] for one in statement["atoms"] if "jet" in one and one["jet"]["index"][0]]
+    jet["index"] = [2]
+    assert why(forged).endswith(
+        "a jet index exceeds the field's declared order or has an invalid count"
+    )

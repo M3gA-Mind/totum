@@ -262,7 +262,10 @@ def _held_to_premises(case: _Case, premises: Sequence[Premise]) -> None:
         name = _names[number]
         if name.jet is None or id(name.jet.field) not in examples:
             continue
-        there = _replaced(_example_value(name, examples, {}), put, True)
+        # A jet at a point that another jet gives, as F at G(b), is at the case's value of that
+        # one, which is held itself where its field has an example.
+        others = {one: put[one] for one in case if one != number and _names[one].jet is not None}
+        there = _replaced(_example_value(name, examples, others), put, True)
         if set(there.top) - {ONE} or there.below:
             raise ChemError(
                 f"the example names {name.text}, and the example of {name.jet.field._name} at "
@@ -384,12 +387,14 @@ def _case_for_example(
         return None
     if any(_names[number].jet is not None for number in case) and not _consistent_jets(case):
         raise ChemError("the example gives different values for the same jet entry at one point")
-    if premises:
-        _held_to_premises(case, premises)
     if not _is_met(given, case):
         return None
     if defined and not _met_by_theorems(defined, case):
         return None
+    if premises:
+        # Only once the case meets what is given: one that does not is of another way through
+        # the theorem, and is passed over, not refused (ADR 152).
+        _held_to_premises(case, premises)
     if any(claim.of._has_partial for claim in example):
         # Check the derivative where the example puts it. A retained domain can involve
         # a coordinate that has disappeared from the normalized assignment.
@@ -413,10 +418,34 @@ def _with_each_partial(claims: Sequence[Claim]) -> list[Claim]:
     ]
 
 
-def _speaks_of_a_defined_number(claims: Sequence[Claim]) -> bool:
+def _no_example_can_meet(claims: Sequence[Claim]) -> bool:
     """Whether a claim speaks of a number that a motion defines, also inside a bound on partial
-    derivatives: no exact case can work it out (ADR 126, 152)."""
-    return any(_defines(one) for one in _with_each_partial(claims))
+    derivatives, that no example can be shown to meet (ADR 152).
+
+    No exact case works out a number that a motion defines: an example meets a claim of one only
+    as a theorem of `meets` says, with the example's numbers put in (ADR 126), and such a theorem
+    is shown with `ends`. That cannot be for a claim of a number of a definition that holds a
+    field or a number of another definition, as the second checker refuses `ends` of it (ADR 145,
+    146). Nor for a claim that also holds a derivative of a field, as the prover puts no numbers
+    into a formula built with a partial derivative.
+    """
+    for one in _with_each_partial(claims):
+        names = _all_names_in(one.of.top, *(key.base for key in one.of.below))
+        defined = [name.follow.definition for name in names if name.follow is not None]
+        if not defined:
+            continue
+        if one.of._has_partial and any(
+            name.jet is not None and any(name.jet.index) for name in names
+        ):
+            return True
+        for definition in defined:
+            held = [*definition.rates.values(), *definition.start.values(), definition.until]
+            inside = _all_names_in(*(part for formula in held for part in _parts_of(formula)))
+            if any(formula.has_field for formula in held) or any(
+                other.follow is not None for other in inside
+            ):
+                return True
+    return False
 
 
 def _instance_counterexample(
