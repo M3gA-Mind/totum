@@ -508,6 +508,18 @@ REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
         "radius must be a quantity in m",
     ),
     ("seeping_flow", lambda p: p.carman_permeability(1, quantity("1 mm")), "between 0 and 1"),
+    ("glowing_molecules", lambda p: p.franck_condon(-1, 0), "Huang-Rhys factor must be"),
+    ("glowing_molecules", lambda p: p.franck_condon(1, -1), "a whole number from 0"),
+    (
+        "glowing_molecules",
+        lambda p: p.franck_condon(1, True),
+        "`quanta` must be a number, not True",
+    ),
+    (
+        "glowing_molecules",
+        lambda p: p.huang_rhys(quantity("1 pm"), quantity("1 kg"), quantity("0 s^-1")),
+        "must be above zero",
+    ),
     ("seeping_flow", lambda p: p.bundle_permeability((), quantity("1 m^2")), "a bundle needs"),
     (
         "seeping_flow",

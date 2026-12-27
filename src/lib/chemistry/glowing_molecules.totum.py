@@ -620,3 +620,118 @@ def dyes_too_far_apart_to_touch_are_refused():
         and not law.applies(inside, strength, quantity("0 nm"), radii)
         and forster_transfer.applies(exact("1/2"), quantity("5 nm"), quantity("5 nm"))
     )
+
+
+# The vibronic lines: how a jump between two electronic states shares its light among the
+# vibrations of the molecule.
+_FRANCK_CONDON = (
+    "Zhang et al., Determining the molecular Huang-Rhys factor via scanning-tunneling-microscopy"
+    "-induced luminescence, Phys. Rev. A 109, 042817 (2024), doi:10.1103/PhysRevA.109.042817,"
+    " arXiv:2311.04543, eqs. 14 and 15; the same factor is eq. 1 of Wang et al., Phys. Rev. B"
+    " 92, 041403 (2015), doi:10.1103/PhysRevB.92.041403"
+)
+_fc_constants = use("constants")
+
+
+def _whole(n):
+    if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+        raise ChemError("the number of quanta must be a whole number from 0")
+
+
+def _share(s):
+    plain = isinstance(s, int | type(exact(1))) or (
+        isinstance(s, type(_PER_SECOND)) and s.dimension == (_PER_SECOND / _PER_SECOND).dimension
+    )
+    if isinstance(s, bool) or not plain or s < 0:
+        raise ChemError("the Huang-Rhys factor must be a plain number from 0")
+
+
+def huang_rhys(displacement, mass, angular_frequency):
+    """S = m omega q^2 / (2 hbar): how far the excited state's well sits from the ground's, in
+    units of the vibration's zero-point spread (eq. 15). `displacement` is q."""
+    for name, value, unit in (
+        ("displacement", displacement, "m"),
+        ("mass", mass, "kg"),
+        ("angular frequency", angular_frequency, "s^-1"),
+    ):
+        if value.dimension != quantity(f"1 {unit}").dimension:
+            raise ChemError(f"the {name} must be a quantity in {unit}")
+    if not (mass.value > 0 and angular_frequency.value > 0):
+        raise ChemError("the mass and the angular frequency must be above zero")
+    return mass * angular_frequency * displacement**2 / (2 * _fc_constants.reduced_planck)
+
+
+def franck_condon(factor, quanta):
+    """|<0|n>|^2 = e^-S S^n / n!: the share of the light in the line that leaves n quanta."""
+    _share(factor)
+    _whole(quanta)
+    ways = 1
+    for k in range(2, quanta + 1):
+        ways *= k
+    return exp(-factor) * factor**quanta / ways
+
+
+def _cold_and_shifted(share, factor, quanta):
+    """The Huang-Rhys factor is a number from 0, and the quanta a whole number from 0.
+
+    The molecule starts with no quanta in the mode, as when it is cold (eq. 14 assumes this),
+    and the two wells have the same frequency and differ only by a shift.
+    """
+    try:
+        _share(factor)
+        _whole(quanta)
+    except ChemError:
+        return False
+    return True
+
+
+@law(when=_cold_and_shifted, source=_FRANCK_CONDON)
+def franck_condon_factor(share, factor, quanta):
+    """From the lowest level, the line that leaves n quanta carries e^-S S^n / n! of the light.
+
+    The vibration is harmonic and has the same frequency in both electronic states, whose wells
+    are shifted by q; S is the Huang-Rhys factor. The shares make a Poisson spread: they add
+    to 1, their mean is S, and each line is S / n times the one before. The line at n quanta
+    sits n hbar omega from the zero-phonon line, below it in emission and above in absorption.
+    """
+    return agrees(share, franck_condon(factor, quanta))
+
+
+@theorem
+def the_vibronic_shares_add_to_one_and_average_s_quanta():
+    """For S = 5/2 the shares of the lines with 0 to 40 quanta add to 1, and their mean number
+    of quanta is 5/2, both within 1e-12. Each line is S / n times the one before, so the
+    brightest is at n = 2, below S. With S = 0 the whole light is in the zero-phonon line."""
+    s = exact("5/2")
+    shares = [franck_condon(s, n) for n in range(41)]
+    total = sum(shares)
+    mean = sum(n * x for n, x in enumerate(shares))
+    steps = all(agrees(shares[n], shares[n - 1] * s / n) for n in range(1, 8))
+    brightest = shares[2] > shares[1] and shares[2] > shares[3]
+    return (
+        abs(total - 1) < exact("1e-12")
+        and abs(mean - s) < exact("1e-12")
+        and steps
+        and brightest
+        and franck_condon(0, 0) == 1
+        and franck_condon(0, 3) == 0
+        and franck_condon_factor(shares[2], s, 2)
+        and not franck_condon_factor(shares[3], s, 2)
+        and not franck_condon_factor.applies(shares[2], -s, 2)
+        and not franck_condon_factor.applies(shares[2], s, exact("1/2"))
+    )
+
+
+@theorem
+def a_shift_of_one_zero_point_spread_gives_s_of_one_half():
+    """The zero-point spread of a mode is sqrt(hbar / (m omega)). A shift of exactly that much
+    gives S = 1/2 (eq. 15), and twice as far gives S = 2: S grows as the square of the shift.
+    For a C=C stretch, 1600 per cm with a reduced mass of 6 Da, the spread is 5.9 pm."""
+    mass = quantity("6 Da")
+    omega = 2 * pi * _fc_constants.speed_of_light * quantity("1600 cm^-1")
+    spread = sqrt(_fc_constants.reduced_planck / (mass * omega))
+    return (
+        agrees(huang_rhys(spread, mass, omega), exact("1/2"))
+        and agrees(huang_rhys(2 * spread, mass, omega), 2)
+        and quantity("5.8 pm") < spread < quantity("6.0 pm")
+    )

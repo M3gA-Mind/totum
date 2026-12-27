@@ -72,3 +72,4 @@ has the same bound. These are model bounds with universal certificates.
 | `el_sayed_rule` | `glowing_molecules` | The indicated singlet rung has a positive same-orbital triplet crossing rate and its orbital-changing triplet crossing rate is at least ten times as large. |
 | `forster_transfer` | `glowing_molecules` | The Foerster radius and the distance are above zero, and the efficiency is from 0 to 1. |
 | `exchange_transfer_falls_off_exponentially` | `glowing_molecules` | The strength and the sum of the radii are above zero, and the separation is above zero and no more than a nanometre, where the orbitals still reach. |
+| `franck_condon_factor` | `glowing_molecules` | The Huang-Rhys factor is a number from 0, and the quanta a whole number from 0. |
