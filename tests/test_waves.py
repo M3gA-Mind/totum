@@ -1041,6 +1041,8 @@ _HOLDING_X: dict[str, list[Any]] = {
     "by": [0],
     "against": [0],
     **{ends: [{0: {}}, {1: _X}] for ends in ("rates", "at_from", "at_to")},
+    # A bound's template, whose formulas are of atoms (ADR 147).
+    "bound": [certificates.atoms.Bound(slots=(1,), of=(0,), least=0, most=0, formulas=(_X,))],
 }
 """For each field that can hold another atom, ways in which it holds the unknown x, atom 0."""
 
