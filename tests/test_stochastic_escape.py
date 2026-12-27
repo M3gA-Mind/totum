@@ -2,7 +2,7 @@
 
 import pytest
 
-from totum import ChemError, exact, quantity, use
+from totum import ChemError, agrees, exact, quantity, use
 
 
 def test_walkers_need_a_spring_an_interval_and_a_kind_of_end() -> None:
@@ -14,3 +14,19 @@ def test_walkers_need_a_spring_an_interval_and_a_kind_of_end() -> None:
         fluct.mean_first_passage(5 * um, 4 * um, d)
     with pytest.raises(ChemError, match="fold, pitchfork or transcritical"):
         fluct.recovery_rate(exact(1), "hopf")
+
+
+def test_a_record_sampled_twice_as_often_is_twice_as_correlated_in_log() -> None:
+    """exp(-gamma dt): halving dt halves the log of the lag-one autocorrelation; a recovery rate
+    of zero is refused by the law and by the function, with a message."""
+    fluctuations = use("fluctuations")
+    law = fluctuations.slowing_down_raises_autocorrelation
+    gamma, dt = exact("1/50"), exact(2)
+    alpha = fluctuations.lag_correlation(gamma, dt)
+    half = fluctuations.lag_correlation(gamma, dt / 2)
+    assert agrees(half**2, alpha)
+    assert law(alpha, gamma, dt)
+    assert not law(half, gamma, dt)
+    assert not law.applies(alpha, 0 * gamma, dt)
+    with pytest.raises(ChemError, match="rate must be above zero"):
+        fluctuations.lag_correlation(0 * gamma, dt)

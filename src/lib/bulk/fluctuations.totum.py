@@ -525,3 +525,84 @@ def near_its_end_a_stable_state_slows_down_and_spreads():
         and recovery_rate(near, "fold") < recovery_rate(far, "fold")
         and exact("0.999") < lag < 1
     )
+
+
+# The early warning. A record taken every dt of a state that is pulled back at rate gamma is a
+# chain x_{n+1} = alpha x_n + noise, with alpha = exp(-gamma dt): the correlation of the settled
+# walker a lag dt apart over its variance (Grebenkov, eqs. 4-5). As the end of the state nears,
+# gamma falls to zero (`recovery_rate`), so alpha climbs toward 1 and the variance D / gamma
+# grows: the record remembers its last value longer and wanders further. Rising autocorrelation
+# and variance are the warnings proposed for ecosystems and climate (Scheffer et al. 2009; Kuehn,
+# section 9, item 9 of section 1).
+_WARNING = (
+    _KUEHN + ", section 9; Scheffer et al., Early-warning signals for critical transitions, "
+    "Nature 461, 53 (2009), doi:10.1038/nature08227; " + _GREBENKOV
+)
+
+
+def lag_correlation(rate, interval):
+    """alpha = exp(-gamma dt): how alike a settled record is to itself one sample later."""
+    _need_above_zero(rate=rate, interval=interval)
+    return exp(-rate * interval)
+
+
+def _sampled_while_stable(correlation, rate, interval):
+    """The state is still pulled back, gamma above zero, and the samples are a time above zero
+    apart. At gamma = 0 the state has reached its end and has no settled record to sample."""
+    return rate > 0 * rate and interval > 0 * interval
+
+
+@law(when=_sampled_while_stable, source=_WARNING)
+def slowing_down_raises_autocorrelation(correlation, rate, interval):
+    """The lag-one autocorrelation of a record of a stable state, sampled every dt, is
+    exp(-gamma dt), and it rises toward 1 as the recovery rate gamma falls toward its end.
+
+    Approximate: the state is linear about its rest, as an Ornstein-Uhlenbeck walker, and the
+    record is long enough to have settled; the pull back changes slowly against dt. A real record
+    estimates alpha with an error that shrinks only as one over the root of its length, so one
+    record may show the rise or not (Kuehn, section 9).
+    """
+    return agrees(correlation, lag_correlation(rate, interval))
+
+
+@theorem
+def a_sampled_spring_is_a_chain_whose_variance_is_d_over_gamma():
+    """Sampled every dt, the walker of `ou_stationary_variance` is x_{n+1} = alpha x_n + noise,
+    with the noise's variance that of a walker let go from a fixed place for dt,
+    (D / gamma)(1 - alpha^2). The chain's settled variance, noise / (1 - alpha^2), is then D /
+    gamma again, at gamma of 1/2, 1/20 and 1/2000."""
+    d, dt = exact(1), exact(1)
+    for gamma in (exact("1/2"), exact("1/20"), exact("1/2000")):
+        alpha = lag_correlation(gamma, dt)
+        noise = ou_variance(dt, gamma, d)
+        if not (
+            agrees(noise, d / gamma * (1 - alpha**2))
+            and agrees(noise / (1 - alpha**2), d / gamma)
+            and agrees(alpha, ou_correlation(dt, gamma, d) / ou_correlation(0 * dt, gamma, d))
+        ):
+            return False
+    return True
+
+
+@theorem
+def autocorrelation_climbs_toward_one_as_a_pitchfork_nears():
+    """Before a pitchfork gamma = mu: from mu = 1/10 to 1/1000, sampled at dt = 1, alpha rises
+    from 0.905 to 0.999, and the variance a hundredfold. Before a fold, gamma = 2 sqrt(mu), the
+    rise is slower: alpha at mu = 1/1000 is only 0.939. The law refuses the end itself,
+    gamma = 0."""
+    dt, law = exact(1), slowing_down_raises_autocorrelation
+    far, near = (
+        recovery_rate(exact("1/10"), "pitchfork"),
+        recovery_rate(exact("1/1000"), "pitchfork"),
+    )
+    fold = recovery_rate(exact("1/1000"), "fold")
+    return (
+        exact("0.904") < lag_correlation(far, dt) < exact("0.905")
+        and exact("0.999") < lag_correlation(near, dt) < 1
+        and exact("0.938") < lag_correlation(fold, dt) < exact("0.939")
+        and agrees(ou_correlation(0 * dt, near, 1) / ou_correlation(0 * dt, far, 1), 100)
+        and law(lag_correlation(near, dt), near, dt)
+        and not law(lag_correlation(far, dt), near, dt)
+        and law.applies(lag_correlation(near, dt), near, dt)
+        and not law.applies(exact(1), 0 * near, dt)
+    )

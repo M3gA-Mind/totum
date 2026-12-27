@@ -13,6 +13,7 @@ description: Ranges for overdamped thermal motion, equilibrium linear response, 
 | `classical_voltage_fluctuation` | `fluctuations` | The highest frequency is so low that h f is below a fiftieth of k T. |
 | `ou_stationary_variance` | `fluctuations` | The pull back toward the middle and the diffusion are both above zero. |
 | `interval_escape` | `fluctuations` | The interval and the diffusion are above zero, and the walker starts inside it. |
+| `slowing_down_raises_autocorrelation` | `fluctuations` | The state is still pulled back, gamma above zero, and the samples are a time above zero apart. At gamma = 0 the state has reached its end and has no settled record to sample. |
 | `kramers_escape` | `fluctuations` | Positive mobility, thermal energy and curvature magnitudes, with the barrier above the thermal energy. |
 | `fluctuation_dissipation` | `fluctuations` | Positive time lag and thermal energy in classical equilibrium linear response. |
 | `green_kubo` | `fluctuations` | Positive thermal energy for a stationary equilibrium state in the linear response limit. |
