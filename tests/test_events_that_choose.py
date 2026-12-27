@@ -413,7 +413,7 @@ _PROVER_READERS = {
     "motions/comebacks.py": 1,
     "motions/goes.py": 1,
     "motions/goes_events.py": 4,
-    "motions/joins.py": 5,
+    "motions/joins.py": 6,
     "language/choices.py": 7,
 }
 """How many times each module of the prover, of `motions/` and of `language/` names the events of
