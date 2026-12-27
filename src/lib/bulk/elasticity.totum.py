@@ -1177,3 +1177,117 @@ def a_steel_strip_30_cm_long_rings_at_9_hertz_and_its_overtone_is_not_a_harmonic
             first, young, width * stubby**3 / 12, density, width * stubby, quantity("10 mm"), 1
         )
     )
+
+
+# The catenary: a chain that hangs under its own weight between two supports.
+_CATENARY = (
+    "Ito, Lambert W function and hanging chain revisited, arXiv:1809.07047 (2018),"
+    " doi:10.48550/arXiv.1809.07047, eqs. 7 to 11"
+)
+_hanging_calculus = use("calculus")
+
+
+def catenary_parameter(weight, span, horizontal_tension):
+    """beta = rho g d / (2 T_h): how deeply the chain hangs, from its weight per length rho g,
+    the span d between the supports and the horizontal pull T_h (eq. 8)."""
+    for name, value, unit in (
+        ("weight per length", weight, "N/m"),
+        ("span", span, "m"),
+        ("horizontal tension", horizontal_tension, "N"),
+    ):
+        if value.dimension != quantity(f"1 {unit}").dimension or not value.value > 0:
+            raise ChemError(f"the {name} must be a quantity in {unit} above zero")
+    return weight * span / (2 * horizontal_tension)
+
+
+def catenary_height(span, beta, x):
+    """y(x) = d / (2 beta) (cosh((2x - d) beta / d) - cosh beta): the chain's height below the
+    supports, which are at x = 0 and x = d at the same height (eq. 9)."""
+    return span / (2 * beta) * (cosh((2 * x - span) * beta / span) - cosh(beta))
+
+
+def catenary_length(span, beta):
+    """l = (d / beta) sinh beta: the length of chain between the supports (eq. 10)."""
+    return span / beta * sinh(beta)
+
+
+def catenary_sag(span, beta):
+    """h = (d / beta) sinh^2(beta / 2): how far the lowest point hangs below the supports."""
+    return span / beta * sinh(beta / 2) ** 2
+
+
+def _a_hanging_chain(length, span, weight, horizontal_tension):
+    """The weight per length, the span and the horizontal tension are above zero, in N/m, m, N.
+
+    The supports are at one height, and the chain neither stretches nor resists bending.
+    """
+    try:
+        catenary_parameter(weight, span, horizontal_tension)
+    except ChemError, AttributeError:
+        return False
+    return True
+
+
+@law(when=_a_hanging_chain, source=_CATENARY)
+def catenary(length, span, weight, horizontal_tension):
+    """A chain hanging between supports at one height is a catenary of length (d / beta) sinh beta.
+
+    With beta = rho g d / (2 T_h), every link is pulled by its neighbours along the chain and down
+    by its weight, so y'' = (rho g / T_h) sqrt(1 + y'^2) (eq. 7); its solution is a cosh (eq. 9),
+    the length is (d / beta) sinh beta (eq. 10) and the sag is (d / beta) sinh^2(beta / 2). An arch
+    of the same shape turned upside down stands in pure compression.
+    """
+    beta = catenary_parameter(weight, span, horizontal_tension)
+    return agrees(length, catenary_length(span, beta))
+
+
+@theorem
+def the_hanging_chain_obeys_its_balance_of_forces_and_sags_as_sinh_squared():
+    """In units of the span, with beta = 1/2, the shape solves y'' = 2 beta sqrt(1 + y'^2) at
+    x = 1/5, 1/2 and 4/5 (eq. 7 with rho g / T_h = 2 beta / d), and is 0 at both supports. Its
+    lowest point, at x = 1/2, is (1 / beta) sinh^2(beta / 2) below them."""
+    beta = exact("1/2")
+
+    def shape(x):
+        up = _hanging_calculus.exponential((2 * x - 1) * beta)
+        down = _hanging_calculus.exponential(-(2 * x - 1) * beta)
+        return ((up + down) / 2 - cosh(beta)) / (2 * beta)
+
+    balanced = True
+    for at in (exact("1/5"), exact("1/2"), exact("4/5")):
+        (x,) = _hanging_calculus.variables(at, order=2)
+        y = shape(x)
+        slope = _hanging_calculus.derivative(y, 0).value
+        bend = _hanging_calculus.derivative(y, 0, 0).value
+        balanced = balanced and agrees(bend**2, (2 * beta) ** 2 * (1 + slope**2)) and bend > 0
+    ends = catenary_height(1, beta, 0), catenary_height(1, beta, 1)
+    return (
+        balanced
+        and agrees(ends[0], 0)
+        and agrees(ends[1], 0)
+        and agrees(-catenary_height(1, beta, exact("1/2")), catenary_sag(1, beta))
+    )
+
+
+@theorem
+def a_tight_chain_sags_as_a_parabola_and_a_heavy_one_does_not():
+    """A chain of 1 kg per metre across a 100 m span, pulled at 1000 N, has beta = 0.490, is
+    104.1 m long and sags 12.51 m: 2% more than the parabola rho g d^2 / (8 T_h) gives. Pulled
+    50 times harder, beta = 0.01, and the parabola is right to 1e-5. Weightless chain is refused."""
+    weight = quantity("1 kg/m") * _constants.standard_gravity
+    span = quantity("100 m")
+    beta = catenary_parameter(weight, span, quantity("1000 N"))
+    length, sag = catenary_length(span, beta), catenary_sag(span, beta)
+    parabola = weight * span**2 / (8 * quantity("1000 N"))
+    tight = catenary_parameter(weight, span, quantity("49033.25 N"))
+    tight_parabola = weight * span**2 / (8 * quantity("49033.25 N"))
+    return (
+        exact("0.490") < beta < exact("0.491")
+        and quantity("104.0 m") < length < quantity("104.1 m")
+        and quantity("12.50 m") < sag < quantity("12.52 m")
+        and exact("1.01") < sag / parabola < exact("1.03")
+        and abs(catenary_sag(span, tight) / tight_parabola - 1) < exact("1e-5")
+        and catenary(length, span, weight, quantity("1000 N"))
+        and not catenary(span, span, weight, quantity("1000 N"))
+        and not catenary.applies(length, span, 0 * weight, quantity("1000 N"))
+    )

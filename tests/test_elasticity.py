@@ -150,3 +150,19 @@ def test_a_beams_tone_needs_positive_quantities_and_a_slender_beam() -> None:
     assert not elasticity.beam_vibration.applies(
         short, young, second, density, area, quantity("1 mm"), root
     )
+
+
+def test_a_hanging_chain_needs_weight_a_span_and_a_pull() -> None:
+    elasticity = use("elasticity")
+    weight, span, pull = quantity("10 N/m"), quantity("50 m"), quantity("500 N")
+    with pytest.raises(ChemError, match="the span must be a quantity in m above zero"):
+        elasticity.catenary_parameter(weight, quantity("0 m"), pull)
+    with pytest.raises(ChemError, match="the horizontal tension must be a quantity in N"):
+        elasticity.catenary_parameter(weight, span, quantity("500 kg"))
+    beta = elasticity.catenary_parameter(weight, span, pull)
+    assert beta == exact("1/2")
+    # The chain is always longer than the span, and hangs lowest in the middle.
+    assert elasticity.catenary_length(span, beta) > span
+    middle = elasticity.catenary_height(span, beta, span / 2)
+    assert middle < elasticity.catenary_height(span, beta, span / 4) < quantity("0 m")
+    assert not elasticity.catenary.applies(span, span, weight, quantity("0 N"))
