@@ -652,3 +652,103 @@ def two_spins_in_a_chain_respect_the_commutator_bound():
         and lieb_robinson_bound(norm, 1, 1, 1, 1, time)
         and not lieb_robinson_bound.applies(0, 1, 1, 0, 1, 0)
     )
+
+
+# How well a cell can know a concentration from the molecules that wander to it.
+
+_BIALEK = (
+    "Bialek and Setayeshgar, Physical limits to biochemical signaling, PNAS 102, 10040 (2005),"
+    " doi:10.1073/pnas.0504321102, arXiv:physics/0301001, eqs. 1 and 35; after Berg and"
+    " Purcell, Physics of chemoreception, Biophys. J. 20, 193 (1977),"
+    " doi:10.1016/S0006-3495(77)85544-6"
+)
+_DIFFUSION, _LENGTH = quantity("1 m^2 s^-1"), quantity("1 m")
+_CONCENTRATION, _TIME = quantity("1 m^-3"), quantity("1 s")
+
+
+def _sensing(diffusion, radius, concentration, time):
+    """Refuse a diffusion constant, size, concentration, or time that is not above zero."""
+    for name, value, unit in (
+        ("diffusion constant", diffusion, _DIFFUSION),
+        ("radius", radius, _LENGTH),
+        ("concentration", concentration, _CONCENTRATION),
+        ("time", time, _TIME),
+    ):
+        if not value > 0 * unit:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+
+
+def berg_purcell_floor(diffusion, radius, concentration, time):
+    """The least relative error squared, (delta c / c)^2 = 1 / (pi D a c tau), of a concentration
+    read by a sensor of size a in time tau, where the molecules diffuse with constant D."""
+    _sensing(diffusion, radius, concentration, time)
+    return 1 / (pi * diffusion * radius * concentration * time)
+
+
+def _a_sensor_reading(error_squared, diffusion, radius, concentration, time):
+    """The error squared is a number without units, not below zero, and the diffusion constant,
+    the radius, the concentration, and the time are above zero."""
+    return (
+        _nonnegative_plain(error_squared)
+        and diffusion > 0 * _DIFFUSION
+        and radius > 0 * _LENGTH
+        and concentration > 0 * _CONCENTRATION
+        and time > 0 * _TIME
+    )
+
+
+@law(when=_a_sensor_reading, source=_BIALEK)
+def berg_purcell_limit(error_squared, diffusion, radius, concentration, time):
+    """No sensor of size a reads a concentration c in time tau to a relative error squared below
+    1 / (pi D a c tau): the molecules arrive at random, and only so many fresh ones can come.
+
+    Berg and Purcell's counting gives 1 / (D a c tau) with no pi. Bialek and Setayeshgar derive
+    the bound with pi for a receptor that binds and lets go. It is about noise from arriving
+    molecules alone. More receptors spread over a cell
+    help less than in proportion, as they share the molecules that come near.
+    """
+    return error_squared >= berg_purcell_floor(diffusion, radius, concentration, time)
+
+
+@theorem
+def counting_molecules_is_a_cramer_rao_bound_pi_above_the_floor():
+    """Berg and Purcell's count, as Cramer and Rao would count it: pi times the floor.
+
+    A cell 1 um across, in molecules at 10^20 per m^3 that diffuse at 3 um^2/s, holds 100 of them
+    on average, a Poisson number. Each look tells 100 about the relative concentration, as the
+    information of a Poisson mean N about N times a factor is N. Fresh molecules come every
+    a^2 / D = 1/3 s, so 10 s gives 30 looks, and Cramer and Rao give a relative error squared of
+    1 / 3000: just 1 / (D a c tau), which is pi times the floor and so obeys it.
+    """
+    diffusion, radius = quantity("3e-12 m^2 s^-1"), quantity("1e-6 m")
+    concentration, time = quantity("1e20 m^-3"), quantity("10 s")
+    held = concentration * radius**3  # 100 molecules
+    looks = time * diffusion / radius**2  # 30 fresh looks
+    counted = 1 / (looks * held)
+    return (
+        held == 100
+        and looks == 30
+        and cramer_rao(counted, 30, 100)
+        and not cramer_rao(counted / 2, 30, 100)
+        and counted == 1 / (diffusion * radius * concentration * time)
+        and agrees(counted, pi * berg_purcell_floor(diffusion, radius, concentration, time))
+        and berg_purcell_limit(counted, diffusion, radius, concentration, time)
+    )
+
+
+@theorem
+def a_gene_switch_in_e_coli_reads_its_regulator_to_a_tenth_in_thirty_seconds():
+    """Bialek and Setayeshgar: 100 copies of a protein in a micron cubed, D = 3 um^2/s, and a site
+    of 3 nm, so pi D a c is about 3 per second. In 30 seconds the error is a little above a
+    tenth (their eq. 46 has the factor 0.1 at these numbers), and four times as long halves it.
+    """
+    diffusion, site = quantity("3e-12 m^2 s^-1"), quantity("3e-9 m")
+    concentration = quantity("1e20 m^-3")
+    floor = berg_purcell_floor(diffusion, site, concentration, quantity("30 s"))
+    longer = berg_purcell_floor(diffusion, site, concentration, quantity("120 s"))
+    return (
+        exact("0.01") < floor < exact("0.0121")
+        and agrees(longer, floor / 4)
+        and not berg_purcell_limit(floor / 2, diffusion, site, concentration, quantity("30 s"))
+        and not berg_purcell_limit.applies(floor, diffusion, site, concentration, quantity("0 s"))
+    )

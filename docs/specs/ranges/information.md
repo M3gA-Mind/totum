@@ -16,6 +16,7 @@ These laws cover qubits, entanglement, and circuits. The [range catalog](../rang
 | `erasing_costs_kt_ln2_a_bit` | `erasure` | The work is a plain number, a multiple of k T, and the bits are not below zero. |
 | `information_pays_for_work` | `erasure` | The work, the free energy change, and the information are plain numbers, multiples of k T and nats, and the information is not below zero. |
 | `cramer_rao` | `limits` | A whole number of measurements, at least one, and Fisher information above zero. |
+| `berg_purcell_limit` | `limits` | The error squared is a number without units, not below zero, and the diffusion constant, the radius, the concentration, and the time are above zero. |
 | `describes` | `stabilizers` | The checks are as many as the qubits, real, and commuting, and none follows from another. |
 
 ## Finite-size code crossings
