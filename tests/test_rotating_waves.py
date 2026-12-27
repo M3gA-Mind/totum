@@ -65,3 +65,32 @@ def test_stoker_middle_speed_keeps_a_measured_still_depth_marked() -> None:
     still = Quantity(Fraction(1, 1000), metre, Fraction(1, 100000), measured=True)
     assert waves.stoker_middle_speed(quantity("5 mm"), still).measured
     assert not waves.stoker_middle_speed(quantity("5 mm"), quantity("1 mm")).measured
+
+
+def test_gyres_need_a_beta_a_drag_and_a_basin() -> None:
+    gyres = use("ocean_gyres")
+    beta = quantity("2e-11 m^-1 s^-1")
+    with pytest.raises(ChemError, match="the beta must be above zero"):
+        gyres.sverdrup_transport(quantity("-1e-7 N m^-3"), 0 * beta)
+    with pytest.raises(ChemError, match="the drag must be above zero"):
+        gyres.stommel_width(quantity("0 s^-1"), beta)
+    with pytest.raises(ChemError, match="the viscosity must be above zero"):
+        gyres.munk_width(quantity("-10 m^2/s"), beta)
+    with pytest.raises(ChemError, match="the width must be above zero"):
+        gyres.western_intensification(quantity("4000 km"), quantity("0 km"))
+    curl = quantity("-1e-7 N m^-3")
+    assert gyres.sverdrup_balance(curl / beta, curl, beta)
+    assert not gyres.sverdrup_balance(-curl / beta, curl, beta)
+    assert not gyres.munk_layer.applies(
+        quantity("8 km"), quantity("10 m^2/s"), -beta, quantity("4000 km")
+    )
+    # A curl in the wrong unit, or a width that is not a length, is outside every law.
+    wrong = quantity("-1e-7 m/s^2")
+    assert not gyres.sverdrup_balance.applies(wrong / beta, wrong, beta)
+    with pytest.raises(ChemError, match="wind stress curl in N/m"):
+        gyres.sverdrup_transport(wrong, beta)
+    basin = quantity("4000 km")
+    assert not gyres.stommel_layer.applies(quantity("5 s"), quantity("1e-7 s^-1"), beta, basin)
+    assert not gyres.munk_layer.applies(quantity("8 s"), quantity("10 m^2/s"), beta, basin)
+    assert not gyres.stommel_layer.applies(quantity("5 km"), quantity("10 m^2/s"), beta, basin)
+    assert not gyres.munk_layer.applies(quantity("8 km"), quantity("1e-7 s^-1"), beta, basin)
