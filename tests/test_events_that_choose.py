@@ -512,3 +512,14 @@ def test_the_rates_of_a_motion_with_a_choosing_event_may_hold_a_nested_number() 
     assert lines[-1] == "so, from then on: k + 1 > 0 and k >= 0"
     false = NESTED_COUNT.replace("never_falls=[k >= 0]", "never_falls=[k >= 0, -k >= 0]")
     assert refused(TOP + DRIFT + false).startswith("'- k >= 0' is not kept by the event")
+
+
+def test_an_event_takes_its_steps_from_what_gives_them_once() -> None:
+    """Its steps are gone through for the plain ones and again for those that choose: a one-shot
+    iterator gives both passes the same pairs, as a list does."""
+    x, s, p = unknown("x"), unknown("s"), unknown("p")
+    pairs = [(x, 0), (s, choose([(p >= 0, 1)], otherwise=0))]
+    listed = event(pairs, first=x - 1 >= 0)
+    once = event(iter(pairs), first=x - 1 >= 0)
+    assert (dict(once.steps), dict(once.chosen)) == (dict(listed.steps), dict(listed.chosen))
+    assert once.guards == listed.guards and len(once.guards) == 1

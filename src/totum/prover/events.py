@@ -1,6 +1,6 @@
 """Sudden changes in a motion and proofs across each jump."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from totum.errors import ChemError
@@ -114,7 +114,7 @@ def choose(cases: Sequence[object], otherwise: object) -> Choice:
 
 
 def event(
-    steps: Sequence[object],
+    steps: Iterable[object],
     when: Sequence[object] = (),
     example: Sequence[object] = (),
     first: object = None,
@@ -142,8 +142,10 @@ def event(
     `example` names one state in which the event can happen, as it does for `given`, if none is
     found.
     """
-    plain = [pair for pair in _listed(steps, "steps", "pairs") if not _chooses(pair)]
-    choices = [pair for pair in _listed(steps, "steps", "pairs") if _chooses(pair)]
+    # Gone through twice, so taken once: what gives them one at a time gives them only once.
+    pairs = _listed(steps, "steps", "pairs")
+    plain = [pair for pair in pairs if not _chooses(pair)]
+    choices = [pair for pair in pairs if _chooses(pair)]
     after = _pairs(plain, "steps") if plain else {}
     chosen: dict[int, tuple[Unknown, ...]] = {}
     guards: tuple[Claim, ...] = ()
