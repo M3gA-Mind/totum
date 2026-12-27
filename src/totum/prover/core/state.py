@@ -177,6 +177,10 @@ class _Now(threading.local):
         their lines. They stay refused if the program catches the error."""
         self.everywhere: list[Premise] = []
         """What is taken for true at every point, in `with everywhere(...)` blocks (ADR 113)."""
+        self.running: frozenset[int] = frozenset()
+        """The names that run while a proof for any one number between two ends is searched, as
+        inside `increases`, with those of each such proof around it. A premise about one of them
+        is not put in at a point there (`premises._about_what_runs`)."""
         self.pi_bounds = False
         """While a claim that was not shown runs for the second time: every quick search has the
         two bounds of the exact angle pi (ADR 135). A long search does not, so one that found

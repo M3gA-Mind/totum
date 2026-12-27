@@ -15,10 +15,12 @@ from typing import TYPE_CHECKING, Any
 from totum.certificates.atoms import _COMPLEX_GAMMA, _atoms_in, _jet_dependencies
 from totum.certificates.formulas import _change, _reachable, _window_parts
 from totum.certificates.placed import _total_integral
+from totum.certificates.points import _RUNS_HERE
 from totum.certificates.polynomials import _made_of, _power, _times
 from totum.prover.core.arithmetic import _written_out
 from totum.prover.core.claims import Claim
 from totum.prover.core.placement import _itself, _number_conclusions, _number_premises
+from totum.prover.core.premises import Premise, _about_what_runs
 from totum.prover.core.search import _not_zero, _shown
 from totum.prover.core.state import _Name, _names, _now
 from totum.prover.core.substitution import _one_put_in, _put_in
@@ -60,7 +62,6 @@ from totum.prover.witness.table import (
 )
 
 if TYPE_CHECKING:
-    from totum.prover.core.premises import Premise
     from totum.prover.witness.book import Book
 
 
@@ -85,6 +86,9 @@ class _Writer:
         self.signs: dict[tuple[int, str], int] = {}
         self.keep: list[object] = []
         """What the numbers in the tables above are the `id` of, so that none is used again."""
+        self.runners: frozenset[int] = frozenset()
+        """The names that run around this proof: in a proof for any one number between two ends,
+        that number, and that of each such proof around it. No premise about one is read here."""
 
     def add(self, *step: Any) -> int:
         """Write a step that adds one fact, and give the number of that fact."""
@@ -516,6 +520,10 @@ class _Writer:
         The instance is a fact only once each of its atoms has a value. A jet has one where its
         arguments have; e to a power of fixed numbers in it (ADR 123) is shown to have one first.
         """
+        assert isinstance(at.premise, Premise)
+        if _about_what_runs(at.premise, at.which, self.runners):
+            # The search puts in no such premise (`_instances`); this is so for any other way.
+            raise NotWritten(_RUNS_HERE)
         number = next(n for n, one in enumerate(self.table.premises) if one is at.premise)
         values = [self.table.formula(value) for value in at.at]
         self.let_exist({atom for value in values for atom in _atoms_in(value)}, given)
@@ -1051,6 +1059,7 @@ class _Inside(_Writer):
     ) -> None:
         super().__init__(outer.book, outer.table, lambda claim: False, outer.moving, outer.moves)
         self.outer, self.runner = outer, runner
+        self.runners = outer.runners | {runner}
         self.outside, self.given_outside = tuple(outside), given
         for claim in seeds:
             self.claims[id(claim)] = self.count

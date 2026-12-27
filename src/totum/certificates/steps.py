@@ -148,6 +148,9 @@ class Run:
         """For the proof inside `increases`: the atoms that had a value around it."""
         self.free: int | None = None
         """For the proof inside `increases`: the unknown that runs over the interval."""
+        self.runners: frozenset[int] = frozenset()
+        """The unknowns that run around this proof: its own `free`, and that of each run around
+        it. A premise at every point about one of them is not read here (`points._premise`)."""
         self.increased: list[tuple[int, Polynomial, Polynomial, Polynomial]] = []
         """Each `increases` step of this proof: the unknown that runs, the ends, and the formula."""
         self.premises: Sequence[Premise] = ()
@@ -947,11 +950,12 @@ class Run:
 
         It is a run of its own. It begins with two facts, that `by` is not below `low` and not
         above `high`. It knows the facts of this run only through `import`, which refuses one that
-        is about `by`. Whoever calls this asks that it took nothing for true.
+        is about `by`. Whoever calls this asks that it took nothing for true. It reads the premises
+        at every point, but none that is about `by` or about a number that runs around it.
         """
         inside = Run(self.atoms, self.statements)
         inside.outer, inside.outer_exist, inside.free = list(self.facts), set(self.exist), by
-        inside.premises = self.premises
+        inside.premises, inside.runners = self.premises, self.runners | {by}
         inside._let_exist(_atoms_in(low) | _atoms_in(high))
         inside.facts = [
             (">=", _add(_atom(by), low, -1)),

@@ -29,6 +29,7 @@ from totum.prover.core.unknowns import (
     _formula,
     _is_ordinary_name,
     _is_unknown,
+    _mentions,
     _parts_of,
 )
 from totum.prover.proofs import AtPoint, Proof
@@ -442,6 +443,20 @@ def _instances(goal: Claim) -> list[Claim]:
     return found
 
 
+def _about_what_runs(premise: Premise, which: int, running: frozenset[int]) -> bool:
+    """Whether claim `which` of a premise, or where it holds, is about a name that runs, other
+    than its points, so that it is not read.
+
+    In a proof for any one number between two ends, as inside `increases`, that number runs. A
+    premise holds for one value of each of its numbers, and not for each value of one that runs:
+    the second checker refuses it there (`certificates/points._premise`), and so it is not put in
+    at a point. A point may run: the premise is about every number there.
+    """
+    names = running - {point.number for point in premise.at}
+    formulas = [claim.of for claim in (*premise.where, premise.claims[which])]
+    return bool(names) and any(_mentions(formula, names) for formula in formulas)
+
+
 def _key(premise: object, axes: tuple[_Name, ...], at: tuple[Unknown, ...]) -> tuple[object, ...]:
     """Which premise, differentiated how, at which point: so that each is put in once."""
     return (id(premise), tuple(axis.number for axis in axes), tuple(str(value) for value in at))
@@ -462,6 +477,8 @@ def _at_point(premise: Premise, values: dict[int, Unknown], axes: tuple[_Name, .
             continue
         if _holds_a_bound(claim):
             # A bound is used by the step `partial` alone, which the search does not take yet.
+            continue
+        if _about_what_runs(premise, which, _now.running):
             continue
         of = claim.of
         for axis in axes:

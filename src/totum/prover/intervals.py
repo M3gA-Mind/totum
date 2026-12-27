@@ -244,10 +244,12 @@ class Increasing(Claim):
         high = Claim(self.end - self.runner, ">=")
         one = _formula(1)
         assert one is not None
-        saved = _now.given[:]
+        saved, running = _now.given[:], _now.running
         try:
-            # Inside, only the two ends of the runner and what says nothing of it are given.
+            # Inside, only the two ends of the runner and what says nothing of it are given, and
+            # the runner runs, so that no premise about it is read there.
             _now.given[:] = [low, high, *outside]
+            _now.running = running | {name.number}
             helpers: list[Mapping[Monomial, Fraction]] = [
                 hint for hint in hints if isinstance(hint, dict)
             ]
@@ -283,7 +285,7 @@ class Increasing(Claim):
 
                 inner = term_by_term(rate, helpers)
         finally:
-            _now.given[:] = saved
+            _now.given[:], _now.running = saved, running
         if inner is None:
             return None
         return Increase(

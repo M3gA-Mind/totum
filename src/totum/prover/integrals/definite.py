@@ -338,10 +338,12 @@ def _integral_between(
         f"{_BETWEEN} needs each of them to have a value at every point between its ends, and "
         "that is not shown from the order of the ends and what is given"
     )
-    saved = _now.given[:]
+    saved, running = _now.given[:], _now.running
     try:
-        # Only where the parameter is, and what says nothing of it, is given between the ends.
+        # Only where the parameter is, and what says nothing of it, is given between the ends, and
+        # the parameter runs, so that no premise about it is read there.
         _now.given[:] = _between_given(record, *ends)
+        _now.running = running | {name.number}
         try:
             integrand = formula.change(changing)
         except ChemError as error:
@@ -360,7 +362,7 @@ def _integral_between(
         if not _valued_between(record):
             raise ChemError(unvalued)
     finally:
-        _now.given[:] = saved
+        _now.given[:], _now.running = saved, running
     # At an end, each part is made again, and has to have a value from what is given here.
     at_end = _replaced(formula, to_end, True)
     at_start = _replaced(formula, from_end, True)

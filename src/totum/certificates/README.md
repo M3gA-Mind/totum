@@ -88,8 +88,8 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `follow_steps.py` | 502 | The steps `ends`, `at_end` and `jet`, which give such numbers a value and facts |
 | `bounded_partials.py` | 590 | A bound on every partial derivative of order a to b at once (ADR 147): where such an atom may be, its template, the steps `partial` and `all_partials`, and what an example meets of it |
 | `bounds_shape.py` | 39 | the one shape of a claim that holds such a bound, `B - P >= 0` |
-| `steps.py` | 1,324 | The steps of a proof: `Run`, which goes through them; the largest part to trust |
-| `points.py` | 228 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
+| `steps.py` | 1,328 | The steps of a proof: `Run`, which goes through them; the largest part to trust |
+| `points.py` | 252 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
 | `placed.py` | 404 | `Placed`: another statement, with formulas put in for its atoms, and what each atom may stand for |
 | `premises.py` | 394 | What holds of fields at every point: reading it, and the example fields that meet it |
 | `lets.py` | 391 | Names for formulas in the words (`let`, ADR 124): reading them, and what is refused; the words of the caps of printing, and of names that no line of a definition's block can hold (ADR 136) |

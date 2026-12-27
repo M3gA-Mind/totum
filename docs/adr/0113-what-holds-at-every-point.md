@@ -82,6 +82,27 @@ motion with no field. Jets at two arguments that differ are taken as independent
 statement used elsewhere brings its premises with it, and a jet goes only to the same jet (ADR 112), so nothing that
 holds of one function is used of another. A premise that no field meets is refused by its example.
 
+## Found later: a premise in a run over one of its numbers
+
+The argument above missed one kind of proof. `increases`, and an integral with a log, a root, or a division, each
+prove a claim for any one number between two ends, in a run of its own (`Run._between`), where that number runs. A
+premise holds for the one value of each of its numbers that the statement speaks of, and not for each value of one
+that runs. Read inside `increases` over eps, `F(y)^2 <= eps^2` was said of every eps between the ends, with the same
+F. So a false `lasts` was checked: with the premises `F(y)^2 <= eps^2` and `F(y)^2 >= k^2`, the given
+`k^2 <= eps^2`, and z changing at the rate `1 - 3 k^2`, `increases` over eps from 0 to 1 of `eps^3 - 3 k^2 eps`
+"showed" that the rate is not below zero, and so that `z + 1 > 0` lasts. At eps = k = 1 and F = 1 the premises and
+the given hold, and z falls at the rate -2. The prover wrote that proof on its own from a program, too. Between the
+ends of an integral over eps, the same premises gave 1 / eps a value at each eps from -1 to 1.
+
+Since then each run knows every number that runs around it, its own and that of each run it is in. `at_point` and
+`differentiated` refuse a claim of a premise whose unknowns, or those of its `where`, but its points, include one of
+them: "a premise at every point is about one value of each of its numbers: it is not read where one of them runs".
+A point may run: the premise at the point w, for each w between the ends, is the premise at each point. Another claim
+of the same premise, about none of them, holds of the field as it is, and is read. The invariant is: **a claim of a
+premise is read only where each of its numbers but its points is the one value that the statement speaks of.** Only
+a run with a number that runs asks this and spends for it, so every other proof spends what it spent (ADR 129). The
+prover puts no such claim in at a point there (`_now.running`), and its writer refuses one in the same words.
+
 ## Decided against
 
 - **Taking the map from the statement that says it exists.** That ties two statements together, and the earlier
