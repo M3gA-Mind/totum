@@ -186,6 +186,130 @@ def gap_between_branches(top_of_acoustic, bottom_of_optical, light, heavy, stiff
     )
 
 
+# The dynamical matrix: what every crystal's waves come from, and why sound starts at zero.
+_BARONI = (
+    "Baroni, de Gironcoli, Dal Corso and Giannozzi, Phonons and related crystal properties from"
+    " density-functional perturbation theory, Rev. Mod. Phys. 73, 515 (2001),"
+    " doi:10.1103/RevModPhys.73.515, arXiv:cond-mat/0012092, eqs. 82 to 84"
+)
+_ACOUSTIC_SUM = (
+    "Zhou, Sadigh, Aberg, Xia and Ozolins, Compressive sensing lattice dynamics. II, Phys. Rev. B"
+    " 100, 184309 (2019), doi:10.1103/PhysRevB.100.184309, arXiv:1805.08903, eqs. 4 and 7"
+)
+
+
+def onsite_constant(couplings):
+    """The force constant of an atom on itself, from those that join it to every other atom.
+
+    Moving the whole crystal at once costs nothing, so the pull of an atom's own shift must
+    cancel the pulls of all the others: C(0, 0) = - the sum of C(0, R) over the rest (the
+    acoustic sum rule). A spring of stiffness k joining two atoms gives each a coupling of -k.
+    """
+    couplings = list(couplings)
+    if not couplings:
+        raise ChemError("give the force constants that join the atom to at least one other")
+    for coupling in couplings:
+        _in("N/m", coupling=coupling)
+    return -sum(couplings[1:], couplings[0])
+
+
+def _joined(onsite, left, right):
+    """The atom is joined to both of its neighbours, by springs that pull it back.
+
+    Each neighbour's coupling is below zero, as a stretched spring's is."""
+    return left < 0 * left and right < 0 * right
+
+
+@law(when=_joined, source=_ACOUSTIC_SUM)
+def acoustic_sum_rule(onsite, left, right):
+    """An atom's force constant on itself is minus the sum of those that join it to the others.
+
+    Here for an atom of a chain, with its two neighbours. It holds because moving every atom by
+    the same amount does not change the energy, so no force can follow from it.
+    """
+    return onsite == onsite_constant((left, right))
+
+
+def two_atom_dynamical_matrix(first, second, near, far, cell, wavenumber):
+    """The dynamical matrix of a chain whose cell holds two atoms, joined in turn by two springs.
+
+    The springs `near` and `far` join the first atom to the second in its own cell and in the
+    cell before. Each atom's force constant on itself is near + far, by the acoustic sum rule.
+    The matrix is C(q) / root(M M'), with C(q) the force constants summed with the phase of
+    each cell (Baroni and others, eq. 82). It returns the two diagonal entries and the squared
+    size of the one off the diagonal, k_n^2 + k_f^2 + 2 k_n k_f cos(q a), over M M'.
+    """
+    _need("kg", first=first, second=second)
+    _need("N/m", near=near, far=far)
+    _need("m", cell=cell)
+    _in("m^-1", wavenumber=wavenumber)
+    onsite = onsite_constant((-near, -far))
+    coupling = near**2 + far**2 + 2 * near * far * cos(wavenumber * cell)
+    return onsite / first, onsite / second, coupling / (first * second)
+
+
+def two_atom_determinant(first, second, near, far, cell, wavenumber):
+    """The determinant of the two-atom dynamical matrix, 4 k_n k_f sin^2(q a / 2) / (M M').
+
+    With each atom's force constant on itself near + far, by the acoustic sum rule, the
+    product of the diagonal less the squared coupling is (k_n + k_f)^2 - k_n^2 - k_f^2
+    - 2 k_n k_f cos(q a) = 2 k_n k_f (1 - cos(q a)) over M M'. Written with the sine it is
+    never below zero, and exactly zero at q = 0, without subtracting two large numbers.
+    """
+    _need("kg", first=first, second=second)
+    _need("N/m", near=near, far=far)
+    _need("m", cell=cell)
+    _in("m^-1", wavenumber=wavenumber)
+    return 4 * near * far * sin(wavenumber * cell / 2) ** 2 / (first * second)
+
+
+def two_atom_frequency(first, second, near, far, cell, wavenumber, optical: bool):
+    """A root of det(D - omega^2) = 0 for the two-atom chain: its acoustic or optical branch.
+
+    The squares of the two roots add to the trace of D and multiply to its determinant
+    (Baroni and others, eq. 84). The acoustic one is found from that product, as in
+    `diatomic_frequency`, so that nothing is subtracted from nearly itself. The gap between
+    the two squares, trace^2 - 4 det, is written as (D_11 - D_22)^2 plus four times the
+    squared coupling, ((k_n - k_f)^2 + 4 k_n k_f cos^2(q a / 2)) / (M M'). Where the branches
+    meet, for equal atoms and equal springs at the edge of the zone, that gap is zero, and its
+    root cannot be told from that of a number below zero: the frequency is refused there.
+    """
+    own_first, own_second, _ = two_atom_dynamical_matrix(first, second, near, far, cell, wavenumber)
+    trace = own_first + own_second
+    product = two_atom_determinant(first, second, near, far, cell, wavenumber)
+    coupling = ((near - far) ** 2 + 4 * near * far * cos(wavenumber * cell / 2) ** 2) / (
+        first * second
+    )
+    top = sqrt((trace + sqrt((own_first - own_second) ** 2 + 4 * coupling)) / 2)
+    if optical:
+        return top
+    return sqrt(product) / top
+
+
+def _two_atom_zone(frequency, first, second, near, far, cell, wavenumber):
+    """The masses, the springs and the cell are above zero, and the wave is in the first zone.
+
+    The first zone holds the wavenumbers up to pi over the cell."""
+    if not _above_zero(first, second, near, far, cell):
+        return False
+    phase = abs(wavenumber) * cell
+    return agrees(phase, pi) or phase < pi
+
+
+@law(when=_two_atom_zone, source=_BARONI)
+def two_atom_branches(frequency, first, second, near, far, cell, wavenumber):
+    """A wave on a two-atom chain has a frequency that makes det(D(q) - omega^2) zero.
+
+    For a two by two matrix that says omega^2 (trace - omega^2) = det D. With the acoustic sum
+    rule det D is 4 k_n k_f sin^2(q a / 2) / (M M'), so the acoustic branch starts at zero.
+    """
+    own_first, own_second, coupling = two_atom_dynamical_matrix(
+        first, second, near, far, cell, wavenumber
+    )
+    square = frequency**2
+    return agrees(square * (own_first + own_second - square), own_first * own_second - coupling)
+
+
 # Raw physics: a ring of masses and springs, followed step by step.
 
 
@@ -1024,4 +1148,110 @@ def sizes_that_are_not_above_zero_are_outside_every_range():
         and not cold_solid.applies(_R, zero_k, _diamond)
         and not cold_solid.applies(_R, quantity("1 K"), -_diamond)
         and not debye.applies(_R, -quantity("300 K"), _cu_debye)
+    )
+
+
+_spring, _cell = quantity("10 N/m"), quantity("4e-10 m")
+_light_atom, _heavy_atom = quantity("1e-26 kg"), quantity("3e-26 kg")
+
+
+def _matrix_determinant(first, second, near, far, cell, wavenumber):
+    """The product of the diagonal of the dynamical matrix less its squared coupling."""
+    own_first, own_second, coupling = two_atom_dynamical_matrix(
+        first, second, near, far, cell, wavenumber
+    )
+    return own_first * own_second - coupling
+
+
+@theorem
+def moving_the_whole_chain_costs_nothing_by_the_acoustic_sum_rule():
+    """At q = 0 the dynamical matrix of a two-atom chain has a determinant of exactly zero.
+
+    So one wave, the whole chain moving together, has no frequency: the acoustic branch starts
+    at zero, for springs of 20 and 10 N/m and masses of 1 and 3 e-26 kg. Pin each atom to a
+    fixed frame by one more spring of 10 N/m, and moving the chain is no longer free: each
+    force constant on itself is then 40 N/m, not the 30 that the sum rule gives, and the
+    lowest wave starts at 2.2e13 rad/s. The matrix itself agrees with the closed form of
+    `two_atom_determinant` at q = 0, a third of the way and at the edge of the zone."""
+    near, far, pin = 2 * _spring, _spring, _spring
+    own_first, own_second, coupling = two_atom_dynamical_matrix(
+        _light_atom, _heavy_atom, near, far, _cell, 0 / _cell
+    )
+    pinned = near + far + pin
+    trace = pinned / _light_atom + pinned / _heavy_atom
+    product = (pinned / _light_atom) * (pinned / _heavy_atom) - coupling
+    lowest = sqrt(product) / sqrt((trace + sqrt(trace**2 - 4 * product)) / 2)
+    still = two_atom_determinant(_light_atom, _heavy_atom, near, far, _cell, 0 / _cell)
+    return (
+        still == 0 * still
+        and agrees(own_first * own_second - coupling, still)
+        and all(
+            agrees(
+                _matrix_determinant(_light_atom, _heavy_atom, near, far, _cell, q),
+                two_atom_determinant(_light_atom, _heavy_atom, near, far, _cell, q),
+            )
+            for q in (pi / (3 * _cell), pi / _cell)
+        )
+        and two_atom_frequency(_light_atom, _heavy_atom, near, far, _cell, 0 / _cell, False)
+        == 0 / quantity("1 s")
+        and acoustic_sum_rule(near + far, -near, -far)
+        and not acoustic_sum_rule(pinned, -near, -far)
+        and not acoustic_sum_rule.applies(near + far, near, -far)
+        and quantity("2.1e13 s^-1") < lowest < quantity("2.3e13 s^-1")
+    )
+
+
+@theorem
+def equal_springs_give_back_the_chain_of_two_kinds():
+    """With one spring for both bonds, both branches are those of `diatomic_frequency`.
+
+    Checked at a third, two thirds and all of the way to the edge of the zone."""
+    return all(
+        agrees(
+            two_atom_frequency(_light_atom, _heavy_atom, _spring, _spring, _cell, q, optical),
+            diatomic_frequency(_light_atom, _heavy_atom, _spring, _cell, q, optical),
+        )
+        for q in (pi / (3 * _cell), 2 * pi / (3 * _cell), pi / _cell)
+        for optical in (False, True)
+    )
+
+
+@theorem
+def equal_atoms_and_springs_give_back_the_chain_of_one_kind():
+    """With equal atoms and springs the acoustic branch is `chain_frequency` at half the cell.
+
+    The cell then holds two copies of one atom, spaced by half of it. At the edge of the zone
+    the two branches meet, and the frequency is refused, so the checks stop at three quarters
+    of the way there."""
+    return all(
+        agrees(
+            two_atom_frequency(_light_atom, _light_atom, _spring, _spring, _cell, q, False),
+            chain_frequency(_light_atom, _spring, _cell / 2, q),
+        )
+        for q in (pi / (4 * _cell), pi / (2 * _cell), 3 * pi / (4 * _cell))
+    )
+
+
+@theorem
+def the_two_branches_solve_the_dynamical_matrix_and_leave_a_gap():
+    """With unequal springs both branches make det(D - omega^2) zero, and the law accepts them.
+
+    At the edge of the zone the acoustic branch tops out below where the optical one begins.
+    A wave beyond the first zone is refused, and so is a chain with no far spring."""
+    near, far = 2 * _spring, _spring
+    edge = pi / _cell
+    acoustic, optical = (
+        two_atom_frequency(_light_atom, _heavy_atom, near, far, _cell, q, branch)
+        for q, branch in ((edge, False), (edge, True))
+    )
+    args = (_light_atom, _heavy_atom, near, far, _cell)
+    return (
+        two_atom_branches(acoustic, *args, edge)
+        and two_atom_branches(optical, *args, edge)
+        and not two_atom_branches(acoustic / 2, *args, edge)
+        and acoustic < optical
+        and not two_atom_branches.applies(acoustic, *args, 2 * edge)
+        and not two_atom_branches.applies(
+            acoustic, _light_atom, _heavy_atom, near, 0 * far, _cell, edge
+        )
     )

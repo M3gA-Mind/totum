@@ -72,7 +72,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`boundary_layers`](boundary_layers.totum.py) | Prandtl's thin-layer equations and the Blasius wall shear enclosed between 0.3315 and 0.3325. |
 | [`turbulent_flow`](turbulent_flow.totum.py) | Kolmogorov's four-fifths law, the Kolmogorov microscales and the Re^(3/4) spread of eddy sizes, inertial spectra, vortex shedding from a cylinder, and the magnetised cascade: critical balance and the Iroshnikov-Kraichnan increment. |
 | [`viscous_flow`](viscous_flow.totum.py) | Navier–Stokes, lubrication in a round gap, Stokes and Oseen drag, Purcell's scallop theorem for swimming without inertia, and dimensionless flow ratios. Blood in a narrow tube is thinner (Fahraeus and Lindqvist), by the fit of Pries et al., least near 7 microns. |
-| [`waves_of_atoms`](waves_of_atoms.totum.py) | Waves along atoms on springs give the speed of sound, a gap between two kinds of atoms, the Debye heat capacity of a solid (T^3 when cold, 3R when warm), and thermal expansion from lopsided bonds. |
+| [`waves_of_atoms`](waves_of_atoms.totum.py) | Waves along atoms on springs give the speed of sound, a gap between two kinds of atoms, the dynamical matrix and its acoustic sum rule, the Debye heat capacity of a solid (T^3 when cold, 3R when warm), and thermal expansion from lopsided bonds. |
 | [`lattice_bosons`](lattice_bosons.totum.py) | Bosons in an optical lattice: the Mott lobes of the Bose-Hubbard model, where a whole number of atoms a well sits still, and the coupling 5.83 below which the first lobe does not exist at all. |
 
 ## How to check
