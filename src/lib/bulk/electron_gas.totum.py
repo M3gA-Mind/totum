@@ -12,6 +12,9 @@ And all of them dodge each other from moment to moment (correlation), for which 
 known. It was followed on a computer for a few densities (Ceperley and Alder, 1980), and a
 formula that has the right limits was laid through the results (Perdew and Wang, 1992).
 
+A sheet of the gas, squeezed flat, has a plasmon whose frequency grows as the square root of
+its wave number (Stern, 1967).
+
 The formulas take numbers, series from `calculus`, and columns from `columns`. `density_functionals`
 uses them for molecules, as if each small piece of a cloud were a piece of this gas.
 """
@@ -410,3 +413,106 @@ def the_free_electron_heat_capacity_falls_short_of_sodium():
     # The compilation lists a central value without an uncertainty.
     observation = measured("1.38(0)e-3 J/K^2", "kittel-kroemer-1980")
     return exact("0.20") < 1 - prediction / observation < exact("0.22")
+
+
+# A sheet of electrons: the gas squeezed flat, as at the face of a semiconductor or in a thin
+# well. Its electrons sway together in a plasmon, like those of a metal, but the field of a sheet
+# spreads into the space on both sides, so the pull back is weaker for long waves and the
+# frequency falls to zero with them: omega^2 = n e^2 q / (2 epsilon_0 epsilon m), with n the
+# electrons per area and epsilon the mean of the permittivities on the two sides. In Gaussian
+# units this is 2 pi n e^2 q / (epsilon m) (Stern 1967, quoted with the mean of the two sides by
+# Principi et al. 2012, eq. 6). It is where the long-wave response of the sheet,
+# 1 - V(q) n q^2 / (m omega^2), is zero, with V(q) = e^2 / (2 epsilon_0 epsilon q) the pull of a
+# sheet of charge rippled with wave number q.
+_STERN = (
+    "Stern, Polarizability of a Two-Dimensional Electron Gas, Phys. Rev. Lett. 18, 546 (1967), "
+    "doi:10.1103/PhysRevLett.18.546; in the form of Principi, Carrega, Asgari, Pellegrini and "
+    "Polini, Phys. Rev. B 86, 085421 (2012), eq. 6, arXiv:1206.3896"
+)
+_charge = _constants.elementary_charge
+_permittivity = _constants.vacuum_permittivity
+
+
+def sheet_pull(wavenumber, permittivity):
+    """V(q) = e^2 / (2 epsilon_0 epsilon q): the energy between two electrons of a sheet, for a
+    ripple of wave number q, in a space of mean relative permittivity epsilon."""
+    return _charge**2 / (2 * _permittivity * permittivity * wavenumber)
+
+
+def sheet_plasmon(density, wavenumber, mass, permittivity):
+    """omega = sqrt(n e^2 q / (2 epsilon_0 epsilon m)), the long-wave plasmon of a sheet."""
+    if not (density > quantity("0 m^-2") and wavenumber > quantity("0 m^-1")):
+        raise ChemError(
+            f"a sheet needs electrons and a ripple, both above zero: {density}, {wavenumber}"
+        )
+    return sqrt(density * _charge**2 * wavenumber / (2 * _permittivity * permittivity * mass))
+
+
+def _long_slow_ripples(frequency, density, wavenumber, mass, permittivity):
+    """The density, mass and permittivity are above zero, and the wave number is above zero and
+    below the highest filled wave, sqrt(2 pi n) for paired spins, yet long enough that the wave
+    is slower than light on the sheet, omega / q below c / sqrt(epsilon): the pull is taken as
+    instant."""
+    if not (
+        density > quantity("0 m^-2")
+        and mass > quantity("0 kg")
+        and permittivity > 0
+        and wavenumber > quantity("0 m^-1")
+    ):
+        return False
+    return wavenumber**2 < 2 * pi * density and frequency * sqrt(permittivity) < (
+        wavenumber * _constants.speed_of_light
+    )
+
+
+@law(when=_long_slow_ripples, source=_STERN)
+def two_dimensional_plasmon(frequency, density, wavenumber, mass, permittivity):
+    """The electrons of a sheet sway together at omega^2 = n e^2 q / (2 epsilon_0 epsilon m): the
+    frequency grows as the square root of the wave number, not from a fixed value as in a metal.
+
+    Approximate: the long-wave limit of the response with electrons that do not dodge each
+    other (the random phase approximation), so for q well below the highest filled wave. For
+    waves so long that the plasmon would outrun light on the sheet, the pull is no longer
+    instant and the plasmon joins light; that is refused.
+    """
+    return agrees(frequency, sheet_plasmon(density, wavenumber, mass, permittivity))
+
+
+@theorem
+def the_sheet_plasmon_is_where_the_sheets_response_vanishes():
+    """At the plasmon's frequency 1 - V(q) n q^2 / (m omega^2) is zero, for a sheet with 3e15
+    electrons a square metre, a free electron's mass, and vacuum on both sides, at q of 1e6 and
+    1e7 per metre."""
+    density, mass = quantity("3e15 m^-2"), _particles.electron.mass
+    for wavenumber in (quantity("1e6 m^-1"), quantity("1e7 m^-1")):
+        omega = sheet_plasmon(density, wavenumber, mass, 1)
+        response = 1 - sheet_pull(wavenumber, 1) * density * wavenumber**2 / (mass * omega**2)
+        if not abs(response) < exact("1e-7"):
+            return False
+    return True
+
+
+@theorem
+def four_times_the_wave_number_doubles_the_sheets_frequency():
+    """As the square root: four times q, or four times n, doubles omega; four times the mass, or
+    the permittivity, halves it. The sheet above sways at 2.2e12 per second at q = 1e6 per metre,
+    0.35 terahertz, inside the range; at q = 1 per metre the wave would outrun light, and at
+    1e9 per metre it is past the highest filled wave, 1.4e8."""
+    n, q, m = quantity("3e15 m^-2"), quantity("1e6 m^-1"), _particles.electron.mass
+    omega = sheet_plasmon(n, q, m, 1)
+    law = two_dimensional_plasmon
+    unit = quantity("1 s^-1")
+    return (
+        agrees(sheet_plasmon(n, 4 * q, m, 1), 2 * omega)
+        and agrees(sheet_plasmon(4 * n, q, m, 1), 2 * omega)
+        and agrees(sheet_plasmon(n, q, 4 * m, 1), omega / 2)
+        and agrees(sheet_plasmon(n, q, m, 4), omega / 2)
+        and exact("2.1e12") < omega / unit < exact("2.3e12")
+        and law(omega, n, q, m, 1)
+        and not law(2 * omega, n, q, m, 1)
+        and law.applies(omega, n, q, m, 1)
+        and not law.applies(sheet_plasmon(n, quantity("1 m^-1"), m, 1), n, quantity("1 m^-1"), m, 1)
+        and not law.applies(
+            sheet_plasmon(n, quantity("1e9 m^-1"), m, 1), n, quantity("1e9 m^-1"), m, 1
+        )
+    )
