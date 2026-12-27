@@ -77,8 +77,8 @@ the file, and no slot may be left in it. `["all_partials", P, B]` gives `B - P >
 of P, and the members, each partial, each formula of the template and each atom that `_change` needed for a partial,
 all at the members, have a value: so "has a value" is asked as it is said, as the derivative of log(x) leaves the log
 out, which has none at x <= 0. `partial` gives a value only to what the claim says has one: each atom of the k-th
-formula found at the members as it is written, and each jet there that a partial needs, and with them the partner
-of each wave. It gives each of those alone, not what it is made of, and asks first that what each is made of is one
+formula found at the members as it is written; with them each jet there, which has a value where its arguments do,
+and the partner of each wave follow. It gives each of those alone, not what it is made of, and asks first that what each is made of is one
 of them or has a value already, as `follows._number_at` and `Placed._ask_same_bound` ask. The rest of what D, and each
 derivative on the way to it, is written with (one over a root or a log, e to -x**2 for erf, a derivative of a number
 that a motion defines) it asks to have a value already, as ADR 94's `partial` asks each root to be above zero. The
@@ -139,9 +139,10 @@ Each other place only asks.
 
 | Where | What gets a value | The sentence that says so | Pinned by |
 |---|---|---|---|
-| `bounded_partials._partial` | each atom of the k-th formula found at the members as written, and each jet a partial needs there; their wave partners follow | "f and each of its partial derivatives ... has a value": f has one only where each of its atoms does, and a jet of a field has one through its order wherever its arguments do (ADR 105) | `test_partial_gives_the_formula_and_its_jets_their_value`, `test_an_atom_only_the_same_at_the_members_is_not_found`, the y1 and y2 tests |
+| `bounded_partials._partial` | each atom of the k-th formula found at the members as written, alone, once what it is made of has a value or is one of them | "f and each of its partial derivatives ... has a value": f has one only where each of its atoms does | `test_partial_gives_the_formula_and_its_jets_their_value`, `test_an_atom_only_the_same_at_the_members_is_not_found`, `test_partial_gives_an_atom_alone_once_its_parts_have_a_value`, the y1 and y2 tests |
 | `bounded_partials._all_partials` | P, once each conjunct is a fact and each atom of it has a value | the claim it shows, `B - P >= 0` | `test_all_partials_asks_each_partial_and_each_member_to_have_a_value` |
 | `steps.Run._use` | P in the claim put in, alone | the claim used, which holds here as its given do | `test_use_gives_a_bound_its_value` |
+| `steps.Run._waves_follow` (as before W5-J) | a jet, where its arguments have a value; sin, cos, atan and erf, where their angle has one: so the jets of a slope and wave partners in `partial` | a field is defined at every point through its order (ADR 105); a wave of a number is a number | `test_partial_gives_the_formula_and_its_jets_their_value` |
 | `steps.Run._waves_follow`, `formulas._parts_for_a_value`, the prover's `_Writer.make_exist` | P of polynomials in jets (`total`), where its jets have one | "at every point ...: F(y) ... has a value": a polynomial in jets of fields defined at every point, within their orders | `test_a_premise_bound_is_used_at_a_point_then_by_partial_in_a_proof_of_lasts` |
 | `steps.Run._let_exist_with_parts` | the atoms of P's members, when P is given a value with its parts | P at its members has a value only where they have one, as a jet at its arguments | `test_a_bound_given_a_value_gives_its_members_one` |
 

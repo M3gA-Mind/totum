@@ -725,3 +725,22 @@ def test_a_bound_given_a_value_gives_its_members_one() -> None:
     assert 2 not in run.exist
     run._let_exist({3})
     assert {2, 3} <= run.exist
+
+
+def test_partial_gives_an_atom_alone_once_its_parts_have_a_value() -> None:
+    """sin(s + sqrt(2)) at x: sin(x + sqrt(2)) is found and given a value, but not sqrt(2) under
+    it, which no member makes: refused until sqrt(2) has a value (review Y1)."""
+    atoms = [
+        Atom("unknown", "x"),
+        Atom("unknown", "s"),
+        Atom("root", of={(): Fraction(2)}),
+        Atom("sin", of=poly((1, ((1, 1),)), (1, ((2, 1),)))),
+        Atom("sin", of=poly((1, ((0, 1),)), (1, ((2, 1),)))),
+        bound_of(mono(3), X, most=0, least=0),
+    ]
+    with pytest.raises(Refused, match="at members that may have no value"):
+        _partial(run_with(atoms, 5), ["partial", 0, 0, [0]])
+    run = run_with(atoms, 5)
+    run.exist.add(2)
+    _partial(run, ["partial", 0, 0, [0]])
+    assert 4 in run.exist

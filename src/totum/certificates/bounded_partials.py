@@ -427,14 +427,14 @@ def _partial(run: Run, step: Sequence[Json]) -> None:
 
     That P has a value says that the formula has one at the members, and that each of its partial
     derivatives through the order is a number there: so each atom of the formula found at the
-    members as it is written (`_at_members`) is given a value, and each jet there that a partial
-    needs, and with them the partner of each wave. Each is given alone, once what it is made of is
-    one of them or has a value already: an atom only `same` as the formula's, as sin(x**2 * (1/x))
-    is as sin(x), would else give 1/x a value at 0 (review Y1). It does not say that the formula
-    `_change` writes for a derivative has one. The slope of sqrt(x**4) is 2 x, a number at 0, but
-    it is written 2 x**3 / sqrt(x**4), and one over the root has none there. So the rest of what
-    D and each derivative on the way to it are made of, one over a root or a log, e to -x**2 for
-    erf, a derivative of a number that a motion defines, is asked to have a value already, as
+    members as it is written (`_at_members`) is given a value, and with them each jet there and the
+    partner of each wave follow (`Run._waves_follow`). Each is given alone, once what it is made of
+    is one of them or has a value already: an atom only `same` as the formula's, as sin(x**2 *
+    (1/x)) is as sin(x), would else give 1/x a value at 0 (review Y1). It does not say that the
+    formula `_change` writes for a derivative has one. The slope of sqrt(x**4) is 2 x, a number at
+    0, but it is written 2 x**3 / sqrt(x**4), and one over the root has none there. So the rest of
+    what D and each derivative on the way to it are made of, one over a root or a log, e to -x**2
+    for erf, a derivative of a number that a motion defines, is asked to have a value already, as
     ADR 94's partial asks it (review X1). Where all of it has one, D is the partial derivative.
     """
     _ask(len(step) == 4, "a partial step names a fact, a formula and a multi-index")
@@ -455,17 +455,16 @@ def _partial(run: Run, step: Sequence[Json]) -> None:
     own: set[int] = set()
     _at_members(run, number, bound.formulas[k], own)
     wanted = _needed_at(run, number, needed)
-    # P has a value: so has the formula at the members, each atom of it that was found there as it
-    # is written, and each jet of it there within its order. Those are given a value, and nothing
-    # under them: what each is made of is one of them or has a value already (review Y1). What
-    # else the derivative is written with is asked (review X1).
-    given = own | {atom for atom in wanted if run.atoms[atom].kind == "jet"}
-    _spend(_TERM * len(given))
+    # P has a value: so has the formula at the members, and each atom of it that was found there
+    # as it is written. Those are given a value, and nothing under them: what each is made of is
+    # one of them or has a value already (review Y1). A jet, and the partner of a wave, follow
+    # (`_waves_follow`). What else the derivative is written with is asked (review X1).
+    _spend(_TERM * len(own))
     _ask(
-        all(set(_parts_reached(run.atoms, atom)) <= run.exist | given for atom in given),
+        all(set(_parts_reached(run.atoms, atom)) <= run.exist | own for atom in own),
         "a partial derivative of a bound is at members that may have no value",
     )
-    run.exist |= given
+    run.exist |= own
     run._waves_follow()
     _ask(_atoms_in(found) | wanted <= run.exist, _NEEDS)
     run.facts.append((">=", _add(rest, found, -1)))
