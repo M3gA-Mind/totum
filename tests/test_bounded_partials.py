@@ -1466,3 +1466,124 @@ def test_a_bound_at_every_point_holds_across_an_event_that_chooses() -> None:
         "value, not above 1 and not below -1"
     )
     assert any(line.startswith("the event's case 1, if p >= 0 just before") for line in lines)
+
+
+# --- A bound of a number that a motion defines, under same_for_all (review M1). ---
+
+
+def _bounded_under_a_choice(statement: Data, number: int, p: int, w: int) -> list[Data]:
+    """A claim of show `H - P >= 0`, P a bound of order 1 in w of the number of atom `number` at
+    (p, w), written by hand into a copy of a statement of numbers with its definitions: alone,
+    under `same_for_all([H], of=[p, w])`, and as both claims of two under that one choice. The
+    statement around same_for_all holds no definitions; the one inside holds them (ADR 126)."""
+    statement = copy.deepcopy(statement)
+    atoms = statement["atoms"]
+    first = len(atoms)
+    at_slots = copy.deepcopy(atoms[number])
+    at_slots["follow"][2] = [[term(1, (first, 1))], [term(1, (first + 1, 1))]]
+    at_slots["follow"][3] = None
+    atoms += [{"name": "ps"}, {"name": "ws"}, at_slots]
+    # H is the statement's own, if it has one.
+    H = next((n for n, one in enumerate(atoms) if one.get("name") == "H"), None)
+    if H is None:
+        H = len(atoms)
+        atoms.append({"name": "H"})
+    bound = {
+        "slots": [first, first + 1],
+        "of": [1],
+        "orders": [0, 1],
+        "formulas": [[term(1, (first + 2, 1))]],
+        "at": [[term(1, (p, 1))], [term(1, (w, 1))]],
+    }
+    atoms.append({"partials": bound})
+    statement["always"] = [[">=", [term(1, (H, 1)), term(-1, (len(atoms) - 1, 1))]]]
+    statement.pop("construction", None)
+    inner = {key: value for key, value in statement.items() if key != "atoms"}
+    inner = add_normalized_construction({"statements": [inner]})["statements"][0]
+    alone = add_normalized_construction(
+        {
+            "format": 2,
+            "theorems": [{"name": "below_h", "file": "", "shows": [0]}],
+            "statements": [copy.deepcopy(statement)],
+        }
+    )
+    around: Data = {
+        "rule": "same_for_all",
+        "open": "one H",
+        "inner": copy.deepcopy(inner),
+        "chosen": [[H, [p, w]]],
+        "given": [],
+        "always": [],
+        "start": [],
+        "throughout": [],
+        "goal": [],
+        "witness": [],
+        "construction": [],
+        "atoms": atoms,
+    }
+    one = {
+        "format": 2,
+        "theorems": [{"name": "below_h", "file": "", "shows": [0]}],
+        "statements": [around],
+    }
+    two_claims = copy.deepcopy(around)
+    two_claims.pop("witness")
+    second = {key: value for key, value in copy.deepcopy(inner).items() if key != "follows"}
+    two_claims["inner"] = [{"inner": copy.deepcopy(inner)}, {"inner": second}]
+    two = {
+        "format": 2,
+        "theorems": [{"name": "below_h", "file": "", "shows": [0]}],
+        "statements": [two_claims],
+    }
+    return [alone, one, two]
+
+
+def test_a_bound_of_a_defined_number_is_read_under_a_choice() -> None:
+    """The plain top.y(p, w) of `test_a_bound_of_a_number_that_a_motion_defines_in_a_stated_show`,
+    with H chosen of (p, w), for one claim and for two: the statement around same_for_all holds
+    the shared atoms but no definitions, and the statement inside asks the template."""
+    from test_defined_numbers_in_claims import MEETS
+
+    result = check("from totum import *\n" + MEETS, "meets.totum.py")
+    book = Book()
+    for one in result.theorems:
+        book.add(one)
+    found: Data = json.loads(json.dumps(book.data()))
+    [theorem] = [one for one in found["theorems"] if one["name"] == "from_here_it_stays_below_h"]
+    statement = found["statements"][theorem["shows"][0]]
+    atoms = statement["atoms"]
+    number = next(n for n, one in enumerate(atoms) if "follow" in one)
+    p, w = (next(n for n, one in enumerate(atoms) if one.get("name") == name) for name in "pw")
+    for data in _bounded_under_a_choice(statement, number, p, w):
+        assert said(data)["below_h"][-1] == (
+            "so: top.y(p, w) and each of its partial derivatives in w through order 1 has a "
+            "value, not above H and not below -H"
+        )
+
+
+def test_a_bound_of_a_held_definition_is_refused_under_a_choice() -> None:
+    """The same of drift.z, whose rates hold top.s (ADR 145): refused with the rule's own words,
+    alone, for one claim and for two."""
+    from test_defined_numbers_in_claims import number_of
+    from test_defined_numbers_in_claims import written as written_with_definitions
+    from test_definitions_inside_rates import TANGENTS, TOP
+
+    data = written_with_definitions(TOP + TANGENTS)
+    told = data["statements"][number_of(data, "it_grows_with_the_speed")]
+    statement: Data = {
+        "rule": "numbers",
+        "open": "a bound of the gathered time",
+        "given": [],
+        "always": [],
+        "start": [],
+        "throughout": [],
+        "goal": [],
+        "witness": [],
+        "follows": told["follows"],
+        "atoms": told["atoms"],
+    }
+    atoms = told["atoms"]
+    number = next(n for n, one in enumerate(atoms) if "follow" in one and one["follow"][0] == 1)
+    a, b = (next(n for n, one in enumerate(atoms) if one.get("name") == name) for name in "ab")
+    for data in _bounded_under_a_choice(statement, number, a, b):
+        assert why(data).endswith(HELD)

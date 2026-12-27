@@ -203,7 +203,9 @@ def _ask_template(
     for atom in sorted(reached):
         one = atoms[atom]
         _ask(one.kind in _KINDS_IN, _NOT_ITS_KIND)
-        if one.follow is not None:
+        if one.follow is not None and follows:
+            # The statement around same_for_all holds no definitions: the one inside, and each
+            # claim under one choice, which hold them, ask this of the same atoms (ADR 126, 140).
             held = follows[one.follow.definition]
             _ask(not held.holds and not held.fields, _HELD)
         if not _reachable(atoms, _atom(atom)) & differentiated:
