@@ -12,6 +12,9 @@ And all of them dodge each other from moment to moment (correlation), for which 
 known. It was followed on a computer for a few densities (Ceperley and Alder, 1980), and a
 formula that has the right limits was laid through the results (Perdew and Wang, 1992).
 
+However the electrons push each other, the sphere of filled waves keeps the volume it has for
+free electrons, so it still counts them all (Luttinger, 1960).
+
 A sheet of the gas, squeezed flat, has a plasmon whose frequency grows as the square root of
 its wave number (Stern, 1967).
 
@@ -515,4 +518,92 @@ def four_times_the_wave_number_doubles_the_sheets_frequency():
         and not law.applies(
             sheet_plasmon(n, quantity("1e9 m^-1"), m, 1), n, quantity("1e9 m^-1"), m, 1
         )
+    )
+
+
+# Luttinger: however the electrons push each other, the sphere of filled waves
+# holds them all. Its volume counts the electrons, as if they were free.
+_LUTTINGER = (
+    "Luttinger, Phys. Rev. 119, 1153 (1960), doi:10.1103/PhysRev.119.1153, abstract; counted as "
+    "V_F / (2 pi)^D per spin in eq. (7) of Oshikawa, Phys. Rev. Lett. 84, 3370 (2000), "
+    "doi:10.1103/PhysRevLett.84.3370, arXiv:cond-mat/0002392"
+)
+
+
+def fermi_wavenumber(density, spins=2):
+    """The radius of the sphere of filled waves: (6 pi^2 n / spins)^(1/3).
+
+    Each of `spins` kinds of spin fills its own sphere with n / spins electrons, one for each
+    (2 pi)^3 of its volume. `spins` is 2 if all spins are in pairs and 1 if all are equal.
+    """
+    if spins not in (1, 2):
+        raise ChemError(f"the electrons fill one or two spheres, one for each spin: not {spins}")
+    if not density > quantity("0 m^-3"):
+        raise ChemError(f"the density must be above zero: it is {density}")
+    per_metre = quantity("1 m^-1")
+    return exp(log(6 * pi**2 * density / spins / per_metre**3) / 3) * per_metre
+
+
+def _a_round_fermi_surface(density, wavenumber, spins=2):
+    """The density and the wave number are above zero, and the electrons fill one sphere for each
+    of one or two kinds of spin.
+    """
+    return density > quantity("0 m^-3") and wavenumber > quantity("0 m^-1") and spins in (1, 2)
+
+
+@law(when=_a_round_fermi_surface, source=_LUTTINGER)
+def luttinger_volume(density, wavenumber, spins=2):
+    """The sphere of filled waves holds every electron, whether or not they push each other:
+    n = spins k_F^3 / (6 pi^2).
+
+    The surface is where the share of electrons in a wave drops at once, at zero temperature. Its
+    volume does not change with the interaction, so it is that of free electrons; what changes is
+    how sharp the drop is.
+    """
+    return agrees(density, spins * wavenumber**3 / (6 * pi**2))
+
+
+def _gas_at(spacing):
+    """The density of the gas whose spacing is this many Bohr radii."""
+    return 3 / (4 * pi * (spacing * _hydrogen.bohr_radius) ** 3)
+
+
+@theorem
+def pushing_electrons_leave_the_sphere_of_filled_waves_where_it_was():
+    """At spacings of 1, 4 and 10 Bohr radii the electrons dodge each other, with a correlation
+    energy below zero, and still the sphere of radius (9 pi / 4)^(1/3) / spacing holds them all.
+    """
+    return all(
+        correlation(spacing) < 0
+        and luttinger_volume(_gas_at(spacing), _HIGHEST / (spacing * _hydrogen.bohr_radius))
+        and agrees(fermi_wavenumber(_gas_at(spacing)) * spacing * _hydrogen.bohr_radius, _HIGHEST)
+        for spacing in (1, 4, 10)
+    )
+
+
+@theorem
+def a_swollen_sphere_would_count_electrons_that_are_not_there():
+    """A sphere a tenth wider holds 1.331 times the electrons, so it is ruled out. With all spins
+    equal one sphere holds them all, and it is 2^(1/3) = 1.26 times as wide.
+    """
+    density = _gas_at(4)
+    paired, equal = fermi_wavenumber(density), fermi_wavenumber(density, 1)
+    return (
+        not luttinger_volume(density, paired * exact("1.1"))
+        and luttinger_volume(density * exact("1.331"), paired * exact("1.1"))
+        and luttinger_volume(density, equal, 1)
+        and not luttinger_volume(density, paired, 1)
+        and exact("1.259") < equal / paired < exact("1.26")
+    )
+
+
+@theorem
+def no_electrons_or_no_sphere_is_outside_the_count():
+    """A density or a wave number of zero, or three kinds of spin, is refused."""
+    density, wavenumber = _gas_at(4), fermi_wavenumber(_gas_at(4))
+    return (
+        luttinger_volume.applies(density, wavenumber)
+        and not luttinger_volume.applies(0 * density, wavenumber)
+        and not luttinger_volume.applies(density, 0 * wavenumber)
+        and not luttinger_volume.applies(density, wavenumber, 3)
     )
