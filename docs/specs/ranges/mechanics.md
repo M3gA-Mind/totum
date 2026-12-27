@@ -19,6 +19,7 @@ See [the range catalog](../ranges.md) for the two bounded path searches.
 | `an_action_stays_when_its_parameter_changes_slowly` | `hamiltonian_motion` | The turn rate is above zero and rises no faster than a hundredth of its square per unit time. |
 | `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
 | `power_law_virial` | `mechanics` | Mean kinetic energy is nonnegative, all energies have matching units, and the degree is dimensionless. |
+| `repeated_impacts` | `mechanics` | The restitution is from 0 up to (not including) 1, the impact speed and gravity are above zero, and the count is a whole number from 1. |
 | `collinear_balance` | `collinear_orbits` | The three masses and the ratio are all above zero. |
 | `isotropic_hooke` | `elasticity` | The strain component has magnitude below 1/1000 and the diagonal trace below 3/1000. |
 | `poisson_ratio` | `elasticity` | The bulk and shear moduli are positive, and Poisson's ratio is between -1 and 1/2. |

@@ -335,6 +335,64 @@ def oblique_collision(first_out, second_out, a, b, first, second, normal, restit
     )
 
 
+_BOUNCE_SOURCE = (
+    "Aguiar and Laudares, Listening to the coefficient of restitution and the gravitational "
+    "acceleration of a bouncing ball, Am. J. Phys. 71 (2003) 499, arXiv:physics/0210092, "
+    "equations (1) to (3)"
+)
+_acceleration_unit = quantity("1 m s^-2")
+
+
+def _bounces(restitution, impact, gravity, count):
+    """A restitution in [0, 1), an impact speed and gravity above zero, and a whole count."""
+    return (
+        0 <= restitution < 1
+        and impact > 0 * _speed
+        and gravity > 0 * _acceleration_unit
+        and isinstance(count, int)
+        and not isinstance(count, bool)
+        and count >= 1
+    )
+
+
+def flight_times(restitution, impact, gravity, count):
+    """The flights between the first `count` + 1 impacts of a ball dropped on a fixed floor.
+
+    Each impact sends the ball up at e times the speed it came down with, and a flight at speed
+    v lasts 2 v / g. Air drag is left out, and e is taken not to depend on the speed.
+    """
+    if not _bounces(restitution, impact, gravity, count):
+        raise ChemError(
+            "give restitution from 0 up to (not including) 1, an impact speed and gravity above "
+            "zero, and a whole number of flights from 1"
+        )
+    speed, times = impact, []
+    for _ in range(count):
+        speed = restitution * speed
+        times.append(2 * speed / gravity)
+    return tuple(times)
+
+
+@law(when=_bounces, source=_BOUNCE_SOURCE)
+def repeated_impacts(restitution, impact, gravity, count):
+    """Each flight between bounces is e times the one before: Tₙ = T₀ eⁿ, with T₀ = 2 v₀ / g.
+
+    The restitution is from 0 up to (not including) 1, the impact speed and gravity are above
+    zero, and the count is a whole number from 1. The rebound speed after the nth impact is
+    vₙ = v₀ eⁿ, and a flight lasts 2 vₙ / g. Summing the flights, the ball comes to rest a time
+    (v₀ / g)(1 + e) / (1 - e) after it was let fall from rest, after infinitely many bounces.
+    The check is exact: each flight equals T₀ eⁿ, and what is left after `count` flights is
+    T₀ e^(count + 1) / (1 - e). Refused: e = 1, a perfectly elastic ball that never stops.
+    """
+    times = flight_times(restitution, impact, gravity, count)
+    first = 2 * impact / gravity
+    total = impact / gravity * (1 + restitution) / (1 - restitution)
+    left = first * restitution ** (count + 1) / (1 - restitution)
+    return all(t == first * restitution**n for n, t in enumerate(times, 1)) and (
+        impact / gravity + sum(times, 0 * _time) + left == total
+    )
+
+
 def virial_balance(kinetic, surface, boundary):
     """Return 2T less the surface term and the finite-time change of the virial per unit time."""
     return 2 * kinetic - surface - boundary
@@ -534,3 +592,21 @@ def an_isolated_periodic_harmonic_motion_keeps_equal_average_energies():
     return power_law_virial(
         _energy, _energy, 2, 0 * _energy, 0 * _energy
     ) and not power_law_virial.applies(-_energy, _energy, 2, 0 * _energy, 0 * _energy)
+
+
+@theorem
+def a_ball_that_keeps_half_its_speed_stops_after_three_times_its_fall():
+    """At e = 1/2 and 10 m/s on 10 m/s², the flights are 1, 1/2, 1/4 s and it rests at 3 s.
+
+    The fall takes 1 s, the first flight 2 e v₀ / g = 1 s, and each one after halves. A ball
+    that loses no speed at all bounces for ever and is refused.
+    """
+    g = 10 * _acceleration_unit
+    return (
+        flight_times(exact("1/2"), 10 * _speed, g, 3)
+        == (_time, exact("1/2") * _time, exact("1/4") * _time)
+        and repeated_impacts(exact("1/2"), 10 * _speed, g, 3)
+        and repeated_impacts(0, 10 * _speed, g, 1)
+        and repeated_impacts(exact("9/10"), 4 * _speed, g, 12)
+        and not repeated_impacts.applies(1, 10 * _speed, g, 3)
+    )
