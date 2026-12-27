@@ -187,7 +187,7 @@ def maddisons_gyre_has_western_currents_5_and_8_kilometres_wide():
     """With r = 1e-7 per second, nu = 10 m^2/s and beta = 2e-11, as in Maddison's Table 1, the
     Stommel width is exactly 5 km and the Munk width 7.94 km, the two lengths the paper gives.
     Across the 4000 km basin the western current is 800 times narrower than the interior, so
-    it returns the interior's water 800 times faster. A basin of no width is refused."""
+    it returns the interior's water 800 times faster. A basin of no width is refused by both."""
     stommel = stommel_width(_drag, _beta)
     munk = munk_width(_viscosity, _beta)
     return (
@@ -199,4 +199,5 @@ def maddisons_gyre_has_western_currents_5_and_8_kilometres_wide():
         and not munk_layer(stommel, _viscosity, _beta, _basin)
         and western_intensification(_basin, stommel) == 800
         and not stommel_layer.applies(stommel, _drag, _beta, 0 * _basin)
+        and not munk_layer.applies(munk, _viscosity, _beta, 0 * _basin)
     )
