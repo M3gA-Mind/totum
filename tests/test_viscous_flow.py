@@ -127,3 +127,21 @@ def test_fahraeus_lindqvist_refuses_tubes_and_hematocrits_outside_the_data() -> 
     assert not law.applies(exact(2), quantity("40 um"), exact("-0.1"))
     with pytest.raises(ChemError, match="does not cover this case"):
         law(exact(2), quantity("2 mm"), exact("0.45"))
+
+
+def test_the_mixing_length_needs_a_length_and_a_shear_in_their_units() -> None:
+    flow = use("turbulent_flow")
+    with pytest.raises(ChemError, match="the mixing length must be a quantity in m above zero"):
+        flow.eddy_viscosity(quantity("0 m"), quantity("1 s^-1"))
+    with pytest.raises(ChemError, match="the shear dU/dz must be a quantity in 1/s"):
+        flow.eddy_viscosity(quantity("1 cm"), quantity("1 m/s"))
+    with pytest.raises(ChemError, match="the height must be a quantity in m above zero"):
+        flow.wall_mixing_length(quantity("-1 m"))
+    # The eddy viscosity does not care which way the flow is sheared.
+    length = quantity("2 cm")
+    assert flow.eddy_viscosity(length, quantity("-3 s^-1")) == flow.eddy_viscosity(
+        length, quantity("3 s^-1")
+    )
+    assert not flow.mixing_length.applies(
+        quantity("1 m/s"), quantity("1000 kg/m^3"), length, quantity("3 s^-1")
+    )

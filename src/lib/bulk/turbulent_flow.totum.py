@@ -436,3 +436,105 @@ def the_isotropic_cascade_refuses_the_wind_it_was_written_for():
     ) and not iroshnikov_kraichnan_increment.applies(
         increment, dissipation, alfven, separation, False, True
     )
+
+
+# Closing the averaged equations: Prandtl's mixing length and the eddy viscosity it gives.
+_MIXING_LENGTH = (
+    "Heisel, de Silva, Hutchins, Marusic and Guala, On the mixing length eddies and logarithmic"
+    " mean velocity profile in wall turbulence, J. Fluid Mech. 887, R1 (2020),"
+    " doi:10.1017/jfm.2020.23, arXiv:1912.02208, eqs. 1.1 and 1.2, after Prandtl (1925)"
+)
+_mixing_calculus = use("calculus")
+
+# The von Karman constant, about 0.4 in the source; measured values run from 0.37 to 0.42.
+von_karman = exact("0.4")
+
+
+def _positive(name, value, unit):
+    if value.dimension != quantity(f"1 {unit}").dimension or not value.value > 0:
+        raise ChemError(f"the {name} must be a quantity in {unit} above zero")
+
+
+def eddy_viscosity(mixing_length, shear):
+    """nu_t = l^2 |dU/dz|: how much faster the eddies carry momentum across the flow than
+    the molecules do, in m^2/s."""
+    _positive("mixing length", mixing_length, "m")
+    if shear.dimension != quantity("1 s^-1").dimension:
+        raise ChemError("the shear dU/dz must be a quantity in 1/s")
+    return mixing_length**2 * abs(shear)
+
+
+def wall_mixing_length(height):
+    """l = kappa z: near a wall the eddies are as big as their distance from it."""
+    _positive("height", height, "m")
+    return von_karman * height
+
+
+def _a_turbulent_shear_layer(stress, density, mixing_length, shear):
+    """The density and the mixing length are above zero, the stress is in Pa and the shear in 1/s.
+
+    The flow must be turbulent and sheared one way, as near a wall above its viscous sublayer.
+    """
+    try:
+        _positive("density", density, "kg/m^3")
+        eddy_viscosity(mixing_length, shear)
+    except ChemError, AttributeError:
+        return False
+    return getattr(stress, "dimension", None) == quantity("1 Pa").dimension
+
+
+@law(when=_a_turbulent_shear_layer, source=_MIXING_LENGTH)
+def mixing_length(stress, density, mixing_length, shear):
+    """The eddies carry a shear stress tau = rho l^2 (dU/dz)^2 = rho nu_t dU/dz (eq. 1.2).
+
+    Prandtl pictured lumps of fluid carried a distance l across the flow before mixing in, so
+    each carries a velocity difference l dU/dz. With l = kappa z near a wall and the stress there
+    rho u_tau^2, the shear is u_tau / (kappa z), and its integral is the log law
+    U+ = (1 / kappa) ln z+ + A (eq. 1.1). It is a closure, not a law of motion: l has to be chosen
+    for each flow, and the model fails where the eddies do not see one simple shear.
+    """
+    return agrees(stress, density * mixing_length**2 * shear**2)
+
+
+@theorem
+def a_mixing_length_that_grows_with_height_gives_the_log_law():
+    """With l = kappa z and a stress rho u_tau^2 that does not change with height, the shear is
+    u_tau / (kappa z) for every z, kappa and u_tau above zero. The log law U = (u_tau / kappa)
+    ln z has exactly that slope, checked at z = 1/10, 1 and 7, and the eddy viscosity is then
+    kappa u_tau z, growing straight from the wall."""
+    z, kappa, friction = unknown("z", "m"), unknown("kappa"), unknown("u_tau", "m/s")
+    rho = unknown("rho", "kg/m^3")
+    with given(z > 0, kappa > 0, friction > 0, rho > 0):
+        shear = friction / (kappa * z)
+        balanced = show(rho * (kappa * z) ** 2 * shear**2 == rho * friction**2)
+        viscous = show((kappa * z) ** 2 * shear == kappa * friction * z)
+    slopes = all(
+        agrees(
+            _mixing_calculus.slope(lambda h: _mixing_calculus.logarithm(h) / von_karman, at),
+            1 / (von_karman * at),
+        )
+        for at in (exact("1/10"), exact(1), exact(7))
+    )
+    return balanced and viscous and slopes
+
+
+@theorem
+def ten_centimetres_above_a_river_bed_the_eddies_carry_momentum_2000_times_faster():
+    """With u_tau = 5 cm/s in water, 10 cm above the bed: l = 4 cm, the shear is 1.25 per
+    second, nu_t = 2e-3 m^2/s, 2000 times water's 1e-6, and the stress is 2.5 Pa, rho u_tau^2.
+    The law holds there, fails for a stress twice as big, and is refused at no density."""
+    friction, height, rho = quantity("5 cm/s"), quantity("10 cm"), quantity("1000 kg/m^3")
+    length = wall_mixing_length(height)
+    shear = friction / length
+    nu_t = eddy_viscosity(length, shear)
+    stress = rho * friction**2
+    return (
+        length == quantity("4 cm")
+        and shear == quantity("1.25 s^-1")
+        and nu_t == quantity("2e-3 m^2/s")
+        and nu_t / quantity("1e-6 m^2/s") == 2000
+        and stress == quantity("2.5 Pa")
+        and mixing_length(stress, rho, length, shear)
+        and not mixing_length(2 * stress, rho, length, shear)
+        and not mixing_length.applies(stress, 0 * rho, length, shear)
+    )
