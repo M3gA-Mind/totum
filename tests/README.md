@@ -59,6 +59,7 @@ One file per area. Tests are deterministic and offline.
 | `test_truth_values.py` | `True` and `False` where a program counts: each function is called as the library calls it, with one number replaced. |
 | `test_turns.py` | Exact amplitudes, against bounded arithmetic and the rules of algebra. |
 | `test_units.py` | Exact quantities with units. |
+| `test_vortex_unbinding.py` | Where vortex pairs in a sheet of spins that turn in the plane come apart: how the point scales with the stiffness, the free energy of one vortex on each side of it, and what the programs refuse. |
 | `test_weak_attraction.py` | The pull between atoms and molecules without a bond: against numpy and PySCF, empty orbitals, and what wrong input says. |
 | `test_wells.py` | Flat wells in one dimension: against a round well of `nuclear_force`, and what they refuse. |
 | `test_world.py` | The map in `docs/specs/world.md` and the library must tell the same story. |
