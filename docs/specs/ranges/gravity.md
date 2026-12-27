@@ -15,6 +15,8 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges.
 | `shapiro_time_density` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and 0 < u < 1. |
 | `shapiro_time_excess` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and both endpoints are beyond the turn. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
+| `light_bends_by_gamma` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
+| `orbits_turn_by_gamma_and_beta` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
 | `null_raychaudhuri` | `causal_structure` | The squared shear and twist norms are both nonnegative. |
 | `hawking_null_stress` | `causal_structure` | The radius is positive, the mass rate is negative, and the advanced-time rate is positive. |
 | `integrated_horizon_focusing_bound` | `causal_structure` | Both cut areas and the finite focusing margin are positive. |

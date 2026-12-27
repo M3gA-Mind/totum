@@ -254,6 +254,27 @@ def test_a_detonation_front_needs_a_strength_and_a_speed_that_mean_something() -
     assert agrees(bubbles.strength(held, quantity("100 GeV"), 100), one)
 
 
+def test_ppn_scales_bending_and_precession_and_brans_dicke_approaches_einstein() -> None:
+    """gamma = 1/2 bends light by 3/4 of Einstein's angle; gamma = 1, beta = 4 turns an orbit
+    by 0 and beta = -1 by 5/3; omega = 0 gives gamma = 1/2; both PPN laws cite Will 2014."""
+    curved, orbits = use("curved_spacetime"), use("orbits")
+    sun, path = orbits.sun, orbits.mercury_orbit
+    bend = curved.bend_of_light(sun.pull, sun.radius)
+    turn = curved.turn_per_orbit(sun.pull, path)
+    half, one = exact("1/2"), exact(1)
+    assert agrees(curved.ppn_bend_of_light(half, sun.pull, sun.radius), bend * 3 / 4)
+    assert curved.light_bends_by_gamma(bend * 3 / 4, half, sun.pull, sun.radius)
+    assert not curved.light_bends_by_gamma(bend, half, sun.pull, sun.radius)
+    assert agrees(curved.ppn_turn_per_orbit(one, exact(4), sun.pull, path), 0 * turn)
+    assert curved.orbits_turn_by_gamma_and_beta(turn * 5 / 3, one, -one, sun.pull, path)
+    assert not curved.orbits_turn_by_gamma_and_beta(turn, one, -one, sun.pull, path)
+    assert curved.brans_dicke_gamma(exact(0)) == half
+    assert curved.nordtvedt_parameter(half, one) == exact("1/2")
+    for law in (curved.light_bends_by_gamma, curved.orbits_turn_by_gamma_and_beta):
+        assert law.standing == "core"
+        assert "arXiv:1403.7377" in law.source
+
+
 def test_gravity_slows_time_is_derived_from_the_schwarzschild_metric() -> None:
     curved = use("curved_spacetime")
     metric, clock = curved.schwarzschild_metric, curved.gravity_slows_time
