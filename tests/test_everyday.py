@@ -337,3 +337,19 @@ def test_a_layer_heated_from_above_drives_no_marangoni_flow() -> None:
     assert not law.applies(fall, 0 * depth, drop, viscosity, spread, True)
     with pytest.raises(ChemError, match="temperature difference must be above zero"):
         s.marangoni_number(fall, depth, 0 * drop, viscosity, spread)
+
+
+def test_melnikov_border_at_frequency_2_is_drive_over_damping_of_1_74() -> None:
+    """2 sqrt(2) cosh(pi) / (6 pi) is 1.7394, so drive 2 over damping 1 crosses and 3/2 does not;
+    without damping the law does not apply, and a frequency of 0 is refused."""
+    chaos = use("chaos")
+    law = chaos.melnikov_crossing
+    ratio = chaos.melnikov_ratio(exact(2))
+    assert exact("1.739") < ratio < exact("1.740")
+    assert law.applies(True, exact("0.1"), exact("0.2"), exact(2))
+    assert law(True, exact("0.1"), exact("0.2"), exact(2))
+    assert law(False, exact("0.1"), exact("0.15"), exact(2))
+    assert not law(True, exact("0.1"), exact("0.15"), exact(2))
+    assert not law.applies(True, exact(0), exact("0.2"), exact(2))
+    with pytest.raises(ChemError, match="frequency above zero"):
+        chaos.melnikov_ratio(exact(0))

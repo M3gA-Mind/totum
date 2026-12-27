@@ -857,3 +857,115 @@ def below_the_onset_there_is_no_steady_convection_to_test():
     sigma, b = exact(10), exact("8/3")
     law = steady_convection_holds_below_the_critical_rayleigh_number
     return law.applies(True, sigma, exact(20), b) and not law.applies(True, sigma, exact("1/2"), b)
+
+
+# Melnikov's method, for the double-well Duffing oscillator x'' = x - x^3 - delta x' + gamma
+# cos(omega t). Without damping or drive, the saddle at x = 0 is joined to itself by two loops,
+# x = +-sqrt(2) sech(t). A little damping and drive split each loop into a path that leaves the
+# saddle and one that arrives at it. Melnikov's function measures the gap between the two, to
+# first order in damping and drive: -M(t0) = delta J_delta + gamma J_gamma sin(omega t0), with
+# J_delta the integral of x'^2 along the loop and J_gamma that of x' sin(omega t) (Cicogna and
+# Fronzoni 1993, eqs. 3 and 12). When M changes sign the two paths cross, and once they cross
+# they cross infinitely often, which makes a horseshoe of Smale: chaos.
+_MELNIKOV_SOURCE = (
+    "Cicogna and Fronzoni, Modifying the onset of homoclinic chaos: application to a bistable "
+    "potential, Phys. Rev. E 47, 4585 (1993), eqs. 3, 12 and 14, doi:10.1103/PhysRevE.47.4585; "
+    "after Melnikov, Trans. Moscow Math. Soc. 12, 1 (1963)"
+)
+
+
+def melnikov_ratio(frequency):
+    """The least drive over damping at which the paths of the Duffing oscillator's saddle cross:
+    2 sqrt(2) cosh(pi omega / 2) / (3 pi omega) (Cicogna and Fronzoni 1993, eq. 14).
+
+    It is J_delta / |J_gamma|, with J_delta = 4/3 and |J_gamma| = sqrt(2) pi omega
+    sech(pi omega / 2). A slow drive is weak because the loop's push averages out, and a fast one
+    because the loop is too slow to follow it, so the ratio is least between: 0.753 at omega = 1.
+    """
+    if isinstance(frequency, bool) or not frequency > 0:
+        raise ChemError(f"the drive needs a frequency above zero: it is {frequency}")
+    return 2 * sqrt(exact(2)) * cosh(pi * frequency / 2) / (3 * pi * frequency)
+
+
+def _damped_and_driven(crossing: bool, damping, drive, frequency):
+    """Damping, drive and its frequency are all above zero. With no damping the ratio is
+    endless and every drive crosses the paths; with no drive or no frequency nothing splits
+    them."""
+    return damping > 0 and drive > 0 and frequency > 0
+
+
+@law(when=_damped_and_driven, source=_MELNIKOV_SOURCE)
+def melnikov_crossing(crossing: bool, damping, drive, frequency):
+    """The paths that leave and reach the saddle of x'' = x - x^3 - delta x' + gamma cos(omega t)
+    cross, and so the motion near them is chaotic, exactly when gamma / delta is above
+    `melnikov_ratio`.
+
+    Approximate: Melnikov's function is the first term in the size of damping and drive, so this
+    is the border for small delta and gamma at a fixed ratio. The source gives no bound on how
+    small they must be. At the border itself the paths touch without crossing, and this says
+    they do not cross.
+    """
+    return crossing == (drive / damping > melnikov_ratio(frequency))
+
+
+def _trapezoid_integrals(frequency):
+    """J_delta and |J_gamma| summed along the loop x = sqrt(2) sech(t), x' = -sqrt(2) sech(t)
+    tanh(t), at steps of 1/4 from t = -24 to 24. It knows no closed form.
+
+    The sum of a smooth curve that dies away at both ends is far better than its step suggests:
+    the error falls as exp(-pi^2 / step) for a curve with poles pi/2 off the real line, about
+    1e-17 here, and the cut at |t| = 24 loses under 1e-9.
+    """
+    step, quarter = exact(1) / 4, exp(exact(1) / 4)
+    loop, drive = exact(0), exact(0)
+
+    # Both integrands are even in t, so sum t > 0 twice; at t = 0 both are 0.
+    for k in range(1, 97):
+        up, down = quarter**k, quarter ** (-k)
+        sech, tanh_ = 2 / (up + down), (up - down) / (up + down)
+        speed = sqrt(exact(2)) * sech * tanh_
+        loop += 2 * speed * speed
+        drive += 2 * speed * sin(frequency * k * step)
+    return loop * step, drive * step
+
+
+@theorem
+def the_trapezoid_sums_give_the_two_melnikov_integrals():
+    """Summed along the loop, J_delta is 4/3 and |J_gamma| is sqrt(2) pi omega sech(pi omega /
+    2), for omega = 1 and 2, to 1e-8. So the ratio rests on the loop, not on the formula alone."""
+    for frequency in (exact(1), exact(2)):
+        loop, drive = _trapezoid_integrals(frequency)
+        if not (
+            abs(loop - exact(4) / 3) < exact("1e-8")
+            and abs(drive - sqrt(exact(2)) * pi * frequency / cosh(pi * frequency / 2))
+            < exact("1e-8")
+            and abs(loop / drive - melnikov_ratio(frequency)) < exact("1e-8")
+        ):
+            return False
+    return True
+
+
+@theorem
+def a_unit_drive_needs_three_quarters_of_the_damping():
+    """At omega = 1 the ratio is 0.753, as Cicogna and Fronzoni give it, and their oscillator
+    with delta = gamma = 0.2 is past it, as they found chaotic. The ratio is larger at omega =
+    1/4 and at 4, where the drive is too slow or too fast for the loop."""
+    ratio = melnikov_ratio(exact(1))
+    return (
+        abs(ratio - exact("0.753")) < exact("0.0005")
+        and melnikov_crossing(True, exact("0.2"), exact("0.2"), exact(1))
+        and melnikov_crossing(False, exact("0.2"), exact("0.15"), exact(1))
+        and melnikov_ratio(exact("1/4")) > ratio < melnikov_ratio(exact(4))
+    )
+
+
+@theorem
+def without_damping_or_drive_there_is_no_border():
+    """The law applies to a damped, driven oscillator; with no damping, or a drive of frequency
+    zero, which is a steady push and not a drive, it does not."""
+    law = melnikov_crossing
+    return (
+        law.applies(True, exact("0.2"), exact("0.2"), exact(1))
+        and not law.applies(True, exact(0), exact("0.2"), exact(1))
+        and not law.applies(True, exact("0.2"), exact("0.2"), exact(0))
+    )
