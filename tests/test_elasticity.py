@@ -130,3 +130,23 @@ def test_buckling_uses_effective_length_and_griffith_needs_energy_for_two_faces(
     surface_energy = quantity("1 J/m^2")
     assert not elasticity.griffith_fracture(quantity("2 MPa"), young, half_crack, surface_energy)
     assert elasticity.griffith_fracture(quantity("3 MPa"), young, half_crack, surface_energy)
+
+
+def test_a_beams_tone_needs_positive_quantities_and_a_slender_beam() -> None:
+    elasticity = use("elasticity")
+    young, density = quantity("200 GPa"), quantity("7850 kg/m^3")
+    second, area = quantity("2e-12 m^4"), quantity("2.5e-5 m^2")
+    with pytest.raises(ChemError, match="the length must be a quantity in m above zero"):
+        elasticity.beam_frequency(young, second, density, area, quantity("0 m"), 1)
+    with pytest.raises(ChemError, match="the density must be a quantity in kg/m"):
+        elasticity.beam_frequency(young, second, quantity("1 kg"), area, quantity("1 m"), 1)
+    with pytest.raises(ChemError, match="the root must be above zero"):
+        elasticity.beam_frequency(young, second, density, area, quantity("1 m"), 0)
+    # Doubling the length lowers every tone four times.
+    root = elasticity.cantilever_roots[0]
+    short = elasticity.beam_frequency(young, second, density, area, quantity("1 m"), root)
+    long = elasticity.beam_frequency(young, second, density, area, quantity("2 m"), root)
+    assert agrees(short, 4 * long)
+    assert not elasticity.beam_vibration.applies(
+        short, young, second, density, area, quantity("1 mm"), root
+    )
