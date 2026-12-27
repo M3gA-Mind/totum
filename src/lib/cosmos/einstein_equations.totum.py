@@ -1078,3 +1078,101 @@ def far_away_the_equation_is_newtons():
     r = exact(10**6)
     fall = -Curvature(kerr(1, 0), (0, r, exact("3/5"), 1)).paths[1][0][0]
     return abs(fall / (-1 / r**2) - 1) < exact("3e-6")
+
+
+# ---------------------------------------------------------------------------------------------
+# How heavy a spacetime is, seen from far away: the ADM and Komar masses
+# ---------------------------------------------------------------------------------------------
+
+# Gravity's own energy has no density that every observer agrees on, so the mass of a whole
+# spacetime is read off a sphere around it. Arnowitt, Deser and Misner (ADM) read it from how the
+# space of one instant fails to be flat far away; Komar, for a spacetime that does not change,
+# from how fast clocks tick faster outward, the gradient of the lapse N. For a static spherical
+# metric -A dt^2 + dr^2 / F + r^2 dOmega^2 on the slices of constant t, the ADM integral over the
+# sphere of areal radius r is (r/2)(1/F - 1), and it gives the ADM mass as r grows without end;
+# the Komar integral is (r^2/2) A' sqrt(F/A) at any r outside the matter. Far away the two agree
+# (Beig 1978) when the metric is flat there and A tends to 1, so that the Killing vector of time
+# ticks as the clock of a far observer; with A scaled by 4, the Komar mass doubles and the ADM
+# one does not. The Bondi mass, read at null infinity from a spacetime that radiates, is not
+# given here.
+_GOURGOULHON = (
+    "Gourgoulhon, 3+1 Formalism in General Relativity, Lecture Notes in Physics 846 (Springer, "
+    "2012), doi:10.1007/978-3-642-24525-1, arXiv:gr-qc/0703035, chapter 7: section 7.3, the ADM "
+    "mass and its Schwarzschild example, and section 7.6, the Komar mass, its 3+1 form "
+    "M_K = (1/4 pi) of the flux of (s^i D_i N - K_ij s^i beta^j), and M_K = M_ADM"
+)
+
+
+def adm_mass_at(radial_factor, radius):
+    """(r/2)(1/F(r) - 1): the ADM integral over the sphere r of the static slice whose radial
+    entry is g_rr = 1/F. As r grows it tends to the ADM mass, when the slice is flat far away."""
+    return radius / 2 * (1 / radial_factor(radius) - 1)
+
+
+def komar_mass_at(time_factor, radial_factor, radius):
+    """(r^2/2) A'(r) sqrt(F(r)/A(r)): the Komar integral over the sphere r, the flux of the
+    gradient of the lapse N = sqrt(A) through it, with s^r = sqrt(F) and K_ij = 0."""
+    clocks = _calculus.slope(time_factor, radius)
+    return radius**2 / 2 * clocks * sqrt(radial_factor(radius) / time_factor(radius))
+
+
+def _a_static_region(mass_, time_factor, radial_factor, radius):
+    """A radius above zero where clocks at rest tick, A above zero, and r is a distance, F above
+    zero: a static region of the metric. This is checked at r alone, so it does not tell the
+    outside of every horizon from a static region within an inner one."""
+    return radius > 0 and time_factor(radius) > 0 and radial_factor(radius) > 0
+
+
+@law(when=_a_static_region, source=_GOURGOULHON)
+def komar_mass(mass_, time_factor, radial_factor, radius):
+    """The Komar mass inside the sphere of areal radius r of a static spherical spacetime,
+    -A dt^2 + dr^2 / F + r^2 dOmega^2, is (r^2/2) A'(r) sqrt(F/A).
+
+    Exact for a static metric in units where G = c = 1; the spacetime must not change, since the
+    integral uses its Killing vector of time, normalized by A, which must tend to 1 far away for
+    the Komar mass there to be the ADM mass. Outside a mass in vacuum it is the same on every
+    sphere; outside a charge it counts only the field's energy inside r.
+    """
+    return agrees(mass_, komar_mass_at(time_factor, radial_factor, radius))
+
+
+def _schwarzschild(mass_):
+    """A = F = 1 - 2M/r."""
+    return lambda r: 1 - 2 * mass_ / r
+
+
+def _reissner_nordstrom(mass_, charge_):
+    """A = F = 1 - 2M/r + Q^2/r^2."""
+    return lambda r: 1 - 2 * mass_ / r + charge_**2 / r**2
+
+
+@theorem
+def every_sphere_around_schwarzschild_holds_the_same_mass():
+    """Outside a mass M = 1, the Komar integral is 1 on the spheres r = 3, 7 and 100, and the
+    ADM integral r / (r - 2) is 1.000002 at r = a million: both read the mass parameter. Inside
+    the horizon, at r = 1, the law does not apply. With A scaled to 4 F, so that it no longer
+    tends to 1, the Komar mass is 2 and the ADM one still 1."""
+    f = _schwarzschild(1)
+    return (
+        all(komar_mass(1, f, f, exact(r)) for r in (3, 7, 100))
+        and komar_mass(2, lambda r: 4 * f(r), f, exact(7))
+        and agrees(adm_mass_at(f, exact(7)), exact("7/5"))
+        and abs(adm_mass_at(f, exact(10**6)) - 1) < exact("3e-6")
+        and not komar_mass.applies(1, f, f, exact(1))
+    )
+
+
+@theorem
+def a_charge_keeps_part_of_its_mass_in_its_field():
+    """Outside a mass M = 1 with charge Q = 1/2, the Komar mass inside r is M - Q^2/r: 11/12 at
+    r = 3 and 399/400 at r = 100, as the field outside r holds the rest. The ADM integral tends
+    to M too, as M + (2 M^2 - Q^2/2) / r, and far out the two agree: at r = a million both are
+    within two millionths of 1."""
+    f = _reissner_nordstrom(1, exact("1/2"))
+    far = exact(10**6)
+    return (
+        komar_mass(exact("11/12"), f, f, exact(3))
+        and komar_mass(exact("399/400"), f, f, exact(100))
+        and abs(komar_mass_at(f, f, far) - 1) < exact("2e-6")
+        and abs(adm_mass_at(f, far) - 1) < exact("2e-6")
+    )
