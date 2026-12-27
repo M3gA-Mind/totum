@@ -1308,3 +1308,24 @@ def test_the_balmer_decrement_grows_with_dust_and_refuses_a_bare_ratio() -> None
         nebula.colour_excess(exact(0))
     with pytest.raises(ChemError, match="plain number"):
         nebula.colour_excess(quantity("3 m"))
+
+
+def test_two_planets_beyond_gladmans_gap_never_meet_and_the_masses_must_be_of_one_kind() -> None:
+    """Two Earths at 1 au need a gap of 2 3^(1/6) (2 mu)^(1/3) au, about 0.0437 au; a Jupiter
+    and a planet a third its mass just outside its gap are stable, and just inside it not."""
+    bodies, orbits = use("interacting_bodies"), use("orbits")
+    sun, earth, jupiter = orbits.sun.pull, orbits.earth.pull, orbits.jupiter.pull
+    au = quantity("1 au")
+    gap = bodies.hill_gap(au, earth, earth, sun)
+    assert exact("0.0436") < gap / au < exact("0.0437")
+    wide = bodies.hill_gap(5 * au, jupiter, jupiter / 3, sun)
+    assert bodies.two_planets_never_meet(
+        True, 5 * au, 5 * au + wide * exact("1.01"), jupiter, jupiter / 3, sun
+    )
+    assert bodies.two_planets_never_meet(
+        False, 5 * au, 5 * au + wide * exact("0.99"), jupiter, jupiter / 3, sun
+    )
+    with pytest.raises(ChemError, match="masses must be quantities of one kind"):
+        bodies.hill_gap(au, earth, quantity("6e24 kg"), sun)
+    with pytest.raises(ChemError, match="the inner distance must be a length"):
+        bodies.hill_gap(exact(1), earth, earth, sun)
