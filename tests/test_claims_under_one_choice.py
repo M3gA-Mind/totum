@@ -18,6 +18,7 @@ import pytest
 from checker_alone import check_alone
 
 from totum import certificates
+from totum.certificates import report
 from totum.checking.checker import check
 from totum.prover.witness.book import Book
 
@@ -855,3 +856,28 @@ def test_no_claim_under_one_choice_is_a_goes_with_an_event(monkeypatch: Any) -> 
     assert refused(WITH_EVENTS) == refusal
     monkeypatch.setattr(choices, "_ask_no_event_inside", lambda inner: None)
     assert why(written(WITH_EVENTS)) == "it: " + refusal
+
+
+STATED_ONE = NUMBERS.format(
+    example="(example=[k == 1, C == 2])",
+    around='with stated("one number"):\n        ',
+    chosen="C",
+).replace(
+    "show=lambda: [show(C * k - 1 >= 0), show(C - 1 > 0)]", "show=lambda: show(C * k - 1 >= 0)"
+)
+
+
+@pytest.mark.parametrize(
+    ("program", "units"),
+    [
+        (ONE, [4418, 19370]),
+        (BAND.format(witness="k * q**2 / 2 + q**4"), [23738]),
+        (STATED_ONE, [798]),
+    ],
+    ids=["shown", "a field", "stated"],
+)
+def test_one_claim_spends_what_it_spent_before(program: str, units: list[int]) -> None:
+    """The units of work of each statement of one claim, shown, with a field, or stated, as before
+    several claims could be said (ADR 129, 140): what only several claims, or a polynomial mark,
+    need is asked and charged only where they are."""
+    assert [one.units for one in report(written(program))] == units

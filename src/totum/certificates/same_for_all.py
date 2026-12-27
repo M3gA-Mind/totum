@@ -96,6 +96,10 @@ def _named(s: Statement, frees: _Frees) -> tuple[set[int], set[str]]:
     premises = [p for n, p in enumerate(inner.everywhere) if n not in s.field_witnessed]
     said = _said(replace(inner, given=given, bounds=set(), everywhere=premises))
     numbers = s.chosen.keys() & _free(inner.atoms, *said, frees=frees)
+    # The fields are walked only where some are chosen, as before several claims were (ADR 140):
+    # with none, there is nothing to find, and the walk would cost a statement of numbers alone.
+    if not s.fields_chosen:
+        return set(numbers), set()
     fields = s.fields_chosen.keys() & _fields_named(inner.atoms, *said, fields=frees.fields)
     return set(numbers), set(fields)
 
@@ -532,8 +536,10 @@ def _check_one_claim(
         s.witnessed.append(index)
     witnesses = _check_field_choice(s, data) if s.fields_chosen else {}
     # One table of what each atom names serves every question of this statement about its atoms,
-    # and of each claim under one choice, as they share the atoms. A walk of them is paid for.
-    _spend(_TERM * len(inner.atoms))
+    # and of each claim under one choice, as they share the atoms. The walk of the table by each
+    # of several claims is paid for; one claim pays what it paid before (ADR 140).
+    if not alone:
+        _spend(_TERM * len(inner.atoms))
     _ask_numbers(s, frees, alone=alone)
     lists, claimed, _ = _numbers_givens(s, frees)
     defined = data["defined"]
@@ -646,7 +652,8 @@ def _check_open_claim(
     inner = s.inner
     assert inner is not None
     _check_open(inner)
-    _spend(_TERM * len(inner.atoms))
+    if not alone:
+        _spend(_TERM * len(inner.atoms))
     _ask_numbers(s, frees, alone=alone)
     if inner.everywhere:
         # What is claimed at every point is open with the rest. What is taken for true there is
