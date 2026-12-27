@@ -722,3 +722,102 @@ def a_neighbour_average_past_one_is_refused():
     return law.applies(j, j, 4, _half, exact("1/2")) and not law.applies(
         j, j, 4, _half, exact("3/2")
     )
+
+
+# ---------------------------------------------------------------------------------------------
+# Spins coupled through the electrons of a metal (RKKY)
+# ---------------------------------------------------------------------------------------------
+
+_contact_unit = quantity("1 J m^3")
+
+
+def rkky_coupling(contact, wavenumber, distance, mass_=_electron_mass):
+    """The energy J(r) of two spins S_a . S_b that the electrons of a metal couple, by RKKY.
+
+    Each spin turns the electrons near it through a contact of strength `contact` (an energy
+    times a volume), and the electrons, whose Fermi wavenumber is `wavenumber`, carry the turn
+    to the other spin. To second order in the contact, for free electrons of this mass:
+    J(r) = contact^2 / (64 pi^3 zeta r^4) (2 k_F r cos 2 k_F r - sin 2 k_F r), with
+    zeta = hbar^2 / 2m. Below zero the spins line up, above zero they point opposite ways.
+    """
+    for name, value, unit in (
+        ("wavenumber", wavenumber, quantity("1 m^-1")),
+        ("distance", distance, quantity("1 m")),
+        ("mass", mass_, quantity("1 kg")),
+    ):
+        if not value > 0 * unit:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+    zeta = _hbar**2 / (2 * mass_)
+    x = 2 * wavenumber * distance
+    return contact**2 / (64 * pi**3 * zeta * distance**4) * (x * cos(x) - sin(x))
+
+
+def _two_spins_in_a_metal(energy, contact, wavenumber, distance):
+    """The contact is not zero, and the Fermi wavenumber and the distance are above zero."""
+    return (
+        contact != 0 * _contact_unit
+        and wavenumber > 0 * quantity("1 m^-1")
+        and distance > 0 * quantity("1 m")
+    )
+
+
+@law(
+    when=_two_spins_in_a_metal,
+    source=(
+        "Ruderman and Kittel, Phys. Rev. 96, 99 (1954), doi:10.1103/PhysRev.96.99; in the form "
+        "of Rusin and Zawadzki, Phys. Rev. B 101, 205201 (2020), eq. 4, "
+        "doi:10.1103/PhysRevB.101.205201, arXiv:2001.09813"
+    ),
+)
+def rkky_interaction(energy, contact, wavenumber, distance):
+    """Two spins in a metal of free electrons couple with the energy of `rkky_coupling`.
+
+    Approximate: the electrons are free, with a round Fermi surface and the mass of an electron,
+    at no temperature, and the contact is weak enough for second order. The coupling swings
+    between lining up and pointing opposite ways with a period of half the Fermi wavelength,
+    pi / k_F, and fades as r^-3. Real metals have Fermi surfaces that are not round, which
+    changes the period, and a mean free path cuts the reach.
+    """
+    return agrees(energy, rkky_coupling(contact, wavenumber, distance))
+
+
+# A Fermi wavenumber and a contact for the theorems: round figures of the size of those in a
+# metal, not the measured values of one.
+_K_F, _CONTACT = quantity("1e10 m^-1"), quantity("1e-49 J m^3")
+
+
+@theorem
+def close_spins_line_up_and_turn_opposite_past_four_and_a_half():
+    """Near each other the spins line up; past 2 k_F r = 4.4934, where tan x = x, they do not.
+
+    Below that root x cos x - sin x is below zero, as it starts as -x^3 / 3, so the coupling is
+    below zero: the spins line up. At 2 k_F r = 4 it is still below zero, and at 5 above.
+    """
+    at = [exact(x) / (2 * _K_F) for x in ("1/2", "4", "5")]
+    close, before, after = (rkky_coupling(_CONTACT, _K_F, r) for r in at)
+    return close < 0 * close and before < 0 * before and after > 0 * after
+
+
+@theorem
+def twice_as_far_at_the_same_phase_is_an_eighth():
+    """Far away the coupling fades as r^-3: at 2 k_F r = 20 pi and 40 pi, where the sine is 0
+    and the cosine 1, the second is an eighth of the first.
+    """
+    near = 10 * pi / _K_F
+    far = 2 * near
+    ratio = rkky_coupling(_CONTACT, _K_F, far) / rkky_coupling(_CONTACT, _K_F, near)
+    return abs(ratio - exact("1/8")) < exact("1e-9")
+
+
+@theorem
+def the_coupling_needs_a_contact_and_a_place():
+    """No contact couples nothing and is refused, and so are spins on the same spot."""
+    r = 1 / _K_F
+    energy = rkky_coupling(_CONTACT, _K_F, r)
+    return (
+        rkky_interaction(energy, _CONTACT, _K_F, r)
+        and rkky_interaction(energy, -_CONTACT, _K_F, r)
+        and not rkky_interaction(-energy, _CONTACT, _K_F, r)
+        and not rkky_interaction.applies(energy, 0 * _CONTACT, _K_F, r)
+        and not rkky_interaction.applies(energy, _CONTACT, _K_F, 0 * r)
+    )

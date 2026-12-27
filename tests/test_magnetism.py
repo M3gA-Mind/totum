@@ -454,3 +454,14 @@ def test_a_ring_gap_range_requires_a_number_of_cells(gap: bool) -> None:
     # The library refuses a truth value for a number before the range is asked.
     with pytest.raises(ChemError, match=f"`gap` must be a number, not {gap}"):
         flux(*geometry, gap, 1000)
+
+
+def test_rkky_lines_up_close_spins_and_refuses_no_contact() -> None:
+    spins = use("opposite_spins")
+    contact, k_f = quantity("1e-49 J m^3"), quantity("1e10 m^-1")
+    close = spins.rkky_coupling(contact, k_f, quantity("1e-11 m"))
+    assert close < 0 * close
+    assert spins.rkky_interaction(close, contact, k_f, quantity("1e-11 m"))
+    assert not spins.rkky_interaction.applies(close, 0 * contact, k_f, quantity("1e-11 m"))
+    with pytest.raises(ChemError, match="distance must be above zero"):
+        spins.rkky_coupling(contact, k_f, quantity("0 m"))
