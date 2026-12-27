@@ -2497,9 +2497,11 @@ def test_a_black_holes_love_number_is_zero_only_while_it_does_not_spin() -> None
     for degree in (1, exact("5/2"), True):
         assert not law.applies(exact(0), 0, degree)
     r, mass = unknown("r"), unknown("M")
-    for degree in (1, 0, True):
+    for degree in (1, 0):
         with pytest.raises(ChemError, match="whole number from 2 up"):
             linear.hole_tide(degree, r, mass)
+    with pytest.raises(ChemError, match="`degree` must be a number, not True"):
+        linear.hole_tide(True, r, mass)
     with pytest.raises(ChemError, match="below a half"):
         linear.hole_tide_slope(exact("1/2"))
     assert linear.hole_tide_slope(exact("1/3")) == 4

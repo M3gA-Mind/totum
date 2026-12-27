@@ -1203,22 +1203,28 @@ def the_tide_of_a_still_hole_solves_the_field_equation_outside_it():
 
 @theorem
 def hinderers_love_number_vanishes_for_the_tide_of_a_hole():
-    """Hinderer's k_2, fed the slope of the hole's tide, is zero.
+    """Hinderer's k_2, fed the slope of the hole's tide, is zero at every compactness.
 
     `neutron_stars.love_number` matches a star's inner field to the two outer solutions, and
-    gives k_2 from y = R H'(R)/H(R) at its surface. With the slope y = 2 (1 - C) / (1 - 2C) of
-    the tide r (r - 2M) it gives zero at C = 1/10, 1/5, 1/3 and 9/20, and the law accepts that.
-    A star's slope gives a Love number above zero, as the GW170817 theorem there finds. The law
-    holds at any degree for a hole that does not spin, and is refused for a spin of a half
-    and for a degree of 1."""
+    gives k_2 from y = R H'(R)/H(R) at its surface. Its numerator carries the factor
+    2 + 2 C (y - 1) - y, and the slope y = 2 (1 - C) / (1 - 2C) of the tide r (r - 2M) makes
+    that factor zero for every C between 0 and 1/2. The library's own k_2 is zero at C = 1/10,
+    1/5, 1/3 and 9/20, and the law accepts that. A star's slope gives a Love number above zero,
+    as the GW170817 theorem there finds. The law holds at any degree for a hole that does not
+    spin, and is refused for a spin of a half and for a degree of 1."""
+    c = unknown("compactness")
+    with given(c > 0, 2 * c < 1, example=[c == exact("1/5")]):
+        slope = 2 * (1 - c) / (1 - 2 * c)
+        none_left = show(2 + 2 * c * (slope - 1) - slope == 0)
     stars = use("neutron_stars")
     law = vanishing_love_numbers
     loves = [
-        stars.love_number(c, hole_tide_slope(c))
-        for c in (exact("1/10"), exact("1/5"), exact("1/3"), exact("9/20"))
+        stars.love_number(each, hole_tide_slope(each))
+        for each in (exact("1/10"), exact("1/5"), exact("1/3"), exact("9/20"))
     ]
     return (
-        all(law(love, 0, 2) for love in loves)
+        none_left
+        and all(law(love, 0, 2) for love in loves)
         and law.applies(0, 0, 5)
         and not law.applies(0, exact("1/2"), 2)
         and not law.applies(0, 0, 1)
