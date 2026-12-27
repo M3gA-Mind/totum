@@ -209,6 +209,7 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
     inside: set[int] = set()
     nested: set[int] = set()
     derivatives: set[int] = set()
+    held_fields: set[str] = set()
     for index, definition in enumerate(s.follows):
         held = _check_definition(atoms, definition, names, seen, s.values, index)
         numbers_held = {atom for atom in held if atoms[atom].follow is not None}
@@ -217,6 +218,8 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
             inside |= numbers_held
             nested |= {*definition.unknowns, *definition.arguments}
         fields = frozenset(atoms[atom].name for atom in held if atoms[atom].jet is not None)
+        # Each name is of a derivative that `_fields_held` spent for, so the union is paid.
+        held_fields |= fields
         if numbers_held or fields:
             s.follows[index] = replace(
                 definition, holds=frozenset({"follow"} if numbers_held else ()), fields=fields
@@ -232,6 +235,7 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
                 assert follow is not None
                 atoms[number] = replace(atoms[number], follow=replace(follow, key=whole))
     s.nested = frozenset(nested)
+    s.held = frozenset(held_fields)
     # A field's coordinates are no unknown or argument of any definition of the statement, which
     # the definition's first line binds, beside the field's line (ADR 146): `_fields_held` asks
     # it of the definition's own, and this of the others.

@@ -517,6 +517,9 @@ class Statement:
     nested: frozenset[int] = frozenset()
     """The unknowns and arguments of the definitions whose rates hold numbers of another:
     the numbers in those rates are at them, and no step may be (ADR 145)."""
+    held: frozenset[str] = frozenset()
+    """The names of the fields that its definitions hold, once they are checked (ADR 146): where
+    the statement is used, a jet of one stands only for the same jet (`Placed`)."""
     lets: tuple[Let, ...] = ()
     """The names that its words print for formulas, in order (ADR 124). Nothing but `in_words`
     reads them, so the statement is the same, to every rule, as the one without them. For

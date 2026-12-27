@@ -565,19 +565,24 @@ def term(value: int, *factors: tuple[int, int]) -> list[Any]:
     return [str(value), [list(one) for one in factors]]
 
 
-def field_at(at: int, index: int = 0) -> Data:
-    """A derivative of F of (q), q atom 3, through order 2, at one atom."""
+def field_of(name: str, argument: list[Any], index: int = 0) -> Data:
+    """A derivative of a field of (q), q atom 3, through order 2, at a formula."""
     return {
         "jet": {
-            "name": "F",
+            "name": name,
             "coordinates": [[3, NO_UNIT]],
             "dimension": NO_UNIT,
             "order": 2,
-            "arguments": [[NO_UNIT, [term(1, (at, 1))]]],
+            "arguments": [[NO_UNIT, argument]],
             "index": [index],
             "result_dimension": NO_UNIT,
         }
     }
+
+
+def field_at(at: int, index: int = 0) -> Data:
+    """A derivative of F of (q) at one atom."""
+    return field_of("F", [term(1, (at, 1))], index)
 
 
 def number_at(definition: int, at: int) -> Data:
@@ -621,10 +626,28 @@ WRAP |= {
 }
 """n gathers impulse.p(x2) over one second (ADR 145): wrap.n(a) is F(a) too."""
 
+# 10 p2, 11 s2, 12 x3, 13 F(x3), 14 F'(x3), 15 again.p(a)
+AGAIN_ATOMS = [
+    {"name": "p2"},
+    {"name": "s2"},
+    {"name": "x3"},
+    field_at(12),
+    field_at(12, 1),
+    number_at(1, 5),
+]
+AGAIN = {**IN_THE_RATES, "name": "again", "unknowns": [10, 11], "of": [12]}
+AGAIN |= {
+    "rates": [[term(1, (13, 1))], [term(1)]],
+    "clock": 11,
+    "until": [term(1, (11, 1)), term(-1)],
+}
+"""A second definition that gathers F, at its own argument."""
+
 SHAPES = {
     "rates": ([IN_THE_RATES], IMPULSE_ATOMS, 7),
     "start": ([IN_THE_START], IMPULSE_ATOMS, 7),
     "nested": ([IN_THE_RATES, WRAP], [*IMPULSE_ATOMS, *WRAP_ATOMS], 14),
+    "twice": ([IN_THE_RATES, AGAIN], [*IMPULSE_ATOMS, *AGAIN_ATOMS], 15),
 }
 """The definitions, the atoms, and the number that is F(a)."""
 
@@ -801,19 +824,21 @@ def test_an_open_claim_around_which_numbers_are_chosen_is_not_used(two: bool) ->
     ]
 
 
-@pytest.mark.parametrize("where", ["inner", "under one choice"])
+@pytest.mark.parametrize("where", ["inner", "under one choice", "asked"])
 def test_a_held_field_stands_for_itself_wherever_the_definitions_are_read(where: str) -> None:
     """`Placed` reads the fields that the definitions of the statement hold, and those of each
-    statement inside it, where `same_for_all` reads them: a statement placed with its
-    definitions inside is held to the same rule, so no later rule that places one can miss it."""
+    statement inside it, where `same_for_all` and a question read them: a statement placed with
+    its definitions inside is held to the same rule, so no later rule that places one can miss
+    it."""
     data = file_of(tied("rates"), used("rates", [term(1, (6, 1)), term(1)], [term(-1)]))
     with _opened(_Budget(10**9, "too much")):
         there, here = (_read_statement(one) for one in data["statements"])
-        inside = (
-            replace(there, follows=[], inner=there)
-            if where == "inner"
-            else replace(there, follows=[], under_one_choice=[replace(there, inner=there)])
-        )
+        around = replace(there, follows=[], held=frozenset())
+        inside = {
+            "inner": replace(around, inner=there),
+            "under one choice": replace(around, under_one_choice=[replace(there, inner=there)]),
+            "asked": replace(around, asked=there),
+        }[where]
         run = Run(here.atoms, [inside])
         run.definitions = here.follows
         run.exist |= set(range(len(here.atoms)))
@@ -824,10 +849,11 @@ def test_a_held_field_stands_for_itself_wherever_the_definitions_are_read(where:
     assert str(refusal.value) == "a field in a motion may stand only for the same field"
 
 
-@pytest.mark.parametrize("shape", ["rates", "nested", "none"])
+@pytest.mark.parametrize("shape", ["rates", "nested", "twice", "none"])
 def test_the_held_fields_cost_a_term_each_and_nothing_without_one(shape: str) -> None:
     """ADR 129: a statement whose definitions hold no field spends exactly what it spent before,
-    and one with them a term for each field held, however many definitions hold it."""
+    and one with them a term for each field held, however many definitions hold it: in `twice`,
+    two hold F."""
     statement = tied("rates" if shape == "none" else shape)
     if shape == "none":
         del statement["follows"]
@@ -839,3 +865,150 @@ def test_the_held_fields_cost_a_term_each_and_nothing_without_one(shape: str) ->
         found = _held_fields(s)
         spent = before - budget.left
     assert (found, spent) == ((set(), 0) if shape == "none" else ({"F"}, _TERM))
+    assert sum("F" in one.fields for one in s.follows) == {"twice": 2, "none": 0}.get(shape, 1)
+
+
+# --- Other places of a held field (review of the fix): only in `until`, at a constant, and inside
+# the argument of another field. Each is used once with one jet shifted, and once as it is. ---
+
+
+def with_next(atoms: list[Data]) -> list[Data]:
+    """The atoms, and after them the next derivative of each field's value, which the walk of a
+    definition's rates asks for."""
+    found = list(atoms)
+    for one in atoms:
+        if "jet" in one and one["jet"]["index"] == [0]:
+            following = copy.deepcopy(one)
+            following["jet"]["index"] = [1]
+            found.append(following)
+    return found
+
+
+def alone(n: int) -> list[Any]:
+    return [term(1, (n, 1))]
+
+
+ONCE = {
+    "name": "same",
+    "unknowns": [0, 1],
+    "of": [2],
+    "rates": [alone(4), [term(1)]],
+    "start": [[], []],
+    "clock": 1,
+    "until": [term(1, (1, 1)), term(-1)],
+    "timed": True,
+}
+"""m gathers atom 4 over one second, with s its clock."""
+
+PLACES = {
+    # s ends when s - 1 - F(x1)^2 >= 0, so N(a) is 1 + F(a)^2; F(a) shifted by 1 gives -2 F(a) - 1.
+    "until": (
+        [
+            {"name": "s"},
+            {"name": "x1"},
+            {"name": "w"},
+            {"name": "q"},
+            field_at(1),
+            {"name": "a"},
+            field_at(5),
+            number_at(0, 5),
+        ],
+        {
+            "name": "same",
+            "unknowns": [0],
+            "of": [1],
+            "rates": [[term(1)]],
+            "start": [[]],
+            "clock": 0,
+            "until": [term(1, (0, 1)), term(-1), term(-1, (4, 2))],
+        },
+        [
+            [">=", [term(1, (7, 1)), term(-1), term(-1, (6, 2))]],
+            [">=", [term(1), term(1, (6, 2)), term(-1, (7, 1))]],
+        ],
+        [5, 6, 7],
+        {6: [term(1, (6, 1)), term(1)]},
+        [term(-2, (6, 1)), term(-1)],
+    ),
+    # m gathers F(0), so N(a) is F(0); F(0) shifted by 1 gives -1.
+    "at a constant": (
+        [
+            {"name": "m"},
+            {"name": "s"},
+            {"name": "x1"},
+            {"name": "q"},
+            field_of("F", []),
+            {"name": "a"},
+            number_at(0, 5),
+        ],
+        ONCE,
+        [[">=", [term(1, (6, 1)), term(-1, (4, 1))]], [">=", [term(1, (4, 1)), term(-1, (6, 1))]]],
+        [4, 5, 6],
+        {4: [term(1, (4, 1)), term(1)]},
+        [term(-1)],
+    ),
+    # m gathers F(G(x1)): G is held too, through F's argument. G(a) put in as G(a) + 1 and F(G(a))
+    # as F(G(a) + 1) would fit if only F were held, and gives F(G(a)) - F(G(a) + 1) >= 0.
+    "inside another field": (
+        [
+            {"name": "m"},
+            {"name": "s"},
+            {"name": "x1"},
+            {"name": "q"},
+            field_of("G", alone(2)),
+            field_of("F", alone(4)),
+            {"name": "a"},
+            field_of("G", alone(6)),
+            field_of("F", alone(7)),
+            number_at(0, 6),
+            field_of("F", [term(1, (7, 1)), term(1)]),
+        ],
+        {**ONCE, "rates": [alone(5), [term(1)]]},
+        [[">=", [term(1, (9, 1)), term(-1, (8, 1))]], [">=", [term(1, (8, 1)), term(-1, (9, 1))]]],
+        [6, 7, 8, 9],
+        {7: [term(1, (7, 1)), term(1)], 8: alone(10)},
+        [term(1, (8, 1)), term(-1, (10, 1))],
+    ),
+}
+"""The atoms, the definition, the open claims, the atoms that are put in as they are, the shift of
+the first use, and what the two then add up to."""
+
+
+def placed_file(place: str, *, shifted: bool) -> Data:
+    """Both open claims used and added: the first with the shift put in, or as it is."""
+    atoms, definition, claims, kept, shift, total = PLACES[place]
+    every = with_next(atoms)
+    open_claim = numbers_statement([definition], every, open="true of every F", always=claims)
+    as_it_is: list[Any] = [None] * len(every)
+    for n in kept:
+        as_it_is[n] = alone(n)
+    first = copy.deepcopy(as_it_is)
+    if shifted:
+        for n, formula in shift.items():
+            first[n] = formula
+    added = total if shifted else []
+    using = numbers_statement(
+        [definition],
+        every,
+        always=[[">=", added]],
+        proofs=[
+            [
+                ["use", 0, 0, first, [], []],
+                ["use", 0, 1, as_it_is, [], []],
+                ["sum", ">=", added, [["1", [0], []], ["1", [1], []]]],
+            ]
+        ],
+    )
+    return file_of(open_claim, using)
+
+
+@pytest.mark.parametrize("place", list(PLACES))
+def test_a_held_field_anywhere_in_a_definition_stands_for_itself(place: str) -> None:
+    """Used as they are, the claims add up to `0 >= 0`, which is taken. With one jet shifted they
+    would add up to what is false of most F: refused, in `until`, at a constant argument, and
+    inside another field's argument, where the inner field is held too."""
+    checked = certificates.check(placed_file(place, shifted=False))
+    assert checked.problems == []
+    [lines] = [lines for name, [lines], _ in checked.resting if name == "used"]
+    assert lines[-1] == "so: 0 >= 0"
+    assert certificates.check(placed_file(place, shifted=True)).problems == [SAME_FIELD]

@@ -108,17 +108,17 @@ def _total_integral(atom: Atom) -> bool:
 def _held_fields(s: Statement) -> set[str]:
     """The names of the fields that a definition of a statement holds, or of one inside it.
 
-    A statement inside `same_for_all`, or each of its claims under one choice, reads its
-    definitions where the one around it reads none (`statements._inside`): they are asked here too,
-    so that no rule that places a statement misses one. A statement with no such definition spends
-    nothing more (ADR 129); one with them, a term for each field held.
+    Each statement keeps its own, worked out once as its definitions are checked (ADR 146). A
+    statement inside `same_for_all`, each of its claims under one choice, and what a question
+    asks read their definitions where the one around them reads none (`statements._inside`): they
+    are asked here too, so that no rule that places a statement misses one. Each statement inside,
+    and each name, is charged before it is read (ADR 129); one with neither spends nothing.
     """
-    found = {
-        name for one in (s, *_inside(s)) for definition in one.follows for name in definition.fields
-    }
-    if found:
-        _spend(_TERM * len(found))
-    return found
+    inside = _inside(s)
+    work = len(inside) + len(s.held) + sum(len(one.held) for one in inside)
+    if work:
+        _spend(_TERM * work)
+    return {name for one in (s, *inside) for name in one.held}
 
 
 class Placed:
@@ -179,8 +179,10 @@ class Placed:
         # The fields that a definition there holds (ADR 146, found later). Its numbers are of the
         # function, so a claim may tie a jet of one to them, and an open claim may: `same.m(a) -
         # F(a) >= 0` and its reverse, for a definition that gathers F over one unit of time, are
-        # true of every F. So a jet of such a field stands only for the same jet here too.
-        bounded |= _held_fields(other)
+        # true of every F. So a jet of such a field stands only for the same jet here too. In a
+        # rule about a motion each jet stands only for itself already, so nothing is asked there.
+        if other.rule in _NUMBERS:
+            bounded |= _held_fields(other)
         for there, (atom, entry) in enumerate(zip(other.atoms, into, strict=True)):
             if entry is None:
                 self.by.append(None)
