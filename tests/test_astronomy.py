@@ -1295,3 +1295,16 @@ def test_a_transit_across_the_middle_lasts_longest_and_a_miss_is_refused() -> No
     with pytest.raises(ChemError, match="does not cross"):
         planets.transit_duration(year, orbit, sun.radius, small, exact("1.2"))
     assert planets.impact_parameter(orbit, exact("0.05"), sun.radius) > 0
+
+
+def test_the_balmer_decrement_grows_with_dust_and_refuses_a_bare_ratio() -> None:
+    nebula = use("nebular_lines")
+    warm, thin = quantity("8000 K"), quantity("50 cm^-3")
+    light, heavy = nebula.colour_excess(exact(3)), nebula.colour_excess(exact(6))
+    assert 0 < light < heavy
+    assert nebula.balmer_decrement(heavy, exact(6), warm, thin)
+    assert not nebula.balmer_decrement(light, exact(6), warm, thin)
+    with pytest.raises(ChemError, match="must be above zero"):
+        nebula.colour_excess(exact(0))
+    with pytest.raises(ChemError, match="plain number"):
+        nebula.colour_excess(quantity("3 m"))
