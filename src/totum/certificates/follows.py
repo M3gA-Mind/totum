@@ -658,6 +658,8 @@ def _held_change(
     """
     if not held:
         return _change(atoms, formula, rates, needed)
+    # Each held number is made a variable for each change, which the walk does not charge.
+    _spend(_TERM * len(held))
 
     def first(run: _Changes) -> _Steps:
         for n in held:

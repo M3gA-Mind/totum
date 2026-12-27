@@ -688,3 +688,17 @@ def test_the_jet_of_an_unknown_whose_rate_holds_an_inner_number_is_refused() -> 
         pytest.raises(Refused, match="a kind that the motion"),
     ):
         _jet(run, ["jet", z_jet])
+
+
+def test_the_numbers_held_as_variables_are_charged_for_each_change() -> None:
+    """`_held_change` makes each held number a variable before it walks the formula, for every
+    rate and `until`, along every unknown, argument and held number, so that setting up is charged
+    by the held numbers' count: with many of them, a budget runs out (review of PR 989). With none
+    held it is `_change`, which spends what it did."""
+    from totum.certificates.follows import _held_change
+
+    held = set(range(10**5))
+    with _opened(_Budget(10**5, "too much")), pytest.raises(Refused, match="too much"):
+        _held_change([], {}, {}, set(), held, None)
+    with _opened(_Budget(10**5, "too much")):
+        assert _held_change([], {}, {}, set(), set(), None) == {}
