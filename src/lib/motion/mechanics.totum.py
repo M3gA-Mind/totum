@@ -346,7 +346,8 @@ _acceleration_unit = quantity("1 m s^-2")
 def _bounces(restitution, impact, gravity, count):
     """A restitution in [0, 1), an impact speed and gravity above zero, and a whole count."""
     return (
-        0 <= restitution < 1
+        as_quantity(restitution) is not None
+        and 0 <= restitution < 1
         and impact > 0 * _speed
         and gravity > 0 * _acceleration_unit
         and isinstance(count, int)
@@ -388,8 +389,8 @@ def repeated_impacts(restitution, impact, gravity, count):
     first = 2 * impact / gravity
     total = impact / gravity * (1 + restitution) / (1 - restitution)
     left = first * restitution ** (count + 1) / (1 - restitution)
-    return all(t == first * restitution**n for n, t in enumerate(times, 1)) and (
-        impact / gravity + sum(times, 0 * _time) + left == total
+    return all(agrees(t, first * restitution**n) for n, t in enumerate(times, 1)) and agrees(
+        impact / gravity + sum(times, 0 * _time) + left, total
     )
 
 

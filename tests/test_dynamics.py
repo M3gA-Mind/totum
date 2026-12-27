@@ -335,6 +335,12 @@ def test_each_bounce_flight_is_restitution_times_the_last_until_an_elastic_ball(
         mechanics.flight_times(1, 5 * speed, 10 * gravity, 4)
     with pytest.raises(ChemError, match="`count` must be a number"):
         mechanics.flight_times(exact("4/5"), 5 * speed, 10 * gravity, True)
+    for unreadable in (None, "half"):
+        assert not mechanics.repeated_impacts.applies(unreadable, 5 * speed, 10 * gravity, 4)
+        with pytest.raises(ChemError, match="give restitution"):
+            mechanics.flight_times(unreadable, 5 * speed, 10 * gravity, 4)
+    uncertain = measured("10.0(1)", REFERENCE) * speed
+    assert mechanics.repeated_impacts(exact("1/2"), uncertain, 10 * gravity, 1)
 
 
 def test_rocket_burns_add_and_reverse_mass_change_is_refused() -> None:
