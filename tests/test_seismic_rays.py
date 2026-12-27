@@ -16,3 +16,17 @@ def test_a_ray_needs_a_speed_and_must_leave_the_surface() -> None:
         rays.wiechert_herglotz_distance(quantity("0.2 s/km"), speed, gradient)
     with pytest.raises(ChemError, match="the gradient must be above zero"):
         rays.return_distance(quantity("0.1 s/km"), speed, 0 * gradient)
+
+
+def test_the_inversion_reads_a_steeper_gradient_from_its_own_travel_times() -> None:
+    """For v = 6 km/s + 0.05 s^-1 z, the ray of p = 1/9 s/km turns at 60 km, where v = 9 km/s;
+    a ray that never leaves the surface is refused with a message."""
+    rays = use("seismic_rays")
+    v0, g = quantity("6 km/s"), quantity("0.05 s^-1")
+    ray = 1 / quantity("9 km/s")
+    depth = rays.wiechert_herglotz_depth(ray, v0, g)
+    assert abs(depth - quantity("60 km")) < quantity("1 m")
+    assert rays.wiechert_herglotz_inversion(quantity("60 km"), ray, v0, g)
+    assert not rays.wiechert_herglotz_inversion(quantity("50 km"), ray, v0, g)
+    with pytest.raises(ChemError, match="never leaves the surface"):
+        rays.wiechert_herglotz_depth(1 / quantity("5 km/s"), v0, g)

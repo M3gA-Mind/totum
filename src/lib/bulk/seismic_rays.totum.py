@@ -4,8 +4,9 @@ Across flat layers a ray keeps p = sin i / v, with i its angle from the vertical
 keeps p = r sin i / v. Where the speed grows with depth a ray bends back up, and it turns where
 v = 1 / p. The slope dt/dx of the travel-time curve at the distance where a ray returns is its p.
 Wiechert and Herglotz wrote the distance of return as an integral over depth, and turned it
-round to read the speed at depth from a measured travel-time curve. Here that integral is
-checked for a speed that grows evenly with depth; the inversion itself is not computed.
+round to read the speed at depth from a measured travel-time curve. Here both are checked for a
+speed that grows evenly with depth: the distance of return against its closed form, and the
+inversion, which reads the depth of each turning point from the travel-time curve alone.
 
 Speeds and depths are lengths per time and lengths. Nothing here holds where the speed changes
 sideways, or where a ray meets a layer it cannot enter.
@@ -164,4 +165,91 @@ def a_ray_entering_faster_rock_bends_away_from_the_vertical():
         and not snell_layers.applies(half, slow, exact("9/8"), quantity("9 km/s"))
         and spherical_ray_parameter(quantity("6371 km"), half, slow)
         == quantity("6371 km") * half / slow
+    )
+
+
+# The inversion. Where the speed grows steadily with depth, every ray comes back, and the
+# travel-time curve tells at each distance x the ray parameter p(x) = dt/dx of the ray that
+# returns there. Wiechert and Herglotz read from it the depth where the ray of parameter p1,
+# which returns at D, turns: z(p1) = (1/pi) integral from 0 to D of arccosh(p(x) / p1) dx
+# (eq. 2.22, with c_x = dx/dt = 1/p), and the speed there is 1 / p1. So the speed at depth comes
+# from the surface alone.
+_INVERSION = _NMSOP + ", section 2.5.3.6, eq. 2.22; Wiechert and Geiger (1910)"
+
+
+def wiechert_herglotz_depth(ray, surface_speed, gradient, pieces=4, order=12):
+    """z(p1) = (1/pi) integral of arccosh(p(x) / p1) dx from 0 to D(p1), for the travel-time
+    curve of a speed v = v0 + g z, read from that curve alone.
+
+    By parts, with arccosh 0 at x = D and x = 0 at p = 1 / v0, the integral is that of D(p) dp /
+    sqrt(p^2 - p1^2) from p1 to 1 / v0. With s = p v0 and D(p) = 2 sqrt(1 - s^2) / (g p) from
+    `return_distance`, z = (2 v0 / (pi g)) times the integral of sqrt(1 - s^2) / (s sqrt(s^2 -
+    s1^2)) ds from s1 to 1. Both ends have a square root, so each half is summed from its own end
+    by `integral_from_zero`, with certain bounds.
+    """
+    _need(ray_parameter=ray, surface_speed=surface_speed, gradient=gradient)
+    s1 = ray * surface_speed
+    if not s1 < 1:
+        raise ChemError(f"a ray with p v0 = {s1} never leaves the surface")
+    half = (1 - s1) / 2
+
+    def from_the_turning_ray(u):
+        """sqrt(1 - s^2) / (s sqrt(s + s1)), times u^(-1/2), with s = s1 + u."""
+        s = s1 + u
+        return _calculus.root(1 - s * s) / (s * _calculus.root(s + s1))
+
+    def from_the_level_ray(w):
+        """sqrt(1 + s) / (s sqrt(s^2 - s1^2)), times w^(1/2), with s = 1 - w."""
+        s = 1 - w
+        return _calculus.root(1 + s) / (s * _calculus.root(s * s - s1 * s1))
+
+    near = _calculus.integral_from_zero(from_the_turning_ray, exact("1/2"), half, pieces, order)
+    far = _calculus.integral_from_zero(from_the_level_ray, exact("3/2"), half, pieces, order)
+    return 2 * surface_speed / (pi * gradient) * (near + far)
+
+
+def _prograde(depth, ray, surface_speed, gradient):
+    """The speed grows with depth, g above zero, so the travel-time curve is single and every ray
+    comes back; and the ray leaves the surface, 0 < p v0 < 1. Where the speed falls with depth,
+    rays bend down and leave a shadow, and the inversion has no curve to read."""
+    return (
+        gradient > 0 * gradient
+        and surface_speed > 0 * surface_speed
+        and 0 < ray * surface_speed < 1
+    )
+
+
+@law(when=_prograde, source=_INVERSION)
+def wiechert_herglotz_inversion(depth, ray, surface_speed, gradient):
+    """The depth where the ray of parameter p turns, read from the travel-time curve by the
+    Wiechert-Herglotz integral, is the true depth where the speed is 1 / p.
+
+    It holds for a speed that changes only with depth and grows with it, so that each distance
+    has one ray. The speed read at a turning point belongs to the depth half way between source
+    and station, so sideways changes in the Earth are taken for changes with depth.
+    """
+    return agrees(depth, wiechert_herglotz_depth(ray, surface_speed, gradient))
+
+
+@theorem
+def the_travel_times_alone_give_back_the_speed_at_depth():
+    """For v = 5 km/s + 0.02 s^-1 z, the integral over the travel-time curve puts the turning
+    points of p = 1/6, 1/7 and 1/8 s/km at 50, 100 and 150 km, where the speed is 6, 7 and
+    8 km/s: the model, read back from the surface. The law refuses a speed that falls with depth."""
+    v0, g = quantity("5 km/s"), quantity("0.02 s^-1")
+    law = wiechert_herglotz_inversion
+    for speed, depth in ((6, 50), (7, 100), (8, 150)):
+        ray = 1 / (speed * quantity("1 km/s"))
+        found = wiechert_herglotz_depth(ray, v0, g)
+        if not (
+            abs(found - depth * quantity("1 km")) < quantity("1 m")
+            and agrees(v0 + g * found, 1 / ray)
+            and law(depth * quantity("1 km"), ray, v0, g)
+        ):
+            return False
+    ray = quantity("0.125 s/km")
+    return (
+        not law(quantity("100 km"), ray, v0, g)
+        and law.applies(quantity("150 km"), ray, v0, g)
+        and not law.applies(quantity("150 km"), ray, v0, -g)
     )
