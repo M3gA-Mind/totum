@@ -1281,6 +1281,12 @@ def _ask_event_link(told: _Told, event: Jump, placed: Placed, shown: Shown) -> N
                 "event steps: say it of the rest of the motion, or show it with the event"
             )
         return
+    if len(shown.events) != 1:
+        # As `certificates/events_in_goes._ask_event_link` asks it, before the event is taken.
+        raise ChemError(
+            f"theorem '{name}' has another event than this motion: a link with an event is a "
+            "lasts with the one event that has to happen here"
+        )
     [jump] = shown.events
     if shown.rule != "lasts" or jump.level is None or event.level is None:
         raise ChemError(f"theorem '{name}' has another event than this motion")

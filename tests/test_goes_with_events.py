@@ -732,3 +732,77 @@ def test_the_sides_of_a_split_have_the_same_event_of_a_unit() -> None:
 def test_a_link_has_the_same_event_of_a_unit() -> None:
     data = written(LINK_IN_METRES)
     assert said(data)["it"][-1] == "from the start on: k >= 0"
+
+
+ONE_OF_TWO = """
+x, k, c = unknown("x"), unknown("k"), unknown("c")
+tick = event([(x, 0), (k, k + 1)], first=x - 1 >= 0)
+rates = [(x, 1), (k, 0), (c, 1)]
+up = event([(k, k + 1)], when=[x >= 0])
+down = event([(x, 0)], when=[x >= 2])
+
+
+@theorem
+def counting():
+    lasts(rates, always=[], never_falls=[k >= 0], events=[up, down],
+          example=[x == 0, k == 0, c == 0])
+    return lasts(
+        rates, always=[], never_falls=[k >= 0, k + 1 + x - c >= 0], events=[tick], so=[x <= 1],
+        example=[x == 0, k == 0, c == 0],
+    )
+
+
+keeps_up = ending("the count keeps up with the clock", says(always=[k + 2 - c >= 0]))
+
+
+@theorem
+def it_keeps_up():
+    return goes(rates, [x == 0, k == 0, c == 0], [keeps_up], events=[tick],
+                by=answers(keeps_up, [counting]))
+"""
+"""A theorem that shows two lasts: one with two events that may happen, and one with the event
+that has to happen here."""
+
+ONLY_TWO = """
+x, k, c = unknown("x"), unknown("k"), unknown("c")
+tick = event([(x, 0), (k, k + 1)], first=x - 1 >= 0)
+rates = [(x, 1), (k, 0), (c, 1)]
+up = event([(k, k + 1)], when=[x >= 0])
+down = event([(x, 0)], when=[x >= 2])
+
+
+@theorem
+def two_events():
+    return lasts(rates, always=[], never_falls=[k >= 0], events=[up, down],
+                 example=[x == 0, k == 0, c == 0])
+
+
+@theorem
+def counting():
+    return lasts(
+        rates, always=[], never_falls=[k >= 0, k + 1 + x - c >= 0], events=[tick], so=[x <= 1],
+        example=[x == 0, k == 0, c == 0],
+    )
+
+
+keeps_up = ending("the count keeps up with the clock", says(always=[k + 2 - c >= 0]))
+
+
+@theorem
+def it_keeps_up():
+    return goes(rates, [x == 0, k == 0, c == 0], [keeps_up], events=[tick],
+                by=answers(keeps_up, [two_events]))
+"""
+
+
+def test_a_link_with_more_than_one_event_does_not_fit() -> None:
+    """A `lasts` may have several events that may happen; a link of a `goes` with an event is one
+    with the one event that has to happen here (ADR 143). It is asked before the event is taken, as
+    a refusal of its own, so of what a theorem shows the one that fits is still found; and where
+    none does, the words say why (review of PR 989)."""
+    data = written(ONE_OF_TWO)
+    assert not certificates.check(data).problems
+    assert problem(ONLY_TWO).endswith(
+        "theorem 'two_events' has another event than this motion: a link with an event is a "
+        "lasts with the one event that has to happen here"
+    )
