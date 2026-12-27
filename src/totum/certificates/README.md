@@ -77,27 +77,27 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | Module | Lines | What it is |
 | --- | --- | --- |
 | `shapes.py` | 329 | What an atom or a formula is, as one `Shape` that is compared at once however deep it nests: the keys that `Placed`, `goes` and `tells` compare, and formulas of a definition as written; each atom worked out once, with no call in a call |
-| `formulas.py` | 1,234 | When two formulas are the same (`_vanishes`), their change along a motion (`_change`), their value at an end (`_at`), and what atoms are made of, each worked out with no call in a call and its work spent (ADR 129) |
+| `formulas.py` | 1,242 | When two formulas are the same (`_vanishes`), their change along a motion (`_change`), their value at an end (`_at`), and what atoms are made of, each worked out with no call in a call and its work spent (ADR 129) |
 | `wave_integrals.py` | 232 | Waves split where they change sign, and the end of a wave |
 | `box_roots.py` | 189 | The Krawczyk test that a box holds one root, for `box_root` atoms |
 | `atom_reader.py` | 957 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed, or nested deeper than 4,096 atoms, or of a field above order 32 |
-| `statements.py` | 517 | `Statement`, `Premise`, `Ending`, `Says`, `Jump`, `Moment`, `Emergence`, `Move`, `InStart`, `Let`, and `_Cited` (what a proof reads) |
+| `statements.py` | 589 | `Statement`, `Premise`, `Ending`, `Says`, `Jump`, `Moment`, `Emergence`, `Move`, `InStart`, `Let`, and `_Cited` (what a proof reads) |
 | `tangents.py` | 581 | Derivatives in the start of any order (ADR 116, ADR 125): that each block of a `joined`, `tells` or `goes` is the derivative of its unknown in the start, moved along directions or in numbers |
 | `follow_keys.py` | 303 | What such a number is, as written: the key of a definition, shapes, what such an atom of another statement stands for here, and one formula of a table made again in another (`_carried`) |
-| `follows.py` | 762 | Numbers that a motion defines: reading and checking definitions, and which parts of a statement may hold such a number |
-| `follow_steps.py` | 500 | The steps `ends`, `at_end` and `jet`, which give such numbers a value and facts |
+| `follows.py` | 768 | Numbers that a motion defines: reading and checking definitions, and which parts of a statement may hold such a number |
+| `follow_steps.py` | 502 | The steps `ends`, `at_end` and `jet`, which give such numbers a value and facts |
 | `steps.py` | 1,306 | The steps of a proof: `Run`, which goes through them; the largest part to trust |
 | `points.py` | 217 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
 | `placed.py` | 352 | `Placed`: another statement, with formulas put in for its atoms, and what each atom may stand for |
 | `premises.py` | 363 | What holds of fields at every point: reading it, and the example fields that meet it |
-| `lets.py` | 367 | Names for formulas in the words (`let`, ADR 124): reading them, and what is refused; the words of the caps of printing, and of names that no line of a definition's block can hold (ADR 136) |
+| `lets.py` | 372 | Names for formulas in the words (`let`, ADR 124): reading them, and what is refused; the words of the caps of printing, and of names that no line of a definition's block can hold (ADR 136) |
 | `folds.py` | 252 | Folding a formula into the names of its statement's words (ADR 124): dividing by each name's formula (`_divided`) and putting names back (`_put_names`), within a work of their own and the statement's budget |
 | `printing.py` | 538 | A formula in words, with the names that its statement has (`_Names`, folded by `folds`), those of a definition only in its block (ADR 136); each atom printed once in a print for the names offered (`_Print`), within caps on the words (ADR 129) |
 | `frees.py` | 192 | The unknowns that the words of formulas name freely, and the fields that they name, each atom of a list worked out once (`_Table`) |
-| `words.py` | 1,225 | What a statement says, in words, from the checked data, each formula printed by `printing`, what its names may not reach, and in which definition's block a name is printed (ADR 136) |
+| `words.py` | 1,409 | What a statement says, in words, from the checked data, each formula printed by `printing`, what its names may not reach, and in which definition's block a name is printed (ADR 136) |
 | `constructions.py` | 327 | The construction of each claim: the exact operations that make its formula from the atoms, rebuilt and held to the formula written, before any proof is read |
-| `endings.py` | 463 | The endings of `tells` and the ways and assumptions of `goes`, as read, and the moments that a part or a "joined" speaks of: by a deadline, the first of something, and one after another (ADR 130); what each has to be, whatever its proof is |
-| `statement_reader.py` | 932 | Reads a statement: how deep it nests, its fields, claims, construction (by `constructions`), endings and moments (by `endings`), and names |
+| `endings.py` | 502 | The endings of `tells` and the ways and assumptions of `goes`, as read, and the moments that a part or a "joined" speaks of: by a deadline, the first of something, and one after another (ADR 130); what each has to be, whatever its proof is |
+| `statement_reader.py` | 1,153 | Reads a statement: how deep it nests, its fields, claims, construction (by `constructions`), endings and moments (by `endings`), and names |
 | `witnesses.py` | 273 | What every rule shares: running a proof, bounds of unknowns, and witnesses |
 
 ### Rules
@@ -114,13 +114,13 @@ A rule is one kind of statement. Its function is `_check_<rule>`, and `driver.py
 | `tubes.py` | 863 | `reaches`, `periodic_orbit`, with the `Tube` it follows |
 | `rounds.py` | 285 | `handover`, `comes_back` |
 | `questions.py` | 140 | `whether`: a question about numbers, and the earlier statement that shows its side |
-| `motion_questions.py` | 1,120 | `whether` about a motion: what it asks, a side yes that says it all, and a side no of a point, the motion from it that goes the other side, which is formed here, and how long it goes on (ADR 132) |
-| `rules_methods.py` | 774 | `tells`, with a method that follows the motion (`move_on`) |
-| `stretches.py` | 220 | `lasts_for` |
-| `rules_goes.py` | 280 | `goes` |
-| `events_in_goes.py` | 171 | the one event of a `goes`, and the links of its ways (ADR 143) |
-| `same_for_all.py` | 607 | `same_for_all`, which checks the statement inside it by that one's rule, from the table |
-| `fields_chosen.py` | 266 | a field in `same_for_all`: its witness, the premise that says it, and what is claimed of it |
+| `motion_questions.py` | 1,150 | `whether` about a motion: what it asks, a side yes that says it all, and a side no of a point, the motion from it that goes the other side, which is formed here, and how long it goes on (ADR 132) |
+| `rules_methods.py` | 798 | `tells`, with a method that follows the motion (`move_on`) |
+| `stretches.py` | 256 | `lasts_for` |
+| `rules_goes.py` | 302 | `goes` |
+| `events_in_goes.py` | 183 | the one event of a `goes`, and the links of its ways (ADR 143) |
+| `same_for_all.py` | 760 | `same_for_all`, which checks the statement inside it by that one's rule, from the table |
+| `fields_chosen.py` | 282 | a field in `same_for_all`: its witness, the premise that says it, and what is claimed of it |
 | `encloses.py` | 237 | `encloses` |
 | `emerges.py` | 402 | `emerges` |
 | `laws.py` | 345 | Laws derived from other laws |
@@ -147,7 +147,7 @@ a JSON-safe record, and they replay it.
 
 | Module | Lines | What it is |
 | --- | --- | --- |
-| `driver.py` | 509 | `check`, which goes through a file in order with a `_Session`, each statement under its own budget, and `_check`, the table of rules; `Checked`; `report` |
+| `driver.py` | 513 | `check`, which goes through a file in order with a `_Session`, each statement under its own budget, and `_check`, the table of rules; `Checked`; `report` |
 | `files.py` | 201 | `check_file`: the bytes of a file, the on-disk cache of verdicts, and the budget of a whole file |
 | `cli.py` | 35 | `main`, which prints what each theorem says |
 | `__main__.py` | 19 | `python -m certificates` |

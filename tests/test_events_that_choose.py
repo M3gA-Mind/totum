@@ -370,7 +370,7 @@ def test_a_case_whose_guard_is_needed_but_missing_is_not_shown() -> None:
 
 _READERS = {
     "events_in_goes.py": 7,
-    "follows.py": 1,
+    "follow_steps.py": 1,
     "lets.py": 1,
     "motion_questions.py": 1,
     "premises.py": 1,
@@ -413,7 +413,7 @@ _PROVER_READERS = {
     "motions/goes.py": 1,
     "motions/goes_events.py": 4,
     "motions/joins.py": 5,
-    "language/theorems.py": 7,
+    "language/choices.py": 7,
 }
 """How many times each module of the prover, of `motions/` and of `language/` names the events of
 what it shows or the unknowns that an event chooses for (the code review's n-1). The prover's

@@ -22,7 +22,7 @@ import pytest
 from totum import certificates
 from totum.certificates import statement_reader
 from totum.checking.checker import check
-from totum.language import theorems
+from totum.language import choices
 from totum.motions import goes_events, joins
 from totum.prover.witness.book import Book
 
@@ -499,7 +499,7 @@ def chosen():
     assert (
         problem(program) == "numbers the same for all are not around a `goes` with an event, so far"
     )
-    with _prover_lets(theorems, "_ask_no_event_inside"):
+    with _prover_lets(choices, "_ask_no_event_inside"):
         data = written(program)
     assert why(data) == "numbers the same for all are not around a `goes` with an event, so far"
 
