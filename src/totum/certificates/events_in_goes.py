@@ -172,7 +172,7 @@ def _ask_event_link(s: Statement, other: Statement, placed: Placed, advanced: bo
         assert here is not None
         for case, ours in zip(theirs.cases, mine.cases, strict=True):
             _ask(
-                atom in case and placed.put(case[atom]) == ours[here],
+                atom in case and here in ours and placed.put(case[atom]) == ours[here],
                 "a link has another event than this one",
             )
 

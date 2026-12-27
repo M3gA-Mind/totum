@@ -44,7 +44,9 @@ around such a `goes`; `tells` takes no event.
   formula that `into` gives is looked at.
 - **L3**, an assumed part.
 
-Such a joined is not marked `sure`: the events may pile up before its goal.
+Such a joined is not marked `sure`: the events may pile up before its goal. No input reaches this line today, as a
+joined is marked sure only when each link that waits carries every unknown that moves, and a link that carries what
+the event steps is a `lasts` with the event, which never waits; it is kept as a guard for a later reader of `sure`.
 
 ## Why it is sound
 

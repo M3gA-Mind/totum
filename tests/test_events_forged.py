@@ -564,3 +564,21 @@ def test_a_link_whose_stepped_unknown_is_put_in_for_a_formula_is_refused() -> No
     assert why(data) == (
         "a link puts what jumps here in for one of its unknowns, and not one that jumps alone"
     )
+
+
+def test_a_link_whose_stepped_unknown_is_put_in_for_a_wave_of_what_jumps_is_refused() -> None:
+    """The count there is put in for sin(k) here: one atom, with a value, and of the right rate
+    (its change is 0, as k does not move in a flight). It names what jumps, but does not jump
+    itself, so the check that it is one unknown that jumps refuses it, in words, and before the
+    steps of each case are looked up for it (the code review's B17)."""
+    data = written(ALONGSIDE)
+    statement = data["statements"][number_of(data, "it_is_never_below")]
+    k = atom_named(statement, "k")
+    statement["atoms"] += [{"sin": [["1", [[k, 1]]]]}, {"cos": [["1", [[k, 1]]]]}]
+    wave = len(statement["atoms"]) - 2
+    [link] = statement["by"]["says"][0]["links"]
+    place = next(n for n, value in enumerate(link["into"]) if value == [["1", [[k, 1]]]])
+    link["into"][place] = [["1", [[wave, 1]]]]
+    assert why(data) == (
+        "a link puts what jumps here in for one of its unknowns, and not one that jumps alone"
+    )
