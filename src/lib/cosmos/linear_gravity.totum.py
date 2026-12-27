@@ -1125,7 +1125,7 @@ def hole_tide(degree, r, mass):
     """The applied tide of degree l around a still hole of mass M, at areal radius r.
 
     This is r^l f F(2 - l, -l; -2l; 2M/r), with f = 1 - 2M/r, in units with G = c = 1. It is
-    Binnington and Poisson's A_1 (eq. 1.7a) times the r^l of the tidal potential (eq. 1.8). The
+    r^l A_1 / f, where A_1 = f^2 F(2 - l, -l; -2l; 2M/r) is Binnington and Poisson's eq. 1.7a. The
     hypergeometric series ends after l - 1 terms, so the tide is a polynomial of degree l in r
     and M. It is finite at the horizon r = 2M, where it is zero, and it has no term that falls
     off as r^-(l+1), the part that a Love number measures.
