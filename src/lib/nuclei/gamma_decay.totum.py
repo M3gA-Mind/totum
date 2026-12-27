@@ -476,3 +476,87 @@ def only_an_even_even_nucleus_with_a_strength_has_a_deformation():
         and not first_2_lifetime.applies(_SAMARIUM["life"], 0 * _SAMARIUM["energy"], strength)
         and not first_2_lifetime.applies(_SAMARIUM["life"], _SAMARIUM["energy"], zero)
     )
+
+
+# How often a nucleus in a crystal gives out its photon with no recoil at all (Moessbauer).
+
+_LAMB_MOESSBAUER = (
+    "Moessbauer, Z. Phys. 151 (1958) 124, doi:10.1007/BF01344210, with the Debye form of the "
+    "Lamb-Moessbauer factor as stated in Li, Vagizov, Goruganti, Ross, Xu, Cao and Dong, "
+    "Coupled atomic motion and spin-glass transition in FeAl2, arXiv:cond-mat/0308471, "
+    "doi:10.48550/arXiv.cond-mat/0308471, equation (1)"
+)
+_kB = _constants.boltzmann
+
+
+def _cold_crystal(energy, mass_, debye_temperature, temperature):
+    """The photon's energy, the mass and the Debye temperature are above zero, and the
+    temperature is from zero up to a tenth of the Debye temperature."""
+    try:
+        return (
+            energy > 0 * quantity("1 eV")
+            and mass_ > 0 * quantity("1 kg")
+            and debye_temperature > 0 * quantity("1 K")
+            and 0 * temperature <= temperature <= debye_temperature / 10
+        )
+    except ChemError, TypeError:
+        return False
+
+
+def mean_square_displacement(mass_, debye_temperature, temperature):
+    """<x^2> = (3 hbar^2 / (m k theta)) (1/4 + (pi^2 / 6) (T / theta)^2) along one line.
+
+    That is a Debye crystal far below its Debye temperature theta: the 1/4 is the swing that
+    stays at absolute zero, and the rest is heat.
+    """
+    if not _cold_crystal(quantity("1 eV"), mass_, debye_temperature, temperature):
+        raise ChemError("give a mass and a Debye temperature above zero, and T up to theta / 10")
+    ratio = temperature / debye_temperature
+    return 3 * _hbar**2 / (mass_ * _kB * debye_temperature) * (exact("1/4") + pi**2 / 6 * ratio**2)
+
+
+def recoilless_fraction(energy, mass_, debye_temperature, temperature):
+    """f = exp(-k^2 <x^2>): the share of photons that leave with the whole crystal as the recoil."""
+    wavenumber = energy / (_hbar * _c)
+    return exp(-(wavenumber**2) * mean_square_displacement(mass_, debye_temperature, temperature))
+
+
+@law(when=_cold_crystal, source=_LAMB_MOESSBAUER)
+def lamb_moessbauer(energy, mass_, debye_temperature, temperature):
+    """f = exp(-2W) with 2W = (6 E_R / (k theta)) (1/4 + (pi^2 / 6) (T / theta)^2).
+
+    The photon's energy, the mass and the Debye temperature are above zero, and the
+    temperature is from zero up to a tenth of the Debye temperature. A nucleus bound in a
+    crystal gives its photon's push to the whole crystal a share f of the time, and then the
+    line keeps its full energy. For harmonic motion f = exp(-k^2 <x^2>), and in a Debye crystal
+    2W = (6 E_R / (k theta)) (1/4 + (T / theta)^2 times the integral of x / (e^x - 1) from 0
+    to theta / T). Far below theta the integral is pi^2 / 6, short by under 5e-4 at a tenth of
+    theta. The check works out 2W from the free recoil E_R = E^2 / (2 m c^2) and from
+    k^2 <x^2>, with k = E / (hbar c), and finds f from 0 to 1. Refused: a crystal warmer than a
+    tenth of its Debye temperature.
+    """
+    ratio = temperature / debye_temperature
+    exponent = 6 * recoil(energy, mass_) / (_kB * debye_temperature)
+    exponent *= exact("1/4") + pi**2 / 6 * ratio**2
+    fraction = recoilless_fraction(energy, mass_, debye_temperature, temperature)
+    return agrees(fraction, exp(-exponent)) and 0 < fraction <= 1
+
+
+@theorem
+def iron_57_in_a_crystal_with_a_400_kelvin_debye_temperature_skips_recoil_eleven_times_in_twelve():
+    """At absolute zero 2W = 3 E_R / (2 k theta): about 0.085, so f is about 0.918.
+
+    Iron-57's 14.4 keV photon would give a free nucleus 2 meV. In a crystal whose Debye
+    temperature is 400 K (a value picked for the example), f falls a little by 40 K, and a
+    crystal at 50 K is outside the range.
+    """
+    energy, mass_ = quantity("14.4129 keV"), _isotopes.isotope(Fe, 57).mass
+    theta, cold, warm = quantity("400 K"), quantity("0 K"), quantity("40 K")
+    zero = recoilless_fraction(energy, mass_, theta, cold)
+    return (
+        lamb_moessbauer(energy, mass_, theta, cold)
+        and lamb_moessbauer(energy, mass_, theta, warm)
+        and exact("0.91") < zero < exact("0.92")
+        and recoilless_fraction(energy, mass_, theta, warm) < zero
+        and not lamb_moessbauer.applies(energy, mass_, theta, quantity("50 K"))
+    )

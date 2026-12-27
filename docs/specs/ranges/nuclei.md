@@ -18,6 +18,7 @@ description: Where the checked nuclear binding, decay, fission, capture, and sto
 | `quadrupole_deformation` | `gamma_decay` | The nucleus has an even, positive number of protons and of neutrons, and the strength is above zero. |
 | `intrinsic_quadrupole` | `gamma_decay` | The strength is above zero. |
 | `first_2_lifetime` | `gamma_decay` | The energy and the strength are above zero. |
+| `lamb_moessbauer` | `gamma_decay` | The photon's energy, the mass and the Debye temperature are above zero, and the temperature is from zero up to a tenth of the Debye temperature. |
 | `quadrupole_stiffness` | `fission` | At least 40 nucleons, with a positive proton count at most the mass number. |
 | `absorption_pole` | `fission` | Positive rate coefficient, pole denominator and threshold normalization. |
 | `inverse_speed_capture` | `fission` | Positive rate and normalization. The pole denominator is within 1% of its threshold value. |
