@@ -216,6 +216,8 @@ from totum.prover.motions.eventually import InProportion as InProportion
 from totum.prover.motions.eventually import eventually as eventually
 from totum.prover.motions.eventually import happens as happens
 from totum.prover.motions.eventually import returns as returns
+from totum.prover.motions.extremes import in_window as in_window
+from totum.prover.motions.extremes import over_window as over_window
 from totum.prover.motions.follows import Follow as Follow
 from totum.prover.motions.follows import at_end as at_end
 from totum.prover.motions.follows import ends as ends

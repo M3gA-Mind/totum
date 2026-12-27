@@ -49,7 +49,14 @@ from totum.prover.proofs import (
     _Fact,
     _Part,
 )
-from totum.prover.witness.at_the_end import _end_as_made, _jet_as_made, _start_values
+from totum.prover.witness.at_the_end import (
+    _alone_name,
+    _end_as_made,
+    _jet_as_made,
+    _rate_values,
+    _start_values,
+    _window_as_made,
+)
 from totum.prover.witness.table import (
     _ONE,
     NotWritten,
@@ -435,6 +442,7 @@ class _Writer:
     def ended(self, why: Ended, given: Sequence[Claim]) -> int:
         """A fact of `ends`, `at_end`, or of a derivative: the step is written once (ADR 119)."""
         # Imported here: the steps are records of `motions/follows.py`, which uses the prover.
+        from totum.prover.motions.extremes import InsideStep, OverStep
         from totum.prover.motions.follows import AtEndStep, EndsStep, JetStep
 
         step = why.step
@@ -452,6 +460,11 @@ class _Writer:
                 # makes it, as for `ends`: a log there may have one by nothing else (ADR 134).
                 made = _jet_as_made(step.name, self.table)
                 self.exist |= _reachable(self.table.atoms, made) | {self.table.name(step.name)}
+            elif isinstance(step, OverStep | InsideStep):
+                if isinstance(step, InsideStep):
+                    for one in step.after:
+                        self.claim(one, given)
+                first = self.window_step(step, given)
             else:
                 assert isinstance(step, EndsStep | AtEndStep)
                 first = self.end_step(step, given)
@@ -510,6 +523,52 @@ class _Writer:
         made = _end_as_made(
             step, self.table, lambda shown: self.book.tables[self.book.number(shown)]
         )
+        for formula in made.facts:
+            self.exist |= _reachable(self.table.atoms, formula)
+        return start
+
+    def window_step(self, step: Any, given: Sequence[Claim]) -> int:
+        """Write `over` or `inside` (ADR 148), after the facts that it needs, and give its first
+        fact."""
+        from totum.prover.motions.extremes import OverStep
+
+        d = step.definition
+        index = self.table.definition(d)
+        at = [self.table.formula(one) for one in step.at]
+        self.let_exist({atom for one in at for atom in _atoms_in(one)}, given)
+        cited = self.book.number(step.cited)
+        table = self.book.tables[cited]
+        names = [table._names.get(one.number) for one in (*d.unknowns, *d.arguments)]
+        shown_given = [self.proof(one) for one in step.given]
+        begins = [self.proof(one) for one in step.begins]
+        bound = _alone_name(step)
+        self.table.name(bound)
+        for claim in step.facts:
+            self.table.formula(claim.of)
+        # Each atom of the start of each unknown at the arguments, which the checker works out
+        # whole, also where no fact has it.
+        for value in step.starts:
+            self.table.formula(value)
+        data = [_data(one) for one in at]
+        head = [index, step.place, data, cited, names, shown_given, begins, step.which]
+        if isinstance(step, OverStep):
+            window = self.proof(step.window)
+            values = [self.proof(step.values[n][1]) for n in _start_values(step, self.table)]
+            rates = [self.proof(step.rates[n][1]) for n in _rate_values(step, self.table)]
+            record = ["over", *head, window, values or None, rates]
+        else:
+            record = ["inside", *head, self.proof(step.late)]
+        made = _window_as_made(
+            step, self.table, lambda shown: self.book.tables[self.book.number(shown)]
+        )
+        # The other side c(A), as the checker makes it, has a value before the step: it is made
+        # of the arguments alone, and the step gives a value to the number alone.
+        number = self.table.name(bound)
+        self.let_exist(_atoms_in(made.facts[0]) - {number}, given)
+        self.steps.append(record)
+        start = self.count
+        self.count += len(step.facts)
+        self.exist.add(number)
         for formula in made.facts:
             self.exist |= _reachable(self.table.atoms, formula)
         return start

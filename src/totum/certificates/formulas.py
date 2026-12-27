@@ -771,6 +771,14 @@ def _derivative_of(atoms: Sequence[Atom], one: Atom, slot: int) -> int | None:
     return None
 
 
+_EXTREME_NO_RATE = (
+    "a least or greatest over a window has no rate as its arguments move: it need not be "
+    "differentiable, nor continuous"
+)
+"""Why a least or greatest over a window (ADR 148) gets no chain rule. The moment at which it is
+reached, if it is, may jump as the arguments move, so the number may have a corner or a jump."""
+
+
 def _follow_steps(run: _Changes, one: Atom, budget: _Budget | None) -> _Steps:
     """`_follow_change`, as a step of `_change`."""
     atoms, needed = run.atoms, run.needed
@@ -781,6 +789,8 @@ def _follow_steps(run: _Changes, one: Atom, budget: _Budget | None) -> _Steps:
         slope = yield argument, budget
         if not slope or _vanishes(atoms, slope, budget):
             continue
+        # With its arguments still it is a constant, of rate 0. Else it has none (ADR 148).
+        _ask(follow.extreme is None, _EXTREME_NO_RATE)
         _ask(
             follow.by is None,
             "the change of a derivative of a number that a motion defines is a second "
@@ -871,12 +881,17 @@ def _ask_held_still(
     as the state does: an open integral over a path from 0 to z may be any number for each z. So
     it may be in what has to change without a jump only if the motion leaves it be. That is what
     `_change` asks of it, and so this asks it there. An integral whose value is known moves as its
-    value does, and is not asked.
+    value does, and is not asked. So is a least or greatest over a window (ADR 148), which may jump
+    as its arguments move: `_change` refuses one that moves. It is the one guard on a strict claim
+    of what lasts, which `_check_lasts` does not differentiate (review B1); no motion rule takes
+    one so far, so this is the guard behind that refusal.
     """
     for atom in sorted(_reachable(atoms, *formulas)):
         one = atoms[atom]
-        if one.kind in ("open", *_COMPLEX_GAMMA) or (
-            one.kind == "integral" and (one.opaque or one.between or one.against is not None)
+        if (
+            one.kind in ("open", *_COMPLEX_GAMMA)
+            or (one.kind == "integral" and (one.opaque or one.between or one.against is not None))
+            or (one.follow is not None and one.follow.extreme is not None)
         ):
             _change(atoms, _atom(atom), rates, set())
 

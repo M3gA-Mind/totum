@@ -19,6 +19,7 @@ from itertools import count
 from math import ceil, floor, isqrt
 from typing import TYPE_CHECKING, Any
 
+from totum.certificates.formulas import _EXTREME_NO_RATE
 from totum.checking.evidence import UnknownEvidence, keep_let, note
 from totum.errors import ChemError
 from totum.numbers.dimensions import Dimension
@@ -781,6 +782,9 @@ def _follow_change(
         slope = arg.change(rates, formal=formal, _field_partial=field_partial)
         if not slope.top:
             continue
+        if applied.extreme is not None:
+            # In the second checker's words (`formulas._follow_steps`, ADR 148).
+            raise ChemError(f"{name.text}: {_EXTREME_NO_RATE}")
         if applied.by is not None:
             raise ChemError(
                 f"{name.text} is a derivative of a number that a motion defines, and its change "

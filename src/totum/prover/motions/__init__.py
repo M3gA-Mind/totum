@@ -12,6 +12,7 @@ start in a box and for every case of the unknowns, and give each proof to `witne
 | `stretch.py` | `lasts_for`: a motion goes on for a time, in a box where its rates are smooth |
 | `limits.py` | `hits`, `settles`, `settles_at` |
 | `follows.py` | `follow`, `ends`, `at_end`: numbers that a motion defines, at its end |
+| `extremes.py` | `over_window`, `in_window`: the least or greatest of a formula over a window |
 
 Each module imports the ones above it in this list. `totum.prover.motion` (no s) has the records
 that these words leave behind. `totum.motions` is a different package, built on this one.

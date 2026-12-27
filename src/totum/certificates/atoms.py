@@ -199,12 +199,22 @@ class Follow:
     """
 
     definition: int
-    unknown: int
+    unknown: int | None
+    """None for a least or greatest over a window (`extreme`), which is no unknown at the end: so a
+    reader that indexes the unknowns with it fails loudly, and none matches it to an end number."""
     by: int | None = None
     by_name: str = ""
     key: tuple[object, ...] = ()
     """The whole of the definition, as written (`follow_keys._key`), once it is checked. Two such
     numbers of two statements are one only if their keys, unknowns, `by` and arguments are."""
+    extreme: int | None = None
+    """For the least or greatest of a formula over a window of the motion (ADR 148): its place
+    among the definition's `extremes`. It has no unknown and no `by`. It is neither smooth nor
+    reached, so every reader that differentiates a number refuses it by name."""
+    extreme_key: tuple[object, ...] = ()
+    """With `extreme`, what it is as written, once it is checked: its name, whether it is a least,
+    and the shape of its formula (`follow_keys._extreme_key`). Not its place, so two lists of the
+    same extremes in two orders name the same numbers."""
 
 
 @dataclass(frozen=True)

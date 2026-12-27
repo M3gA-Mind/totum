@@ -339,8 +339,28 @@ def _read_follow(data: Json, atoms: Sequence[Atom]) -> Atom:
     """A number that a motion of the statement defines: `[definition, unknown, arguments, by]`.
 
     Only the places are read here. `_read_definitions` reads the definitions, and asks that each
-    place is one, and that there is one argument for each of the definition's (ADR 119).
+    place is one, and that there is one argument for each of the definition's (ADR 119). A least
+    or greatest over a window is `[definition, null, arguments, null, extreme]` (ADR 148): it has
+    no unknown at the end and no derivative, and a file with either is refused, so that no reader
+    takes it for an end number.
     """
+    if isinstance(data, list) and len(data) == 5:
+        _ask(
+            type(data[0]) is int
+            and data[1] is None
+            and isinstance(data[2], list)
+            and data[3] is None
+            and type(data[4]) is int,
+            "a least or greatest over a window names its motion, null, its arguments, null, and "
+            "its place among the motion's least and greatest numbers: it has no unknown at the end "
+            "and no derivative",
+        )
+        definition, _, arguments, _, extreme = data
+        _ask(definition >= 0 and extreme >= 0, "there is no such place")
+        members = tuple(_polynomial(argument, len(atoms)) for argument in arguments)
+        return Atom(
+            "follow", members=members, follow=Follow(definition, None, None, extreme=extreme)
+        )
     _ask(
         isinstance(data, list)
         and len(data) == 4

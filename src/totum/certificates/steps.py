@@ -46,6 +46,7 @@ from .core import (
     _ask,
     _read_number,
 )
+from .extremes import _inside, _over
 from .follow_steps import _at_end, _ends, _jet
 from .formulas import (
     _VALUED,
@@ -1272,7 +1273,7 @@ _STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
 _STEPS |= {"exp_bound", "exp_strict", "exp_quadratic", "exp_midpoint", "log_bound", "log_enclosure"}
 _STEPS |= {"box_bound", "box_equation", "at_point", "differentiated"}
-_FOLLOWS = {"ends": _ends, "at_end": _at_end, "jet": _jet}
+_FOLLOWS = {"ends": _ends, "at_end": _at_end, "jet": _jet, "over": _over, "inside": _inside}
 
 _STEPS |= {
     "pi_positive",

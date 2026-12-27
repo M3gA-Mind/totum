@@ -27,6 +27,7 @@ from totum.certificates.core import _TOO_MANY_DIGITS, _WHAT_A_NUMBER_IS, Refused
 from totum.certificates.folds import _lone_atom
 from totum.certificates.follow_keys import _OWN, _again, _carried
 from totum.certificates.follow_keys import _key as _definition_key
+from totum.certificates.follows import _extreme_keys
 from totum.certificates.formulas import _reachable, _vanishes, _window_parts
 from totum.certificates.names import _LONGEST_NAME, _TOO_LONG
 from totum.certificates.polynomials import (
@@ -37,7 +38,7 @@ from totum.certificates.polynomials import (
     _power,
     _times,
 )
-from totum.certificates.statements import Definition
+from totum.certificates.statements import Definition, Extreme
 from totum.errors import ChemError
 from totum.prover.core.arithmetic import _Below
 from totum.prover.core.bounds import _Bounded
@@ -331,6 +332,12 @@ class _Table:
             record["tangents"] = [
                 [self.name(_names[x]), i, self.name(_names[w])] for x, i, w in definition.tangents
             ]
+        if definition.extremes:
+            # Each least and greatest over the window (ADR 148), whose atoms are written first.
+            record["extremes"] = [
+                [name, "least" if least else "greatest", _data(self.formula(formula))]
+                for name, least, formula in definition.extremes
+            ]
         self.definitions.append(definition)
         self._follows.append(record)
         if self.saying:
@@ -385,18 +392,30 @@ class _Table:
                     raise _Needs(applied.definition)
                 index = self.definition(applied.definition)
                 args = tuple(self.formula(arg) for arg in applied.arguments)
-                x = applied.definition.unknowns[applied.unknown]
                 # The key that the second checker gives it when it reads the statement
                 # (`follow_keys._key`), so that `_change` here reads the same definition there.
                 written = _definition_of(self._follows[index], len(self.atoms))
+                extreme: tuple[object, ...] = ()
                 try:
                     whole: tuple[object, ...] = _definition_key(self.atoms, written)
+                    if applied.extreme is not None:
+                        extreme = _extreme_keys(self.atoms, written)[applied.extreme]
                 except Refused:
                     # A kind that a definition does not take: the file is written, and the second
                     # checker refuses the definition when it reads it, with its own words.
                     whole = ()
-                place = FollowAtom(index, applied.unknown, applied.by, key=whole)
-                label = f"{applied.definition.name}.{x.text}"
+                if applied.extreme is not None:
+                    # A least or greatest over a window (ADR 148), keyed as the checker keys it.
+                    place = FollowAtom(
+                        index, None, None, key=whole, extreme=applied.extreme, extreme_key=extreme
+                    )
+                    named = applied.definition.extremes[applied.extreme][0]
+                    label = f"{applied.definition.name}.{named}"
+                else:
+                    assert applied.unknown is not None
+                    x = applied.definition.unknowns[applied.unknown]
+                    place = FollowAtom(index, applied.unknown, applied.by, key=whole)
+                    label = f"{applied.definition.name}.{x.text}"
                 self._names[name.number] = self._new(
                     Atom("follow", label, members=args, follow=place), name
                 )
@@ -972,16 +991,16 @@ class _Table:
                 )
             elif atom.follow is not None:
                 follow = atom.follow
-                found.append(
-                    {
-                        "follow": [
-                            follow.definition,
-                            follow.unknown,
-                            [_data(arg) for arg in atom.members],
-                            follow.by,
-                        ]
-                    }
-                )
+                parts: list[object] = [
+                    follow.definition,
+                    follow.unknown,
+                    [_data(arg) for arg in atom.members],
+                    follow.by,
+                ]
+                # A least or greatest over a window has a fifth part, its place (ADR 148).
+                if follow.extreme is not None:
+                    parts.append(follow.extreme)
+                found.append({"follow": parts})
             elif atom.kind == "box_root":
                 name = self.made_of[len(found)]
                 root = name.box_root
@@ -1067,4 +1086,8 @@ def _definition_of(record: Mapping[str, Any], n: int) -> Definition:
         _polynomial(record["until"], n),
         record.get("timed", False),
         tuple((x, i, w) for x, i, w in record.get("tangents", [])),
+        extremes=tuple(
+            Extreme(name, kind == "least", _polynomial(formula, n))
+            for name, kind, formula in record.get("extremes", [])
+        ),
     )

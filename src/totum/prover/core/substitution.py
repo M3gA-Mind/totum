@@ -202,6 +202,11 @@ def _one_put_in(
     if name.follow is not None:
         applied = name.follow
         arguments = tuple(_replaced(arg, by, with_e, formal=formal) for arg in applied.arguments)
+        if applied.extreme is not None:
+            # A least or greatest over a window, at the arguments put in (ADR 148).
+            value = applied.definition._extreme_entry(applied.extreme, arguments)
+            return Unknown(value.top, {}, _PLAIN, needs=value.needs)
+        assert applied.unknown is not None
         value = applied.definition._entry(applied.unknown, applied.by, arguments)
         return Unknown(value.top, {}, _PLAIN, needs=value.needs)
     if name.jet is not None and specialize_jets:

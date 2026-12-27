@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from .atoms import _FUNCTION_WORDS, Atom, _atoms_in
 from .core import Json, Polynomial, _ask, _only
-from .follow_keys import _OWN, _key
+from .follow_keys import _OWN, _key, _places, _written
 from .formulas import (
     _change,
     _Changes,
@@ -30,8 +30,9 @@ from .formulas import (
     _unknowns,
     _vanishes,
 )
+from .names import _ask_short
 from .polynomials import _add, _atom, _by_power, _number, _polynomial
-from .statements import Definition, Ending, Moment, Statement
+from .statements import Definition, Ending, Extreme, Moment, Statement
 from .words import _said
 from .work import _TERM, _spend
 
@@ -50,7 +51,10 @@ def _read_definitions(data: Json, atoms: list[Atom]) -> list[Definition]:
     for one in data:
         _only(
             one,
-            ("name", "unknowns", "of", "rates", "start", "clock", "until", "timed", "tangents"),
+            (
+                *("name", "unknowns", "of", "rates", "start", "clock", "until", "timed"),
+                *("tangents", "extremes"),
+            ),
             "a motion that defines numbers has a field that is not read",
         )
         _ask(isinstance(one, dict), "a motion that defines numbers is written as its fields")
@@ -80,6 +84,7 @@ def _read_definitions(data: Json, atoms: list[Atom]) -> list[Definition]:
                 "unknown that it is",
             )
             pairs.append((pair[0], pair[1], pair[2]))
+        extremes = _read_extremes(one["extremes"], n) if "extremes" in one else ()
         found.append(
             Definition(
                 one.get("name"),
@@ -91,6 +96,7 @@ def _read_definitions(data: Json, atoms: list[Atom]) -> list[Definition]:
                 _polynomial(one.get("until"), n),
                 timed,
                 tuple(pairs),
+                extremes=extremes,
             )
         )
     for number, atom in enumerate(atoms):
@@ -99,6 +105,18 @@ def _read_definitions(data: Json, atoms: list[Atom]) -> list[Definition]:
             continue
         _ask(follow.definition < len(found), "a number is defined by no motion of the statement")
         definition = found[follow.definition]
+        if follow.extreme is not None:
+            # A least or greatest over a window (ADR 148): named by its motion and its own name.
+            _ask(
+                follow.extreme < len(definition.extremes)
+                and len(atom.members) == len(definition.arguments),
+                "a least or greatest of a motion names none of its own, or not one argument for "
+                "each of the motion's",
+            )
+            named = definition.extremes[follow.extreme].name
+            atoms[number] = replace(atom, name=f"{definition.name}.{named}")
+            continue
+        assert follow.unknown is not None
         _ask(
             follow.unknown < len(definition.unknowns)
             and len(atom.members) == len(definition.arguments)
@@ -118,6 +136,28 @@ def _read_definitions(data: Json, atoms: list[Atom]) -> list[Definition]:
             atom, name=f"{definition.name}.{atoms[x].name}", follow=replace(follow, by_name=by)
         )
     return found
+
+
+def _read_extremes(data: Json, n: int) -> tuple[Extreme, ...]:
+    """The least and greatest numbers of a definition, `[[name, "least" or "greatest", f], ...]`
+    (ADR 148). Only their shape is read here; `extremes._check_extremes` asks the rest."""
+    _ask(
+        isinstance(data, list) and bool(data),
+        "the least and greatest numbers of a motion are a list, of at least one",
+    )
+    found = []
+    for one in data:
+        _ask(
+            isinstance(one, list)
+            and len(one) == 3
+            and type(one[0]) is str
+            and one[1] in ("least", "greatest"),
+            "a least or greatest of a motion is its name, least or greatest, and its formula",
+        )
+        # Its name is printed after the motion's, so it is held to the length of a name first.
+        _ask_short(one[0])
+        found.append(Extreme(one[0], one[1] == "least", _polynomial(one[2], n)))
+    return tuple(found)
 
 
 def _check_definition(
@@ -163,7 +203,79 @@ def _check_definition(
         "an unknown or an argument of a motion that defines numbers has no bound: say it in "
         "what is given",
     )
-    return _check_motion(atoms, definition, known, index)
+    held = _check_motion(atoms, definition, known, index)
+    if definition.extremes:
+        _check_extremes(atoms, definition, known, held)
+    return held
+
+
+_EXTREME_TIMED = (
+    "a least or greatest over a window needs at_time: the window is from the start to the moment "
+    "at which the clock is that time, so far"
+)
+
+_EXTREME_PLAIN = (
+    "a least or greatest over a window is of a motion whose rates hold no number of another motion "
+    "and no field, so far"
+)
+
+_EXTREME_NAME = (
+    "a least or greatest of a motion has a plain name of letters, digits and _, of none of its "
+    "unknowns and arguments, and of no other least or greatest of it"
+)
+
+_EXTREME_OF = (
+    "the formula of a least or greatest of a motion is made of the unknowns of the motion itself, "
+    "not of its derivatives, and of its arguments"
+)
+
+_EXTREME_KINDS = (
+    "the formula of a least or greatest of a motion is made of sums, products, roots, one over, "
+    "waves, e, logs, atan and erf, each in the rates of the motion itself or with a value whatever "
+    "is true"
+)
+
+
+def _check_extremes(
+    atoms: Sequence[Atom], d: Definition, known: dict[int, bool], held: frozenset[int]
+) -> None:
+    """What a definition's least and greatest numbers need (ADR 148).
+
+    The definition ends at `at_time` (`timed`), so the window is every moment from the start to
+    the moment at which the clock is that time, while the motion goes on: a window up to the first
+    moment of another `until` would need the moment before it, which no step reads yet. Its rates
+    hold no number of another definition and no field (`held`), so the motion that a step cites is
+    one of `_OWN` alone. Each has a plain name of its own. Its formula f is made of the base
+    unknowns, the clock too, and the arguments, each atom of `_OWN` at any depth, and in the base
+    rates or with a value whatever is true. So f has a value at every moment of the motion, as the
+    motion obeys its rates only where they have one, and at its start where the rates do.
+
+    Each is spent first, as it is asked of once.
+    """
+    _spend(_TERM * len(d.extremes))
+    _ask(d.timed, _EXTREME_TIMED)
+    _ask(not held, _EXTREME_PLAIN)
+    taken = {atoms[x].name for x in (*d.unknowns, *d.arguments)}
+    base = d.base()
+    own = {*base, *d.arguments}
+    there = _reachable(atoms, *(d.rate(x) for x in base))
+    for one in d.extremes:
+        _ask(
+            _NAME.fullmatch(one.name) is not None
+            and one.name not in _FUNCTION_WORDS
+            and one.name not in taken,
+            _EXTREME_NAME,
+        )
+        taken.add(one.name)
+        _ask(_unknowns(atoms, one.formula) <= own, _EXTREME_OF)
+        reached = _reachable(atoms, one.formula)
+        _ask(
+            all(
+                atoms[atom].kind in _OWN and (atom in there or _has_a_value(atoms, atom, known))
+                for atom in sorted(reached)
+            ),
+            _EXTREME_KINDS,
+        )
 
 
 def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
@@ -230,12 +342,20 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
         # the shared atoms already hold the keys that the first claim worked out.
         if index in numbers and not keyed:
             whole = _key(atoms, definition)
+            extremes = _extreme_keys(atoms, definition)
             for number in numbers[index]:
                 follow = atoms[number].follow
                 assert follow is not None
-                atoms[number] = replace(atoms[number], follow=replace(follow, key=whole))
+                extreme = () if follow.extreme is None else extremes[follow.extreme]
+                atoms[number] = replace(
+                    atoms[number], follow=replace(follow, key=whole, extreme_key=extreme)
+                )
     s.nested = frozenset(nested)
     s.held = frozenset(held_fields)
+    # A least or greatest over a window is only in what `show` claims (ADR 148): no other rule
+    # reads it, so no motion rule, link, way or question meets a number with no rate.
+    if any(d.extremes for d in s.follows):
+        _ask(s.rule == "numbers", _EXTREME_ONLY)
     # A field's coordinates are no unknown or argument of any definition of the statement, which
     # the definition's first line binds, beside the field's line (ADR 146): `_fields_held` asks
     # it of the definition's own, and this of the others.
@@ -268,6 +388,7 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
         if follow is None or follow.by is None:
             continue
         definition = s.follows[follow.definition]
+        assert follow.unknown is not None
         x = definition.unknowns[follow.unknown]
         _ask(
             x in definition.base(),
@@ -278,6 +399,27 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
             any(i == follow.by for _, i, _ in definition.tangents),
             "a derivative in an argument needs the derivatives of the motion in it: give them",
         )
+
+
+_EXTREME_ONLY = (
+    "a least or greatest over a window is only for a claim about numbers that show makes, so far: "
+    "it has no rate, and need not be reached"
+)
+
+_EXTREME_IN_RATES = (
+    "a least or greatest over a window is in no rate and in no formula at which a motion ends: it "
+    "need not be differentiable, nor continuous"
+)
+
+
+def _extreme_keys(atoms: Sequence[Atom], d: Definition) -> list[tuple[object, ...]]:
+    """What each least or greatest of a definition is, as written (ADR 148): its name, whether it
+    is a least, and the shape of its formula with the unknowns named by their place. Not its place
+    in the list, so that two lists in two orders name the same numbers (`_same_number`)."""
+    if not d.extremes:
+        return []
+    written = _written(atoms, _places(d))
+    return [(one.name, one.least, written.formula(one.formula)) for one in d.extremes]
 
 
 _IN_RATES = ("lasts", "happens", "hits", "eventually", "joined", "goes")
@@ -618,6 +760,7 @@ def _held_numbers(
     for atom in found:
         follow = atoms[atom].follow
         assert follow is not None
+        _ask(follow.extreme is None, _EXTREME_IN_RATES)
         _ask(follow.definition < index, _BEFORE)
         _ask(bool(follow.key), "a number that a motion defines has no definition yet")
         if atom not in held:
@@ -629,6 +772,7 @@ def _held_numbers(
             _PLAIN,
         )
         inner.add(atom)
+        assert follow.unknown is not None
         numbers.setdefault((follow.definition, follow.unknown), []).append(atom)
     jets: set[int] = set()
     for atom in found:
@@ -638,6 +782,7 @@ def _held_numbers(
             continue
         # Each comparison is spent by the size of what it compares, as `_again` spends it.
         members = atoms[atom].members
+        assert follow.unknown is not None
         for n in numbers.get((follow.definition, follow.unknown), []):
             _spend(_TERM + sum(len(member) for member in members))
             if atoms[n].follow.key == follow.key and atoms[n].members == members:  # type: ignore[union-attr]

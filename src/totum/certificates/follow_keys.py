@@ -95,6 +95,9 @@ class _Nested(_AsWritten):
                     ("definition", *one.follow.key)
                 )
             at = tuple(self._formula(member) for member in one.members)
+            if one.follow.extreme is not None:
+                # A least or greatest over a window (ADR 148), by what it is as written.
+                return _interned(("extreme", whole, one.follow.extreme_key, at))
             return _interned(("number", whole, one.follow.unknown, one.follow.by, at))
         if one.jet is not None:
             jet = one.jet
@@ -158,7 +161,7 @@ def _same_number(run: Run, there: Statement, atom: Atom, value: Polynomial) -> P
         "a number that a motion defines stands for one whose motion is not defined here",
     )
     _ask(
-        (mine.unknown, mine.by) == (theirs.unknown, theirs.by)
+        (mine.unknown, mine.by, mine.extreme_key) == (theirs.unknown, theirs.by, theirs.extreme_key)
         and _key(run.atoms, run.definitions[mine.definition])
         == _key(there.atoms, there.follows[theirs.definition]),
         "a number that a motion defines may stand only for the same number of the same motion, "

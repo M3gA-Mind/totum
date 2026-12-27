@@ -16,13 +16,14 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from totum.certificates.follows import _VALUE_KINDS, _values_needed
+from totum.certificates.extremes import _rates_needed
+from totum.certificates.follows import _VALUE_KINDS, _time, _values_needed
 from totum.certificates.formulas import _change, _vanishes
 from totum.certificates.polynomials import _add, _times
 from totum.certificates.statements import Definition
 from totum.errors import ChemError
 from totum.prover.core.claims import Claim
-from totum.prover.core.state import _Name
+from totum.prover.core.state import _Name, _names
 from totum.prover.core.unknowns import Unknown
 from totum.prover.motion import Shown
 from totum.prover.witness.table import (
@@ -92,6 +93,98 @@ def _end_as_made(step: Any, table: _Table, tables: Tables) -> _Made:
     return _Made([clock, _add(deadline, clock, -1), *facts], asked)
 
 
+def _window_as_made(step: Any, table: _Table, tables: Tables) -> _Made:
+    """The facts of `over` or `inside`, and what was shown for them, as the checker makes them
+    (`certificates/extremes.py`, ADR 148)."""
+    from totum.prover.motions.extremes import OverStep
+
+    d, k = step.definition, step.place
+    written = _written(table, d)
+    at = [table.formula(one) for one in step.at]
+    here = dict(zip(written.arguments, at, strict=True))
+    starts = {n: table.carried(table.atoms, written.begins(n), here) for n in written.unknowns}
+    other = tables(step.cited)
+
+    def there(claims: Sequence[Unknown], put: Mapping[int, Polynomial]) -> list[Polynomial]:
+        # Its formulas first: then its table has a name for each unknown that they speak of.
+        formulas = [other.formula(one) for one in claims]
+        by = {}
+        for n, x in zip(
+            (*written.unknowns, *written.arguments), (*d.unknowns, *d.arguments), strict=True
+        ):
+            if x.number in other._names and n in put:
+                by[other._names[x.number]] = put[n]
+        return [table.carried(other.atoms, formula, by) for formula in formulas]
+
+    asked = list(
+        zip(
+            [proof.claim for proof in step.given],
+            there([claim.of for claim in step.cited.given], here),
+            strict=True,
+        )
+    )
+    cited = step.cited.start if isinstance(step, OverStep) else step.cited.start[1:]
+    asked += zip(
+        [proof.claim for proof in step.begins],
+        there([claim.of for claim in cited], {**here, **starts}),
+        strict=True,
+    )
+    extreme = written.extremes[k]
+    sigma = 1 if extreme.least else -1
+    own = {n: _alone(table.name(x)) for n, x in zip(written.unknowns, d.unknowns, strict=True)}
+    own |= {n: _alone(table.name(x)) for n, x in zip(written.arguments, d.arguments, strict=True)}
+    claims = step.cited.always if isinstance(step, OverStep) else step.cited.goal
+    [p] = there([claims[step.which].of], own)
+    sign = -sigma if isinstance(step, OverStep) else sigma
+    c = table.carried(table.atoms, _add(extreme.formula, p, sign), here)
+    m = _alone(table.name(_alone_name(step)))
+    time = table.carried(table.atoms, _time(written), here)
+    if isinstance(step, OverStep):
+        asked.append((step.window.claim, time))
+        at_start = table.carried(table.atoms, extreme.formula, {**here, **starts})
+        facts = [
+            _add({}, _add(m, c, -1), sigma),
+            _add({}, _add(at_start, m, -1), sigma),
+        ]
+        return _Made(facts, asked)
+    assert step.cited.stretch is not None
+    [deadline] = there([step.cited.stretch.until], {**here, **starts})
+    asked.append((step.late.claim, _add(time, deadline, -1)))
+    return _Made([_add({}, _add(c, m, -1), sigma)], asked)
+
+
+def _alone_name(step: Any) -> _Name:
+    """The name of the least or greatest that a step is about."""
+    m = step.definition._extreme_entry(step.place, step.at)
+    [(monomial, _)] = m.top.items()
+    found: _Name = _names[monomial[0][0]]
+    return found
+
+
+def _rate_values(step: Any, table: _Table) -> list[int]:
+    """`rates` of `over`: for each atom that the second checker lists (`_rates_needed`), which
+    claim that the prover showed (`OverStep.rates`) says that it has a value at the start."""
+    written = _written(table, step.definition)
+    here = dict(zip(written.arguments, (table.formula(one) for one in step.at), strict=True))
+    starts = {n: table.carried(table.atoms, written.begins(n), here) for n in written.unknowns}
+    found = []
+    for atom in _rates_needed(table.atoms, written):
+        one = table.atoms[atom]
+        wanted = table.carried(table.atoms, one.of, {**here, **starts})
+        which = next(
+            (
+                n
+                for n, (claim, _) in enumerate(step.rates)
+                if claim.kind in _VALUE_KINDS[one.kind] and _alike(table, claim, wanted)
+            ),
+            None,
+        )
+        if which is None:
+            raise NotWritten("no proof was found that the rates have a value at the start")
+        found.append(which)
+    return found
+
+
 def _jet_as_made(name: _Name, table: _Table) -> Polynomial:
     """The fact of a derivative, as the checker makes it (`follow_steps._jet`)."""
     applied = name.follow
@@ -103,6 +196,7 @@ def _jet_as_made(name: _Name, table: _Table) -> Polynomial:
     }
     for k, n in enumerate(written.unknowns):
         put[n] = table.formula(d._entry(k, None, applied.arguments))
+    assert applied.unknown is not None
     x = written.unknowns[applied.unknown]
     tangents = {y: w for y, j, w in written.tangents if j == i}
     jet = _alone(table.name(name))
@@ -155,6 +249,7 @@ def _alike(table: _Table, claim: Claim, made: Polynomial) -> bool:
 def _read_alike(step: Any) -> list[bool]:
     """Whether the checker reads each fact of a step as the prover does. Refuses a step that the
     checker refuses, as something shown for it is not what the checker asks for."""
+    from totum.prover.motions.extremes import InsideStep, OverStep
     from totum.prover.motions.follows import EndsStep, JetStep
 
     table, others = _Table(), dict[int, _Table]()
@@ -165,6 +260,8 @@ def _read_alike(step: Any) -> list[bool]:
     if isinstance(step, JetStep):
         [claim] = step.facts
         return [_alike(table, claim, _jet_as_made(step.name, table))]
+    if isinstance(step, OverStep | InsideStep):
+        return _window_alike(step, table, others)
     asked = [proof.claim for proof in step.first_given]
     if isinstance(step, EndsStep):
         asked += [proof.claim for proof in (*step.goes_given, *step.begins, step.below)]
@@ -177,6 +274,27 @@ def _read_alike(step: Any) -> list[bool]:
             raise ChemError(_not_alike(claim))
     if isinstance(step, EndsStep):
         _start_values(step, table)
+    return [_alike(table, claim, of) for claim, of in zip(step.facts, made.facts, strict=True)]
+
+
+def _window_alike(step: Any, table: _Table, others: dict[int, _Table]) -> list[bool]:
+    """`_read_alike` of `over` or `inside` (ADR 148)."""
+    from totum.prover.motions.extremes import OverStep
+
+    asked = [proof.claim for proof in (*step.given, *step.begins)]
+    if isinstance(step, OverStep):
+        asked += [step.window.claim, *(claim for claim, _ in (*step.values, *step.rates))]
+    else:
+        asked.append(step.late.claim)
+    for claim in asked:
+        table.formula(claim.of)
+    made = _window_as_made(step, table, lambda shown: others.setdefault(id(shown), _Table()))
+    for claim, of in made.asked:
+        if not _alike(table, claim, of):
+            raise ChemError(_not_alike(claim))
+    if isinstance(step, OverStep):
+        _start_values(step, table)
+        _rate_values(step, table)
     return [_alike(table, claim, of) for claim, of in zip(step.facts, made.facts, strict=True)]
 
 

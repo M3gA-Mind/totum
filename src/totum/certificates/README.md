@@ -83,9 +83,10 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `atom_reader.py` | 1,025 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed, or nested deeper than 4,096 atoms, or of a field above order 32 |
 | `statements.py` | 589 | `Statement`, `Premise`, `Ending`, `Says`, `Jump`, `Moment`, `Emergence`, `Move`, `InStart`, `Let`, and `_Cited` (what a proof reads) |
 | `tangents.py` | 618 | Derivatives in the start of any order (ADR 116, ADR 125): that each block of a `joined`, `tells` or `goes` is the derivative of its unknown in the start, moved along directions or in numbers |
-| `follow_keys.py` | 303 | What such a number is, as written: the key of a definition, shapes, what such an atom of another statement stands for here, and one formula of a table made again in another (`_carried`) |
-| `follows.py` | 768 | Numbers that a motion defines: reading and checking definitions, and which parts of a statement may hold such a number |
-| `follow_steps.py` | 502 | The steps `ends`, `at_end` and `jet`, which give such numbers a value and facts |
+| `follow_keys.py` | 306 | What such a number is, as written: the key of a definition, shapes, what such an atom of another statement stands for here, and one formula of a table made again in another (`_carried`) |
+| `follows.py` | 915 | Numbers that a motion defines: reading and checking definitions, and which parts of a statement may hold such a number |
+| `follow_steps.py` | 518 | The steps `ends`, `at_end` and `jet`, which give such numbers a value and facts |
+| `extremes.py` | 288 | The least or greatest of a formula over a window of such a motion, and the steps `over` and `inside` that give it a value and facts (ADR 148) |
 | `bounded_partials.py` | 590 | A bound on every partial derivative of order a to b at once (ADR 147): where such an atom may be, its template, the steps `partial` and `all_partials`, and what an example meets of it |
 | `bounds_shape.py` | 39 | the one shape of a claim that holds such a bound, `B - P >= 0` |
 | `steps.py` | 1,328 | The steps of a proof: `Run`, which goes through them; the largest part to trust |

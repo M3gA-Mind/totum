@@ -301,6 +301,7 @@ from totum import hydrogen_chloride as hydrogen_chloride
 from totum import hydrogen_fluoride as hydrogen_fluoride
 from totum import hydrogen_peroxide as hydrogen_peroxide
 from totum import hydrogen_sulfide as hydrogen_sulfide
+from totum import in_window as in_window
 from totum import increases as increases
 from totum import indexed as indexed
 from totum import infeasible as infeasible
@@ -350,6 +351,7 @@ from totum import norm_squared as norm_squared
 from totum import null_space as null_space
 from totum import optimum as optimum
 from totum import other_side as other_side
+from totum import over_window as over_window
 from totum import oxygen as oxygen
 from totum import ozone as ozone
 from totum import partial as partial

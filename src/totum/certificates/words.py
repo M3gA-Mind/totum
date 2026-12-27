@@ -284,6 +284,7 @@ def _block_in_words(
         f"{numbers} of ({arguments}) are {named(definition.unknowns)} at that moment; each has "
         f"a value only where {where}"
     )
+    lines += _extremes_in_words(s, definition, naming)
     # The first motion equal to this one, as the atoms name a motion by its place.
     _spend(_TERM * len(s.follows))
     index = s.follows.index(definition)
@@ -293,6 +294,48 @@ def _block_in_words(
             f"[jet {name}=1] after a number of {definition.name} is its derivative in its "
             f"argument {name}, with the moment at which the motion ends moving too, and it has "
             "a value wherever the number does"
+        )
+    return lines
+
+
+def _extremes_in_words(s: Statement, d: Definition, naming: _Names | None) -> list[str]:
+    """A line for each least or greatest of a motion over its window (ADR 148).
+
+    It says what the number is, the greatest lower bound or least upper bound of its formula over
+    every moment from the start to the moment at which the motion ends, while it goes on, and where
+    it has a value: what each step of it shows, and no more. A motion without them has no line."""
+    if not d.extremes:
+        return []
+    # Imported here: `follows.py` imports this module.
+    from .extremes import _rates_needed
+    from .follows import _time, _values_needed
+
+    atoms = s.atoms
+    arguments = ", ".join(atoms[a].name for a in d.arguments)
+    time = _formula_in_words(atoms, _time(d), naming)
+    where = ""
+    if _values_needed(atoms, d):
+        parts = "the start and the time"
+        if d.tangents:
+            parts += ", and in their derivatives in the arguments with tangents,"
+        where += (
+            f"each root and log in {parts} is of what is above 0, each one over something there "
+            "of what is not 0, "
+        )
+    if _rates_needed(atoms, d):
+        where += (
+            "each root and log in the rates is of what is above 0 at the start, each one over "
+            "something there of what is not 0, "
+        )
+    lines = []
+    for one in d.extremes:
+        f = _formula_in_words(atoms, one.formula, naming)
+        which, side = ("greatest", "below") if one.least else ("least", "above")
+        lines.append(
+            f"{d.name}.{one.name} of ({arguments}) is the {which} number that {f} is not {side} "
+            "at any moment from the start to that moment, while the motion goes on; it has a "
+            f"value only where {where}{time} is not below 0, and {f} is not {side} some number "
+            "at all those moments"
         )
     return lines
 

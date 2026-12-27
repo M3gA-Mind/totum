@@ -99,7 +99,7 @@ def _at_the_end(
 
 
 def _cited(
-    run: Run, d: Definition, number: Json, names: Json, word: str
+    run: Run, d: Definition, number: Json, names: Json, word: str, window: bool = False
 ) -> tuple[Statement, dict[int, int], dict[int, object]]:
     """A statement that a step cites about the motion of a definition, and which unknown is which.
 
@@ -107,7 +107,8 @@ def _cited(
     null for one that is not there. The unknowns that are there are those of the base or all of
     them, and their rates are the definition's as written. Its fixed unknowns are the arguments that
     are there, nothing else is in it, and none has a bound. It takes nothing for true at every
-    moment, and no premise at every point.
+    moment, and no premise at every point; with `window` (`extremes._over`, ADR 148), it may take
+    one claim for true at every moment, exactly `-until >= 0` as written, the window itself.
     """
     _ask(type(number) is int and 0 <= number < len(run.statements), "no such statement yet")
     other = run.statements[number]
@@ -159,8 +160,20 @@ def _cited(
         _unknowns(other.atoms, *said) <= set(named),
         f"what `{word}` cites speaks of an unknown that is not of the motion",
     )
+    if window and other.throughout:
+        # The window, as written: with `at_time`, the time less the clock, which is not below 0
+        # from the start to the moment at which the clock is the time.
+        [(kind, of), *rest] = other.throughout
+        _ask(
+            not rest and kind == ">=" and there.formula(of) == here.formula(_add({}, d.until, -1)),
+            f"what `{word}` cites takes for true at every moment nothing but the window, "
+            "exactly as the motion ends: the time less the clock, not below 0",
+        )
     _ask(
-        not other.throughout and not other.everywhere and not other.limits and not other.at_once,
+        (window or not other.throughout)
+        and not other.everywhere
+        and not other.limits
+        and not other.at_once,
         f"what `{word}` cites takes something for true at every moment",
     )
     _ask(not other.open, f"what `{word}` cites is not shown")
@@ -466,6 +479,9 @@ def _jet(run: Run, step: Sequence[Json]) -> None:
     )
     along = {x: _atom(tangents[x]) for x in moved}
     along[d.arguments[i]] = _number(1)
+    # A least or greatest over a window has no `by` (`atom_reader._read_follow`), so this is a
+    # number at the end.
+    assert follow.unknown is not None
     x = d.unknowns[follow.unknown]
     if x == d.clock:
         crossing = _change(run.atoms, d.until, {y: d.rate(y) for y in base}, set())

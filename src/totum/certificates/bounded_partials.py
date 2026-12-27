@@ -98,6 +98,11 @@ in an argument that its own rules check, but no argument yet says what the parti
 number are as a bound reads them: no text needs it, and the steps `partial` and `all_partials` were
 argued for a definition of `_OWN` alone."""
 
+_NO_EXTREME = (
+    "a bound on partial derivatives is of no least or greatest over a window: it need not be "
+    "differentiable, nor continuous"
+)
+
 _ONE_ORDER = (
     "a number that a motion defines has derivatives through order 1, so far: a bound on its "
     "partial derivatives is of order 1 at most"
@@ -203,6 +208,8 @@ def _ask_template(
     for atom in sorted(reached):
         one = atoms[atom]
         _ask(one.kind in _KINDS_IN, _NOT_ITS_KIND)
+        # A least or greatest over a window has no partial derivatives to bound (ADR 148).
+        _ask(one.follow is None or one.follow.extreme is None, _NO_EXTREME)
         if one.follow is not None and follows:
             # The statement around same_for_all holds no definitions: the one inside, and each
             # claim under one choice, which hold them, ask this of the same atoms (ADR 126, 140).
@@ -434,11 +441,12 @@ def _same_follow(atom: Atom, one: Atom) -> bool:
     if atom.follow is None or one.follow is None:
         return atom.follow is None and one.follow is None
     mine, theirs = atom.follow, one.follow
-    return (mine.definition, mine.unknown, mine.by, mine.key) == (
+    return (mine.definition, mine.unknown, mine.by, mine.key, mine.extreme_key) == (
         theirs.definition,
         theirs.unknown,
         theirs.by,
         theirs.key,
+        theirs.extreme_key,
     )
 
 
