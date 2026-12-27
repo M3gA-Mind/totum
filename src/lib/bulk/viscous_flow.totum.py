@@ -695,3 +695,150 @@ def plasma_alone_has_the_plasmas_viscosity_and_the_fit_is_held_to_its_data():
         and not law.applies(exact(1), quantity("3 mm"), exact("0.45"))
         and not law.applies(exact(1), d, exact("0.95"))
     )
+
+
+# ---------------------------------------------------------------------------------------------
+# The friction of a full pipe: the Darcy factor, laminar and turbulent (Colebrook and Moody).
+# ---------------------------------------------------------------------------------------------
+_COLEBROOK = (
+    "Colebrook, Turbulent flow in pipes, with particular reference to the transition region"
+    " between the smooth and rough pipe laws, J. Inst. Civ. Eng. 11, 133 (1939),"
+    " doi:10.1680/ijoti.1939.13150, as written in Wikipedia, Darcy friction factor formulae,"
+    " https://en.wikipedia.org/wiki/Darcy_friction_factor_formulae, read on 2026-12-28; charted"
+    " by Moody, Friction factors for pipe flow, Trans. ASME 66, 671 (1944), doi:10.1115/1.4018140"
+)
+_TEN = log(10)
+
+
+def _plain_number(x):
+    """Whether `x` is a number with no unit, and not True or False."""
+    if isinstance(x, bool):
+        return False
+    try:
+        return (x * quantity("1 m") / quantity("1 m")).dimension == quantity("1").dimension
+    except ChemError, TypeError, AttributeError:
+        return False
+
+
+def darcy_friction(drop, diameter, density, speed):
+    """f = (pressure drop per length) D / (rho V^2 / 2): the pipe's friction, with no unit."""
+    return drop * diameter / (density * speed**2 / 2)
+
+
+def colebrook_side(friction, reynolds, roughness):
+    """-2 log10(e / 3.7 D + 2.51 / (Re sqrt f)), which Colebrook sets equal to 1 / sqrt f.
+
+    `roughness` is the height of the bumps over the width of the pipe, e / D.
+    """
+    return -2 * log(roughness / exact("3.7") + exact("2.51") / (reynolds * sqrt(friction))) / _TEN
+
+
+def colebrook_friction(reynolds, roughness):
+    """The Darcy factor f that solves Colebrook's equation, found by putting 1 / sqrt f back in.
+
+    The slope of the right side in x = 1 / sqrt f is at most 2 / (x ln 10) in size, so while x
+    is above 1 each turn shrinks the miss to under 0.87 of what it was, and the root is within
+    6.7 times the last change. That change is checked to be below 1e-12 of x after 40 turns
+    from x = 8; it is not added to the bound of the answer.
+    """
+    if not (_plain_number(reynolds) and _plain_number(roughness)):
+        raise ChemError("the Reynolds number and the roughness are numbers with no unit")
+    if not (reynolds > 4000 and roughness >= 0):
+        raise ChemError("Colebrook needs a Reynolds number above 4000 and a roughness from 0 up")
+    inverse_root = last = exact(8)
+    for _ in range(40):
+        last, inverse_root = inverse_root, colebrook_side(1 / inverse_root**2, reynolds, roughness)
+    if not (inverse_root > 1 and abs(inverse_root - last) < inverse_root * exact("1e-12")):
+        raise ChemError("Colebrook's equation did not settle for this pipe")
+    return 1 / inverse_root**2
+
+
+def _turbulent_and_full(friction, reynolds, roughness):
+    """The friction factor is above zero, the Reynolds number is above 4000, and the roughness,
+    as a share of the width, is not below zero."""
+    return (
+        all(_plain_number(x) for x in (friction, reynolds, roughness))
+        and friction > 0
+        and reynolds > 4000
+        and roughness >= 0
+    )
+
+
+@law(when=_turbulent_and_full, source=_COLEBROOK)
+def colebrook(friction, reynolds, roughness):
+    """1 / sqrt f = -2 log10(e / 3.7 D + 2.51 / (Re sqrt f)), for a full pipe in turbulent flow.
+
+    The friction factor is above zero, the Reynolds number is above 4000, and the roughness,
+    as a share of the width, is not below zero. Approximate: an empirical fit to smooth and
+    rough pipes, to 10%, the accuracy Moody gave his chart for rough pipes (5% for smooth ones,
+    as quoted on the page). Between Re 2300 and 4000 the flow is neither laminar nor turbulent
+    and no formula holds; below 2300 the factor is 64 / Re whatever the roughness.
+    """
+    return abs(friction / colebrook_friction(reynolds, roughness) - 1) < exact("0.1")
+
+
+@theorem
+def a_laminar_pipe_has_a_friction_factor_of_64_over_its_reynolds_number():
+    """Hagen and Poiseuille's flow, with V the mean speed, gives f Re = 64 for any pipe.
+
+    Here water in a pipe 1 cm across with a drop of 10 Pa/m. Colebrook does not apply.
+    """
+    radius, drop = quantity("5 mm"), quantity("10 Pa/m")
+    viscosity, density = quantity("1 mPa s"), quantity("1000 kg/m^3")
+    speed = pipe_flow(radius, drop, viscosity) / (pi * radius**2)
+    friction = darcy_friction(drop, 2 * radius, density, speed)
+    reynolds = _fluids.reynolds(density, speed, 2 * radius, viscosity)
+    return (
+        agrees(friction * reynolds, exact(64))
+        and reynolds < 2300
+        and not colebrook.applies(friction, reynolds, exact(0))
+    )
+
+
+@theorem
+def a_smooth_pipe_at_a_hundred_thousand_has_a_factor_of_0_018():
+    """Colebrook gives 0.0180 for a smooth pipe at Re = 1e5, within 2% of Blasius' 0.3164 Re^-1/4.
+
+    Blasius is a fit for smooth pipes up to Re = 1e5, quoted on the same page.
+    """
+    found = colebrook_friction(exact(100_000), exact(0))
+    blasius = exact("0.3164") / sqrt(sqrt(exact(100_000)))
+    return (
+        exact("0.0179") < found < exact("0.0181")
+        and abs(found / blasius - 1) < exact("0.02")
+        and colebrook(exact("0.018"), exact(100_000), exact(0))
+        and not colebrook(exact("0.021"), exact(100_000), exact(0))
+    )
+
+
+@theorem
+def rough_pipes_stop_caring_about_the_reynolds_number():
+    """With bumps a hundredth of the width, Re = 1e6 and 1e8 give factors within 1% of each other.
+
+    Both are within 1% of the fully rough 1 / (2 log10(3.7 D / e))^2 = 0.0379, which Colebrook's
+    equation falls to as 2.51 / (Re sqrt f) vanishes. A smooth pipe keeps falling: 0.0116 at
+    1e6 against 0.0180 at 1e5.
+    """
+    rough = exact("0.01")
+    fully = 1 / (2 * log(exact("3.7") / rough) / _TEN) ** 2
+    near, far = (colebrook_friction(exact(r), rough) for r in (10**6, 10**8))
+    smooth = colebrook_friction(exact(10**6), exact(0))
+    return (
+        abs(near / far - 1) < exact("0.01")
+        and abs(far / fully - 1) < exact("0.01")
+        and exact("0.0378") < fully < exact("0.0380")
+        and exact("0.0115") < smooth < exact("0.0117")
+    )
+
+
+@theorem
+def colebrook_is_for_turbulent_full_pipes():
+    """A Reynolds number of 3000, a roughness below zero, or a factor with a unit is refused."""
+    f = exact("0.03")
+    return (
+        not colebrook.applies(f, exact(3000), exact(0))
+        and not colebrook.applies(f, exact(10_000), exact("-0.001"))
+        and not colebrook.applies(quantity("0.03 m"), exact(10_000), exact(0))
+        and not colebrook.applies(exact(0), exact(10_000), exact(0))
+        and not colebrook.applies(f, True, exact(0))
+    )

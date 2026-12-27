@@ -2,7 +2,7 @@ from fractions import Fraction
 
 import pytest
 
-from totum import ChemError, Quantity, exact, quantity, use
+from totum import ChemError, Quantity, exact, quantity, sqrt, use
 
 
 def test_oseen_uses_diameter_reynolds_number_and_refuses_its_limit() -> None:
@@ -151,3 +151,16 @@ def test_the_mixing_length_needs_a_length_and_a_shear_in_their_units() -> None:
     assert not flow.mixing_length.applies(
         quantity("1 m/s"), quantity("1000 kg/m^3"), length, quantity("3 s^-1")
     )
+
+
+def test_colebrook_solves_its_own_equation_and_refuses_laminar_pipes() -> None:
+    flow = use("viscous_flow")
+    reynolds, rough = exact(50_000), exact("0.002")
+    found = flow.colebrook_friction(reynolds, rough)
+    assert abs(flow.colebrook_side(found, reynolds, rough) * sqrt(found) - 1) < exact("1e-9")
+    assert flow.colebrook(found, reynolds, rough)
+    assert flow.colebrook_friction(reynolds, exact("0.01")) > found
+    with pytest.raises(ChemError, match="above 4000"):
+        flow.colebrook_friction(exact(2000), exact(0))
+    with pytest.raises(ChemError, match="no unit"):
+        flow.colebrook_friction(quantity("1e5 m"), exact(0))
