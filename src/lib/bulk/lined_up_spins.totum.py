@@ -6,6 +6,10 @@ critical temperature that Onsager found, and Yang gave the size of the order. Me
 lets each spin feel only the average of the rest, finds order where there is none and misses how
 fast it grows. Everything here is written with `u`, the chance ratio e^(-2J/kT) of an unlike pair
 to a like one, which is a whole fraction at each temperature that the programs try.
+
+Spins that turn freely in the plane (the xy model) order in no sheet either, but they have a
+transition all the same: vortices, bound in pairs when cold, come apart where the stiffness left
+in the sheet falls to 2/pi of kT (Berezinskii, Kosterlitz and Thouless).
 """
 
 from totum.numbers.units import middle
@@ -644,4 +648,107 @@ def a_chain_needs_a_temperature_above_zero_and_a_whole_distance():
                 critical_point.applies(_J, -hot),
             )
         )
+    )
+
+
+# Spins that turn freely in the plane (the xy model) have no order at all in a
+# sheet, but they have a transition: vortices, bound in pairs when cold, come
+# apart when hot.
+_BKT = (
+    "Kosterlitz and Thouless, J. Phys. C 6, 1181 (1973), doi:10.1088/0022-3719/6/7/010, "
+    "eqs. (2) and (44); the jump of Nelson and Kosterlitz, Phys. Rev. Lett. 39, 1201 (1977), "
+    "doi:10.1103/PhysRevLett.39.1201, as the 2/pi of Hasenbusch, J. Phys. A 38, 5869 (2005), "
+    "doi:10.1088/0305-4470/38/26/003, eqs. (30) and (31)"
+)
+
+
+def _stiff(stiffness):
+    """Refuse a stiffness that is not above zero."""
+    if not stiffness > 0 * stiffness:
+        raise ChemError(f"the stiffness must be above zero: it is {stiffness}")
+
+
+def vortex_free_energy(stiffness, temperature, size):
+    """The free energy of one vortex in a sheet `size` spacings across: (pi J - 2kT) ln(R/a).
+
+    Its energy is pi J ln(R/a), with J the stiffness of the spins against turning, and it can
+    sit in any of about (R/a)^2 places, so its entropy is 2k ln(R/a). The sheet is more than
+    one spacing across.
+    """
+    _stiff(stiffness)
+    _cold_is_above_zero(temperature)
+    if not size > 1:
+        raise ChemError(f"the sheet must be more than one spacing across: it is {size}")
+    return (pi * stiffness - 2 * _k * temperature) * log(size)
+
+
+def unbinding_temperature(stiffness):
+    """The temperature at which a lone vortex costs no free energy: kT = pi J / 2.
+
+    With the bare coupling this is only an upper bound. With the stiffness that the bound pairs
+    leave, it is where the pairs come apart.
+    """
+    _stiff(stiffness)
+    return pi * stiffness / (2 * _k)
+
+
+def _a_stiff_sheet(stiffness, temperature):
+    """The stiffness and the temperature are above zero."""
+    return stiffness > 0 * stiffness and temperature > 0 * temperature
+
+
+@law(when=_a_stiff_sheet, source=_BKT)
+def kosterlitz_thouless_point(stiffness, temperature):
+    """Vortex pairs come apart where the stiffness left in the sheet is 2/pi of kT.
+
+    Below that temperature the pairs stay bound and the sheet stays stiff; above it the
+    stiffness is gone. The stiffness here is the one that the pairs have already softened.
+    """
+    return agrees(stiffness, 2 * _k * temperature / pi)
+
+
+# The square xy sheet comes apart at kT = 0.89294(8) J (Hasenbusch 2005, from
+# matching it to the BCSOS model).
+_XY_POINT = _J * exact("0.89294") / _k
+
+
+@theorem
+def a_lone_vortex_comes_free_where_its_free_energy_turns_over():
+    """Below pi J / 2k a vortex in a sheet 1,000 spacings across costs free energy; above, it pays.
+
+    At that temperature the bare coupling is 2/pi of kT.
+    """
+    point = unbinding_temperature(_J)
+    return (
+        vortex_free_energy(_J, point * exact("0.9"), 1000) > 0 * _J
+        and vortex_free_energy(_J, point * exact("1.1"), 1000) < 0 * _J
+        and kosterlitz_thouless_point(_J, point)
+        and not kosterlitz_thouless_point(_J, point * exact("1.1"))
+    )
+
+
+@theorem
+def bound_pairs_soften_the_xy_sheet_before_it_comes_apart():
+    """The square xy sheet comes apart at 0.893 J/k, not at pi J / 2k = 1.571 J/k.
+
+    So the bare estimate is 1.76 times too high, as Kosterlitz and Thouless said it would be
+    too high. At the real point the pairs have left 0.57 J of stiffness, 2/pi of kT.
+    """
+    left = 2 * _k * _XY_POINT / pi
+    return (
+        exact("1.75") < unbinding_temperature(_J) / _XY_POINT < exact("1.77")
+        and exact("0.56") * _J < left < exact("0.58") * _J
+        and kosterlitz_thouless_point(left, _XY_POINT)
+        and not kosterlitz_thouless_point(_J, _XY_POINT)
+    )
+
+
+@theorem
+def a_sheet_with_no_stiffness_or_no_heat_has_no_vortex_point():
+    """A stiffness of zero, or a temperature of zero, is outside the law."""
+    hot = quantity("100 K")
+    return (
+        kosterlitz_thouless_point.applies(_J, hot)
+        and not kosterlitz_thouless_point.applies(0 * _J, hot)
+        and not kosterlitz_thouless_point.applies(_J, 0 * hot)
     )

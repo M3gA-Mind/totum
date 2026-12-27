@@ -28,6 +28,7 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `vortex_lines_do_not_end` | `ideal_flow` | The vorticity is a function of x, y, and z, and the point is three numbers (x, y, z). |
 | `chain_correlation` | `lined_up_spins` | The temperature is above zero, and the distance is a whole number, 0 or more. |
 | `critical_point` | `lined_up_spins` | The temperature is above zero. |
+| `kosterlitz_thouless_point` | `lined_up_spins` | The stiffness and the temperature are above zero. |
 | `latent_heat` | `phases` | The sample has a mass above zero. |
 | `radio_reflection` | `plasma` | The frequency and the peak density are above zero. |
 | `sheath_forms` | `plasma_sheaths` | The speed, the temperature and the mass are above zero. |
