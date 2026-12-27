@@ -21,6 +21,7 @@ from totum.certificates.follows import (
     _EXTREME_KINDS,
     _EXTREME_OF,
     _EXTREME_TIMED,
+    _OF_ITSELF,
     _ORDER_OF_A_MOTION,
     _an_order,
     _ask_jet_order,
@@ -195,7 +196,7 @@ class Follow:
             raise ChemError(f"{axis.text} is not an argument of the motion {self.name}")
         index = self.arguments.index(axis)
         if name not in self.base():
-            raise ChemError("only a number of the motion itself has a derivative, so far")
+            raise ChemError(_OF_ITSELF)
         if not any(i == index for _, i, _ in self.tangents):
             raise ChemError(
                 f"a derivative in {axis.text} needs the derivatives of the motion in it: give them "
@@ -213,6 +214,10 @@ class Follow:
             if axis not in self.arguments:
                 raise ChemError(f"{axis.text} is not an argument of the motion {self.name}")
             counts[self.arguments.index(axis)] += 1
+        if not counts or sum(counts) == 0:
+            raise ChemError(
+                "a derivative is in at least one argument: write by=a, or a list of two or more"
+            )
         if sum(counts) < 2:
             raise ChemError(
                 "a derivative of order 1 is in one argument: write it by=a, and not as a list"
@@ -222,7 +227,7 @@ class Follow:
         except Refused as refused:
             raise ChemError(str(refused)) from None
         if name not in self.base():
-            raise ChemError("only a number of the motion itself has a derivative, so far")
+            raise ChemError(_OF_ITSELF)
         return tuple(counts)
 
     def _entry(

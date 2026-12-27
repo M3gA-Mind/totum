@@ -45,7 +45,7 @@ of the statement (ADR 146, `follows._fields_held`), which `_carried` never makes
 
 A motion of order 2 or more (ADR 149) rests on each of these being C^infinity wherever it has a
 value, and not only C^1: a kind added here has to be so, with its derivatives in `_atom_rate` made
-of these kinds alone, or be left out of `follows._SMOOTH`. A test holds it to that."""
+of these kinds alone, or be left out of `follows._OF_EVERY_ORDER`. A test holds it to that."""
 
 
 # --- As written. ---

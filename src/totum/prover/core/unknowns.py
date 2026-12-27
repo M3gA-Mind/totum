@@ -19,7 +19,11 @@ from itertools import count
 from math import ceil, floor, isqrt
 from typing import TYPE_CHECKING, Any
 
-from totum.certificates.formulas import _EXTREME_NO_RATE, _ONE_ORDER_MORE
+from totum.certificates.formulas import (
+    _EXTREME_NO_RATE,
+    _OF_A_TANGENT_ONE_ORDER_MORE,
+    _ONE_ORDER_MORE,
+)
 from totum.checking.evidence import UnknownEvidence, keep_let, note
 from totum.errors import ChemError
 from totum.numbers.dimensions import Dimension
@@ -800,7 +804,7 @@ def _follow_change(
                 f"{name.text} is a number of a derivative of the motion {d.name}, and its change "
                 "is a second derivative: a definition has order 1, so far"
                 if d.order == 1
-                else f"{name.text}: {_ONE_ORDER_MORE}"
+                else f"{name.text}: {_OF_A_TANGENT_ONE_ORDER_MORE}"
             )
         axis = d.arguments[slot]
         if not any(i == slot for _, i, _ in d.tangents):

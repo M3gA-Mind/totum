@@ -10,7 +10,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from totum.certificates.follows import _IN_RATES, _POLYNOMIAL_ARGUMENTS
+from totum.certificates.follows import _IN_RATES, _POLYNOMIAL_ARGUMENTS, _in_no_rate
 from totum.errors import ChemError
 
 if TYPE_CHECKING:
@@ -365,13 +365,8 @@ class Shown:
                 if name.follow and name.follow.by is not None
             ]
             if jets:
-                # In the second checker's words, by the order of its motion (ADR 149).
-                raise ChemError(
-                    "a derivative of a number that a motion defines is in no rate: it needs a "
-                    "motion of order 2, so far"
-                    if jets[0].definition.order == 1
-                    else "a derivative of a number that a motion defines is in no rate, so far"
-                )
+                # In the second checker's words, of order 1 if any is (ADR 149).
+                raise ChemError(_in_no_rate(min(one.definition.order for one in jets)))
             arguments = [
                 argument
                 for name in names_in(*rates)

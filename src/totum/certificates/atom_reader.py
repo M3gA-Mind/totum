@@ -371,7 +371,7 @@ def _read_follow(data: Json, atoms: Sequence[Atom]) -> Atom:
         and isinstance(data[2], list)
         and (data[3] is None or type(data[3]) is int or isinstance(data[3], list)),
         "a number that a motion defines names its motion, its unknown, its arguments, and the "
-        "argument of its derivative or null",
+        "argument of its derivative, a list of counts, or null",
     )
     definition, unknown, arguments, by = data
     if isinstance(by, list):

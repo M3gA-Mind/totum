@@ -787,6 +787,12 @@ _ONE_ORDER_MORE = (
 (ADR 149): the chain rule would read derivatives of one order more, of which no step gives one a
 value, and so the rule is not given, so far. A motion of order 1 keeps its words."""
 
+_OF_A_TANGENT_ONE_ORDER_MORE = (
+    "a number of a derivative of a motion that defines numbers changes by a derivative of one "
+    "order more, which no step gives a value yet, so far"
+)
+"""As `_ONE_ORDER_MORE`, of a tangent's number of a motion of order 2 or more (ADR 149)."""
+
 
 def _follow_steps(run: _Changes, one: Atom, budget: _Budget | None) -> _Steps:
     """`_follow_change`, as a step of `_change`."""
@@ -821,7 +827,7 @@ def _follow_steps(run: _Changes, one: Atom, budget: _Budget | None) -> _Steps:
                 "a number of a derivative of a motion that defines numbers changes by a second "
                 "derivative, and a definition has order 1, so far"
                 if follow.order == 1
-                else _ONE_ORDER_MORE,
+                else _OF_A_TANGENT_ONE_ORDER_MORE,
             )
             _ask(
                 any(i == slot for _, i, _ in tangents),

@@ -23,7 +23,7 @@ from totum.certificates import report
 from totum.certificates.atoms import Atom, Follow
 from totum.certificates.core import Polynomial, Refused
 from totum.certificates.follow_keys import _OWN, _key
-from totum.certificates.follows import _SMOOTH, _ask_smooth
+from totum.certificates.follows import _OF_EVERY_ORDER, _ask_smooth
 from totum.certificates.formulas import _change, _follow_change, _has_a_value, _reachable
 from totum.certificates.polynomials import _atom, _number
 from totum.certificates.statement_reader import _read_statement
@@ -612,8 +612,9 @@ def test_a_motion_of_order_two_holds_no_number_of_another() -> None:
 
 
 def test_a_kind_that_is_not_proven_smooth_is_refused_by_name() -> None:
-    """Step 6 asks every atom, as written, to be of `_SMOOTH`: a kind to come that is not smooth,
-    such as a least over a window, is refused by its name, and nothing is asked of order 1."""
+    """Step 6 asks every atom, as written, to be of `_OF_EVERY_ORDER`: a kind to come that is not
+    smooth, such as a least over a window, is refused by its name, and nothing is asked of order
+    1."""
     x, s, a = Atom("unknown", "x"), Atom("unknown", "s"), Atom("unknown", "a")
     floor = Atom("floor", of={((0, 1),): Fraction(1)})
     d = Definition("m", (0, 1), (2,), (_atom(3), _number(1)), ({}, {}), 1, _atom(1))
@@ -628,9 +629,10 @@ def test_a_kind_that_is_not_proven_smooth_is_refused_by_name() -> None:
 
 
 def test_the_smooth_kinds_are_those_of_a_definition() -> None:
-    """A kind added to `_OWN` fails this, and has to be argued smooth or left out of `_SMOOTH`."""
-    assert _SMOOTH == _OWN
-    assert set(_SMOOTH) == {
+    """A kind added to `_OWN` fails this, and has to be argued smooth or left out of
+    `_OF_EVERY_ORDER`."""
+    assert _OF_EVERY_ORDER == _OWN
+    assert set(_OF_EVERY_ORDER) == {
         *("unknown", "pi", "sin", "cos", "root", "inverse", "exp", "log", "atan", "erf_integral"),
     }
 
@@ -673,9 +675,10 @@ a, b, p, q = unknown("a"), unknown("b"), unknown("p"), unknown("q")
 def test_a_motion_of_each_smooth_kind_needs_nothing_new_at_any_order(name: str) -> None:
     """ADR 149's argument: each atom that a derivative of order 2 to 6 of a rate or of `until`,
     along every unknown and argument, asks for is in the rates, or is asked for at order 1, or has
-    a value whatever is true, and is of `_SMOOTH`. So what step 3 asks at order 1 is all that any
-    order asks, and the motion is smooth where its rates have a value. It fails if `_atom_rate`
-    comes to ask for an atom of another kind, or for one that order 1 does not ask for."""
+    a value whatever is true, and is of `_OF_EVERY_ORDER`. So what step 3 asks at order 1 is all
+    that any order asks, and the motion is smooth where its rates have a value. It fails if
+    `_atom_rate` comes to ask for an atom of another kind, or for one that order 1 does not ask
+    for."""
     program = (
         CLOSED_HEAD
         + f"""
@@ -713,7 +716,8 @@ def said():
                         after[tuple(sorted(found.items()))] = found
             assert all(n in allowed or _has_a_value(atoms, n, s.values) for n in needed)
             assert all(
-                atoms[n].kind in _SMOOTH for n in _reachable(atoms, *(_atom(n) for n in needed))
+                atoms[n].kind in _OF_EVERY_ORDER
+                for n in _reachable(atoms, *(_atom(n) for n in needed))
             )
             frontier = after
 
@@ -857,14 +861,21 @@ def test_around_same_for_all_the_order_of_a_bound_is_asked_inside() -> None:
         ),
         (
             ("top.end(y, by=[v1, v1])", "top.end(dy, by=[v1, v1])"),
-            "only a number of the motion itself has a derivative, so far",
+            OF_ITSELF,
         ),
         (
             ("top.end(y, by=[v1, v1])", "top.end(y, by=[v1, p])"),
             "p is not an argument of the motion top",
         ),
+        (
+            ("top.end(y, by=[v1, v1])", "top.end(y, by=[])"),
+            "a derivative is in at least one argument: write by=a, or a list of two or more",
+        ),
     ],
-    ids=["13", "0", "a-truth", "a-text", "past", "one", "of-a-tangent", "not-an-argument"],
+    ids=[
+        *("13", "0", "a-truth", "a-text", "past", "one", "of-a-tangent", "not-an-argument"),
+        "none",
+    ],
 )
 def test_the_prover_refuses_what_the_checker_refuses(change: tuple[str, str], words: str) -> None:
     assert change[0] in TOP
@@ -902,3 +913,125 @@ def test_a_motion_of_order_twelve_reads_as_one_of_order_two(bending: Data) -> No
         return [one.units for one in report(data)]
 
     assert of_order(12) == of_order(3)
+
+
+# --- Review R1: around same_for_all, in files the second checker reads. ---
+
+
+@pytest.mark.parametrize(
+    ("order", "orders", "words"),
+    [
+        (3, [0, 3], None),
+        (
+            3,
+            [0, 4],
+            "a bound on partial derivatives of order 4 of a number of motion top needs a motion "
+            "of order 4: declare it so",
+        ),
+        (
+            None,
+            [0, 2],
+            "a number that a motion defines has derivatives through order 1, so far: a bound on "
+            "its partial derivatives is of order 1 at most",
+        ),
+    ],
+    ids=["taken", "past-its-order", "of-order-one"],
+)
+def test_around_same_for_all_the_statement_inside_asks_the_order_of_a_bound(
+    order: int | None, orders: list[int], words: str | None
+) -> None:
+    """The file of `test_bounded_partials`, alone, under `same_for_all` with one claim, and with
+    two claims under one choice: the statement around is read before the one inside reads the
+    definitions, which then asks the order of each bound of the one table (review F4 of W6-K2)."""
+    from test_bounded_partials import _bounded_under_a_choice
+    from test_defined_numbers_in_claims import MEETS
+
+    result = check("from totum import *\n" + MEETS, "meets.totum.py")
+    book = Book()
+    for one in result.theorems:
+        book.add(one)
+    found: Data = json.loads(json.dumps(book.data()))
+    statement = copy.deepcopy(statement_of(found, "from_here_it_stays_below_h"))
+    if order is not None:
+        statement["follows"][0]["order"] = order
+    number = follows_in(statement)[0]
+    p, w = named(statement, "p"), named(statement, "w")
+    files = _bounded_under_a_choice(statement, number, p, w)
+    assert len(files) == 3
+    for data in files:
+        for one in data["statements"][0]["atoms"]:
+            if "partials" in one:
+                one["partials"]["orders"] = orders
+        problems = certificates.check(data).problems
+        if words is None:
+            assert problems == []
+        else:
+            assert [one.split(": ", 1)[1] for one in problems] == [words]
+
+
+# --- Review R2: the readers that a tuple index meets only in memory. ---
+
+
+def test_the_jets_of_a_jet_step_are_first_derivatives_alone() -> None:
+    """`_jets` finds the first derivatives in one argument: a tuple index is never one."""
+    from types import SimpleNamespace
+
+    from totum.certificates.follow_steps import _jets
+
+    p = Atom("unknown", "p")
+    at: tuple[Polynomial, ...] = (_atom(0),)
+    first = Atom("follow", "m.x", members=at, follow=Follow(0, 0, 0, key=("k",)))
+    second = Atom("follow", "m.x", members=at, follow=Follow(0, 0, (2,), key=("k",), order=2))
+    run = SimpleNamespace(atoms=[p, first, second], same=lambda a, b: a == b)
+    with _opened(_Budget(10**6, "too much")):
+        assert _jets(run, 0, 0, at) == {1: _atom(1)}  # type: ignore[arg-type]
+
+
+def test_two_indices_are_two_keys_across_statements() -> None:
+    """`steps._atom_key`, which reads atoms across statements, keeps every index apart."""
+    from totum.certificates.steps import _atom_key
+
+    p = Atom("unknown", "p")
+    at: tuple[Polynomial, ...] = (_atom(0), _atom(0))
+
+    def key(by: Any) -> object:
+        atom = Atom("follow", "m.x", members=at, follow=Follow(0, 0, by, key=("k",), order=2))
+        with _opened(_Budget(10**6, "too much")):
+            return _atom_key([p, atom], 1)
+
+    keys = [key(None), key(0), key(1), key((2, 0)), key((1, 1)), key((0, 2))]
+    assert len(set(keys)) == len(keys)
+    assert key((1, 1)) == key((1, 1))
+
+
+# --- Review R7, R9. ---
+
+
+def test_a_tangents_number_of_a_motion_of_order_two_has_no_change_in_its_own_words() -> None:
+    """A number of a derivative of the motion, at an argument that moves, is refused as one."""
+    p, w = Atom("unknown", "p"), Atom("unknown", "w")
+    key: tuple[object, ...] = ("m", 3, 1, (), (), 1, (), False, ("order", 2), ((0, 0, 2),))
+    members: tuple[Polynomial, ...] = (_atom(0),)
+    tangent = Atom("follow", "m.w", members=members, follow=Follow(0, 2, None, key=key, order=2))
+    with _opened(_Budget(10**6, "too much")), pytest.raises(Refused) as refused:
+        _follow_change([p, w, tangent], tangent, {0: _number(1)}, set())
+    assert str(refused.value) == (
+        "a number of a derivative of a motion that defines numbers changes by a derivative of one "
+        "order more, which no step gives a value yet, so far"
+    )
+
+
+def test_atan_in_a_rate_needs_one_over_one_and_its_square_there() -> None:
+    """One over 1 + p^2, atan's sibling, has no value whatever is true, so step 3 asks it to be in
+    the rates: the closure walk rests on it (review F3 of the design)."""
+    program = (
+        CLOSED_HEAD
+        + """
+d = follow("m", [(x, atan(v)), (v, -x), (s, 1)], of=[a, b], start=[(x, a), (v, b), (s, 0)],
+           clock=s, until=x - 3 >= 0, order=2)
+"""
+    )
+    assert problem(program) == (
+        "the rates, or the formula at which it ends, may have no derivative where the motion goes: "
+        "what that needs is not in the rates of the motion itself"
+    )
