@@ -264,6 +264,23 @@ def test_taylor_onset_holds_at_the_calculated_rate_and_only_for_co_rotating_narr
     assert not c.taylor_onset.applies(quantity("1 s^-1"), exact(0), inner, inner * 2, nu)
 
 
+def test_brachistochrone_takes_theta_sqrt_k_over_2g_and_only_on_the_first_arch() -> None:
+    """With k = 8 and g = 1, a quarter turn takes pi/2 x 2 = pi; a second more is refused, and so
+    are a start at theta = 0 and an end past one whole turn."""
+    least_action = use("least_action")
+    law = least_action.brachistochrone
+    diameter, gravity = exact(8), exact(1)
+    assert law.applies(pi, diameter, pi / 2, gravity)
+    assert law(pi, diameter, pi / 2, gravity)
+    assert not law(pi + 1, diameter, pi / 2, gravity)
+    assert not law.applies(pi, diameter, exact(0), gravity)
+    assert not law.applies(pi, diameter, exact(7), gravity)
+    assert not law.applies(pi, diameter, pi / 2, exact(0))
+    across, down = least_action.cycloid(diameter, pi / 2)
+    assert agrees(across, 2 * pi - 4)
+    assert agrees(down, exact(4))
+
+
 def test_lorenz_convection_with_sigma_4_and_b_1_fails_at_r_16() -> None:
     """sigma (sigma + b + 3)/(sigma - b - 1) is 4 x 8 / 2 = 16, so r = 15 is steady and 17 is
     not; with sigma = 2 = b + 1, or below the onset, the law does not apply."""

@@ -2,7 +2,8 @@
 
 The action is the sum over time of the Lagrangian, which for slow things is the energy of
 motion minus the stored energy. The rule gives Newton's laws, and much more: each symmetry of
-the Lagrangian gives something that is conserved (Noether, 1918).
+the Lagrangian gives something that is conserved (Noether, 1918). The same kind of question,
+which curve makes a sum least, gives the brachistochrone: the fastest slide is a cycloid.
 """
 
 _calculus = use("calculus")
@@ -281,3 +282,100 @@ def quantum_paths_explain_the_rule():
     # 7.
     steps = [values[k + 1] - values[k] for k in range(4)]
     return all(agrees(steps[k], steps[0] * (2 * k + 1)) for k in range(4))
+
+
+# The brachistochrone (Johann Bernoulli, 1696): the curve down which a bead, let go from rest and
+# sliding without rubbing, gets from one point to a lower one first. Its time is the sum of
+# length over speed, (1 / sqrt(2 g)) times the integral of sqrt((1 + y'^2) / y) dx, with y the
+# depth below the start. That is least on a cycloid: the path of a point on a circle of
+# diameter k rolling under the line through the start (Coleman 2010, sections 5 to 8).
+def cycloid(diameter, turn):
+    """How far across and how far down the cycloid of diameter k is after the circle has turned
+    by theta: k/2 (theta - sin theta) and k/2 (1 - cos theta) (Coleman 2010, section 6)."""
+    return diameter / 2 * (turn - sin(turn)), diameter / 2 * (1 - cos(turn))
+
+
+def _on_the_first_arch(time, diameter, turn, gravity):
+    """The circle and the gravity are larger than zero, and the end is on the first arch of the
+    cycloid, after the start and before the circle has turned once: 0 < theta < 2 pi."""
+    return diameter > 0 and gravity > 0 and 0 < turn < 2 * pi
+
+
+@law(
+    when=_on_the_first_arch,
+    source=(
+        "Coleman, A detailed analysis of the brachistochrone problem, arXiv:1001.2181 (2010), "
+        "sections 6 to 8"
+    ),
+)
+def brachistochrone(time, diameter, turn, gravity):
+    """A bead let go from rest slides down the cycloid of diameter k, to the point where the
+    circle has turned by theta, in theta sqrt(k / 2 g), and no other curve to that point is
+    faster.
+
+    The time is Coleman's minimum, sqrt(k) theta / sqrt(2 g). Along the cycloid the path grows
+    as k sin(theta / 2) per turn and the speed, sqrt(2 g y), as sqrt(2 g k) sin(theta / 2), so
+    the time grows evenly with the turn. Each lower point has one cycloid through it, with
+    theta between 0 and 2 pi; past 2 pi the bead would have to stop and start again. The bead
+    does not rub, does not roll, and keeps to the curve.
+    """
+    return agrees(time, turn * sqrt(diameter / (2 * gravity)))
+
+
+def _straight_slide(across, down, gravity):
+    """The time to slide from rest down a straight ramp: its length L, at the steady speed-up
+    g down / L, takes sqrt(2 L / (g down / L))."""
+    length = sqrt(across**2 + down**2)
+    return sqrt(2 * length / (gravity * down / length))
+
+
+@theorem
+def a_cycloid_beats_a_straight_ramp_to_its_lowest_point():
+    """On a circle of diameter 2, with g = 9.8, the lowest point is pi across and 2 down. The
+    cycloid takes pi / sqrt(9.8), about 1.004; the straight ramp, though shorter, takes
+    sqrt((pi^2 + 4) / 9.8), about 1.189, and the law refuses it."""
+    diameter = exact(2)
+    across, down = cycloid(diameter, pi)
+    fastest = pi * sqrt(diameter / (2 * _pull))
+    ramp = _straight_slide(across, down, _pull)
+    return (
+        agrees(across, pi)
+        and agrees(down, diameter)
+        and brachistochrone(fastest, diameter, pi, _pull)
+        and agrees(ramp, sqrt((pi**2 + 4) / _pull))
+        and ramp > fastest
+        and not brachistochrone(ramp, diameter, pi, _pull)
+    )
+
+
+@theorem
+def the_cycloid_keeps_bernoullis_first_integral():
+    """Along the fastest curve, depth times (1 + slope^2) stays at k (Coleman 2010, section 5).
+    On the cycloid the slope is sin theta / (1 - cos theta); at theta = pi/2, 2 pi/3 and 3 pi/2
+    the product is k each time, and the depth alone is not."""
+    diameter = exact(3)
+
+    def kept(turn):
+        """Depth times one plus the square of the slope, at one point of the cycloid."""
+        _, down = cycloid(diameter, turn)
+        slope = sin(turn) / (1 - cos(turn))
+        return down * (1 + slope**2)
+
+    turns = (pi / 2, 2 * pi / 3, 3 * pi / 2)
+    depths = [cycloid(diameter, turn)[1] for turn in turns]
+    return all(agrees(kept(turn), diameter) for turn in turns) and not agrees(depths[0], depths[1])
+
+
+@theorem
+def the_brachistochrone_holds_only_on_the_first_arch():
+    """Inside the first arch the law applies, at pi and at 31/5, just short of 2 pi. At the start,
+    at 63/10, just past the cusp after one turn, and on a circle of no size it does not."""
+    law = brachistochrone
+    time, diameter = exact(1), exact(2)
+    return (
+        law.applies(time, diameter, pi, _pull)
+        and law.applies(time, diameter, exact("31/5"), _pull)
+        and not law.applies(time, diameter, exact(0), _pull)
+        and not law.applies(time, diameter, exact("63/10"), _pull)
+        and not law.applies(time, exact(0), pi, _pull)
+    )
