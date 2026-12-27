@@ -548,8 +548,10 @@ def lag_correlation(rate, interval):
 
 def _sampled_while_stable(correlation, rate, interval):
     """The state is still pulled back, gamma above zero, and the samples are a time above zero
-    apart. At gamma = 0 the state has reached its end and has no settled record to sample."""
-    return rate > 0 * rate and interval > 0 * interval
+    apart, with gamma dt a plain number. At gamma = 0 the state has reached its end and has no
+    settled record to sample."""
+    plain = getattr(rate * interval, "dimension", pi.dimension) == pi.dimension
+    return plain and rate > 0 * rate and interval > 0 * interval
 
 
 @law(when=_sampled_while_stable, source=_WARNING)
