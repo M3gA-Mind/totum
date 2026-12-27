@@ -1261,3 +1261,21 @@ def test_isostasy_balances_columns_and_refuses_a_sinking_crust() -> None:
         earth.airy_root(quantity("1000 m"), mantle, crust)
     with pytest.raises(ChemError, match="water must be lighter than the crust"):
         earth.airy_antiroot(quantity("1000 m"), crust, mantle, mantle)
+
+
+def test_a_line_driven_wind_speeds_up_outwards_and_refuses_a_star_that_light_unbinds() -> None:
+    winds, sun = use("star_winds"), use("orbits").sun
+    radius, pull = 10 * sun.radius, 40 * sun.pull
+    gamma, alpha = exact("0.3"), exact("0.6")
+    near = winds.wind_speed(2 * radius, radius, pull, gamma, alpha)
+    far = winds.wind_speed(50 * radius, radius, pull, gamma, alpha)
+    top = winds.terminal_speed(radius, pull, gamma, alpha)
+    assert near < far < top
+    assert winds.line_driven_wind(far, 50 * radius, radius, pull, gamma, alpha)
+    assert not winds.line_driven_wind(near, 50 * radius, radius, pull, gamma, alpha)
+    with pytest.raises(ChemError):
+        winds.wind_speed(2 * radius, radius, pull, exact(1), alpha)
+    with pytest.raises(ChemError):
+        winds.terminal_speed(radius, pull, gamma, exact(1))
+    with pytest.raises(ChemError):
+        winds.eddington_factor(quantity("0.034 m^2"), sun.brightness, pull)
