@@ -83,11 +83,13 @@ takes neither step in its search yet: a claim that needs one is stated, or prove
 - With orders `(0, 0)` it is the formula alone, printed so: "f has a value, not above B and not below -B".
 - `use` of a claim about numbers that holds a bound puts each jet of a field that the bound is of in for the same
   jet only, at the arguments put in: the bound speaks of the field itself.
-- "Has a value" is asked as it is said: a bound of `log(x)` in x is not shown where `log(x)` has no value, though
-  its derivative leaves the log out.
+- "Has a value" is asked as it is said: of each atom of the formula as written, before the members make it simpler.
+  A bound of `log(x)` in x is not shown where `log(x)` has no value, though its derivative leaves the log out, and
+  one of `s * log(t)` is not shown at `(0, -1)`, though the formula there is 0.
 - "Has a value" is taken as it is said too. From a bound, `partial` gives a value to nothing: it asks one of the
   formula at the members, and of what else the derivative is written with: one over a root or a log, e to -x**2 for
-  erf, a derivative of a number that a motion defines. A jet, and a wave of what has a value, have one by themselves. The slope of `sqrt(x**4)` is `2 x`, but it is written `2 x**3 / sqrt(x**4)`, so at
-  0 a bound of it gives nothing of its slope; where `sqrt(x**4) > 0` is shown, `exists` gives one over it a value.
+  erf, a derivative of a number that a motion defines. A jet, and a wave of what has a value, have one by
+  themselves. The slope of `sqrt(x**4)` is `2 x`, but it is written `2 x**3 / sqrt(x**4)`, so at 0 a bound of it
+  gives nothing of its slope; where `sqrt(x**4) > 0` is shown, `exists` gives one over it a value.
 - An atom at the members is found as it is written. `sin(x**2 * (1/x))` is not taken for `sin(x)`, though the two
   are the same wherever `1/x` has a value: write `sin(x)` among the atoms, as a written proof writes each atom.

@@ -74,9 +74,11 @@ key, a wave, e, a log, a root, one over, atan or erf by what it is of). Each is 
 `follows._again` compares, never by `same`: `same` holds only where every atom has a value, so sin(x**2 * (1/x))
 was found for sin(x) and gave 1/x a value at 0 (review Y1). An atom found holds no slot. Nothing of D is read from
 the file, and no slot may be left in it. `["all_partials", P, B]` gives `B - P >= 0` once both bounds of each partial are facts, B is free
-of P, and the members, each partial, each formula of the template and each atom that `_change` needed for a partial,
-all at the members, have a value: so "has a value" is asked as it is said, as the derivative of log(x) leaves the log
-out, which has none at x <= 0. `partial` gives a value to nothing. It asks the same set to have a value already:
+of P, and the members, each partial, and each atom of each formula of the template as written, at any depth, with
+each atom that `_change` needed for a partial, each put in at the members alone, have a value. So "has a value" is
+asked as it is said: of the formula as written, before the members make it simpler. s * sqrt(t) at (0, -1) is 0,
+but sqrt(-1) has no value, and was shown to "have a value" at order 0 until the fifth review (A1); order 0 now asks
+what an order above 0 asks through `_change`. The derivative of log(x) leaves the log out, which is still asked. `partial` gives a value to nothing. It asks the same set to have a value already:
 each atom of the k-th formula at the members, of D, and of what `_change` wrote on the way to D (one over a root or
 a log, e to -x**2 for erf, a derivative of a number that a motion defines), as ADR 94's `partial` asks each root to
 be above zero. A proof shows them with `exists`, `exp` and the like; a jet, and a wave of what has a value, follow
@@ -109,8 +111,9 @@ the members only.
 
 ## Why it cannot let a false claim through
 
-P has a value at a point zeta of the slots where each formula T of its template has one, and each d^alpha T with
-|alpha| <= b is a number there: what its sentence says, and no more. `_change` writes d^alpha T as a formula D, which
+P has a value at a point zeta of the slots where each formula T of its template has one, which is that each atom of T
+as written, at any depth, has one with zeta put in for the slots, and where each d^alpha T with |alpha| <= b is a
+number there: what its sentence says, and no more. `all_partials` asks each of those atoms at every order. `_change` writes d^alpha T as a formula D, which
 is d^alpha T where each atom of D, and of each derivative on the way to it, has a value: each of those is so on an
 open set (one over: not 0; a log: above 0; one over a root: what it is of above 0; a defined number: in its open set
 D; a field: everywhere), and C^b there: a jet of index j of a field of order r is C^(r - j) (ADR 105), a defined
@@ -137,15 +140,16 @@ sentence that says it has one and the test that holds it; each other place only 
 
 | Where | What gets a value | The sentence that says so | Pinned by |
 |---|---|---|---|
-| `bounded_partials._all_partials` | P alone, once each conjunct is a fact, and the members and each atom that `partial` would ask have a value | the claim it shows, `B - P >= 0` | `test_all_partials_asks_each_partial_and_each_member_to_have_a_value` |
+| `bounded_partials._all_partials` | P alone, once each conjunct is a fact, and the members and each atom of each formula as written, put in at the members, and of each partial have a value | the claim it shows, `B - P >= 0` | `test_all_partials_asks_each_partial_and_each_member_to_have_a_value`, `test_a_bound_of_order_zero_asks_each_atom_of_the_formula_as_written` |
 | `steps.Run._use` | P in the claim put in, alone | the claim used, which holds here as its givens do | `test_use_gives_a_bound_its_value` |
 | `steps.Run._waves_follow`, `formulas._parts_for_a_value`, the prover's `_Writer.make_exist` | P of polynomials in jets (`total`), where its jets have one; and, as before W5-J, a jet where its arguments have one and a wave where its angle has one | "at every point ...: F(y) ... has a value": a polynomial in jets of fields defined at every point, within their orders (ADR 105) | `test_a_premise_bound_is_used_at_a_point_then_by_partial_in_a_proof_of_lasts`, `test_partial_adds_nothing_to_what_has_a_value` |
 | `steps.Run._let_exist_with_parts` | the atoms of P's members, when P is given a value with its parts | P at its members has a value only where they have one, as a jet at its arguments | `test_a_bound_given_a_value_gives_its_members_one` |
-| `steps.Run._given`, taken whole, mid-proof | P and its members, from a `given` of `B - P >= 0` | what the step takes for true; a statement never gives such a claim (`_NOT_HERE`), so `_allow` refuses the proof at its end | the review's w5 (refused) |
-| `steps.Run._import` | P, carried from the run around `increases` or an integral (`outer_exist`) | the fact outside, which held P with a value | as before W5-J, for any atom |
+| `steps.Run._given`, taken whole, mid-proof | P and its members, from a `given` of `B - P >= 0` | what the step takes for true; a statement never gives such a claim (`_NOT_HERE`), so `_allow` refuses the proof at its end, or `partial` refuses first where it asks an atom with no value | `test_a_bound_given_in_the_middle_of_a_proof_is_refused_at_its_end` (the review's n8), `test_a_bound_given_in_the_middle_of_a_proof_gives_partial_no_value` (w5) |
+| `steps.Run._import` | P, carried from the run around `increases` or an integral (`outer_exist`) | the fact outside, which held P with a value | not tested with a bound: argued from the code, as for any atom before W5-J |
 
-`partial` gives nothing: `test_partial_adds_nothing_to_what_has_a_value` and the eight files of the review's Z1 class
-(`test_bounded_partials_forged.py`). Asked, not given: `Placed._ask_same_bound` (the members), `points._instance` (a
+`partial` gives nothing: `test_partial_adds_nothing_to_what_has_a_value` and
+`test_a_stated_bound_gives_no_value_through_partial`; the eight files of the review's Z1 class are refused where
+they show the bound (`test_bounded_partials_forged.py`). Asked, not given: `Placed._ask_same_bound` (the members), `points._instance` (a
 premise at a point), `_example_goals` (an example, which gives nothing), `fields_chosen` (a refusal). The prover's
 template (`prover/core/bounds.py`) differentiates formally, and the second checker checks all that it writes.
 

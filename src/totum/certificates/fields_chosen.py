@@ -181,6 +181,10 @@ def _ask_premises_claimed(s: Statement, frees: _Frees) -> None:
     atoms = inner.atoms
     claimed, _ = _premises_split(s, frees)
     bounded = any(atom.bound is not None for atom in atoms)
+    if bounded:
+        # The pass that found it, charged only where there is one, so a program without a bound
+        # spends what it spent before W5-J (ADR 129, review n1).
+        _spend(_TERM * len(atoms))
     for index in claimed:
         premise = inner.everywhere[index]
         formulas = [of for _, of in (*premise.where, *premise.claims)]

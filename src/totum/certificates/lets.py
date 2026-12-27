@@ -54,7 +54,7 @@ from .polynomials import (
     _weight,
 )
 from .statements import Let, Statement, _inside
-from .work import _add_numbers, _within
+from .work import _TERM, _add_numbers, _spend, _within
 
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
@@ -242,6 +242,11 @@ def _read_lets(data: Json, s: Statement, explicit: Iterable[str]) -> tuple[Let, 
     }
     bounded = any(atom.bound is not None for atom in atoms)
     slots = {slot for atom in atoms if atom.bound is not None for slot in atom.bound.slots}
+    if bounded:
+        # The pass that finds a bound and the one over its slots, charged only where there is one:
+        # a program without a bound spends what it spent before W5-J, whose passes over the atoms
+        # here were not charged either (ADR 129, review n1).
+        _spend(2 * _TERM * len(atoms))
     lets: list[Let] = []
     names: set[str] = set()
     formulas: set[frozenset[tuple[tuple[tuple[int, int], ...], Fraction]]] = set()

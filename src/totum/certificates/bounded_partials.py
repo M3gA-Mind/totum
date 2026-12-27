@@ -263,13 +263,19 @@ def _derivative(
 
 def _domain_at(run: Run, number: int, k: int, needed: set[int]) -> set[int]:
     """The atoms that have to have a value for a partial of the k-th formula of a bound to be the
-    partial at its members: those of the formula itself, and those that its derivatives needed,
-    each put in at the members. So "has a value" asks that the formula has one there, as Omega_T
-    does: the derivative of log(x) leaves the log out, which has no value at x <= 0 (B2)."""
+    partial at its members: each atom of the formula as written, at any depth, and each that its
+    derivatives needed, each put in at the members alone, and the atoms of the formula there.
+
+    So "the formula has a value at the members" means that each atom of it as written does, with
+    the members put in, before the formula is made simpler: s * sqrt(t) at (0, -1) is 0, but
+    sqrt(-1) has no value, and sin(s * (1/t)) at (0, y) is sin(0), but 1/y has none at y = 0
+    (review A1). Order 0 asks the same as an order above 0, where `_change` adds each atom it
+    walks to `needed`. The derivative of log(x) leaves the log out, which is still asked (B2)."""
     bound = run.atoms[number].bound
     assert bound is not None
-    found = _atoms_in(_at_members(run, number, bound.formulas[k]))
-    return found | _needed_at(run, number, needed)
+    formula = bound.formulas[k]
+    found = _atoms_in(_at_members(run, number, formula))
+    return found | _needed_at(run, number, needed | _reachable(run.atoms, formula))
 
 
 def _needed_at(run: Run, number: int, needed: set[int]) -> set[int]:
