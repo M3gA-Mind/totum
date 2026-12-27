@@ -1,8 +1,10 @@
 """What the dam breaks and the rotating waves refuse."""
 
+from fractions import Fraction
+
 import pytest
 
-from totum import ChemError, agrees, quantity, sqrt, use
+from totum import ChemError, Quantity, agrees, quantity, sqrt, use
 
 
 def test_a_dam_break_needs_water_and_a_time_after_the_break() -> None:
@@ -48,3 +50,18 @@ def test_stoker_middle_state_lies_between_the_two_depths_and_rises_with_the_stil
     plus, minus = waves.riemann_invariants(quantity("0 m/s"), five)
     assert agrees(plus, -minus)
     assert agrees(plus, 2 * sqrt(g * five))
+
+
+def test_stoker_brackets_very_shallow_still_water_and_refuses_shallower() -> None:
+    waves = use("shoaling_waves")
+    assert waves.stoker_middle_speed(quantity("1 m"), quantity("1e-31 m")) > quantity("0 m/s")
+    with pytest.raises(ChemError, match="too shallow beside the reservoir"):
+        waves.stoker_middle_speed(quantity("1 m"), quantity("1e-70 m"))
+
+
+def test_stoker_middle_speed_keeps_a_measured_still_depth_marked() -> None:
+    waves = use("shoaling_waves")
+    metre = quantity("1 m").dimension
+    still = Quantity(Fraction(1, 1000), metre, Fraction(1, 100000), measured=True)
+    assert waves.stoker_middle_speed(quantity("5 mm"), still).measured
+    assert not waves.stoker_middle_speed(quantity("5 mm"), quantity("1 mm")).measured

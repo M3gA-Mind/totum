@@ -664,7 +664,10 @@ def _stoker_bracket(r):
     def f(a):
         return -8 * r * a * a * (1 - a) ** 2 + (a * a - r) ** 2 * (a * a + r)
 
-    low, high = _Fraction(_isqrt(_fixed(r) * _S), _S), _Fraction(1)
+    scaled = r.numerator * _S * _S // r.denominator  # floor(r S^2), so its root is sqrt(r) S
+    if scaled == 0:
+        raise ChemError("the still water is too shallow beside the reservoir to bracket the middle")
+    low, high = _Fraction(_isqrt(scaled), _S), _Fraction(1)
     if not f(low) < 0 < f(high):
         raise ChemError("the depths are too close together to bracket the middle state")
     for _ in range(64):
@@ -686,7 +689,8 @@ def stoker_middle_speed(depth_left, depth_right, gravity=_g):
         _stoker_bracket(_Fraction(ratio.least))[0],
         _stoker_bracket(_Fraction(ratio.most))[1],
     )
-    a = Quantity.bounded((low + high) / 2, ratio.dimension, (high - low) / 2)
+    # Adding the ratio times an exact zero keeps the marks of measured depths on the root.
+    a = Quantity.bounded((low + high) / 2, ratio.dimension, (high - low) / 2) + 0 * ratio
     return a * sqrt(gravity * depth_left)
 
 
