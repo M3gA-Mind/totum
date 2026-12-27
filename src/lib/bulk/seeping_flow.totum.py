@@ -6,6 +6,9 @@ viscosity it reads: flux = permeability / viscosity * gradient. Permeability dep
 alone. Raw physics here is a bundle of narrow pipes, each one obeying Hagen and Poiseuille in
 `viscous_flow`. Kozeny's guess says what the permeability of such a bundle is, from how much room
 and how much wall it has.
+
+The same slow, viscous water carries the stirring of a swimming cell: far from it the flow is
+that of a force dipole, and falls off as 1 / r^2.
 """
 
 from totum import *
@@ -689,4 +692,118 @@ def a_clay_layer_ten_metres_thick_takes_about_a_century_to_settle():
         and not biot_consolidation(terzaghi, permeability, _VISCOSITY, _wet, 1, stiff)
         and not biot_consolidation.applies(terzaghi, permeability, _VISCOSITY, -_wet, 1, modulus)
         and not biot_consolidation.applies(terzaghi, permeability, _VISCOSITY, _wet, 2, modulus)
+    )
+
+
+# The swimmer's far field. A cell swimming through water at a low Reynolds number pushes on the
+# water as hard as the water pushes on it, and so exerts no net force and no net torque. Far
+# away, the flow it makes is then that of two equal and opposite forces a little apart: a force
+# dipole, or stresslet, of strength p along the swimming direction, which falls off as 1 / r^2
+# (Lauga and Powers 2009, sections 3.3 and 7.1). Lighthill's squirmer (1952) is the first such
+# swimmer solved exactly.
+_LAUGA_POWERS = (
+    "Lauga and Powers, The hydrodynamics of swimming microorganisms, Rep. Prog. Phys. 72, "
+    "096601 (2009), doi:10.1088/0034-4885/72/9/096601, arXiv:0812.2887, section 7.1, "
+    "eq. dipoleU; after Lighthill, Comm. Pure Appl. Math. 5, 109 (1952), "
+    "doi:10.1002/cpa.3160050201"
+)
+_calculus = use("calculus")
+
+
+def _spread(angle):
+    """3 cos^2 theta - 1: how the dipole's flow is shared out by angle. It also takes a series,
+    so that its slope can be found."""
+    if hasattr(angle, "order"):
+        return 3 * _calculus.cosine(angle) ** 2 - 1
+    return 3 * cos(angle) ** 2 - 1
+
+
+def swimmer_flow(dipole, viscosity, distance, angle):
+    """How fast the water moves straight out from a swimmer, at a distance r and an angle theta
+    from the way it swims: p (3 cos^2 theta - 1) / (8 pi eta r^2). Below zero it moves in."""
+    if not (isinstance(dipole, _QUANTITY) and dipole.dimension == quantity("1 N m").dimension):
+        raise ChemError('the dipole must be a force times a length, such as quantity("1 pN um")')
+    _need(viscosity, "Pa s", "the viscosity")
+    _need(distance, "m", "the distance")
+    return dipole * _spread(angle) / (8 * pi * viscosity * distance**2)
+
+
+def _far_from_the_swimmer(speed, dipole, viscosity, distance, angle, length):
+    """The viscosity, the swimmer's length and the distance are quantities above zero, the dipole
+    is a force times a length, and the distance is at least ten lengths: a rule of thumb for far
+    away, not a bound on the terms left out, which fall off as 1 / r^3 and are not set by the
+    dipole."""
+    return (
+        _fits((viscosity, "Pa s"), (distance, "m"), (length, "m"))
+        and isinstance(dipole, _QUANTITY)
+        and dipole.dimension == quantity("1 N m").dimension
+        and isinstance(speed, _QUANTITY)
+        and speed.dimension == quantity("1 m/s").dimension
+        and distance >= 10 * length
+    )
+
+
+@law(when=_far_from_the_swimmer, source=_LAUGA_POWERS)
+def swimmers_stir_as_force_dipoles(speed, dipole, viscosity, distance, angle, length):
+    """Far from a swimmer, the water moves straight out from it at p (3 cos^2 theta - 1) /
+    (8 pi eta r^2).
+
+    A pusher (p > 0), such as E. coli or a sperm cell, throws water out ahead and behind and
+    draws it in at the sides; a puller (p < 0), such as the alga Chlamydomonas, does the
+    reverse. Approximate: only the leading term, for a cell in water far from walls and other
+    cells, at a Reynolds number so low that the water has no inertia. Nearer in, force
+    quadrupoles and source dipoles, which fall as 1 / r^3, add to it.
+    """
+    return agrees(speed, swimmer_flow(dipole, viscosity, distance, angle))
+
+
+@theorem
+def pushers_throw_water_out_ahead_and_draw_it_in_at_the_sides():
+    """A pusher of 1 pN um in water of 1 mPa s, 100 um away: straight ahead the water moves out
+    at 1 / (40 pi) um/s, at the side it moves in at half that, and a puller does the reverse."""
+    p, eta, r = quantity("1 pN um"), quantity("1 mPa s"), quantity("100 um")
+    ahead = swimmer_flow(p, eta, r, exact(0))
+    side = swimmer_flow(p, eta, r, pi / 2)
+    return (
+        agrees(ahead, quantity("1 um/s") / (40 * pi))
+        and agrees(side, -ahead / 2)
+        and agrees(swimmer_flow(-p, eta, r, exact(0)), -ahead)
+        and swimmer_flow(-p, eta, r, pi / 2) > 0 * ahead
+    )
+
+
+@theorem
+def the_far_field_falls_off_as_the_square_of_the_distance():
+    """Twice as far, the water moves a quarter as fast; a towed body, which pushes with a net
+    force, makes a flow that falls off only as 1 / r, so a swimmer's wake fades faster."""
+    p, eta, r = quantity("1 pN um"), quantity("1 mPa s"), quantity("100 um")
+    near, far = swimmer_flow(p, eta, r, exact(0)), swimmer_flow(p, eta, 2 * r, exact(0))
+    return agrees(far, near / 4)
+
+
+@theorem
+def the_spin_of_the_water_is_the_one_lauga_and_powers_give():
+    """The water turns at a rate, the vorticity, of minus the slope of the outward flow with
+    angle over r. From 3 cos^2 theta - 1 that is 3 p cos theta sin theta / (4 pi eta r^3),
+    Lauga and Powers' eq. dipoleO, checked here at theta = 1 radian."""
+    at = exact(1)
+    (x,) = _calculus.variables(at, order=1)
+    slope = _calculus.derivative(_spread(x), 0).value
+    p, eta, r = quantity("1 pN um"), quantity("1 mPa s"), quantity("100 um")
+    spin = -p / (8 * pi * eta * r**2) * slope / r
+    return agrees(spin, 3 * p * cos(at) * sin(at) / (4 * pi * eta * r**3))
+
+
+@theorem
+def the_dipole_alone_is_only_the_flow_far_away():
+    """Ten lengths of the cell away the law applies; five lengths away, and for a dipole that is
+    a bare force, it does not."""
+    law = swimmers_stir_as_force_dipoles
+    p, eta, cell = quantity("1 pN um"), quantity("1 mPa s"), quantity("10 um")
+    u = swimmer_flow(p, eta, 10 * cell, exact(0))
+    return (
+        law.applies(u, p, eta, 10 * cell, exact(0), cell)
+        and law(u, p, eta, 10 * cell, exact(0), cell)
+        and not law.applies(u, p, eta, 5 * cell, exact(0), cell)
+        and not law.applies(u, quantity("1 pN"), eta, 10 * cell, exact(0), cell)
     )

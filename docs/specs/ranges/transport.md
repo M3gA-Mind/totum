@@ -58,3 +58,4 @@ the same relaxation time for charge and heat and the leading term of the Sommerf
 | `darcy` | `seeping_flow` | The Reynolds number of the grains is below 1, which is where flow between them is smooth. |
 | `kozeny_carman` | `seeping_flow` | The pores are open: the share of the volume that is empty is above 0 and below 1. |
 | `biot_consolidation` | `seeping_flow` | The permeability, viscosity and constrained modulus are above zero, the storativity is not below zero, and Biot's coefficient is above 0 and at most 1. |
+| `swimmers_stir_as_force_dipoles` | `seeping_flow` | The viscosity, the swimmer's length and the distance are quantities above zero, the dipole is a force times a length, and the distance is at least ten lengths: a rule of thumb for far away, not a bound on the terms left out, which fall off as 1 / r^3 and are not set by the dipole. |
