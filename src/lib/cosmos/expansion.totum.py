@@ -574,3 +574,111 @@ def planck_dark_matter_asks_for_2_0e_26_cubic_centimetres_a_second():
     dark = middle(matter_share) * h**2 - middle(baryon_density_parameter)
     needed = quantity("2.4e-27 cm^3/s") / dark
     return quantity("1.95e-26 cm^3/s") < needed < quantity("2.05e-26 cm^3/s")
+
+
+# Neutrinos in the expansion: radiation while they are fast, matter once they are slow.
+_NEUTRINO_SOURCE = (
+    "Lesgourgues and Pastor, Massive neutrinos and cosmology, Phys. Rep. 429, 307 (2006),"
+    " doi:10.1016/j.physrep.2006.04.001, arXiv:astro-ph/0603494, Secs. 3.1 to 3.3, eqs. 9 to 12"
+)
+# Three families count as 3.046 once their late heating by electron-positron pairs is followed
+# (Sec. 3.1). The paper's 93.14 eV in eq. 12 is a result of the calculation, not a measurement.
+effective_neutrinos = exact("3.046")
+neutrino_mass_scale = quantity("93.14 eV")
+
+
+def neutrino_light_ratio(effective=effective_neutrinos):
+    """How much fast neutrinos weigh next to the light: 7/8 (4/11)^(4/3) N_eff.
+
+    The 7/8 is for fermions, and the (4/11)^(4/3) because the neutrinos missed the heat that
+    electron-positron pairs gave the light, so they are cooler by (4/11)^(1/3) (eq. 11).
+    """
+    if not effective >= 0:
+        raise ChemError("the effective number of neutrinos must not be below zero")
+    return exact("7/8") * exp(exact("4/3") * log(exact("4/11"))) * effective
+
+
+def _fast_neutrinos(radiation, light, effective):
+    """The light's density is above zero and the effective number is not below zero."""
+    return light > 0 * light and effective >= 0
+
+
+@law(when=_fast_neutrinos, source=_NEUTRINO_SOURCE)
+def neutrinos_join_the_radiation(radiation, light, effective):
+    """While every neutrino is fast, the radiation is (1 + 7/8 (4/11)^(4/3) N_eff) times the light.
+
+    Eq. 11 of Lesgourgues and Pastor (Sec. 3.2). It holds once the neutrinos have left
+    equilibrium, at temperatures near 1 MeV, and as long as all of them still move near light
+    speed.
+    """
+    return agrees(radiation, (1 + neutrino_light_ratio(effective)) * light)
+
+
+def neutrino_share(total_mass):
+    """Omega_nu h^2 = sum of the masses / 93.14 eV, for neutrinos that are slow today (eq. 12)."""
+    return total_mass / neutrino_mass_scale
+
+
+def _slow_neutrinos(share_h2, total_mass):
+    """The summed mass is from 0.056 eV to below 1 keV.
+
+    The oscillations give two masses of at least 0.047 eV and 0.009 eV. Both are far above the
+    neutrinos' temperature today, 1.7e-4 eV, so they are slow, and a third mass too light to be
+    slow adds next to nothing (Sec. 3.3). Near 1 keV the paper's count of relics no longer holds
+    (Sec. 3.1)."""
+    return quantity("0.056 eV") <= total_mass < quantity("1 keV")
+
+
+@law(when=_slow_neutrinos, source=_NEUTRINO_SOURCE)
+def massive_neutrinos_join_the_matter(share_h2, total_mass):
+    """Slow relic neutrinos hold Omega_nu h^2 = sum of the masses / 93.14 eV.
+
+    Eq. 12 of Lesgourgues and Pastor: each family has 3/11 as many relics as there are photons
+    (eq. 9), and each weighs its mass. For high precision the paper's footnote asks for the
+    distorted spectra of the relics instead.
+    """
+    return agrees(share_h2, neutrino_share(total_mass))
+
+
+@theorem
+def light_and_neutrinos_weigh_1_69_times_the_light():
+    """With 3.046 families of fast neutrinos the radiation is 1.6918 times the light alone.
+
+    Each family adds 7/8 (4/11)^(4/3) = 0.2271. The law accepts that, refuses a neutrino count
+    below zero, and refuses a universe with no light."""
+    light = quantity("1 J/m^3")
+    radiation = (1 + neutrino_light_ratio()) * light
+    return (
+        exact("1.6917") < radiation / light < exact("1.6918")
+        and exact("0.2271") < neutrino_light_ratio(1) < exact("0.2272")
+        and neutrinos_join_the_radiation(radiation, light, effective_neutrinos)
+        and not neutrinos_join_the_radiation(light, light, effective_neutrinos)
+        and not neutrinos_join_the_radiation.applies(light, light, -1)
+        and not neutrinos_join_the_radiation.applies(light, 0 * light, effective_neutrinos)
+    )
+
+
+@theorem
+def three_neutrinos_of_15_ev_would_almost_close_the_universe():
+    """At h = 0.7, three families of 15 eV make Omega_nu = 0.99, and of 16 eV 1.05.
+
+    Lesgourgues and Pastor give this as the bound of Gershtein and Zeldovich, m_0 below about
+    15 eV, from Omega_nu < 1 (Sec. 3.3). The lightest masses that oscillations allow, 0.056 eV in
+    all, hold 0.13% of today's critical density at Planck's rate, a fraction 0.0042 of the matter.
+    A sum of 0.01 eV, below what oscillations allow, and one of 1 keV are refused."""
+    h_squared = exact("49/100")
+    planck_h = middle(hubble_constant) / (quantity("100 km/s") / megaparsec)
+    least = quantity("0.056 eV")
+    least_share = neutrino_share(least) / planck_h**2
+    law = massive_neutrinos_join_the_matter
+    return (
+        neutrino_share(quantity("45 eV")) / h_squared
+        < 1
+        < neutrino_share(quantity("48 eV")) / h_squared
+        and exact("0.0013") < least_share < exact("0.0014")
+        and exact("0.0041") < least_share / middle(matter_share) < exact("0.0043")
+        and law(neutrino_share(least), least)
+        and not law(neutrino_share(least), 2 * least)
+        and not law.applies(exact(0), quantity("0.01 eV"))
+        and not law.applies(exact(0), quantity("1 keV"))
+    )

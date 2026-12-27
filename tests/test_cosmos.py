@@ -2412,6 +2412,25 @@ def test_a_thermal_relic_holds_only_with_a_weak_cross_section_and_a_cold_mass() 
     assert not e.thermal_relic.applies(exact("0.11"), weak, exact(1), dof, heavy)
 
 
+def test_neutrinos_count_as_radiation_when_fast_and_as_matter_only_when_slow() -> None:
+    e = use("expansion")
+    light = quantity("1 J/m^3")
+    with_neutrinos = (1 + e.neutrino_light_ratio()) * light
+    assert e.neutrinos_join_the_radiation(with_neutrinos, light, e.effective_neutrinos)
+    # Three families exactly, without the late heating, weigh less than 3.046 do.
+    assert not e.neutrinos_join_the_radiation(with_neutrinos, light, 3)
+    assert e.neutrinos_join_the_radiation.applies(light, light, 0)
+    assert not e.neutrinos_join_the_radiation.applies(light, -light, 3)
+    with pytest.raises(ChemError, match="must not be below zero"):
+        e.neutrino_light_ratio(-1)
+    total = quantity("0.12 eV")
+    assert e.massive_neutrinos_join_the_matter(total / quantity("93.14 eV"), total)
+    assert not e.massive_neutrinos_join_the_matter(total / quantity("94 eV"), total)
+    assert e.massive_neutrinos_join_the_matter.applies(exact(0), quantity("0.056 eV"))
+    assert not e.massive_neutrinos_join_the_matter.applies(exact(0), quantity("0.05 eV"))
+    assert not e.massive_neutrinos_join_the_matter.applies(exact(0), quantity("1 keV"))
+
+
 def test_toomre_and_the_isothermal_delay_refuse_a_still_sheet_and_a_lone_image() -> None:
     g = use("galaxies")
     kappa_squared = 1000 * (quantity("1 km/s") / g.kiloparsec) ** 2
