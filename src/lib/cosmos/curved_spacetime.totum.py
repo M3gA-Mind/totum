@@ -861,9 +861,19 @@ def cassini_asks_brans_and_dicke_for_omega_above_40000():
 
 @theorem
 def ppn_laws_hold_only_in_weak_gravity():
-    """Next to the Sun they apply; next to a mass squeezed to 500 times pull / c^2 they do not."""
+    """Past the Sun and round Mercury's orbit they apply; 500 times pull / c^2 from the same
+    mass they do not.
+    """
     one, near = exact(1), 500 * _sun.pull / _c**2
     angle = bend_of_light(_sun.pull, _sun.radius)
-    return light_bends_by_gamma.applies(
-        angle, one, _sun.pull, _sun.radius
-    ) and not light_bends_by_gamma.applies(angle, one, _sun.pull, near)
+    wide, tight = (
+        _orbits.mercury_orbit,
+        thing("a tight orbit", half_length=near, eccentricity=exact(0)),
+    )
+    turn = turn_per_orbit(_sun.pull, wide)
+    return (
+        light_bends_by_gamma.applies(angle, one, _sun.pull, _sun.radius)
+        and not light_bends_by_gamma.applies(angle, one, _sun.pull, near)
+        and orbits_turn_by_gamma_and_beta.applies(turn, one, one, _sun.pull, wide)
+        and not orbits_turn_by_gamma_and_beta.applies(turn, one, one, _sun.pull, tight)
+    )
