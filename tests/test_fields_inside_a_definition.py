@@ -161,6 +161,41 @@ def test_in_a_claim_about_numbers_the_field_is_defined_at_every_point() -> None:
         assert in_words(replace(about_numbers, follows=held))[0] == "field F of (q) through order 2"
 
 
+def test_claims_under_one_choice_say_that_a_held_field_is_defined_at_every_point() -> None:
+    """Two claims about numbers under one choice, whose shared definition holds F: the field line
+    above the claims says what the line of one such claim says, that F is defined at every point,
+    as the definition's motion reads it there (review of PR 989). Without that, the words would
+    speak of more fields than were checked."""
+    data = written(TURN + ONLY)
+    with _opened(_Budget(10**9, "too much")):
+        s = _read_statement(data["statements"][number_of(data, "a_number")])
+        claim = s.endings[0].says[0].always
+        about_numbers = replace(
+            s,
+            rule="numbers",
+            rates={},
+            fixed=set(),
+            endings=[],
+            always=claim,
+            start=[],
+            given=s.start,
+        )
+        a = next(n for n, one in enumerate(s.atoms) if one.name == "a")
+        around = replace(
+            about_numbers,
+            rule="same_for_all",
+            inner=None,
+            always=[],
+            given=[],
+            chosen={a: []},
+            fields_chosen={},
+            follows=[],
+        )
+        views = [replace(around, inner=about_numbers, under_one_choice=[]) for _ in range(2)]
+        lines = in_words(replace(around, under_one_choice=views))
+    assert FIELD_LINE in lines and "field F of (q) through order 2" not in lines
+
+
 def test_a_field_in_the_start_of_a_definition() -> None:
     """A ball thrown up from any ground G(x1): the start holds the field."""
     program = TURN.replace("(x, x1), (u, u1)", "(x, G(x1)), (u, u1)").replace(

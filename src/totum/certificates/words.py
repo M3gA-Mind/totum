@@ -659,7 +659,8 @@ def _claims_under_one_choice_words(
         if name in s.fields_chosen:
             continue
         coordinates = ", ".join(atoms[axis].name for axis, _ in jet.coordinates)
-        everywhere = ", defined at every point" if inner.rates else ""
+        # As one claim says it (`_words`): also where a shared definition reads it (ADR 146).
+        everywhere = ", defined at every point" if inner.rates or _held_by(inner, name) else ""
         lines.append(
             f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
         )
