@@ -1314,3 +1314,155 @@ def test_a_bound_is_the_same_bound_whatever_its_slots_are_named() -> None:
         "so: x**2 and each of its partial derivatives in x through order 2 has a value, not above "
         "2 and not below -2"
     )
+
+
+# --- Numbers of a definition that holds another's numbers, or a field (ADR 145, 146). ---
+
+HELD = (
+    "a bound on partial derivatives is of a number of a motion that holds no number of another "
+    "motion and no field, so far"
+)
+
+BOUNDED_DRIFT = """
+C = unknown("C")
+
+
+@theorem(example=[a == 1, b == 1, C == 1])
+def bounded():
+    with stated("the gathered time and its slope in the speed are at most C"):
+        return show(partials_at_most(drift.end(z)(a, b), of=[b], orders=(0, 1), bound=C))
+"""
+
+
+def test_a_bound_is_of_no_number_of_a_definition_that_holds_another() -> None:
+    """W5-J and W5-N met on one branch: the template of a bound may hold a number that a motion
+    defines (class C), and that motion's rates may hold another's numbers (ADR 145). Nothing
+    argues yet for the partials of such a number, so the prover and the second checker refuse it."""
+    from test_definitions_inside_rates import TANGENTS, TOP
+
+    result = check("from totum import *\n" + TOP + TANGENTS + BOUNDED_DRIFT, "held.totum.py")
+    assert [one.message for one in result.problems][:1] == [HELD]
+
+
+def test_a_bound_is_of_no_number_of_a_definition_that_holds_a_field() -> None:
+    """The same of a definition whose rates hold a field of the statement (ADR 146)."""
+    from test_fields_inside_a_definition import TURN
+
+    program = TURN + BOUNDED_DRIFT.replace("drift.end(z)", "turn.end(m)")
+    result = check("from totum import *\n" + program, "field.totum.py")
+    assert [one.message for one in result.problems][:1] == [HELD]
+
+
+def test_the_checker_refuses_a_template_of_a_number_of_a_definition_that_holds_another() -> None:
+    """The second checker's own refusal, asked of the template of a bound built from the atoms of
+    a statement with such a definition, as a file written by hand would hold it."""
+    from dataclasses import replace
+
+    from test_defined_numbers_in_claims import number_of
+    from test_defined_numbers_in_claims import written as written_with_definitions
+    from test_definitions_inside_rates import TANGENTS, TOP
+
+    from totum.certificates.atoms import Bound
+    from totum.certificates.bounded_partials import _ask_template
+    from totum.certificates.polynomials import _atom
+    from totum.certificates.statement_reader import _read_statement
+    from totum.certificates.work import _Budget, _opened
+
+    data = written_with_definitions(TOP + TANGENTS)
+    told = data["statements"][number_of(data, "it_grows_with_the_speed")]
+    with _opened(_Budget(10**9, "too much")):
+        s = _read_statement(told)
+        assert s.follows[1].holds == frozenset({"follow"})
+        # The goal holds its derivative in w1; the bound is of the number itself.
+        [outer] = [one for one in s.atoms if one.follow and one.follow.definition == 1]
+        assert outer.follow is not None
+        n = len(s.atoms)
+        slots = [Atom("unknown", name="a_slot"), Atom("unknown", name="b_slot")]
+        itself = replace(outer.follow, by=None, by_name="")
+        at_slots = replace(outer, follow=itself, members=(_atom(n), _atom(n + 1)))
+        atoms = [*s.atoms, *slots, at_slots]
+        bound = Bound(slots=(n, n + 1), of=(1,), least=0, most=1, formulas=(_atom(n + 2),))
+        with pytest.raises(Refused, match=HELD):
+            _ask_template(atoms, bound, at_every_point=False, follows=s.follows)
+        # Of a definition that holds none, it is taken.
+        [inner] = [
+            one
+            for one in s.atoms
+            if one.follow and one.follow.definition == 0 and one.follow.by is None
+        ]
+        atoms[-1] = replace(inner, members=(_atom(n), _atom(n + 1)))
+        _ask_template(atoms, bound, at_every_point=False, follows=s.follows)
+
+
+# --- With claims under one choice (W5-S) and events that choose (ADR 142). ---
+
+UNDER_ONE_CHOICE = """
+y, k, C = unknown("y"), unknown("k"), unknown("C")
+
+
+@theorem(example=[k == 1, C == 3, y == 1])
+def it():
+    with given(k > 0, C > 0), stated("one bound for both"):
+        return same_for_all([C], of=[k], show=lambda: [
+            show(partials_at_most(k * y**2, of=[y], orders=(0, 2), bound=C)),
+            show(partials_at_most(k * y, of=[y], orders=(0, 1), bound=C)),
+        ])
+"""
+
+CHOOSING = """
+x, s, k, c, p, y = (unknown(n) for n in ("x", "s", "k", "c", "p", "y"))
+F = field("F", "1", of=[y], order=3)
+tick = event(
+    [(x, 0), (k, k + 1), (s, choose([(p >= 0, 1)], otherwise=0))],
+    first=x - 1 >= 0,
+    example=[x == 1, s == 1, k == 0, c == 1, p == 1],
+)
+
+
+@theorem
+def the_side_follows_the_sign():
+    with everywhere([partials_at_most(F(y), of=[y], orders=(0, 2), bound=1)], at=[y],
+                    example=[(F, 0)]):
+        return lasts(
+            [(x, 1), (s, 0), (k, 0), (c, 1 + F(x) ** 2)],
+            always=[k + 1 > 0],
+            never_falls=[k >= 0, p * (2 * s - 1) >= 0],
+            events=[tick],
+            example=[x == 0, s == 1, k == 0, c == 0, p == 1],
+        )
+"""
+
+
+def test_bounds_in_claims_under_one_choice_are_each_one_claim() -> None:
+    """Each claim is checked as a statement of one claim (ADR 140), which may hold a bound."""
+    result = check("from totum import *\n" + UNDER_ONE_CHOICE, "choice.totum.py")
+    assert result.ok, [one.message for one in result.problems]
+    book = Book()
+    for one in result.theorems:
+        book.add(one)
+    assert said(json.loads(json.dumps(book.data())))["it"] == [
+        "given: k > 0",
+        "there is a number C, made of k alone, with which C > 0, and each of these 2 claims is so",
+        "claim 1 of 2:",
+        "so: y**2 * k and each of its partial derivatives in y through order 2 has a value, not "
+        "above C and not below -C",
+        "claim 2 of 2:",
+        "so: y * k and each of its partial derivatives in y through order 1 has a value, not above "
+        "C and not below -C",
+    ]
+
+
+def test_a_bound_at_every_point_holds_across_an_event_that_chooses() -> None:
+    """What holds at every point does not depend on the moment, so each case of the event takes it
+    as a flight does."""
+    result = check("from totum import *\n" + CHOOSING, "choosing.totum.py")
+    assert result.ok, [one.message for one in result.problems]
+    book = Book()
+    for one in result.theorems:
+        book.add(one)
+    lines = said(json.loads(json.dumps(book.data())))["the_side_follows_the_sign"]
+    assert lines[1] == (
+        "at every point y: F(y) and each of its partial derivatives in y through order 2 has a "
+        "value, not above 1 and not below -1"
+    )
+    assert any(line.startswith("the event's case 1, if p >= 0 just before") for line in lines)

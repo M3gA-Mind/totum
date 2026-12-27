@@ -33,7 +33,7 @@ from .core import _FIELDS_IN_MOTION, Json, Polynomial, _ask
 from .formulas import _change, _reachable, _unknowns
 from .polynomials import _add, _atom, _number, _put_atoms
 from .shapes import _Step, _waited
-from .statements import Statement
+from .statements import Definition, Statement
 from .words import _said
 from .work import _TERM, _pass_work, _spend
 
@@ -89,6 +89,15 @@ _NEEDS = (
     "and derivative of a number that a motion defines in its partial, has one"
 )
 
+_HELD = (
+    "a bound on partial derivatives is of a number of a motion that holds no number of another "
+    "motion and no field, so far"
+)
+"""A definition whose rates hold another's numbers (ADR 145) or a field (ADR 146) has a derivative
+in an argument that its own rules check, but no argument yet says what the partials of such a
+number are as a bound reads them: no text needs it, and the steps `partial` and `all_partials` were
+argued for a definition of `_OWN` alone."""
+
 _ONE_ORDER = (
     "a number that a motion defines has derivatives through order 1, so far: a bound on its "
     "partial derivatives is of order 1 at most"
@@ -118,8 +127,9 @@ def _check_bounds(s: Statement) -> None:
     4. Of what its template is made. In a claim of `show` (class C): sums, products, roots, one
        over, waves, e, logs, atan, erf, jets and numbers that a motion defines, with each jet at
        an argument that holds a slot of `of` within its field's order by b more, and such a number
-       only itself, of order b <= 1. At every point (class P): a polynomial in its slots and in jets
-       at polynomials of its slots (`Bound.total`), with the same orders of jets.
+       only itself, of order b <= 1, of a definition that holds no other's numbers and no field.
+       At every point (class P): a polynomial in its slots and in jets at polynomials of its slots
+       (`Bound.total`), with the same orders of jets.
     """
     atoms = s.atoms
     bounds = [n for n, atom in enumerate(atoms) if atom.kind == _BOUND]
@@ -148,7 +158,7 @@ def _check_bounds(s: Statement) -> None:
     for number in bounds:
         bound = atoms[number].bound
         assert bound is not None
-        _ask_template(atoms, bound, at_every_point=number in premised)
+        _ask_template(atoms, bound, at_every_point=number in premised, follows=s.follows)
 
 
 def _ask_fresh(s: Statement, bounds: Sequence[int]) -> None:
@@ -178,8 +188,11 @@ def _ask_fresh(s: Statement, bounds: Sequence[int]) -> None:
     _ask(not slots & others, _FRESH)
 
 
-def _ask_template(atoms: Sequence[Atom], bound: Bound, *, at_every_point: bool) -> None:
-    """4 of `_check_bounds`: what one template is made of, and the orders of what is in it."""
+def _ask_template(
+    atoms: Sequence[Atom], bound: Bound, *, at_every_point: bool, follows: Sequence[Definition]
+) -> None:
+    """4 of `_check_bounds`: what one template is made of, and the orders of what is in it. A
+    number that a motion defines is of a definition that holds no other's numbers and no field."""
     own = set(bound.slots)
     _ask(_unknowns(atoms, *bound.formulas) <= own, _ITS_SLOTS)
     reached = _reachable(atoms, *bound.formulas)
@@ -190,6 +203,9 @@ def _ask_template(atoms: Sequence[Atom], bound: Bound, *, at_every_point: bool) 
     for atom in sorted(reached):
         one = atoms[atom]
         _ask(one.kind in _KINDS_IN, _NOT_ITS_KIND)
+        if one.follow is not None:
+            held = follows[one.follow.definition]
+            _ask(not held.holds and not held.fields, _HELD)
         if not _reachable(atoms, _atom(atom)) & differentiated:
             continue
         if one.jet is not None:

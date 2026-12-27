@@ -176,7 +176,8 @@ template (`prover/core/bounds.py`) differentiates formally, and the second check
   is open. A premise with P is not used at points by the search either. The prover writes no template with e or a
   log of a slot, and a bound at an example is checked by its partials only up to 10,000 of them.
 - A number that a motion defines in a template has order 1 (b <= 1): higher orders wait for its derivatives of
-  higher order.
+  higher order. Its definition holds no number of another (ADR 145) and no field (ADR 146): both checkers refuse
+  such a template, "so far", as nothing argues yet for the partials of such a number as a bound reads them.
 
 ## Consequences
 

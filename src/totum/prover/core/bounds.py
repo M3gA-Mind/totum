@@ -77,6 +77,7 @@ def partials_at_most(
         for one in read
         if one is not None
     ]
+    _ask_plain_definitions(tops)
     unit = tops[0].dimension
     if any(one.dimension != unit for one in tops):
         raise ChemError("the formulas of a bound on partial derivatives have one unit")
@@ -142,6 +143,24 @@ def partials_at_most(
         _bounds[key] = found
     whole = Unknown({((found.number, 1),): Fraction(1)}, {}, unit)
     return Claim(most - whole, ">=")
+
+
+def _ask_plain_definitions(formulas: Sequence[Unknown]) -> None:
+    """A number that a motion defines in a bound is of a definition whose rates, start and end
+    hold no number of another and no field (ADR 145, 146), as `certificates/bounded_partials`
+    asks of the template: nothing argues yet for the partials of such a number."""
+    names = _all_names_in(*(part for one in formulas for part in _parts_of(one)))
+    for name in names:
+        if name.follow is None:
+            continue
+        definition = name.follow.definition
+        held = [*definition.rates.values(), *definition.start.values(), definition.until]
+        inside = _all_names_in(*(part for one in held for part in _parts_of(one)))
+        if any(one.has_field for one in held) or any(one.follow for one in inside):
+            raise ChemError(
+                "a bound on partial derivatives is of a number of a motion that holds no number "
+                "of another motion and no field, so far"
+            )
 
 
 def _split(claim: Claim) -> tuple[_Name, Unknown] | None:

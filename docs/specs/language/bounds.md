@@ -79,7 +79,8 @@ takes neither step in its search yet: a claim that needs one is stated, or prove
   ending of `tells`, or what `claimed_everywhere` claims of a chosen field. Each is refused by name.
 - It is an upper bound on the size of each partial alone: no lower or strict bound, and no other norm.
 - At every point, no root, division, `exp` or `log` of the points in its formulas.
-- A number that a motion defines is bounded through order 1 at most.
+- A number that a motion defines is bounded through order 1 at most, and only one whose definition holds no number
+  of another definition and no field.
 - With orders `(0, 0)` it is the formula alone, printed so: "f has a value, not above B and not below -B".
 - `use` of a claim about numbers that holds a bound puts each jet of a field that the bound is of in for the same
   jet only, at the arguments put in: the bound speaks of the field itself.
