@@ -20,6 +20,20 @@ def test_holevo_bound_accounts_for_the_actual_measurement() -> None:
         limits.holevo_bound(ensemble, sharp[:1])
 
 
+def test_holevo_information_is_a_rate_from_zero_to_one_bit() -> None:
+    limits, matrices = use("limits"), use("matrices")
+    half, quarter = exact("1/2"), exact("1/4")
+    up, down = matrices.diagonal(1, 0), matrices.diagonal(0, 1)
+    assert limits.holevo_information([(half, up), (half, down)]) == 1
+    assert limits.holevo_information([(quarter, up), (1 - quarter, up)]) == 0
+    tilted = [(quarter, up), (1 - quarter, matrices.Matrix([[half, half], [half, half]]))]
+    assert limits.holevo_schumacher_westmoreland(tilted)
+    assert 0 < limits.holevo_information(tilted) < 1
+    assert not limits.holevo_schumacher_westmoreland.applies([(half, up), (quarter, down)])
+    with pytest.raises(ChemError, match="chances sum to one"):
+        limits.holevo_information([(half, up)])
+
+
 def test_exact_state_and_phase_ranges_refuse_measurements_even_with_zero_error() -> None:
     limits, matrices = use("limits"), use("matrices")
     half = measured("0.5(0)", REFERENCE)
