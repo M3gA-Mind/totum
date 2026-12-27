@@ -60,8 +60,11 @@ there is a polynomial U of (q) and (k), with fractions for its coefficients, wit
 - **Stated goals.** Inside `stated`, `same_for_all([U], of=[], polynomial=[U], show=...)`. The open goal and every
   proof of it print one text ([ADR 71](0071-one-statement-prints-one-text.md)).
 - **The file.** An entry of `chosen_fields` is `[name, list]`, or `[name, list, "polynomial"]` for a marked field.
-- **Without the mark nothing changes:** the file, the check and the words of every program written before are the
-  same, byte for byte.
+- **Without the mark nothing changes,** but for one thing: the file, the check and the words of every program written
+  before are the same, byte for byte, unless it names something `polynomial` or `coefficients` with `let`
+  ([ADR 124](0124-names-in-the-printed-words.md)). Those are words of the new line now, and a name may be no word of
+  a line, in every statement (`lets._LINE_WORDS`): such a program, and a file written of it, are refused until the name
+  is changed.
 
 ## What the second checker asks
 

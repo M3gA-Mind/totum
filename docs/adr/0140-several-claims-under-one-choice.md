@@ -63,7 +63,9 @@ so, from then on: -v**2 + k * x0**2 * C + k * v0**2 * C >= 0
 - **Inside `stated`** the same, with the numbers and fields alone. The open goal and every proof print one text.
 - **The claims** are of one rule, all with `exact` or none, and all about a motion or none: the words above them read
   these, so they must be one for all.
-- **One claim** (`show` gives True) is written, checked and printed as before.
+- **One claim** (`show` gives True) is written, checked and printed as before, unless a `let` names something `claim`
+  or `claims`: those are words of the new lines, and no name may be a word of a line, in any statement
+  (`lets._LINE_WORDS`), so such a program is refused until the name is changed.
 
 **The file.** `inner` is a list of two or more records, each `{"inner": ..., "choice", "defined", "claimed",
 "field_choice", "field_claimed"}`: what one claim holds beside `chosen` and `chosen_fields`, with no proof around

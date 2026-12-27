@@ -44,8 +44,10 @@ against each partial in the range up to its degree, and against `B >= 0` past it
 
 ## In what `show` claims
 
-`show` may claim it of any formula of sums, products, roots, divisions, waves, `exp`, `log`, `atan`, `erf`, fields
-and numbers that a motion defines (these through order 1):
+`show` may claim it of any formula of sums, products, roots, divisions, waves, `atan`, `erf`, fields and numbers
+that a motion defines (these through order 1). The second checker reads `exp` and `log` of the unknowns too, but
+`partials_at_most` cannot write such a template yet: it refuses one with "e to a power, or a log, cannot be put in
+for another name yet" ([ADR 147](../../adr/0147-a-bound-on-every-partial-at-once.md)).
 
 ```python
 x1, x2 = unknown("x1"), unknown("x2")

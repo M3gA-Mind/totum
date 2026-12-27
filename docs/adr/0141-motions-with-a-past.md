@@ -138,8 +138,9 @@ is.
   piece that brings such a rule.
 - **The side no of a question about motions with a past.** It would need a motion of the negated rates from the
   point that meets the past, shown to go on long enough, beside F and H. It is refused: "a question about motions with
-  a past has no answer no, so far". So such a question is posable. Its side yes can be written in a file, but no
-  proof of it can check while no proof reads the past: no answer can be accepted on either side yet.
+  a past has no answer no, so far". So such a question is posable, and its side yes is accepted when its way is
+  shown without the past, as `tests/test_goes_with_a_past.py` shows; a yes that needs the past waits for a rule that
+  reads it.
 - A split by the whole past of a claim. A deadline for a `sure` part of the past. A past in `tells`.
 - A premise, derivatives in the start, and a field or a number that a motion defines in the past.
 - An event (ADR 143). The event is the first moment after the start at which its level is reached, and a past would

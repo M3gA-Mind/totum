@@ -59,8 +59,10 @@ so, from then on: -(1/2) * v**2 + E - U(x) >= 0
   ([ADR 123](../adr/0123-whole-numbers-in-premises.md)).
 - Inside `stated`: `same_for_all([U], of=[], polynomial=[U], show=...)`. A proof must keep the mark, or it prints
   "a field", which is another text.
-- Without the mark nothing changes. Use it only where the claim is about a polynomial: a field that only has to
-  exist, as a threshold, may have no polynomial for it.
+- Without the mark nothing changes, but that `polynomial` and `coefficients`, like `claim` and `claims` of several
+  claims, are words of the lines now, so a `let` with one of them as its name is refused: rename it. Use the mark
+  only where the claim is about a polynomial: a field that only has to exist, as a threshold, may have no
+  polynomial for it.
 
 See [ADR 139](../adr/0139-a-chosen-field-said-to-be-a-polynomial.md).
 
