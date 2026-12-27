@@ -22,6 +22,7 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges.
 | `background_spectrum` | `gravitational_waves` | The frequency and the expansion rate are above zero, and the share and the strain are not below zero. |
 | `memory_sits_on_the_sky` | `gravitational_waves` | Two views of one pair on a nearly circular orbit, from the same distance. |
 | `memory_builds_as_the_meeting_nears` | `gravitational_waves` | A pair still spiralling in, seen twice, with less time left to the meeting at the second. |
+| `vanishing_love_numbers` | `linear_gravity` | The hole does not spin, and the degree is a whole number from 2. |
 
 ## Linearised curvature
 

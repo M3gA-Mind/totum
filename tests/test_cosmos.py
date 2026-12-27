@@ -2519,3 +2519,39 @@ def test_the_sunyaev_zeldovich_dip_needs_electrons_the_series_can_follow() -> No
         o.compton_y(warm, exact(0))
     with pytest.raises(ChemError, match="must be above zero"):
         o.sz_shape(exact(0))
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_a_black_holes_love_number_is_zero_only_while_it_does_not_spin() -> None:
+    linear = use("linear_gravity")
+    law = linear.vanishing_love_numbers
+    assert law(exact(0), 0, 2)
+    assert not law(exact("1/10"), 0, 2)
+    assert law.applies(exact(0), 0, 3)
+    assert not law.applies(exact(0), exact("1/2"), 2)
+    for degree in (1, exact("5/2"), True):
+        assert not law.applies(exact(0), 0, degree)
+    r, mass = unknown("r"), unknown("M")
+    for degree in (1, 0):
+        with pytest.raises(ChemError, match="whole number from 2 up"):
+            linear.hole_tide(degree, r, mass)
+    with pytest.raises(ChemError, match="`degree` must be a number, not True"):
+        linear.hole_tide(True, r, mass)
+    with pytest.raises(ChemError, match="below a half"):
+        linear.hole_tide_slope(exact("1/2"))
+    assert linear.hole_tide_slope(exact("1/3")) == 4
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_flat_spaces_tide_fails_the_field_equation_outside_a_hole() -> None:
+    """r^2, the tide with no mass, is not a solution once M is not zero."""
+    refused = check("""
+linear = use("linear_gravity")
+
+@theorem
+def flat_tide():
+    r, mass = unknown("r"), unknown("M")
+    return show(linear.static_tide_residual(r**2, r, mass, 2) == 0)
+""")
+    [problem] = refused.problems
+    assert "does not hold in every case" in problem.message
