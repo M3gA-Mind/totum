@@ -45,4 +45,7 @@ See [the range catalog](../ranges.md) for the two bounded path searches.
 | `lorentzian_synchrony` | `coupled_oscillators` | The half-width is above zero and the coupling is above twice it. |
 | `cubic_spring_answers_a_push` | `oscillations` | The swing, the stiffness, the push and its frequency are above zero, and the damping is not below zero. |
 | `shaking_holds_a_pendulum_up` | `oscillations` | The length, gravity, the shake and its frequency are above zero, the shake is at most a tenth of the length, and it is at least ten times faster than the free swing. |
+| `sleigh_keeps_its_energy` | `rolling_constraints` | The mass is above zero, J is not below zero, and J + m a² is above zero. |
+| `sleigh_rolls_out` | `rolling_constraints` | The mass is above zero, J is not below zero, a is not zero, and V and e^s are above zero. |
+| `blade_constraint_cannot_be_integrated` | `rolling_constraints` | The cosine and sine are exact and lie on the unit circle: they are a heading. |
 
