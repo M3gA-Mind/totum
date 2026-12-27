@@ -162,7 +162,6 @@ _FUNCTION_WORDS = frozenset(
         "integral",
         "open_integral",
         "partial",
-        "partials",
         "first_order",
         *_ANALYTIC,
         *_COMPLEX_GAMMA,

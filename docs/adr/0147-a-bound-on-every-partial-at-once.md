@@ -33,7 +33,8 @@ field F of (y) through order 4, defined at every point
 at every point y: F(y) and each of its partial derivatives in y through order 3 has a value, not above 1 and not below -1
 ```
 
-With a >= 1: "each partial derivative of G(y, z) and c * G(y, z) in (y, z) of order 1 to 2 has a value, not above
+With a = b = 0 it is the formula alone: "x**2 has a value, not above 2 and not below -2". With a >= 1: "each
+partial derivative of G(y, z) and c * G(y, z) in (y, z) of order 1 to 2 has a value, not above
 4 and not below -4". The sentence is made of words that the lines print already, so no name of a program that is
 taken today becomes a word of the printed text (`lets._LINE_WORDS`): "at most B in size" would have reserved
 `most` and `size`, which goals name.
@@ -70,15 +71,21 @@ atoms with a value, `B' - D >= 0` and `B' + D >= 0`, where D is the partial at a
 by `_change` along the slots ([ADR 94](0094-replay-partial-derivatives-in-equations.md)'s replay) and rebuilt at the
 members by looking up each atom that holds a slot (a jet as `points._instance` does, a defined number by its key,
 a wave, e, a log, a root, one over, atan or erf by what it is of). Nothing of D is read from the file, and no slot
-may be left in it. `["all_partials", P, B]` gives `B - P >= 0` once both bounds of each partial are facts; their
-count, worked out by the binomial in whole numbers, is spent first ([ADR 129](0129-bounded-work-for-every-check.md)):
-orders 0 to 32 in 40 slots, about 10^20, are refused before any is listed.
+may be left in it. `["all_partials", P, B]` gives `B - P >= 0` once both bounds of each partial are facts, B is free
+of P, and the members, each partial, each formula of the template and each atom that `_change` needed for a partial,
+all at the members, have a value: so "has a value" is asked as it is said, as the derivative of log(x) leaves the log
+out, which has none at x <= 0. `partial` gives those atoms their value, as P has one. The count of the partials,
+worked out by the binomial in whole numbers, is spent first ([ADR 129](0129-bounded-work-for-every-check.md)): orders
+0 to 32 in 40 slots, about 10^20, are refused before any is listed.
 
 **Where other statements read it.** `Placed` puts in for P only the same bound here: a lone atom of a template with
-the same key, slots, orders and members, with the formulas put in. The last branch of `Placed` takes only the kinds
-that reach it, an unknown, one over something, and a jet in a rule about numbers, and refuses any other. A premise
-at a point (`_instance`) finds P again at the points, as it finds a jet. `use` gives P its value, as a number that
-a motion defines. The key of a template names its slots by their place, and keys its jets and defined numbers as
+the same key, slots, orders and members, with the formulas put in; like a number that a motion defines, it need not
+have a value yet. A template names its fields by name, so in every rule a jet of such a field there stands only for
+the same jet here, at the arguments put in, as in a motion: in a rule about numbers a jet may else be put in for any
+formula, and a bound shown of F, with F(y) put in as u, would be read of F. The last branch of `Placed` takes only the
+kinds that reach it, an unknown, one over something, and a jet in a rule about numbers, and refuses any other. A
+premise at a point (`_instance`) finds P again at the points, as it finds a jet. `use` gives P its value, as a number
+that a motion defines. The key of a template names its slots by their place, and keys its jets and defined numbers as
 every key does (`shapes._template_key`).
 
 **Every walk over atoms refuses a kind it does not know** (`atoms._KINDS_READ`): `_parts_reached`, `_made_of`,
@@ -134,4 +141,5 @@ of finitely many continuous functions there.
 - Atoms of the kind `partials` (`atoms.Bound`); the steps `partial` and `all_partials`; an entry of
   `examples_shown` for such a premise claim is `{"partials": [proof, ...]}`.
 - The word `partials_at_most` (`prover/core/bounds.py`), its page `docs/specs/language/bounds.md`.
-- Every program without the word reads, checks and prints as before.
+- Every program without the word reads, checks and prints as before. The word adds no word that a name may not
+  be: in a refusal P prints as "(partial derivatives at (...))", of words that the lines print already.

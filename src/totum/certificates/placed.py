@@ -19,9 +19,9 @@ from typing import TYPE_CHECKING
 from .atoms import _ANALYTIC, _COMPLEX_GAMMA, Atom, _atoms_in
 from .core import _NUMBERS, Claim, Json, Polynomial, _ask
 from .follow_keys import _placed_number
-from .formulas import _wave_by_laws
+from .formulas import _reachable, _wave_by_laws
 from .points import _ask_inherited
-from .polynomials import _add, _atom, _number, _power, _times, _weight, _whole_valued
+from .polynomials import _add, _atom, _number, _polynomial, _power, _times, _weight, _whole_valued
 from .shapes import _Keys, _template_key
 from .statements import Premise, Statement
 from .wave_integrals import _wave_angle_atoms
@@ -145,6 +145,17 @@ class Placed:
         turn_counts = {
             n for one in other.atoms if one.kind == "whole_turn" for n in _atoms_in(one.of)
         }
+        # The fields that a bound on partial derivatives there is of (ADR 147). Its template names
+        # each by name, and what was shown of it at its members was of those jets. So in every rule
+        # a jet of such a field stands only for the same jet here, at the arguments put in, as in a
+        # motion: else a bound shown of F, with F(y) put in as u, would be read of F here.
+        bounded = {
+            other.atoms[n].name
+            for one in other.atoms
+            if one.bound is not None
+            for n in _reachable(other.atoms, *one.bound.formulas)
+            if other.atoms[n].jet is not None
+        }
         for there, (atom, entry) in enumerate(zip(other.atoms, into, strict=True)):
             if entry is None:
                 self.by.append(None)
@@ -158,7 +169,7 @@ class Placed:
             if atom.follow is not None:
                 _ask(not law, "a law takes no number that a motion defines, yet")
                 value = _placed_number(run, other, atom, entry, self.put)
-            elif atom.jet is not None and other.rule not in _NUMBERS:
+            elif atom.jet is not None and (other.rule not in _NUMBERS or atom.name in bounded):
                 value = run.read(entry)
                 self._ask_same_jet(atom, value)
             elif law and atom.kind in (*_COMPLEX_GAMMA, "sin", "cos"):
@@ -241,7 +252,9 @@ class Placed:
                 _ask(why[0] in (">", ">=") and run.same(why[1], value), "a root may be below zero")
                 _ask(run.same(_times(value, value), self.put(atom.of)), "it is another root")
             elif atom.kind == "partials":
-                value = run.read(entry)
+                # As a number that a motion defines: it need not have a value yet, as the claim
+                # that uses it gives it one (`Run._use`); its members do (`_ask_same_bound`).
+                value = _polynomial(entry, len(run.atoms))
                 self._ask_same_bound(there, value)
             else:
                 # Only these reach here, as each other kind has its branch above: an unknown, one

@@ -234,13 +234,31 @@ def _index(bound: Bound, data: Json) -> tuple[int, ...]:
 # --- What a partial derivative is, at the members. ---
 
 
-def _derivative(atoms: Sequence[Atom], bound: Bound, k: int, index: Sequence[int]) -> Polynomial:
+def _derivative(
+    atoms: Sequence[Atom], bound: Bound, k: int, index: Sequence[int]
+) -> tuple[Polynomial, set[int]]:
     """d^alpha of the k-th formula of a template, in its slots, by `_change` along each slot of
-    `of` with the rate 1 and every other slot still (ADR 94's replay)."""
-    found = bound.formulas[k]
+    `of` with the rate 1 and every other slot still (ADR 94's replay), and the atoms that each
+    `_change` needs to have a value for its result to be the derivative: one over what a log or a
+    root is of, the other wave, the next jet (`formulas._change`). Each holds slots, and is put in
+    at the members as the derivative is (review B2)."""
+    found, needed = bound.formulas[k], set[int]()
     for place, count in zip(bound.of, index, strict=True):
         for _ in range(count):
-            found = _change(atoms, found, {bound.slots[place]: _number(1)}, set())
+            found = _change(atoms, found, {bound.slots[place]: _number(1)}, needed)
+    return found, needed
+
+
+def _domain_at(run: Run, number: int, k: int, needed: set[int]) -> set[int]:
+    """The atoms that have to have a value for a partial of the k-th formula of a bound to be the
+    partial at its members: those of the formula itself, and those that its derivatives needed,
+    each put in at the members. So "has a value" asks that the formula has one there, as Omega_T
+    does: the derivative of log(x) leaves the log out, which has no value at x <= 0 (B2)."""
+    bound = run.atoms[number].bound
+    assert bound is not None
+    found = _atoms_in(_at_members(run, number, bound.formulas[k]))
+    for atom in sorted(needed):
+        found |= _atoms_in(_at_members(run, number, _atom(atom)))
     return found
 
 
@@ -265,6 +283,8 @@ def _at_members(run: Run, number: int, formula: Polynomial) -> Polynomial:
     put = dict(zip(bound.slots, one.members, strict=True))
     slots = _all_slots(atoms)
     found = _rebuilt(atoms, formula, put, slots, run.same)
+    # A second guard: `_rebuilt` finds each atom that holds a slot again at the members, and so
+    # leaves none (review n1).
     _ask(
         not _reachable(atoms, found) & slots,
         "a partial derivative of a bound is not one at its members: a slot is left in it",
@@ -376,13 +396,16 @@ def _partial(run: Run, step: Sequence[Json]) -> None:
     _ask(kind == ">=" and split is not None, "a partial step is of a fact B - partials(...) >= 0")
     assert split is not None
     number, rest = split
+    # A second guard: a fact with P is a claim in which P has a value already (review n1).
     _ask(number in run.exist, "a bound on partial derivatives there may have no value")
     bound = run.atoms[number].bound
     assert bound is not None
     _ask(type(k) is int and 0 <= k < len(bound.formulas), "a bound has no such formula")
     index = _index(bound, alpha)
-    found = _at_members(run, number, _derivative(run.atoms, bound, k, index))
-    run._let_exist(_atoms_in(found))
+    derivative, needed = _derivative(run.atoms, bound, k, index)
+    found = _at_members(run, number, derivative)
+    # P has a value, so its members are where each formula and each partial has one (Omega_T).
+    run._let_exist(_atoms_in(found) | _domain_at(run, number, k, needed))
     run.facts.append((">=", _add(rest, found, -1)))
     run.facts.append((">=", _add(rest, found)))
 
@@ -408,12 +431,17 @@ def _all_partials(run: Run, step: Sequence[Json]) -> None:
         "the members of a bound may have no value",
     )
     most = run.read(data)
+    _ask(not _holds_a_bound(atoms, most), _SHAPE)
     n = len(bound.of)
     _spend(_TERM * len(bound.formulas) * _count(n, bound.least, bound.most))
     for k in range(len(bound.formulas)):
         for index in _indices(n, bound.least, bound.most):
-            found = _at_members(run, number, _derivative(atoms, bound, k, index))
-            _ask(_atoms_in(found) <= run.exist, "a partial derivative of a bound may have no value")
+            derivative, needed = _derivative(atoms, bound, k, index)
+            found = _at_members(run, number, derivative)
+            _ask(
+                _atoms_in(found) | _domain_at(run, number, k, needed) <= run.exist,
+                "a partial derivative of a bound may have no value",
+            )
             for sign in (-1, 1):
                 _ask(
                     _is_a_fact(run, _add(most, found, sign)),
@@ -461,6 +489,8 @@ def _example_goals(
     past = False
     for formula in bound.formulas:
         example = _put_atoms(formula, values, keep=True)
+        # A second guard: a template at every point is `total`, so its jets are all it holds but
+        # its slots, and the example makes each a polynomial (review n1).
         _ask(
             not _reachable(atoms, example) - set(bound.slots) - _fixed_in(atoms, example),
             _AT_EVERY_POINT,

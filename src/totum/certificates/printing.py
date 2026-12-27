@@ -317,7 +317,7 @@ def _atom_in_words(atoms: Sequence[Atom], atom: int, naming: _Names | None) -> _
     if one.kind == "partials":
         # Only in a refusal or in evidence: a claim says it as a sentence (`_bound_in_words`).
         members = yield from _listed(one.members)
-        return _text(("partials(", *_between(members), ")"))
+        return _text(("(partial derivatives at (", *_between(members), "))"))
     if one.kind in _COMPLEX_GAMMA:
         args = yield from _listed(one.members)
         mode = ", abel=True" if one.abel else ""
@@ -583,11 +583,14 @@ def _bound_in_words(
     listed = (
         formulas[0] if len(formulas) == 1 else ", ".join(formulas[:-1]) + " and " + formulas[-1]
     )
-    if bound.least == 0:
+    if bound.most == 0:
+        # Order 0 alone: the formulas themselves, and no derivative (review B3).
+        said = listed if len(formulas) == 1 else f"each of {listed}"
+    elif bound.least == 0:
         whose = "its" if len(formulas) == 1 else "their"
         each = "" if len(formulas) == 1 else "each of "
         said = f"{each}{listed} and each of {whose} partial derivatives in {axis}"
-        said += f" through order {bound.most}" if bound.most else ""
+        said += f" through order {bound.most}"
     else:
         orders = (
             f"of order {bound.most}"

@@ -80,3 +80,8 @@ takes neither step in its search yet: a claim that needs one is stated, or prove
 - It is an upper bound on the size of each partial alone: no lower or strict bound, and no other norm.
 - At every point, no root, division, `exp` or `log` of the points in its formulas.
 - A number that a motion defines is bounded through order 1 at most.
+- With orders `(0, 0)` it is the formula alone, printed so: "f has a value, not above B and not below -B".
+- `use` of a claim about numbers that holds a bound puts each jet of a field that the bound is of in for the same
+  jet only, at the arguments put in: the bound speaks of the field itself.
+- "Has a value" is asked as it is said: a bound of `log(x)` in x is not shown where `log(x)` has no value, though
+  its derivative leaves the log out.
