@@ -1347,3 +1347,16 @@ def test_the_mass_function_takes_a_period_and_a_speed_and_refuses_none() -> None
     assert not law.applies(function, period, quantity("100 km"))
     with pytest.raises(ChemError, match="the speed must be above zero"):
         pairs.mass_function(period, 0 * speed)
+
+
+def test_the_roche_lobe_grows_with_the_mass_ratio_and_refuses_a_ratio_of_zero() -> None:
+    tides = use("tides")
+    small, equal, big = (tides.roche_lobe_share(q) for q in (exact("0.1"), 1, 10))
+    assert small < equal < big < 1
+    apart = quantity("2e9 m")
+    assert tides.roche_lobe(equal * apart, apart, 1)
+    assert not tides.roche_lobe(small * apart, apart, 1)
+    with pytest.raises(ChemError):
+        tides.roche_lobe_share(0)
+    with pytest.raises(ChemError):
+        tides.filling_period(quantity("0 g/cm^3"), 1)
