@@ -458,8 +458,15 @@ def goes(
     not_exact = {*changing, *numbers, *named, *own}
     _choices_hold("goes", not_exact, nature)
     fixed = [claim for claim in _now.given if not _mentions(claim.of, not_exact)]
+    # What the event's level, steps and guards name is spoken of too (ADR 143): an unknown that
+    # only they name has no rate, so it is fixed, as the second checker asks of the event.
+    told = (
+        []
+        if jump is None
+        else [*jump.formulas(), *([jump.level] if jump.level is not None else [])]
+    )
     still = _fixed_numbers(
-        changing, [*begun, *nature], [*endings, *assumed, *past], fixed, not_exact
+        changing, [*begun, *nature], [*endings, *assumed, *past], fixed, not_exact, told
     )
     what = "all claims of `start` and `throughout`"
     with meeting(meets, caller):
@@ -672,9 +679,11 @@ def _fixed_numbers(
     endings: Sequence[Ending],
     fixed: Sequence[Claim],
     not_fixed: set[int],
+    told: Sequence[Unknown] = (),
 ) -> set[int]:
-    """What never changes: every unknown that is spoken of and has no other part."""
-    spoken = [*changing.values(), *(claim.of for claim in (*claims, *fixed))]
+    """What never changes: every unknown that is spoken of and has no other part. `told` holds
+    other formulas that the statement speaks of: those of its event."""
+    spoken = [*changing.values(), *(claim.of for claim in (*claims, *fixed)), *told]
     spoken += [c.of for one in endings for part in one.parts for c in part.claims()]
     found = {one.number for one in _unknowns_in(spoken)} - not_fixed
     for number in sorted(found):

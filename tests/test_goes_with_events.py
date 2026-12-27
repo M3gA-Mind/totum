@@ -653,3 +653,25 @@ def asked_with_a_defined_number():
         "a `goes` with an event takes no premise at every point and no number that a motion "
         "defines, so far: each would need its own argument across the jumps"
     )
+
+
+def test_an_unknown_that_only_the_event_names_is_fixed() -> None:
+    """Each unknown with no rate is fixed, also one that only the event's level, steps or guards
+    name: the prover writes it so, and the second checker, which asks it of the event, takes the
+    file (review of PR 989)."""
+    program = """
+x, a = unknown("x"), unknown("a")
+tick = event([(x, 0)], first=x - a >= 0)
+
+
+@theorem
+def it():
+    with stated("asked"):
+        return goes([(x, 1)], [x == 0], [ending("up", says(always=[x >= 0]))], events=[tick])
+"""
+    data = written(program)
+    checked = certificates.check(data)
+    assert not checked.problems, checked.problems
+    [told] = data["statements"]
+    [a] = [n for n, one in enumerate(told["atoms"]) if one.get("name") == "a"]
+    assert told["fixed"] == [a]
