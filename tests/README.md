@@ -32,6 +32,7 @@ One file per area. Tests are deterministic and offline.
 | `test_magnetic_confinement.py` | The Greenwald density limit of a tokamak: how it scales with current and radius, which side of it a density is on, and what it refuses. |
 | `test_mermin_wagner.py` | No order in a chain or a sheet of spins that can turn: for two and three components, and what the theorem says nothing about. |
 | `test_many_particles.py` | What the programs on many particles, spins, light, and real qubits refuse, and that estimates carry no bound. |
+| `test_percolation.py` | Bond percolation on the square lattice: a small rectangle crossed by duality, a crossing that grows with the share of open bonds, and what the programs refuse. |
 | `test_molecules.py` | Common molecules that need no definition. |
 | `test_moving_results.py` | What the programs on errors and lost interference refuse. |
 | `test_named_laws.py` | Laws named after people: cases that their programs do not try, and what they refuse. |

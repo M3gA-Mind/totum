@@ -33,6 +33,8 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `kosterlitz_thouless_point` | `lined_up_spins` | The stiffness and the temperature are above zero. |
 | `mermin_wagner` | `lined_up_spins` | The temperature is above zero, the lattice is a chain or a sheet (one or two dimensions), and each spin has two or more components, so that it can turn and not only flip. The exchange reaches only a few neighbours. |
 | `single_file_spread` | `lattice_gases` | The share of full sites is above 0 and below 1, the rate is above zero, and it is late: rho^2 r t is at least 100, so that the particle has met its neighbours many times. The line starts in equilibrium, each site full at random with chance rho. |
+| `kesten_threshold` | `percolation` | The threshold is a share from 0 to 1. |
+| `planar_cluster_exponents` | `percolation` | Each exponent is above zero. |
 | `latent_heat` | `phases` | The sample has a mass above zero. |
 | `radio_reflection` | `plasma` | The frequency and the peak density are above zero. |
 | `sheath_forms` | `plasma_sheaths` | The speed, the temperature and the mass are above zero. |
