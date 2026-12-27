@@ -84,3 +84,13 @@ def test_gyres_need_a_beta_a_drag_and_a_basin() -> None:
     assert not gyres.munk_layer.applies(
         quantity("8 km"), quantity("10 m^2/s"), -beta, quantity("4000 km")
     )
+    # A curl in the wrong unit, or a width that is not a length, is outside every law.
+    wrong = quantity("-1e-7 m/s^2")
+    assert not gyres.sverdrup_balance.applies(wrong / beta, wrong, beta)
+    with pytest.raises(ChemError, match="wind stress curl in N/m"):
+        gyres.sverdrup_transport(wrong, beta)
+    basin = quantity("4000 km")
+    assert not gyres.stommel_layer.applies(quantity("5 s"), quantity("1e-7 s^-1"), beta, basin)
+    assert not gyres.munk_layer.applies(quantity("8 s"), quantity("10 m^2/s"), beta, basin)
+    assert not gyres.stommel_layer.applies(quantity("5 km"), quantity("10 m^2/s"), beta, basin)
+    assert not gyres.munk_layer.applies(quantity("8 km"), quantity("1e-7 s^-1"), beta, basin)

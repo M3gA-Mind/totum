@@ -40,6 +40,12 @@ _flow = use("rotating_flow")
 _curl, _per_ms = quantity("1 N m^-3"), quantity("1 m^-1 s^-1")
 _transport, _m = quantity("1 kg m^-1 s^-1"), quantity("1 m")
 _per_s, _m2_s = quantity("1 s^-1"), quantity("1 m^2/s")
+_QUANTITY = type(_m)
+
+
+def _in(unit, *values):
+    """Whether every value is a quantity in `unit`, for ranges, which never raise."""
+    return all(isinstance(v, _QUANTITY) and v.dimension == unit.dimension for v in values)
 
 
 def _need_above_zero(unit, **named):
@@ -62,13 +68,20 @@ def beta_parameter(spin, latitude, radius=_constants.earth_mean_radius):
 
 def sverdrup_transport(curl, beta):
     """V = curl tau / beta: the northward mass transport through the whole depth, per metre."""
+    if not _in(_curl, curl):
+        raise ChemError(f"the curl must be a wind stress curl in N/m^3: it is {curl}")
     _need_above_zero(_per_ms, beta=beta)
     return curl / beta
 
 
 def _a_turning_interior(transport, curl, beta):
-    """f grows northward: beta is above zero."""
-    return beta > 0 * _per_ms
+    """The transport is in kg/(m s), the curl in N/m^3 and beta in 1/(m s), and beta is above zero.
+
+    So f grows northward, and a curl or a transport in some other unit is outside.
+    """
+    return (
+        _in(_transport, transport) and _in(_curl, curl) and _in(_per_ms, beta) and beta > 0 * beta
+    )
 
 
 @law(when=_a_turning_interior, source=_SVERDRUP)
@@ -100,12 +113,29 @@ def munk_width(viscosity, beta):
     return exp(log(viscosity / beta / _m**3) / 3) * _m
 
 
-def _a_thin_layer(width, damping, beta, basin):
-    """The damping, beta and the basin's width are above zero."""
-    return damping > 0 * damping and beta > 0 * _per_ms and basin > 0 * _m
+def _thin_layer(width, damping, beta, basin, unit):
+    """Whether the widths are lengths, and damping (in `unit`), beta and the basin are above 0."""
+    return (
+        _in(_m, width, basin)
+        and _in(unit, damping)
+        and _in(_per_ms, beta)
+        and damping > 0 * damping
+        and beta > 0 * beta
+        and basin > 0 * basin
+    )
 
 
-@law(when=_a_thin_layer, source=_STOMMEL_MUNK)
+def _a_dragged_layer(width, damping, beta, basin):
+    """The widths are lengths, the drag is per second, and the drag, beta and basin are above 0."""
+    return _thin_layer(width, damping, beta, basin, _per_s)
+
+
+def _a_viscous_layer(width, damping, beta, basin):
+    """The widths are lengths, the viscosity is in m^2/s, and it, beta and the basin are above 0."""
+    return _thin_layer(width, damping, beta, basin, _m2_s)
+
+
+@law(when=_a_dragged_layer, source=_STOMMEL_MUNK)
 def stommel_layer(width, damping, beta, basin):
     """With a linear drag r on the flow, the western boundary current is r / beta wide.
 
@@ -115,7 +145,7 @@ def stommel_layer(width, damping, beta, basin):
     return agrees(width, damping / beta)
 
 
-@law(when=_a_thin_layer, source=_STOMMEL_MUNK)
+@law(when=_a_viscous_layer, source=_STOMMEL_MUNK)
 def munk_layer(width, damping, beta, basin):
     """With a lateral viscosity nu, the western boundary current is (nu / beta)^(1/3) wide.
 
