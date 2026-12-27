@@ -2,7 +2,7 @@ from fractions import Fraction
 
 import pytest
 
-from totum import ChemError, certificates, exact, measured, source, use
+from totum import ChemError, certificates, exact, measured, quantity, source, use
 from totum.checking.library import LIBRARY, check_once
 from totum.prover.witness.book import Book
 
@@ -160,3 +160,14 @@ def test_fisher_information_needs_a_normalized_outcome_model() -> None:
         limits.fisher_information([half, exact("1/4")], [1, -1])
     with pytest.raises(ChemError, match="add up to one"):
         limits.fisher_information([1, 0], [0, 0])
+
+
+def test_berg_purcell_refuses_a_reading_below_the_floor() -> None:
+    limits = use("limits")
+    reading = (quantity("3e-12 m^2 s^-1"), quantity("1e-6 m"), quantity("1e20 m^-3"))
+    floor = limits.berg_purcell_floor(*reading, quantity("10 s"))
+    assert limits.berg_purcell_limit(floor, *reading, quantity("10 s"))
+    assert not limits.berg_purcell_limit(floor / 2, *reading, quantity("10 s"))
+    assert not limits.berg_purcell_limit.applies(floor, *reading, quantity("-1 s"))
+    with pytest.raises(ChemError, match="radius must be above zero"):
+        limits.berg_purcell_floor(reading[0], quantity("0 m"), reading[2], quantity("1 s"))
