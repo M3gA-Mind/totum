@@ -255,3 +255,22 @@ def test_the_gas_agrees_with_each_simulation_to_its_own_error() -> None:
     right = gas.energy(exact(100))
     assert law(exact(100), right)
     assert not law(exact(100), right + exact("0.0001"))
+
+
+def test_a_sheet_plasmon_in_a_semiconductor_well_follows_stern() -> None:
+    """With 1e15 electrons a square metre, a fifteenth of the electron's mass and a mean
+    permittivity of 7, omega^2 = n e^2 q / (2 epsilon_0 epsilon m); a sheet with no electrons is
+    refused with a message."""
+    gas = use("electron_gas")
+    constants, particles = use("constants"), use("particles")
+    n, q, epsilon = quantity("1e15 m^-2"), quantity("2e6 m^-1"), exact(7)
+    mass = particles.electron.mass / 15
+    omega = gas.sheet_plasmon(n, q, mass, epsilon)
+    charge = constants.elementary_charge
+    expected = n * charge**2 * q / (2 * constants.vacuum_permittivity * epsilon * mass)
+    assert abs(omega**2 / expected - 1) < exact("1e-6")
+    assert gas.two_dimensional_plasmon(omega, n, q, mass, epsilon)
+    assert not gas.two_dimensional_plasmon(omega * exact("1.1"), n, q, mass, epsilon)
+    assert not gas.two_dimensional_plasmon.applies(omega, n, quantity("1e9 m^-1"), mass, epsilon)
+    with pytest.raises(ChemError, match="needs electrons and a ripple"):
+        gas.sheet_plasmon(quantity("0 m^-2"), q, mass, epsilon)
