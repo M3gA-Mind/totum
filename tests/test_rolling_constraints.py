@@ -28,4 +28,9 @@ def test_the_sleigh_ends_with_its_centre_of_mass_ahead() -> None:
     )
     # J + m a² = 3/2 kg m², so V² = 1 + (3/2)(4)/2 = 4 m²/s².
     assert behind == quantity("-2 m/s")
+    none, back, ahead = quantity("0 s^-1"), quantity("-1 m/s"), quantity("1 m/s")
+    for offset, speed in ((quantity("1 m"), back), (quantity("-1 m"), ahead)):
+        assert sleigh.sleigh_final_speed(m, inertia, offset, speed, none) == speed
+    with pytest.raises(ChemError, match="circles for ever"):
+        sleigh.sleigh_final_speed(m, inertia, quantity("0 m"), quantity("0 m/s"), spin)
     assert sleigh.blade_constraint_cannot_be_integrated(exact("-5/13"), exact("12/13"))

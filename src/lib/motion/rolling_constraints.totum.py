@@ -12,9 +12,10 @@ blade's line at a distance a ahead of the blade. With u the speed of the blade a
 
     m u̇ = m a ω²,    (J + m a²) ω̇ = -m a u ω,    ½ m u² + ½ (J + m a²) ω² = constant.
 
-So the energy stays, but the momentum does not: the blade pushes sideways. Whatever the start,
-the turning dies away and the sleigh ends up gliding straight, with its centre of mass ahead of
-the blade (Fedorov and García-Naranjo 2010, section 3). `sleigh_rolls_out` checks the closed form
+So the energy stays, but the momentum does not: the blade pushes sideways. Unless the centre
+of mass is over the blade (a = 0), where a turning sleigh circles for ever, the turning dies
+away and the sleigh ends up gliding straight, with its centre of mass ahead of the blade
+(Fedorov and García-Naranjo 2010, section 3). `sleigh_rolls_out` checks the closed form
 of that motion, u = V tanh s and ω = ±√(m / (J + m a²)) V sech s with s growing at the rate
 m a V / (J + m a²), against the equations. It is derived here from (2.1), not quoted from the
 sources. Nothing rubs: there is no friction along the blade and no rolling resistance.
@@ -109,9 +110,20 @@ def sleigh_final_speed(mass, inertia, offset, speed, spin):
     """The straight-line speed V = √(u² + (J + m a²) ω² / m) that the sleigh settles to.
 
     All the energy ends up in the glide. The sign of the final speed is the sign of a: the
-    centre of mass ends up ahead of the blade.
+    centre of mass ends up ahead of the blade. A sleigh that is not turning already glides
+    straight, and keeps its speed u. Refused: a turning sleigh with a = 0, the centre of mass
+    over the blade, which circles for ever and never glides straight.
     """
     sleigh_rates(mass, inertia, offset, speed, spin)
+    mass, inertia, offset = _body(mass, inertia, offset)
+    speed = _quantity(speed, _SPEED, "the speed along the blade")
+    if _quantity(spin, _RATE, "the turn rate") == 0 * _RATE:
+        return speed
+    if offset == 0 * _LENGTH:
+        raise ChemError(
+            "with the centre of mass over the blade (a = 0) a turning sleigh circles for ever "
+            "and never glides straight; give a nonzero a or no turn rate"
+        )
     final = sqrt(speed**2 + _turning_inertia(mass, inertia, offset) * spin**2 / mass)
     return final if offset > 0 * _LENGTH else -final
 
