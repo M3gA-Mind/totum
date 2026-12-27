@@ -209,9 +209,10 @@ def wiechert_herglotz_depth(ray, surface_speed, gradient, pieces=4, order=12):
 
 
 def _prograde(depth, ray, surface_speed, gradient):
-    """The speed grows with depth, g above zero, so the travel-time curve is single and every ray
-    comes back; and the ray leaves the surface, 0 < p v0 < 1. Where the speed falls with depth,
-    rays bend down and leave a shadow, and the inversion has no curve to read."""
+    """The speed grows evenly with depth, v = v0 + g z with g above zero, so the travel-time
+    curve is single and every ray comes back; and the ray leaves the surface, 0 < p v0 < 1. Where
+    the speed falls with depth, rays bend down and leave a shadow, and the inversion has no curve
+    to read."""
     return (
         gradient > 0 * gradient
         and surface_speed > 0 * surface_speed
@@ -224,9 +225,12 @@ def wiechert_herglotz_inversion(depth, ray, surface_speed, gradient):
     """The depth where the ray of parameter p turns, read from the travel-time curve by the
     Wiechert-Herglotz integral, is the true depth where the speed is 1 / p.
 
-    It holds for a speed that changes only with depth and grows with it, so that each distance
-    has one ray. The speed read at a turning point belongs to the depth half way between source
-    and station, so sideways changes in the Earth are taken for changes with depth.
+    Wiechert and Herglotz's integral holds for any speed that changes only with depth and grows
+    with it, so that each distance has one ray. This law is stated only for a speed that grows
+    evenly, v = v0 + g z: it reads the travel-time curve of that profile, from
+    `return_distance`, and is not a reading of another profile's travel times. The speed read at
+    a turning point belongs to the depth half way between source and station, so sideways changes
+    in the Earth are taken for changes with depth.
     """
     return agrees(depth, wiechert_herglotz_depth(ray, surface_speed, gradient))
 
