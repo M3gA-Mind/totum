@@ -6,7 +6,7 @@ The Standard Model: quarks, leptons, force carriers, and the hadrons built from 
 | --- | --- |
 | [`axions`](axions.totum.py) | The light boson that would settle why the strong force treats matter and its mirror alike: its mass against its scale, and how it turns into two photons. |
 | [`electroweak`](electroweak.totum.py) | One force behind electricity and the weak force: charge as a mixture, masses from the Higgs field, and the widths of the W and Z. |
-| [`hadrons`](hadrons.totum.py) | All 305 well-established particles made of quarks: charge from quarks, spin read from each particle's number and checked against the quark count, and the mass rules of Gell-Mann. |
+| [`hadrons`](hadrons.totum.py) | All 305 well-established particles made of quarks: charge from quarks, spin read from each particle's number and checked against the quark count, the mass rules of Gell-Mann, and how many antihadrons a hot hadron gas leaves at chemical freeze-out. |
 | [`interactions`](interactions.totum.py) | What particles may turn into: charge, baryon number, lepton number, energy, and momentum are conserved. |
 | [`massless_limits`](massless_limits.totum.py) | The Weinberg–Witten bounds on massless helicity, from exact rotations and covariant forward limits. |
 | [`neutrino_oscillation`](neutrino_oscillation.totum.py) | Neutrinos that change kind as they fly: in empty space the three kinds always add up to one, and from the Sun the chance of arriving as made. |

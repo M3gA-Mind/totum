@@ -9,6 +9,7 @@ These laws cover quarks, neutrino flight, and the decay of heavy leptons. The [r
 | --- | --- | --- |
 | `z_boson_pairs` | `electroweak` | The fermion mass is nonnegative and at most one twenty-fifth of the Z mass. |
 | `nothing_is_lost` | `neutrino_oscillation` | The kind is electron, muon, or tau, the distance is not below zero, and the energy is above zero. |
+| `antiparticles_freeze_out_by_the_square_of_the_fugacity` | `hadrons` | The hadron is listed, and the four fugacities are exact numbers above zero. |
 | `quarks_give_a_hadron_its_charge` | `particles` | The particle lists its quarks. |
 | `quarks_give_a_hadron_its_baryon_number` | `particles` | The particle lists its quarks. |
 | `lepton_lifetime` | `weak_force` | The lifetime is above zero, the child is lighter than the parent, and the share is above 0 and at most 1. |
