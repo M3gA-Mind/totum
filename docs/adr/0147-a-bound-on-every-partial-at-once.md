@@ -76,15 +76,13 @@ was found for sin(x) and gave 1/x a value at 0 (review Y1). An atom found holds 
 the file, and no slot may be left in it. `["all_partials", P, B]` gives `B - P >= 0` once both bounds of each partial are facts, B is free
 of P, and the members, each partial, each formula of the template and each atom that `_change` needed for a partial,
 all at the members, have a value: so "has a value" is asked as it is said, as the derivative of log(x) leaves the log
-out, which has none at x <= 0. `partial` gives a value only to what the claim says has one: each atom of the k-th
-formula found at the members as it is written; with them each jet there, which has a value where its arguments do,
-and the partner of each wave follow. It gives each of those alone, not what it is made of, and asks first that what each is made of is one
-of them or has a value already, as `follows._number_at` and `Placed._ask_same_bound` ask. The rest of what D, and each
-derivative on the way to it, is written with (one over a root or a log, e to -x**2 for erf, a derivative of a number
-that a motion defines) it asks to have a value already, as ADR 94's `partial` asks each root to be above zero. The
-claim does not say that those have one: the slope of sqrt(x**4) is 2 x, a number at 0, but `_change` writes it
-2 x**3 / sqrt(x**4), and one over the root has no value there. Given one, `-1 >= 0` followed from a true bound used
-at 0 (review X1). The count of the partials, worked out by the binomial in whole numbers, is spent first
+out, which has none at x <= 0. `partial` gives a value to nothing. It asks the same set to have a value already:
+each atom of the k-th formula at the members, of D, and of what `_change` wrote on the way to D (one over a root or
+a log, e to -x**2 for erf, a derivative of a number that a motion defines), as ADR 94's `partial` asks each root to
+be above zero. A proof shows them with `exists`, `exp` and the like; a jet, and a wave of what has a value, follow
+by themselves (`Run._waves_follow`). The claim does not say that what `_change` writes has a value: the slope of
+sqrt(x**4) is 2 x, a number at 0, but it is written 2 x**3 / sqrt(x**4), and one over the root has no value there.
+Given one, `-1 >= 0` followed from a true bound used at 0 (review X1). The count of the partials, worked out by the binomial in whole numbers, is spent first
 ([ADR 129](0129-bounded-work-for-every-check.md)): orders 0 to 32 in 40 slots, about 10^20, are refused before any
 is listed.
 
@@ -96,8 +94,7 @@ formula, and a bound shown of F, with F(y) put in as u, would be read of F. The 
 kinds that reach it, an unknown, one over something, and a jet in a rule about numbers, and refuses any other. A
 premise at a point (`_instance`) finds P again at the points, as it finds a jet. `use` gives P its value, as a number
 that a motion defines, and so a bound that one theorem shows is used by another. That is what made X1 reachable, and
-it is kept: what `use` gives is what the claim used says, that P and its members have a value, and `partial` takes
-from that no more than the claim says. Without it, a bound with a root, a log or a wave would be used only in the
+it is kept: what `use` gives is P alone, and `partial` takes from it no value at all. Without it, a bound with a root, a log or a wave would be used only in the
 proof that shows it. The slots of a template are in no bound's members, so none is left in a partial put in there
 (review X2). The key of a template names its slots by their place, and keys its jets and defined numbers as
 every key does (`shapes._template_key`).
@@ -123,8 +120,8 @@ one multi-index stands for every order of mixed differentiation (Schwarz).
 - **A hypothesis gives one conjunct.** `partial` works D out by the chain rule, and puts the members in by finding
   atoms as they are written, not by making them or by `same`; a premise is used only at points a proof names,
   and finds P again there. An upper bound on P from any fact is an upper bound on each conjunct. It gives a value to
-  each atom of the formula found so, which is T's own atom at zeta, as P having a value says, and to nothing under
-  it that has none; it asks a value of the rest of D, so D is d^alpha T where it is read.
+  nothing, and asks one of each atom of T at zeta, of D and of what was written on the way, so D is d^alpha T where
+  it is read.
 - **A conclusion needs every conjunct.** `all_partials` asks both bounds of each, at each formula and multi-index.
 - **An example meets every conjunct.** At every point a template is a polynomial in its slots with the example put
   in, so its partials past its degree are 0, and each other one is shown.
@@ -133,22 +130,24 @@ one multi-index stands for every order of mixed differentiation (Schwarz).
 
 ## What gives a value
 
-Three rounds of review found a false file through `partial` giving a value (X1, Y1, Y2). So each place in the W5-J
-code that gives an atom a value is listed here, with the sentence that says it has one and the test that holds it.
-Each other place only asks.
+Four rounds of review found a false file through `partial` giving a value (X1, Y1, Y2, Z1): to the atoms of a
+derivative, to an atom only `same` as the formula's, and to an atom that the members drop, as 1/x in s * (1/t) at
+(0, x). So `partial` gives none now. Each place in the W5-J code where an atom gets a value is listed here, with the
+sentence that says it has one and the test that holds it; each other place only asks.
 
 | Where | What gets a value | The sentence that says so | Pinned by |
 |---|---|---|---|
-| `bounded_partials._partial` | each atom of the k-th formula found at the members as written, alone, once what it is made of has a value or is one of them | "f and each of its partial derivatives ... has a value": f has one only where each of its atoms does | `test_partial_gives_the_formula_and_its_jets_their_value`, `test_an_atom_only_the_same_at_the_members_is_not_found`, `test_partial_gives_an_atom_alone_once_its_parts_have_a_value`, the y1 and y2 tests |
-| `bounded_partials._all_partials` | P, once each conjunct is a fact and each atom of it has a value | the claim it shows, `B - P >= 0` | `test_all_partials_asks_each_partial_and_each_member_to_have_a_value` |
-| `steps.Run._use` | P in the claim put in, alone | the claim used, which holds here as its given do | `test_use_gives_a_bound_its_value` |
-| `steps.Run._waves_follow` (as before W5-J) | a jet, where its arguments have a value; sin, cos, atan and erf, where their angle has one: so the jets of a slope and wave partners in `partial` | a field is defined at every point through its order (ADR 105); a wave of a number is a number | `test_partial_gives_the_formula_and_its_jets_their_value` |
-| `steps.Run._waves_follow`, `formulas._parts_for_a_value`, the prover's `_Writer.make_exist` | P of polynomials in jets (`total`), where its jets have one | "at every point ...: F(y) ... has a value": a polynomial in jets of fields defined at every point, within their orders | `test_a_premise_bound_is_used_at_a_point_then_by_partial_in_a_proof_of_lasts` |
+| `bounded_partials._all_partials` | P alone, once each conjunct is a fact, and the members and each atom that `partial` would ask have a value | the claim it shows, `B - P >= 0` | `test_all_partials_asks_each_partial_and_each_member_to_have_a_value` |
+| `steps.Run._use` | P in the claim put in, alone | the claim used, which holds here as its givens do | `test_use_gives_a_bound_its_value` |
+| `steps.Run._waves_follow`, `formulas._parts_for_a_value`, the prover's `_Writer.make_exist` | P of polynomials in jets (`total`), where its jets have one; and, as before W5-J, a jet where its arguments have one and a wave where its angle has one | "at every point ...: F(y) ... has a value": a polynomial in jets of fields defined at every point, within their orders (ADR 105) | `test_a_premise_bound_is_used_at_a_point_then_by_partial_in_a_proof_of_lasts`, `test_partial_adds_nothing_to_what_has_a_value` |
 | `steps.Run._let_exist_with_parts` | the atoms of P's members, when P is given a value with its parts | P at its members has a value only where they have one, as a jet at its arguments | `test_a_bound_given_a_value_gives_its_members_one` |
+| `steps.Run._given`, taken whole, mid-proof | P and its members, from a `given` of `B - P >= 0` | what the step takes for true; a statement never gives such a claim (`_NOT_HERE`), so `_allow` refuses the proof at its end | the review's w5 (refused) |
+| `steps.Run._import` | P, carried from the run around `increases` or an integral (`outer_exist`) | the fact outside, which held P with a value | as before W5-J, for any atom |
 
-Asked, not given: `Placed._ask_same_bound` (the members), `points._instance` (a premise at a point), `_example_goals`
-(an example, which gives nothing), `fields_chosen` (a refusal). The prover's template (`prover/core/bounds.py`)
-differentiates formally, and the second checker checks all that it writes.
+`partial` gives nothing: `test_partial_adds_nothing_to_what_has_a_value` and the eight files of the review's Z1 class
+(`test_bounded_partials_forged.py`). Asked, not given: `Placed._ask_same_bound` (the members), `points._instance` (a
+premise at a point), `_example_goals` (an example, which gives nothing), `fields_chosen` (a refusal). The prover's
+template (`prover/core/bounds.py`) differentiates formally, and the second checker checks all that it writes.
 
 ## What was decided against
 
@@ -161,6 +160,9 @@ differentiates formally, and the second checker checks all that it writes.
 - **Any formula in a premise's template**: with e of a slot, |e^y| <= 0 at every y would be met by an example of
   0 for a field, with one proof of 0 >= 0. Premises take what they take today.
 - **Expanding P on read**: the cost that the claim is for avoiding.
+- **A value given by `partial`** to the formula at the members, as P having one says. Each of four ways to find
+  those atoms gave more than the claim says, and no program needs it: a proof gives them with `exists`, or they
+  follow with the members, as for every premise's template.
 
 ## What is not done
 

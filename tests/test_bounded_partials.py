@@ -652,7 +652,7 @@ def test_a_partial_is_rebuilt_at_the_members_by_finding_each_atom() -> None:
 
     atoms = at_two_points()
     with pytest.raises(Refused, match="needs an atom at its members: write it"):
-        _rebuilt(atoms, {((2, 1),): Fraction(1)}, {1: {((4, 1),): Fraction(1)}}, {1}, set())
+        _rebuilt(atoms, {((2, 1),): Fraction(1)}, {1: {((4, 1),): Fraction(1)}}, {1})
 
 
 def test_the_walks_read_a_bound_by_its_members_and_key_it_by_its_template() -> None:
@@ -1017,7 +1017,7 @@ def test_a_partial_is_found_with_its_own_index_at_the_members() -> None:
         Atom("jet", "F", members=({((1, 1),): Fraction(1)},), jet=slope),
         Atom("jet", "F", members=(x,), jet=slope),
     ]
-    found = _rebuilt(atoms, {((5, 1),): Fraction(1)}, {1: x}, {1}, set())
+    found = _rebuilt(atoms, {((5, 1),): Fraction(1)}, {1: x}, {1})
     assert found == {((6, 1),): Fraction(1)}
 
 

@@ -37,8 +37,8 @@ Data = dict[str, Any]
 
 NEEDS = (
     "a partial derivative of a bound is made of what may have no value at its members: show "
-    "first that each one over a root or a log in it, and each derivative of a number that a "
-    "motion defines, has one"
+    "first that each atom of the formula there, and each one over a root or a log, e to a power "
+    "and derivative of a number that a motion defines in its partial, has one"
 )
 
 
@@ -163,7 +163,7 @@ def case_root_of_a_fourth_power() -> tuple[list[Atom], set[int]]:
         Atom("root", of=mono(0, 4)),
         Atom("inverse", of=mono(4)),
     ]
-    return [*atoms, bound_of(mono(2), X)], {5}
+    return [*atoms, bound_of(mono(2), X)], {4, 5}
 
 
 def case_a_power_below_one() -> tuple[list[Atom], set[int]]:
@@ -177,7 +177,7 @@ def case_a_power_below_one() -> tuple[list[Atom], set[int]]:
         Atom("root", of=X),
         Atom("inverse", of=mono(4)),
     ]
-    return [*atoms, bound_of(poly((1, ((1, 1), (2, 1)))), X)], {5}
+    return [*atoms, bound_of(poly((1, ((1, 1), (2, 1)))), X)], {4, 5}
 
 
 def case_nested_roots() -> tuple[list[Atom], set[int]]:
@@ -194,7 +194,7 @@ def case_nested_roots() -> tuple[list[Atom], set[int]]:
         Atom("inverse", of=mono(7)),
         Atom("inverse", of=mono(6)),
     ]
-    return [*atoms, bound_of(mono(3), X)], {8, 9}
+    return [*atoms, bound_of(mono(3), X)], {6, 7, 8, 9}
 
 
 def case_one_over_a_root() -> tuple[list[Atom], set[int]]:
@@ -214,7 +214,7 @@ def case_one_over_a_root() -> tuple[list[Atom], set[int]]:
         Atom("inverse", of=mono(5)),
         Atom("inverse", of=one_plus(5)),
     ]
-    return [*atoms, bound_of(mono(4), X)], {6}
+    return [*atoms, bound_of(mono(4), X)], {5, 6, 7}
 
 
 def case_a_log() -> tuple[list[Atom], set[int]]:
@@ -227,7 +227,7 @@ def case_a_log() -> tuple[list[Atom], set[int]]:
         Atom("log", of=X),
         Atom("inverse", of=X),
     ]
-    return [*atoms, bound_of(mono(2), X)], {5}
+    return [*atoms, bound_of(mono(2), X)], {4, 5}
 
 
 def case_erf() -> tuple[list[Atom], set[int]]:
@@ -253,7 +253,7 @@ def case_a_defined_number() -> tuple[list[Atom], set[int]]:
         return Atom("follow", "top.y", members=(member,), follow=follow)
 
     atoms = [Atom("unknown", "x"), Atom("unknown", "s"), at(S), at(S, 0), at(X), at(X, 0)]
-    return [*atoms, bound_of(mono(2), X)], {5}
+    return [*atoms, bound_of(mono(2), X)], {4, 5}
 
 
 CASES: list[Callable[[], tuple[list[Atom], set[int]]]] = [
@@ -269,8 +269,9 @@ CASES: list[Callable[[], tuple[list[Atom], set[int]]]] = [
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.__name__[5:])
 def test_partial_asks_what_the_derivative_writes_and_the_formula_is_not(case: Any) -> None:
-    """Each is refused while what the slope writes beside the formula's own atoms has no value,
-    and taken once it has one: one at a time, so each of two is asked."""
+    """Each is refused while the formula at x, or what its slope writes, has no value, and taken
+    once all of it has one: one at a time, so each is asked. Before the fourth review the
+    formula's own atoms were given a value, and only the slope's were asked."""
     atoms, asked = case()
     bound = len(atoms) - 1
     for given in range(len(asked)):
@@ -284,10 +285,11 @@ def test_partial_asks_what_the_derivative_writes_and_the_formula_is_not(case: An
     assert len(run.facts) == 3
 
 
-def test_partial_gives_the_formula_and_its_jets_their_value() -> None:
-    """What P having a value says: sin(F(x)) + log(x) has a value at x, so log(x) has one, and
-    so have F(x) and F'(x) of a field of order 4, and the partner of each wave. One over x is
-    asked, as the slope writes it."""
+def test_partial_adds_nothing_to_what_has_a_value() -> None:
+    """sin(F(x)) + log(x) at x: F(x), F'(x) of a field of order 4, and the waves of them, have a
+    value with x (`Run._waves_follow`). log(x) and one over x are asked: refused until a proof
+    gives them one, and then `partial` adds only its two facts, and no atom with a value (review
+    Z1). Before the fourth review this test held that `partial` gave log(x) its value."""
     plain = (0,) * 7
 
     def jet(index: int) -> Jet:
@@ -311,10 +313,15 @@ def test_partial_gives_the_formula_and_its_jets_their_value() -> None:
     ]
     atoms.append(bound_of(poly((1, ((4, 1),)), (1, ((10, 1),))), X))
     run = run_with(atoms, len(atoms) - 1)
-    assert 12 not in run.exist
+    assert {6, 7, 8, 9} <= run.exist and not {12, 13} & run.exist
     run.exist.add(13)
+    with pytest.raises(Refused, match=NEEDS):
+        _partial(run, ["partial", 0, 0, [1]])
+    run.exist.add(12)
+    before = set(run.exist)
     _partial(run, ["partial", 0, 0, [1]])
-    assert {6, 7, 8, 9, 12} <= run.exist
+    assert run.exist == before
+    assert len(run.facts) == 3
 
 
 # --- The review's m11: a slot of one bound is a member of another. ---
@@ -705,15 +712,18 @@ LOOKUPS = ["a wave", "a field at an argument not reduced", "nested functions", "
 def test_an_atom_only_the_same_at_the_members_is_not_found(name: str) -> None:
     """Each table has an atom that is the same as the one at the members wherever 1/x has a
     value, and not equal to it. Alone, it is not found; with the atom itself after it, that one
-    is found, and 1/x is given no value (review m1)."""
+    is found, and 1/x is given no value (review m1). e to sin(x) has a value only by `exp`."""
     atoms, bound, index, kept = lookup_case(name, exact=False)
     with pytest.raises(Refused, match=MISS):
         _partial(run_with(atoms, bound), ["partial", 0, 0, index])
     atoms, bound, index, kept = lookup_case(name, exact=True)
     run = run_with(atoms, bound)
+    if name == "nested functions":
+        run._exp(bound - 1)
+    facts = len(run.facts)
     _partial(run, ["partial", 0, 0, index])
     assert not kept & run.exist
-    assert len(run.facts) == 3
+    assert len(run.facts) == facts + 2
 
 
 def test_a_bound_given_a_value_gives_its_members_one() -> None:
@@ -727,9 +737,10 @@ def test_a_bound_given_a_value_gives_its_members_one() -> None:
     assert {2, 3} <= run.exist
 
 
-def test_partial_gives_an_atom_alone_once_its_parts_have_a_value() -> None:
-    """sin(s + sqrt(2)) at x: sin(x + sqrt(2)) is found and given a value, but not sqrt(2) under
-    it, which no member makes: refused until sqrt(2) has a value (review Y1)."""
+def test_partial_asks_the_formula_at_the_members_to_have_a_value() -> None:
+    """sin(s + sqrt(2)) at x: sin(x + sqrt(2)) has a value once sqrt(2) has one, which no member
+    makes: refused until a proof gives it one, then the wave follows (`Run._waves_follow`). Before
+    the fourth review `partial` gave the wave its value, and asked sqrt(2) first."""
     atoms = [
         Atom("unknown", "x"),
         Atom("unknown", "s"),
@@ -738,9 +749,10 @@ def test_partial_gives_an_atom_alone_once_its_parts_have_a_value() -> None:
         Atom("sin", of=poly((1, ((0, 1),)), (1, ((2, 1),)))),
         bound_of(mono(3), X, most=0, least=0),
     ]
-    with pytest.raises(Refused, match="at members that may have no value"):
+    with pytest.raises(Refused, match=NEEDS):
         _partial(run_with(atoms, 5), ["partial", 0, 0, [0]])
     run = run_with(atoms, 5)
-    run.exist.add(2)
-    _partial(run, ["partial", 0, 0, [0]])
+    run._let_exist({2})
     assert 4 in run.exist
+    _partial(run, ["partial", 0, 0, [0]])
+    assert len(run.facts) == 3

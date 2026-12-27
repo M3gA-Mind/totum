@@ -13,8 +13,8 @@ gives the two steps that read and show such a claim:
 - `["partial", fact, k, alpha]` gives from a fact `B' - P >= 0` the conjunct at alpha of the k-th
   formula: `B' - D >= 0` and `B' + D >= 0`, with D worked out by `_change` and put in at the
   members by looking each atom up as it is written (`_at_members`). Nothing of D is read from the
-  file. It gives the atoms of the formula found so a value, each alone, and asks the rest of what D
-  is written with to have one.
+  file. It gives nothing a value: it asks that the formula at the members, D, and what D is
+  written with on the way, have one already (`_domain_at`, as `all_partials` asks).
 - `["all_partials", P, B]` gives `B - P >= 0` once each conjunct is a fact; their count is spent
   first, worked out by the binomial in exact whole numbers.
 - `_example_goals` lists what an example has to meet of such a claim in a premise (ADR 113).
@@ -30,12 +30,12 @@ from .atom_reader import _parts
 from .atoms import Atom, Bound, _atoms_in
 from .bounds_shape import _BOUND, _bound_split, _holds_a_bound
 from .core import _FIELDS_IN_MOTION, Json, Polynomial, _ask
-from .formulas import _change, _parts_reached, _reachable, _unknowns
+from .formulas import _change, _reachable, _unknowns
 from .polynomials import _add, _atom, _number, _put_atoms
 from .shapes import _Step, _waited
 from .statements import Statement
 from .words import _said
-from .work import _TERM, _spend
+from .work import _TERM, _pass_work, _spend
 
 if TYPE_CHECKING:
     from .steps import Run
@@ -85,8 +85,8 @@ _AT_EVERY_POINT = (
 
 _NEEDS = (
     "a partial derivative of a bound is made of what may have no value at its members: show "
-    "first that each one over a root or a log in it, and each derivative of a number that a "
-    "motion defines, has one"
+    "first that each atom of the formula there, and each one over a root or a log, e to a power "
+    "and derivative of a number that a motion defines in its partial, has one"
 )
 
 _ONE_ORDER = (
@@ -289,9 +289,7 @@ def _all_slots(atoms: Sequence[Atom]) -> set[int]:
     return {slot for atom in atoms if atom.bound is not None for slot in atom.bound.slots}
 
 
-def _at_members(
-    run: Run, number: int, formula: Polynomial, found_here: set[int] | None = None
-) -> Polynomial:
+def _at_members(run: Run, number: int, formula: Polynomial) -> Polynomial:
     """A formula of a template's slots, with the members of the bound put in for them.
 
     Each atom that holds a slot is looked up among the atoms, with the members put in its
@@ -300,14 +298,14 @@ def _at_members(
     atan or erf by its kind and what it is of. Each is compared as it is written, not by `same`,
     which holds only where every atom has a value: sin(x**2 * (1/x)) is not sin(x) at 0, and was
     found for it (review Y1). None is made; a missing one is refused. Then no slot of any template
-    is left in it, at any depth (review F3). The atoms found are added to `found_here`."""
+    is left in it, at any depth (review F3)."""
     atoms = run.atoms
     one = atoms[number]
     bound = one.bound
     assert bound is not None
     put = dict(zip(bound.slots, one.members, strict=True))
     slots = _all_slots(atoms)
-    found = _rebuilt(atoms, formula, put, slots, set() if found_here is None else found_here)
+    found = _rebuilt(atoms, formula, put, slots)
     # A second guard: `_rebuilt` finds each atom that holds a slot again at the members, and so
     # leaves none (review n1).
     _ask(
@@ -322,11 +320,10 @@ def _rebuilt(
     formula: Polynomial,
     put: dict[int, Polynomial],
     slots: set[int],
-    found_here: set[int],
 ) -> Polynomial:
     """`formula` with `put` in for the slots, each atom that holds one found again here, holding
     none and with what it is of, or its arguments, exactly those put in, as `follows._again`
-    finds one. Each atom found is added to `found_here`."""
+    finds one."""
     known: dict[int, Polynomial] = {}
     holds: dict[int, bool] = {}
 
@@ -365,7 +362,7 @@ def _rebuilt(
                     and atom.jet == one.jet
                     and _same_follow(atom, one)
                     and not reaches(n)
-                    and _compared(sum(map(len, arguments)), atom.members == tuple(arguments))
+                    and _compared(sum(map(_pass_work, arguments)), atom.members == tuple(arguments))
                 ),
                 None,
             )
@@ -379,7 +376,7 @@ def _rebuilt(
                     for n, atom in enumerate(atoms)
                     if atom.kind == one.kind
                     and not reaches(n)
-                    and _compared(len(inside), atom.of == inside)
+                    and _compared(_pass_work(inside), atom.of == inside)
                 ),
                 None,
             )
@@ -388,17 +385,16 @@ def _rebuilt(
             "a partial derivative of a bound needs an atom at its members: write it",
         )
         assert match is not None
-        found_here.add(match)
         known[number] = _atom(match)
         return known[number]
 
     return _waited(put_in(formula), value)
 
 
-def _compared(terms: int, equal: bool) -> bool:
-    """Whether two formulas, compared term by term, are equal: the comparison is spent, 10 and
-    its terms (ADR 129)."""
-    _spend(_TERM + terms)
+def _compared(work: int, equal: bool) -> bool:
+    """Whether two formulas, compared term by term, are equal: the comparison is spent, 10 and a
+    pass over the formula put in, each factor of each term (`_pass_work`, ADR 129; review Z4)."""
+    _spend(_TERM + work)
     return equal
 
 
@@ -425,17 +421,17 @@ def _partial(run: Run, step: Sequence[Json]) -> None:
     bound on P is a true one however it was found. It gives `B' - D >= 0` and `B' + D >= 0`, with
     D the partial derivative at alpha of the k-th formula, at the members.
 
-    That P has a value says that the formula has one at the members, and that each of its partial
-    derivatives through the order is a number there: so each atom of the formula found at the
-    members as it is written (`_at_members`) is given a value, and with them each jet there and the
-    partner of each wave follow (`Run._waves_follow`). Each is given alone, once what it is made of
-    is one of them or has a value already: an atom only `same` as the formula's, as sin(x**2 *
-    (1/x)) is as sin(x), would else give 1/x a value at 0 (review Y1). It does not say that the
-    formula `_change` writes for a derivative has one. The slope of sqrt(x**4) is 2 x, a number at
-    0, but it is written 2 x**3 / sqrt(x**4), and one over the root has none there. So the rest of
-    what D and each derivative on the way to it are made of, one over a root or a log, e to -x**2
-    for erf, a derivative of a number that a motion defines, is asked to have a value already, as
-    ADR 94's partial asks it (review X1). Where all of it has one, D is the partial derivative.
+    It gives a value to nothing. It asks that what `all_partials` asks has a value already: each
+    atom of the formula at the members, of D, and of what `_change` wrote on the way to D, one over
+    a root or a log, e to -x**2 for erf, a derivative of a number that a motion defines
+    (`_domain_at`). Where all of it has one, D is the partial derivative. A proof shows them with
+    `exists`, `exp` and the like, or they follow, as a jet and a wave do (`Run._waves_follow`).
+
+    Four reviews in a row found a false file through what this step gave a value to: the atoms of
+    a derivative (X1), an atom only `same` as the formula's (Y1, Y2), and an atom that the members
+    drop, as 1/x in s * (1/t) at (0, x) (Z1). So it gives none: the slope of sqrt(x**4) is 2 x,
+    a number at 0, but it is written 2 x**3 / sqrt(x**4), whose one over the root has no value
+    there, and a bound of the formula says nothing of it.
     """
     _ask(len(step) == 4, "a partial step names a fact, a formula and a multi-index")
     _, fact, k, alpha = step
@@ -452,21 +448,8 @@ def _partial(run: Run, step: Sequence[Json]) -> None:
     index = _index(bound, alpha)
     derivative, needed = _derivative(run.atoms, bound, k, index)
     found = _at_members(run, number, derivative)
-    own: set[int] = set()
-    _at_members(run, number, bound.formulas[k], own)
-    wanted = _needed_at(run, number, needed)
-    # P has a value: so has the formula at the members, and each atom of it that was found there
-    # as it is written. Those are given a value, and nothing under them: what each is made of is
-    # one of them or has a value already (review Y1). A jet, and the partner of a wave, follow
-    # (`_waves_follow`). What else the derivative is written with is asked (review X1).
-    _spend(_TERM * len(own))
-    _ask(
-        all(set(_parts_reached(run.atoms, atom)) <= run.exist | own for atom in own),
-        "a partial derivative of a bound is at members that may have no value",
-    )
-    run.exist |= own
-    run._waves_follow()
-    _ask(_atoms_in(found) | wanted <= run.exist, _NEEDS)
+    # Asked, as `all_partials` asks it, and given nothing (review Z1).
+    _ask(_atoms_in(found) | _domain_at(run, number, k, needed) <= run.exist, _NEEDS)
     run.facts.append((">=", _add(rest, found, -1)))
     run.facts.append((">=", _add(rest, found)))
 
