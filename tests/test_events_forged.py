@@ -309,6 +309,14 @@ def test_a4_a_point_of_a_premise_in_a_chosen_step_is_refused() -> None:
     assert why(data) == "a point of a premise is in no other part of the statement"
 
 
+def test_a4_a_point_of_a_premise_in_a_guard_is_refused() -> None:
+    data = written(PUSHED_CHOICE)
+    statement = data["statements"][number_of(data, "pushed")]
+    y = atom_named(statement, "y")
+    statement["events"][0]["choose"]["guards"][0] = [">=", [["1", [[y, 1]]]]]
+    assert why(data) == "a point of a premise is in no other part of the statement"
+
+
 # --- Questions with events (ADR 144). ---
 
 QUESTION = """
