@@ -67,7 +67,9 @@ false of it (ADR 143), so it has no side yes either. That is ADR 132's kind of o
 | a side yes with another event | the event is compared |
 | F with another event | compared, as F is the motion from the point |
 | H without the event, or another | compared with what is asked |
-| H with no counter | refused: nothing bounds how many events come |
+| H with no counter, or one counted in one case alone | refused: nothing bounds how many events come |
+| H whose event steps its clock | refused: a clock that jumps may never be h |
+| H with two events | refused, in words |
 | a point on the level, where `g == 0` | `-g > 0` at the point, exactly |
 | a method that arrives by a `lasts_for` with an event | refused by `arrives` |
 | a definition whose time is a `lasts_for` with an event | refused |
@@ -79,6 +81,12 @@ The tests are in `tests/test_questions_with_events.py`.
 E's forms `moment`, `never`, `again` and `then_never` are parts that a way of F may say. `first` and the forms after
 moments one after another need a first moment or a chain in F's way, which ADR 143 refuses: such a question is posed,
 and has no side no yet. `never_when` needs a `when` of what has no jump.
+
+The counter's rate is 0. That is more than the argument needs: any rate that the box keeps bounded would do, as the
+count then changes by a bounded amount between events. Rate 0 is what a count is, and it is the simpler check.
+
+The readers that refuse a `lasts_for` with an event do so as soon as they read it, before they compare its motion
+with theirs, so that the refusal names the reason.
 
 ## Decided against
 

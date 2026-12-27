@@ -34,6 +34,7 @@ from totum.prover.core.unknowns import (
     _mentions,
     _parts_of,
 )
+from totum.prover.events import Event
 from totum.prover.motion import Jump, Shown, Stretch, _about_motion
 from totum.prover.motions.lasting import _lasts
 from totum.prover.motions.system import _rates, _said_of_fixed, _taken_as_fixed
@@ -122,6 +123,7 @@ def lasts_for(
                 f"the rates of `lasts_for` are made of unknowns, roots, one over, e, logs, and "
                 f"waves only, and not of {one.text}"
             )
+    _ask_clock_not_stepped(events, name.number)
     ends = _box(box, changing, name.number)
     faces = [
         face
@@ -264,6 +266,20 @@ def _above_zero_in(changing: dict[int, Unknown]) -> list[Claim]:
         elif name.log is not None and name.arg is not None:
             found.append(Claim(name.arg, ">"))
     return found
+
+
+_STEPPED_CLOCK = (
+    "a lasts_for with an event does not step its clock: the clock is the time since the start, "
+    "and one that jumps may never get to `until`"
+)
+
+
+def _ask_clock_not_stepped(events: Sequence[object], clock: int) -> None:
+    """Refuse an event that steps the clock, as `certificates/` does: the clock is the time since
+    the start, and one that jumps may never get to `until`."""
+    for one in events:
+        if isinstance(one, Event) and clock in {*one.steps, *one.chosen}:
+            raise ChemError(_STEPPED_CLOCK)
 
 
 def _ask_a_counter(jump: Jump, changing: Mapping[int, Unknown]) -> None:

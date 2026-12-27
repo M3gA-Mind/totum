@@ -64,8 +64,10 @@ makes. Each fact that a way's joined takes holds of M:
    link's rates on [0, T), from a state that meets its start, and it goes on as some motion of the link's kind (no
    uniqueness is needed: the link speaks of each). What the link says of every moment holds before T; a moment that it
    waits for comes before T, or M ends first, which a part that waits is met by.
-3. **L3.** An assumed `always A` holds at every moment, of the state then. A names nothing that the event steps, so
-   its formula is continuous at each event, and has the same value just before it: A holds there too.
+3. **L3.** An assumed `always A` holds at every moment, of the state then. A names nothing that the event steps, and
+   an unstepped atom keeps its value at an event, so every atom that A names has the same value in the state just
+   before an event as in the state that it makes. So A has the same value there, whatever kind of formula it is, and
+   holds there too.
 
 So every fact of `ever` holds at every moment before T, of the state at each event and the one just before it, and
 each claim of a way that a proof shows from them holds where the words put it.
@@ -83,25 +85,39 @@ proof would have to keep `K - k >= 0` through `k -> k + 1`. "For each N, at some
 motion, as k does pass every N. An event that does not leave its level ends M's life; no L1 link exists for it, as
 each shows that its event leaves its level.
 
-| Attack | What stops it |
-| --- | --- |
-| a `lasts` without the event that carries k | L2: it carries what jumps |
-| a `lasts` with another level, guard, order of guards, or step | L1: put in, they are not these |
-| a link whose stepped atom is put in for 2 k | L1: not one stepped atom alone |
-| a link that carries a stepped atom without stepping it | L1, or its own check |
-| a `lasts` with the event after a link that waits | L1 only at the start |
-| a link with a may-event | a link with an event is a `lasts` with this one |
-| an assumption of what jumps (B-1) | refused by the reader and the prover |
-| an assumption with `once` or `sure`; a way with a deadline or a first moment | refused |
-| `throughout` of what jumps; a `when` of what jumps | refused |
-| a level with a root in a stated `goes` | refused: no proof that it has a value |
-| `either`; `same_for_all` around it; two events; an event without `first` | refused |
+Each attack has a test on a file that the prover wrote, with the prover's own refusal taken away where it would not
+write it (G: `tests/test_goes_with_events.py`, F: `tests/test_events_forged.py`):
+
+| Attack | What stops it | Test |
+| --- | --- | --- |
+| a `lasts` without the event that carries k | L2: it carries what jumps | G `..._a_link_without_the_event_that_carries_what_jumps_is_refused` |
+| a `lasts` with another level | L1: put in, it is not this one | G `test_a_link_with_another_event_is_refused` |
+| a `lasts` with other guards, or guards in another order | L1: the guards are compared in order | F `test_b4_a_link_with_other_guards_is_refused` |
+| a `lasts` that does not step what jumps as here | L1: each case's steps | F `test_b5_...` |
+| a `lasts` that steps what does not jump here | L1: nothing else is stepped | F `test_b6_...` |
+| a link whose stepped atom is put in for k + y | L1: not one stepped atom alone | F `test_a_link_whose_stepped_unknown_is_put_in_for_a_formula_is_refused` |
+| a `lasts` with the event after a link that waits | L1 only at the start | G `test_a_link_with_the_event_is_taken_only_at_the_start` |
+| an assumption of what jumps (B-1) | refused by the reader and the prover | G `..._is_refused_by_the_second_checker` |
+| an assumption with `once` | refused | F `test_b15_an_assumption_that_waits_is_refused` |
+| a way with a first moment | refused | G `test_a_way_that_waits_for_its_first_moment_is_refused` |
+| `throughout` of what jumps | refused | G `test_what_holds_at_every_moment_names_nothing_that_jumps` |
+| a `when` of a way of what jumps | refused | F `test_b10_...` |
+| a level with no value whatever is true | refused: no proof that it has one | F `test_b11_...` |
+| `either` with an event | refused | F `test_b12_...` |
+| sides of `either_fixed` without the event | `_moves_alike` holds the event | F `test_b13_...` |
+| `same_for_all` around it | refused | G `test_numbers_the_same_for_all_are_not_around_a_goes_with_an_event` |
+| two events; an event without `first` | refused | G `test_a_goes_has_one_event_and_it_has_to_happen` |
+| a way's joined marked `sure` | never so with an event | F `test_b8_the_joined_of_a_way_with_an_event_is_not_sure` |
 
 ## The prover
 
 `goes(..., events=[...])` reads the event (`motions/goes_events.py`) and refuses what the checker refuses, in its own
-words. A way's joined (`joins.put_together(..., event=)`) takes a `lasts` with the event only before anything waits,
-and a theorem without it only if no formula put in for it names what the event steps.
+words: a premise at every point, a number that a motion defines, derivatives in the start, what is said of what jumps,
+and `same_for_all` around it (`language/theorems.py`). A way's joined (`joins._ask_event_link`) takes a `lasts` with
+the event only before anything waits, and with the level, the guards in order and each case's steps of what jumps as
+here, and nothing else stepped; and a theorem without an event only if no formula put in for it names what the event
+steps. A side of `either_fixed` has the same event (`goes._side`). Each of these was once written by the prover, which
+said ok, and refused only by the second checker (the code review's BL-1): each now has a test of the prover's words.
 
 ## Decided against
 

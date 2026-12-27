@@ -381,7 +381,7 @@ _READERS = {
     "rules_motion.py": 2,
     "same_for_all.py": 2,
     "statement_reader.py": 13,
-    "stretches.py": 8,
+    "stretches.py": 9,
     "words.py": 3,
 }
 """How many times each module of `certificates/` names the events of a statement or of a file.
@@ -396,6 +396,40 @@ def test_every_reader_of_events_is_listed() -> None:
         if count:
             found[module.name] = count
     assert found == _READERS
+
+
+_PROVER_READERS = {
+    "prover/__init__.py": 4,
+    "prover/core/placement.py": 1,
+    "prover/events.py": 4,
+    "prover/motion.py": 4,
+    "prover/motions/lasting.py": 2,
+    "prover/motions/stretch.py": 5,
+    "prover/witness/book.py": 3,
+    "prover/witness/motions.py": 3,
+    "prover/witness/paths.py": 3,
+    "prover/witness/statements.py": 2,
+    "motions/comebacks.py": 1,
+    "motions/goes.py": 1,
+    "motions/goes_events.py": 4,
+    "motions/joins.py": 5,
+    "language/theorems.py": 7,
+}
+"""How many times each module of the prover, of `motions/` and of `language/` names the events of
+what it shows or the unknowns that an event chooses for (the code review's n-1). The prover's
+`Jump` keeps the shared steps and the chosen ones apart, so each reader of `steps` has to read
+`chosen` too, or the cases: a new reader is looked at for that."""
+
+
+def test_every_reader_of_events_in_the_prover_is_listed() -> None:
+    root = Path(certificates.__file__).parents[1]
+    found = {}
+    for folder in ("prover", "motions", "language"):
+        for module in sorted((root / folder).rglob("*.py")):
+            count = len(re.findall(r"\.events\b|\.chosen\b", module.read_text()))
+            if count:
+                found[str(module.relative_to(root))] = count
+    assert found == _PROVER_READERS
 
 
 SAME_PICK = """

@@ -510,6 +510,8 @@ def _step(
     other = one.before[number]
     why = "a step that moves on stays by a lasts" if rule == "lasts" else "it arrives by lasts_for"
     _ask(other.rule == rule, why)
+    # One with an event follows a motion with jumps, which a method does not (ADR 144).
+    _ask(rule != "lasts_for" or not other.events, "a method arrives by a lasts_for without events")
     # Its claims are put in here and taken whole for `so_far` and the new place (ADR 126).
     _ask(
         not other.follows,
@@ -603,8 +605,6 @@ def _step(
         said = other.always[: len(other.start)] if other.so_when else other.always
     else:
         _ask(other.stretch is not None and other.sure, "it arrives by lasts_for")
-        # One with an event follows a motion with jumps, which a method does not (ADR 144).
-        _ask(not other.events, "a method arrives by a lasts_for without events")
         assert other.stretch is not None
         until = _add(placed.put(other.stretch[1]), by, -1)
         _ask(other.stretch[0] == tick and _vanishes(s.atoms, until), "it lasts for another time")

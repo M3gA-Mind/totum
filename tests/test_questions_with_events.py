@@ -9,6 +9,7 @@ tried on a file that the prover wrote and that was then changed, and has to be r
 """
 
 import copy
+import functools
 import json
 from collections.abc import Callable
 from textwrap import dedent
@@ -22,12 +23,8 @@ from test_numbers_a_motion_defines import BALL
 from test_numbers_a_motion_defines import written as definition_written
 
 from totum import certificates
-from totum.certificates import driver
 from totum.certificates.statement_reader import _read_statement
-from totum.certificates.statements import Jump
-from totum.certificates.stretches import _check_lasts_for
 from totum.checking.checker import check
-from totum.motions.joins import _Told
 from totum.prover.motions import stretch
 from totum.prover.witness.book import Book
 
@@ -170,15 +167,23 @@ def changed(data: Data, name: str, change: Callable[[Data], None]) -> str:
     return why(data)
 
 
-@pytest.fixture(scope="module")
-def tick() -> Data:
-    return written(TICK)
+@functools.cache
+def _tick_file() -> str:
+    return json.dumps(written(TICK))
+
+
+def _tick() -> Data:
+    """The file of TICK, made once. It is built in each test, and not by a fixture, so that a
+    test fails, where it cannot be built, for the claim that it holds (the code review's MA-2)."""
+    found: Data = json.loads(_tick_file())
+    return found
 
 
 # --- What is printed. ---
 
 
-def test_a_count_that_never_stops_answers_the_question_no(tick: Data) -> None:
+def test_a_count_that_never_stops_answers_the_question_no() -> None:
+    tick = _tick()
     lines = said(tick)["is_the_count_bounded"]
     assert lines[3:6] == [
         "at the first moment after the start at which x - 1 >= 0, and at the first after each"
@@ -193,9 +198,8 @@ def test_a_count_that_never_stops_answers_the_question_no(tick: Data) -> None:
     )
 
 
-def test_how_long_a_motion_with_an_event_goes_on_says_that_its_events_do_not_pile_up(
-    tick: Data,
-) -> None:
+def test_how_long_a_motion_with_an_event_goes_on_says_that_its_events_do_not_pile_up() -> None:
+    tick = _tick()
     lines = said(tick)["it_goes_on_for_ever"]
     assert (
         "events pile up at no moment before c is h: k becomes k + 1 at each event, and is not"
@@ -206,11 +210,13 @@ def test_how_long_a_motion_with_an_event_goes_on_says_that_its_events_do_not_pil
     )
 
 
-def test_a_side_yes_says_the_same_event(tick: Data) -> None:
+def test_a_side_yes_says_the_same_event() -> None:
+    tick = _tick()
     assert said(tick)["is_it_at_most_one"][-1] == "answer: yes, all of it is so"
 
 
-def test_a_lasts_for_with_an_event_carries_it(tick: Data) -> None:
+def test_a_lasts_for_with_an_event_carries_it() -> None:
+    tick = _tick()
     """So that every reader of a `lasts_for` sees that it follows a motion with jumps (M-2)."""
     statement = _read_statement(tick["statements"][number_of(tick, "it_goes_on_for_ever")])
     assert statement.must is not None and len(statement.events) == 1
@@ -224,7 +230,9 @@ def _asked(statement: Data) -> Data:
     return found
 
 
-def test_a_side_yes_with_another_event_is_refused(tick: Data) -> None:
+def test_a_side_yes_with_another_event_is_refused() -> None:
+    tick = _tick()
+
     def other(statement: Data) -> None:
         _asked(statement)["events"][0]["first"] = [["-2", []], ["1", [[0, 1]]]]
 
@@ -233,7 +241,9 @@ def test_a_side_yes_with_another_event_is_refused(tick: Data) -> None:
     )
 
 
-def test_a_motion_from_the_point_with_another_event_is_refused(tick: Data) -> None:
+def test_a_motion_from_the_point_with_another_event_is_refused() -> None:
+    tick = _tick()
+
     def other(statement: Data) -> None:
         _asked(statement)["events"][0]["first"] = [["-2", []], ["1", [[0, 1]]]]
 
@@ -242,13 +252,17 @@ def test_a_motion_from_the_point_with_another_event_is_refused(tick: Data) -> No
     )
 
 
-def test_how_long_it_goes_on_is_told_of_the_motion_with_the_event(tick: Data) -> None:
-    """With F checked against the event, H is checked too: here H loses its event."""
-    data = copy.deepcopy(tick)
+def test_how_long_it_goes_on_without_its_event_does_not_show_its_box() -> None:
+    """Without the event, nothing keeps x at most 1: the proof of that face takes the level for
+    true in a flight, which a `lasts_for` with no event may not. H's event against the asked one
+    is `tests/test_events_forged.py::test_c3_how_long_it_goes_on_is_told_of_the_asked_event`."""
+    data = _tick()
     lasting = data["statements"][number_of(data, "it_goes_on_for_ever")]
     del lasting["events"]
-    problems = certificates.check(data).problems
-    assert problems, "it was accepted"
+    assert certificates.check(data).problems[:2] == [
+        "it_goes_on_for_ever: a proof assumes what it may not",
+        "is_the_count_bounded: the side of the question was refused",
+    ]
 
 
 def test_a_lasts_for_with_an_event_needs_a_counter(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -295,39 +309,56 @@ def test_a_point_on_the_level_is_refused() -> None:
 # --- Readers that follow a motion without its events refuse a `lasts_for` with one. ---
 
 
-def _mark_lasts_for_with_an_event(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Each `lasts_for` that is checked is then marked as one with an event, as a `lasts_for`
-    with an event is once read (`test_a_lasts_for_with_an_event_carries_it`)."""
-    kept = _check_lasts_for
-
-    def marked(s: Any, data: Any, before: Any) -> None:
-        kept(s, data, before)
-        [atom, *_] = sorted(s.rates)
-        s.events = [Jump(({atom: {}},))]
-        s.must = {((atom, 1),): 1}
-
-    monkeypatch.setattr(driver, "_check_lasts_for", marked)
+def _with_h_in_place_of(data: Data, name: str) -> Data:
+    """A copy of a file in which the `lasts_for` that a theorem shows is H of TICK, a real one with
+    an event, checked by itself: what cites it then cites a `lasts_for` with an event."""
+    data = copy.deepcopy(data)
+    tick = _tick()
+    h = tick["statements"][number_of(tick, "it_goes_on_for_ever")]
+    data["statements"][number_of(data, name)] = h
+    return data
 
 
-def test_a_method_does_not_arrive_by_a_lasts_for_with_an_event(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_a_method_does_not_arrive_by_a_lasts_for_with_an_event() -> None:
     data, _, _ = method_of(method_written(ran_a_method(DECAY + FOLLOWS)))
-    _mark_lasts_for_with_an_event(monkeypatch)
-    problems = certificates.check(data).problems
-    assert any(one.endswith("a method arrives by a lasts_for without events") for one in problems)
+    problems = certificates.check(_with_h_in_place_of(data, "it_gets_through_a_while")).problems
+    assert "it: a method arrives by a lasts_for without events" in problems
 
 
-def test_a_definition_does_not_cite_a_lasts_for_with_an_event(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_a_definition_does_not_cite_a_lasts_for_with_an_event() -> None:
     data = definition_written(BALL)
-    _mark_lasts_for_with_an_event(monkeypatch)
-    problems = certificates.check(data).problems
+    [name] = [
+        one["name"]
+        for one in data["theorems"]
+        for n in one["shows"]
+        if data["statements"][n]["rule"] == "lasts_for"
+    ][:1]
+    problems = certificates.check(_with_h_in_place_of(data, name)).problems
     assert any(
         one.endswith("`goes` cites a lasts_for of a motion without events") for one in problems
     )
 
 
-def test_a_part_of_a_way_knows_the_event() -> None:
-    assert "event" in _Told.__dataclass_fields__
+def test_a_question_that_needs_for_ever_is_not_answered_by_a_finite_time() -> None:
+    """E says that k passes every number, which only a motion that goes on for ever is shown to
+    do: H for the time 5 is not enough, though its event and counter are right."""
+    program = TICK.replace(
+        """    with given(h > 0):
+        return lasts_for(
+            h,
+            [(x, 1), (k, 0), (c, 1)],
+            clock=c,
+            box=[(x, 0, 1), (k, 0, h)],
+            at_end=[c >= h],""",
+        """    return lasts_for(
+            5,
+            [(x, 1), (k, 0), (c, 1)],
+            clock=c,
+            box=[(x, 0, 1), (k, 0, 5)],
+            at_end=[c >= 5],""",
+    )
+    assert program != TICK
+    assert problem(program) == (
+        "the other side needs a motion that goes on for ever: show how long it goes on with a "
+        "time of its own, given above zero"
+    )

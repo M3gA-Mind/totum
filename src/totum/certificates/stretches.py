@@ -54,13 +54,21 @@ def _is_closed_here(atoms: Sequence[Atom], of: Polynomial) -> bool:
     return all(atoms[atom].kind == "unknown" for atom in _atoms_in(of))
 
 
-def _ask_a_counter(s: Statement) -> None:
+def _ask_a_counter(s: Statement, clock: int) -> None:
     """A `lasts_for` with an event has a counter (ADR 144): an unknown with the rate 0 that each
     case of the event steps to itself plus 1. The box bounds it, as it bounds every unknown that
     moves but the clock, so the events come at most so many times before the clock is h, and
-    cannot pile up before then."""
+    cannot pile up before then. Nor does the event step the clock, which is the time since the
+    start: a clock that jumps may never be h, and "at that moment" would say nothing."""
+    _ask(
+        len(s.events) == 1 and s.must is not None,
+        "a lasts_for has at most one event, and one that has to happen",
+    )
     [jump] = s.events
-    _ask(s.must is not None, "a lasts_for with an event has one that has to happen")
+    _ask(
+        all(clock not in case for case in jump.cases),
+        "a lasts_for with an event does not step its clock: the clock is the time since the start",
+    )
     counters = [
         atom
         for atom, rate in s.rates.items()
@@ -164,7 +172,7 @@ def _check_lasts_for(s: Statement, data: Json, before: Sequence[Statement]) -> N
     # With an event (ADR 144), the `lasts` has it, and so does this statement, by its reading, so
     # that every reader of a `lasts_for` sees that it follows a motion with jumps.
     if s.events:
-        _ask_a_counter(s)
+        _ask_a_counter(s, clock)
     invariant = replace(
         s,
         rule="lasts",

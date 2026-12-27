@@ -27,6 +27,14 @@ def _stepped(s: Statement) -> set[int]:
     return {atom for jump in s.events for atom in jump.moved()}
 
 
+_NO_VALUE = (
+    "in `goes`, the level of an event, its change and each guard have a value whatever is true, as "
+    "a polynomial of unknowns does, so far"
+)
+"""Why a level or a guard that may have no value is refused: an open `goes`, or what a question
+asks, has no proof that it has one (ADR 143, the review's M-4)."""
+
+
 def _ask_goes_event(s: Statement) -> None:
     """What a `goes` with an event says has to mean something, shown or open.
 
@@ -57,15 +65,19 @@ def _ask_goes_event(s: Statement) -> None:
     stepped = jump.moved()
     _ask(stepped <= s.rates.keys(), "only what has a rate jumps at an event")
     guards = [of for _, of in jump.guards]
+    _ask(
+        all(
+            _has_a_value(s.atoms, atom, s.values)
+            for one in (level, *guards)
+            for atom in _atoms_in(one)
+        ),
+        _NO_VALUE,
+    )
     _ask_held_still(s.atoms, s.rates, level, *guards)
     needed: set[int] = set()
     change = _change(s.atoms, level, s.rates, needed)
-    valued = {atom for one in (level, change, *guards) for atom in _atoms_in(one)} | needed
-    _ask(
-        all(_has_a_value(s.atoms, atom, s.values) for atom in valued),
-        "in `goes`, the level of an event, its change and each guard have a value whatever is "
-        "true, as a polynomial of unknowns does, so far",
-    )
+    valued = {atom for atom in _atoms_in(change)} | needed
+    _ask(all(_has_a_value(s.atoms, atom, s.values) for atom in valued), _NO_VALUE)
     _ask(
         _unknowns_and_wholes(s.atoms, level, change, *guards) <= s.fixed | s.rates.keys(),
         "an unknown in the level of an event, its change or a guard has a rate or is fixed",

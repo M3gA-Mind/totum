@@ -359,6 +359,19 @@ keeps_up = ending("the count keeps up with the clock", says(always=[k + 2 - c >=
 
 
 @theorem
+def counting():
+    """The count and the clock: k + 1 + x - c never falls, and x is at most 1 in each flight."""
+    return lasts(
+        [(x, 1), (k, 0), (c, 1)],
+        always=[],
+        never_falls=[k >= 0, k + 1 + x - c >= 0],
+        events=[tick],
+        so=[x <= 1],
+        example=[x == 0, k == 0, c == 0],
+    )
+
+
+@theorem
 def it_keeps_up():
     return goes(
         [(x, 1), (k, 0), (c, 1)],
@@ -369,8 +382,8 @@ def it_keeps_up():
     )
 ```
 
-Here `counting` is a `lasts` with the same event that shows `k + 1 + x - c >= 0` and `x <= 1`. The words say which
-state counts at an event, and that a pile of events ends the motion:
+`counting` is a `lasts` with the same event. The words of `it_keeps_up` say which values count at an event, and that
+a pile of events ends the motion:
 
 ```text
 at the first moment after the start at which x - 1 >= 0, and at the first after each event, an event happens, and at no other: x becomes 0, k becomes k + 1
@@ -393,9 +406,10 @@ What a [question](#questions-about-how-a-motion-goes) asks may have an event
 ([ADR 144](../adr/0144-questions-with-events.md)). The side yes says the same event. The side no's F has it, and H is
 a `lasts_for` with it, `lasts_for(h, rates, clock=c, box=..., at_end=..., events=[tick])`. One unknown of H counts the
 events: its rate is 0 and each case of the event makes it one more, as k above. The box bounds it, so the events come
-at most so many times before the clock is h, and do not pile up before then. H prints "events pile up at no moment before
-c is h: k becomes k + 1 at each event, and is not above a number until then". "Is the count bounded?" is then answered no by a motion
-that ticks for ever: F shows "for each K, at some moment k - K > 0" by `counting` and a `hits` of the clock.
+at most so many times before the clock is h, and do not pile up before then. H prints "events pile up at no moment
+before c is h: k becomes k + 1 at each event, and is not above a number until then". The event does not step H's
+clock. "Is the count bounded?" is then answered no by a motion that ticks for ever: F shows "for each K, at some
+moment k - K > 0" by `counting` and a `hits` of the clock.
 
 ## Limits
 

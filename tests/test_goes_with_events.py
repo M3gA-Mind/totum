@@ -507,8 +507,9 @@ def chosen():
 def test_the_page_shows_what_the_checker_prints(tick: Data) -> None:
     page = (Path(__file__).parents[1] / "docs/specs/goes.md").read_text(encoding="utf-8")
     part = page.split("## A motion with an event", 1)[1].split("\n### ", 1)[0]
+    [program] = re.findall(r"^```python\n(.*?)^```", part, re.M | re.S)
     [shown] = re.findall(r"^```text\n(.*?)^```", part, re.M | re.S)
-    lines = said(tick)["it_keeps_up"]
+    lines = said(written(program))["it_keeps_up"]
     assert all(line in lines for line in shown.splitlines())
 
 
