@@ -327,13 +327,21 @@ def _ask_its_past(s: Statement) -> None:
     """What a "goes" with a past does not take, so far (ADR 141).
 
     No premise at every point, and no derivative in the start, which is read into `in_start`
-    from `tangent` as from `in_start`: so this asks the statement, not the file. And no field in
+    from `tangent` as from `in_start`: so this asks the statement, not the file. No event (ADR
+    143), whose steps the past would have to undo. And no field in
     what is said of the past. Each reader of those would have to read the past too, and no text
     needs them. A number that a motion defines in the past is refused where ADR 126 asks it
     (`follows._without_held` leaves the past in), and in the rates as there.
     """
     _ask(not s.everywhere, "a motion with a past takes no premise at every point, so far")
     _ask(s.in_start is None, "a motion with a past has no derivatives in the start, so far")
+    # The event is the first moment after the start at which its level is reached (ADR 143), and
+    # no reader of the past says what the motion run back does there.
+    _ask(
+        not s.events,
+        "a motion with a past has no event, so far: its event comes at the first moment after the "
+        "start, and the past would need each of its steps undone",
+    )
     said = [of for one in s.past for part in one.says for _, of in _part_claims(part)]
     _ask(
         all(s.atoms[atom].jet is None for atom in _reachable(s.atoms, *said)),

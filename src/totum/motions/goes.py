@@ -444,6 +444,9 @@ def goes(
     past = [_assumption(one, "before") for one in _listed(before, "before", "parts of the past")]
     _ask_its_past(past, tangent)
     jump = _event_of_goes(events, changing, nature, assumed, endings, tangent, begun)
+    if past and jump is not None:
+        # As `certificates/endings._ask_its_past` refuses it (ADR 141, 143).
+        raise ChemError(_NO_EVENT_WITH_A_PAST)
     if not isinstance(exact, bool):
         raise ChemError(f"`exact` is True or False, and not {exact!r}")
     numbers = {n for one in endings for part in one.parts for n in part.for_each}
@@ -578,6 +581,14 @@ def _ask_unbounded(numbers: Sequence[int]) -> None:
                 f"{name.text} has a bound of its own, so it is not any number. A number of a way, "
                 "an assumption, or a split is made without one"
             )
+
+
+_NO_EVENT_WITH_A_PAST = (
+    "a motion with a past has no event, so far: its event comes at the first moment after the "
+    "start, and the past would need each of its steps undone"
+)
+"""Why `before` and `events` are not said together (ADR 143): the event is the first moment after
+the start at which its level is reached, and nothing says what the motion run back does there."""
 
 
 def _ask_its_past(past: Sequence[Ending], tangent: InStartShown | None) -> None:

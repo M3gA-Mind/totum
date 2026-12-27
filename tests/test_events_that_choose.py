@@ -369,6 +369,7 @@ def test_a_case_whose_guard_is_needed_but_missing_is_not_shown() -> None:
 # --- Every reader of an event is one of these. ---
 
 _READERS = {
+    "endings.py": 1,
     "events_in_goes.py": 7,
     "follow_steps.py": 1,
     "lets.py": 1,

@@ -640,6 +640,62 @@ def test_a_motion_with_a_past_takes_no_premise() -> None:
     assert why(data) == "a motion with a past takes no premise at every point, so far"
 
 
+# A count that an event makes one more each time x gets to 1 (ADR 143), with a past of its own.
+WITH_AN_EVENT = """
+x, k, c, N = unknown("x"), unknown("k"), unknown("c"), unknown("N")
+tick = event([(x, 0), (k, k + 1)], first=x - 1 >= 0)
+rates = [(x, 1), (k, 0), (c, 1)]
+back = says(once=[-c - N > 0], for_each=[N], sure=True)
+keeps_up = ending("the count keeps up with the clock", says(always=[k + 2 - c >= 0]))
+
+
+@theorem
+def counting():
+    return lasts(
+        rates, always=[], never_falls=[k >= 0, k + 1 + x - c >= 0], events=[tick], so=[x <= 1],
+        example=[x == 0, k == 0, c == 0],
+    )
+
+
+@theorem
+def it():
+    return goes(rates, [x == 0, k == 0, c == 0], [keeps_up], events=[tick], before=[back],
+                by=answers(keeps_up, [counting]))
+
+
+@theorem
+def does_it_keep_up():
+    with stated("asked of every such count with a past"):
+        return whether(lambda by: goes(rates, [x == 0, k == 0, c == 0], [keeps_up],
+                                       events=[tick], before=[back], by=by))
+"""
+
+NO_EVENT = (
+    "a motion with a past has no event, so far: its event comes at the first moment after the "
+    "start, and the past would need each of its steps undone"
+)
+
+
+def test_a_motion_with_a_past_has_no_event() -> None:
+    """ADR 143 and 141 combined: neither the words nor a reader of the past says what an event
+    does before the start, so the prover and the second checker refuse the two together."""
+    assert refused(WITH_AN_EVENT) == NO_EVENT
+    asked = (
+        WITH_AN_EVENT.split("\n\n@theorem\ndef it():")[0]
+        + WITH_AN_EVENT.split("by=answers(keeps_up, [counting]))\n")[1]
+    )
+    assert refused(asked) == NO_EVENT
+    # The files of the same motions without a past, each given one by hand.
+    data = written(WITH_AN_EVENT.replace(" before=[back],", ""))
+    told = statement(data)
+    told["before"] = [past_part(told)]
+    assert why(data) == NO_EVENT
+    data = written(WITH_AN_EVENT.replace(" before=[back],", ""))
+    told = statement(data, "does_it_keep_up")
+    told["asked"]["before"] = [past_part(told)]
+    assert why(data) == NO_EVENT
+
+
 def test_what_was_before_the_start_names_no_field() -> None:
     program = (
         dedent("""

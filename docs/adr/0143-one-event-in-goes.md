@@ -135,5 +135,5 @@ said ok, and refused only by the second checker (the code review's BL-1): each n
 - Ways with deadlines, first moments or chains, and assumptions that wait, with an event.
 - An event in `tells`, `either` across jumps, derivatives in the start with an event, `same_for_all` around it.
 - A guard or level with roots or divisions.
-- With W5-Q3's motions with a past (`before=`, on another branch): the event is "the first moment after the start",
-  and a past would need each step undone. When the two meet, `before=` with `events=` is refused.
+- With ADR 141's motions with a past (`before=`): the event is "the first moment after the start", and a past would
+  need each step undone. Both checkers refuse `before=` with `events=`: "a motion with a past has no event, so far".

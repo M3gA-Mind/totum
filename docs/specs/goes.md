@@ -435,4 +435,5 @@ moment k - K > 0" by `counting` and a `hits` of the clock.
   no `throughout` with `==` or `!=`; no premise, field or derivative in the start; and no number that a motion defines
   in `given`, `start` or `throughout`, so far.
 - A motion with a past ([above](#a-motion-with-a-past)) gives a proof nothing from its past: no rule carries a claim
-  of the past, or a limit at minus infinity, to the start, and a question about it has no answer no, so far.
+  of the past, or a limit at minus infinity, to the start, and a question about it has no answer no, so far. It has no
+  event: the event comes at the first moment after the start, and the past would need each of its steps undone.

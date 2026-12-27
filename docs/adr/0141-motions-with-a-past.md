@@ -142,6 +142,9 @@ is.
   proof of it can check while no proof reads the past: no answer can be accepted on either side yet.
 - A split by the whole past of a claim. A deadline for a `sure` part of the past. A past in `tells`.
 - A premise, derivatives in the start, and a field or a number that a motion defines in the past.
+- An event (ADR 143). The event is the first moment after the start at which its level is reached, and a past would
+  need each of its steps undone. With the two on one branch, both checkers refuse `before=` with `events=`: "a motion
+  with a past has no event, so far".
 - A number shared by the past and the future, as in "the outgoing energy is the incoming one, L". With L a fixed
   number this is already sayable.
 - Objects at infinity: the phase of a passage, the map from incoming data to outgoing data, McGehee's boundary.
