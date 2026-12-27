@@ -37,7 +37,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`matter`](matter.totum.py) | Moles, molar masses, particle counts, and the laws of definite and multiple proportions. |
 | [`metal_complexes`](metal_complexes.totum.py) | How point-charge ligands split the d orbitals, and what that says about colour, spin, magnetism, 18-electron counts and hydration energies. |
 | [`molecular_grids`](molecular_grids.totum.py) | Points all over a molecule, so that sums can stand in for integrals that have no formula. |
-| [`molecular_orbitals`](molecular_orbitals.totum.py) | Molecules from the Schroedinger equation: orbitals shared by several nuclei (hydrogen, water, nitrogen, oxygen, methane). |
+| [`molecular_orbitals`](molecular_orbitals.totum.py) | Molecules from the Schroedinger equation: orbitals shared by several nuclei (hydrogen, water, nitrogen, oxygen, methane). The Jahn-Teller theorem: a degenerate pair of states bends the molecule away from its symmetric shape, by F² / (2 K). |
 | [`molecule_vibrations`](molecule_vibrations.totum.py) | How whole molecules swing: the three ways of water, from electrons alone, and compared with nuclei that are followed in time. |
 | [`molecular_spectra`](molecular_spectra.totum.py) | CO, HCl, and DCl turn and swing at the measured microwave lines and constants, with the selection rules, branches, Raman shifts, isotope scaling, Morse break, and chemical shift that follow. Fermi resonance: two close levels of one symmetry mix and repel, as carbon dioxide's 1285 and 1388 lines do. |
 | [`molecules`](molecules.totum.py) | Atoms joined by bonds: the octet rule, shape, and heat of reaction from bond strengths. |
