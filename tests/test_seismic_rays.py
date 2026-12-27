@@ -30,3 +30,18 @@ def test_the_inversion_reads_a_steeper_gradient_from_its_own_travel_times() -> N
     assert not rays.wiechert_herglotz_inversion(quantity("50 km"), ray, v0, g)
     with pytest.raises(ChemError, match="never leaves the surface"):
         rays.wiechert_herglotz_depth(1 / quantity("5 km/s"), v0, g)
+
+
+def test_attenuation_takes_more_from_high_frequencies_and_refuses_an_empty_ray() -> None:
+    rays = use("seismic_rays")
+    legs = [(quantity("50 km"), quantity("5 km/s"), 250)]
+    t_star = rays.attenuation_time(legs)
+    assert t_star == quantity("0.04 s")
+    low = rays.amplitude_left(quantity("1 Hz"), t_star)
+    high = rays.amplitude_left(quantity("5 Hz"), t_star)
+    assert high < low < 1
+    assert rays.seismic_attenuation(high, quantity("5 Hz"), legs)
+    with pytest.raises(ChemError, match="at least one leg"):
+        rays.attenuation_time([])
+    with pytest.raises(ChemError, match="quality factor"):
+        rays.attenuation_time([(quantity("50 km"), quantity("5 km/s"), -1)])

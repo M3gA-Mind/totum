@@ -257,3 +257,127 @@ def the_travel_times_alone_give_back_the_speed_at_depth():
         and law.applies(quantity("150 km"), ray, v0, g)
         and not law.applies(quantity("150 km"), ray, v0, -g)
     )
+
+
+# How rock takes the energy out of a wave: the quality factor Q and the attenuation time t*.
+_ATTENUATION = (
+    "Wang, Chen, Hao and Tong, A novel fast sweeping method for computing the attenuation"
+    " operator t* in absorbing media, arXiv:2504.12669 (2025), doi:10.48550/arXiv.2504.12669,"
+    " eq. 2 and the decay e^(-omega t* / 2) of section 1; Q as 2 pi times the energy stored over"
+    " the energy lost in a cycle, from Wikipedia, Q factor,"
+    " https://en.wikipedia.org/wiki/Q_factor, read on 2026-12-28"
+)
+_PLAIN = (quantity("1 m") / quantity("1 m")).dimension
+
+
+def _quality(q):
+    """Refuse a Q that is not a plain number above zero."""
+    plain = isinstance(q, int | type(exact(1))) or getattr(q, "dimension", None) == _PLAIN
+    if isinstance(q, bool) or not plain or not q > 0:
+        raise ChemError(f"a quality factor is a plain number above zero: it is {q!r}")
+
+
+def attenuation_time(legs):
+    """t* = sum of length / (v Q) over the legs of a ray: each a (length, speed, Q) (eq. 2).
+
+    It is the travel time with each part divided by its own Q, so rock of low Q counts more.
+    """
+    if not legs:
+        raise ChemError("a ray needs at least one leg")
+    total = 0 * quantity("1 s")
+    for length, speed, quality in legs:
+        _need(length=length, speed=speed)
+        _quality(quality)
+        total = total + length / (speed * quality)
+    return total
+
+
+def amplitude_left(frequency, t_star):
+    """A / A0 = exp(-pi f t*): how much of a wave of frequency f is left after t*."""
+    _need(frequency=frequency, attenuation_time=t_star)
+    return exp(-pi * frequency * t_star)
+
+
+def _a_ray_through_rock(left, frequency, legs):
+    """The frequency is above zero, the ray has at least one leg, each with a length and a speed
+    above zero and a Q that is a plain number above zero, and what is left is a plain number."""
+    try:
+        attenuation_time(legs)
+        _need(frequency=frequency)
+    except ChemError, TypeError, ValueError:
+        return False
+    return not isinstance(left, bool) and getattr(left * 1, "dimension", _PLAIN) == _PLAIN
+
+
+@law(when=_a_ray_through_rock, source=_ATTENUATION)
+def seismic_attenuation(left, frequency, legs):
+    """A wave keeps exp(-pi f t*) of its amplitude, with t* the sum of length / (v Q) on its path.
+
+    The frequency is above zero, the ray has at least one leg, each with a length and a speed
+    above zero and a Q that is a plain number above zero, and what is left is a plain number.
+    Q is 2 pi times the energy a wave holds over what it loses in a cycle, so after t / Q of
+    travel at frequency f, pi f t / Q is gone from the log of the amplitude: high frequencies
+    die first. This is loss inside the rock; spreading out and scattering are left out, and Q is
+    taken to be the same at every frequency.
+    """
+    return agrees(left, amplitude_left(frequency, attenuation_time(legs)))
+
+
+# Round numbers for crust and mantle, not measured ones.
+_CRUST_LEG = (quantity("100 km"), quantity("5 km/s"), 500)
+
+
+@theorem
+def in_one_rock_t_star_is_the_travel_time_over_q():
+    """100 km at 5 km/s with Q = 500 takes 20 s, and t* = 20 s / 500 = 0.04 s, exactly.
+
+    At 1 Hz 88% of the amplitude is left; at 10 Hz 28%, the tenth power of the 88%.
+    """
+    t_star = attenuation_time([_CRUST_LEG])
+    one = amplitude_left(quantity("1 Hz"), t_star)
+    ten = amplitude_left(quantity("10 Hz"), t_star)
+    return (
+        t_star == quantity("0.04 s")
+        and exact("0.88") < one < exact("0.89")
+        and exact("0.28") < ten < exact("0.29")
+        and agrees(ten, one**10)
+        and seismic_attenuation(one, quantity("1 Hz"), [_CRUST_LEG])
+        and not seismic_attenuation(one, quantity("10 Hz"), [_CRUST_LEG])
+    )
+
+
+@theorem
+def the_legs_of_a_ray_add_in_any_order():
+    """Crust then a mantle leg of 300 km at 8 km/s and Q = 150 gives t* = 0.04 + 0.25 s.
+
+    The softer mantle takes six times as much from the wave as the crust, in either order.
+    """
+    mantle = (quantity("300 km"), quantity("8 km/s"), 150)
+    down, up = attenuation_time([_CRUST_LEG, mantle]), attenuation_time([mantle, _CRUST_LEG])
+    return down == up == quantity("0.29 s") and attenuation_time([mantle]) == quantity("0.25 s")
+
+
+@theorem
+def a_cycle_takes_two_pi_over_q_of_the_energy():
+    """Over one cycle, 1 / f, the amplitude keeps exp(-pi / Q) and the energy exp(-2 pi / Q).
+
+    For Q = 500 the share of energy lost is within 1% of 2 pi / Q, as the definition of Q says.
+    """
+    f = quantity("2 Hz")
+    leg = (quantity("5 km/s") / f, quantity("5 km/s"), 500)
+    lost = 1 - amplitude_left(f, attenuation_time([leg])) ** 2
+    return abs(lost / (2 * pi / 500) - 1) < exact("0.01")
+
+
+@theorem
+def rays_without_rock_or_with_senseless_q_are_outside_attenuation():
+    """No legs, a Q of zero or with a unit, or a frequency of zero is refused."""
+    hz = quantity("1 Hz")
+    length, speed = _CRUST_LEG[0], _CRUST_LEG[1]
+    return (
+        not seismic_attenuation.applies(exact("0.5"), hz, [])
+        and not seismic_attenuation.applies(exact("0.5"), hz, [(length, speed, 0)])
+        and not seismic_attenuation.applies(exact("0.5"), hz, [(length, speed, hz)])
+        and not seismic_attenuation.applies(exact("0.5"), 0 * hz, [_CRUST_LEG])
+        and not seismic_attenuation.applies(exact("0.5"), hz, [(length, speed, True)])
+    )
