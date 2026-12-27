@@ -7,6 +7,8 @@ where the speed of sound, the gap between two kinds of atoms, the heat capacity 
 springs; sums over their waves and a bond that is not symmetric are held against the formulas.
 """
 
+from math import isqrt
+
 from totum.numbers.units import middle
 
 use("sources")
@@ -1270,7 +1272,12 @@ _rate_squared, _second = quantity("1 s^-2"), quantity("1 s")
 
 def _a_positive(value, unit):
     """Whether a value is a quantity of the kind of `unit`, above zero. It never raises."""
-    return isinstance(value, Quantity) and value.dimension == unit.dimension and value > 0 * unit
+    try:
+        return (
+            isinstance(value, Quantity) and value.dimension == unit.dimension and value > 0 * unit
+        )
+    except ChemError:
+        return False  # The bounds cannot tell whether it is above zero.
 
 
 def phonon_band(on_site, coupling):
@@ -1284,30 +1291,54 @@ def phonon_band(on_site, coupling):
     return on_site, on_site + 4 * coupling
 
 
+def _first_harmonic(frequency, bound, strict=False):
+    """The least whole k from 1 with (k w)^2 at or above `bound`, or above it if `strict`.
+
+    It starts from the estimate sqrt(bound) / w and steps only to settle the last one or two.
+    """
+
+    def reaches(k):
+        square = (k * frequency) ** 2
+        return square > bound if strict else square >= bound
+
+    estimate = middle(bound / frequency**2)
+    estimate = estimate.value if isinstance(estimate, Quantity) else estimate
+    k = max(1, isqrt(max(0, int(estimate))))
+    while not reaches(k):
+        k += 1
+    while k > 1 and reaches(k - 1):
+        k -= 1
+    return k
+
+
 def resonant_harmonics(on_site, coupling, frequency):
     """The whole numbers k whose harmonic k w lands in the phonon band; none, for a breather."""
     low, high = phonon_band(on_site, coupling)
     _need("s^-1", frequency=frequency)
-    found, k = [], 1
-    while (k * frequency) ** 2 <= high:
-        if (k * frequency) ** 2 >= low:
-            found.append(k)
-        k += 1
-    return found
+    return list(range(_first_harmonic(frequency, low), _first_harmonic(frequency, high, True)))
+
+
+def _resonates(on_site, coupling, frequency):
+    """Whether some harmonic k w lands in the band, found without listing them all."""
+    low, high = phonon_band(on_site, coupling)
+    return (_first_harmonic(frequency, low) * frequency) ** 2 <= high
 
 
 def _a_breather(on_site, coupling, frequency, cosine):
     """v2, phi2 and the frequency are above zero, the cosine is from -1 to 1, and no harmonic
     k w lies in the phonon band."""
-    return (
-        _a_positive(on_site, _rate_squared)
-        and _a_positive(coupling, _rate_squared)
-        and _a_positive(frequency, 1 / _second)
-        and isinstance(cosine, int | type(exact(1)))
-        and not isinstance(cosine, bool)
-        and -1 <= cosine <= 1
-        and not resonant_harmonics(on_site, coupling, frequency)
-    )
+    try:
+        return (
+            _a_positive(on_site, _rate_squared)
+            and _a_positive(coupling, _rate_squared)
+            and _a_positive(frequency, 1 / _second)
+            and isinstance(cosine, int | type(exact(1)))
+            and not isinstance(cosine, bool)
+            and -1 <= cosine <= 1
+            and not _resonates(on_site, coupling, frequency)
+        )
+    except ChemError:
+        return False  # The bounds cannot settle where a harmonic falls.
 
 
 @law(when=_a_breather, source=_BREATHERS)
@@ -1325,13 +1356,10 @@ def breather_harmonics_miss_every_phonon(on_site, coupling, frequency, cosine):
     """
     low, high = phonon_band(on_site, coupling)
     wave = on_site + 2 * coupling * (1 - cosine)
-    # A harmonic above the top of the band is above every plane wave too.
-    k = 1
-    while (k * frequency) ** 2 <= high:
-        if (k * frequency) ** 2 == wave:
-            return False
-        k += 1
-    return low <= wave <= high
+    # Only the first harmonic at or above the bottom of the band could meet the wave: those
+    # below it are below the band, and any later one is higher still.
+    k = _first_harmonic(frequency, low)
+    return low <= wave <= high and (k * frequency) ** 2 != wave
 
 
 @theorem
