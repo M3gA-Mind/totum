@@ -422,6 +422,24 @@ def test_synchrotron_power_and_cooling_refuse_a_slow_or_fieldless_electron() -> 
     assert not radiating.synchrotron_cooling.applies(quantity("1 s"), True, field)
 
 
+def test_a_brighter_radio_source_loses_more_to_scattering_and_refuses_a_silent_one() -> None:
+    radiating = use("radiating_charges")
+    turnover = quantity("2 GHz")
+    dim, bright = (
+        radiating.compton_to_synchrotron(turnover, quantity(f"{t} K")) for t in (1e10, 1e11)
+    )
+    assert dim < bright < 1
+    assert radiating.brightness_temperature_limit(bright, turnover, quantity("1e11 K"))
+    temperature = radiating.brightness_temperature(quantity("1e-12 W m^-2 Hz^-1"), turnover)
+    assert agrees(
+        radiating.brightness_temperature(quantity("4e-12 W m^-2 Hz^-1"), turnover), 4 * temperature
+    )
+    with pytest.raises(ChemError, match="the frequency must be above zero"):
+        radiating.compton_to_synchrotron(0 * turnover, quantity("1e11 K"))
+    with pytest.raises(ChemError, match="temperature must be a quantity in K"):
+        radiating.compton_to_synchrotron(turnover, exact(10**11))
+
+
 def test_an_antenna_cut_into_pieces_longer_than_a_fifth_of_a_wavelength_is_refused() -> None:
     radiating = use("radiating_charges")
     with pytest.raises(ChemError, match="each piece must be at most a fifth of a wavelength"):

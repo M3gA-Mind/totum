@@ -1428,3 +1428,118 @@ def the_cosmic_background_matches_a_field_of_3_2_microgauss():
         and inverse_compton(loss, 1000, background, warm_photon)
         and not inverse_compton.applies(loss, 10**6, background, 2 * eV)
     )
+
+
+# A radio source that absorbs its own synchrotron light, and how bright it can be.
+_SELF_ABSORPTION = (
+    "Kellermann and Pauliny-Toth, The spectra of opaque radio sources, ApJ 155, L71 (1969),"
+    " doi:10.1086/180305, as quoted in Singal, Maximum brightness temperature of an incoherent"
+    " synchrotron source: inverse Compton limit - a misnomer, ApJ 703, L109 (2009),"
+    " doi:10.1088/0004-637X/703/2/L109, arXiv:0909.1925, eqs. 2, 8 and 16"
+)
+_k = _constants.boltzmann
+_GHZ = quantity("1 GHz")
+_KP_TEMPERATURE = sqrt(exact(10)) * quantity("1e11 K")  # 10^11.5 K, where the losses match
+
+
+def brightness_temperature(intensity, frequency):
+    """T_b = c^2 I / (2 k nu^2): the heat a black body would need to be this bright (eq. 2).
+
+    `intensity` is power per area, per hertz and per steradian (W m^-2 Hz^-1 sr^-1), and the
+    form is Rayleigh and Jeans', for h nu far below k T.
+    """
+    _in("W m^-2 Hz^-1", intensity=intensity)
+    _need(intensity=intensity, frequency=frequency)
+    return _c**2 * intensity / (2 * _k * frequency**2)
+
+
+def compton_to_synchrotron(frequency, temperature):
+    """P_c / P_s = x (1 + x), x = (nu_m / GHz) (T_m / 10^11.5 K)^5 (eq. 16).
+
+    The electrons that make a self-absorbed source's light scatter that light up again; the
+    1 is one scattering and x the second. Here nu_m is the turnover and T_m its brightness
+    temperature.
+    """
+    _in("Hz", frequency=frequency)
+    _in("K", temperature=temperature)
+    _need(frequency=frequency, temperature=temperature)
+    once = frequency / _GHZ * (temperature / _KP_TEMPERATURE) ** 5
+    return once * (1 + once)
+
+
+def _a_self_absorbed_source(ratio, frequency, temperature):
+    """The turnover frequency and the brightness temperature there are above zero, and the
+    ratio of losses is a plain number."""
+    try:
+        _in("Hz", frequency=frequency)
+        _in("K", temperature=temperature)
+    except ChemError:
+        return False
+    plain = isinstance(ratio, int | type(exact(1))) or (
+        isinstance(ratio, Quantity) and ratio.dimension == pi.dimension
+    )
+    return not isinstance(ratio, bool) and plain and _above_zero(frequency, temperature)
+
+
+@law(when=_a_self_absorbed_source, source=_SELF_ABSORPTION)
+def brightness_temperature_limit(ratio, frequency, temperature):
+    """A self-absorbed source loses x (1 + x) as much to inverse Compton as to synchrotron light.
+
+    The turnover frequency and the brightness temperature there are above zero, and the
+    ratio of losses is a plain number. Below its turnover nu_m the source is opaque to its own
+    light and its intensity rises as nu^(5/2) (eq. 8). The turnover fixes the field, which falls
+    as T_m^-2, so its energy density falls as T_m^-4 (eqs. 3 and 4), while the energy density
+    of the light grows with T_m: the ratio of the two losses, W_photons / W_field, goes as the
+    fifth power of T_m. It is 1 near 10^11.5 K at 1 GHz, and above 10^12 K the electrons cool
+    in a flash: no incoherent source stays brighter for long. An estimate, for a uniform
+    source; Singal argues the bound seen is set by equipartition rather than by the losses.
+    """
+    return agrees(ratio, compton_to_synchrotron(frequency, temperature))
+
+
+@theorem
+def rayleigh_and_jeans_put_the_peak_intensity_at_3_07e_37_t_nu_squared():
+    """In cgs units I_m = 2 k T_m nu_m^2 / c^2 = 3.07e-37 T_m nu_m^2 erg s^-1 cm^-2 Hz^-1 sr^-1.
+
+    So a source of 3.07e-11 W m^-2 Hz^-1 sr^-1 at 1 GHz is at 1e11 K, to 0.1%.
+    """
+    cgs = quantity("1e-7 J s^-1 cm^-2 Hz^-1") / (quantity("1 K") * quantity("1 Hz") ** 2)
+    coefficient = 2 * _k / _c**2 / cgs
+    hot = brightness_temperature(quantity("3.07e-11 W m^-2 Hz^-1"), _GHZ)
+    return exact("3.07e-37") < coefficient < exact("3.08e-37") and abs(
+        hot / quantity("1e11 K") - 1
+    ) < exact("0.001")
+
+
+@theorem
+def at_one_gigahertz_the_losses_match_just_under_3e11_kelvin():
+    """x (1 + x) = 1 at x = 0.618, so T_m = 10^11.5 K times 0.618^(1/5) = 2.87e11 K at 1 GHz.
+
+    At 1e12 K, x = 10^2.5 and the electrons lose 1e5 times more to scattering than to
+    synchrotron light; at 1e11 K only a third of a percent.
+    """
+    below, above = quantity("2.86e11 K"), quantity("2.88e11 K")
+    return (
+        compton_to_synchrotron(_GHZ, below) < 1 < compton_to_synchrotron(_GHZ, above)
+        and compton_to_synchrotron(_GHZ, quantity("1e12 K")) > 10**5
+        and exact("0.003") < compton_to_synchrotron(_GHZ, quantity("1e11 K")) < exact("0.004")
+    )
+
+
+@theorem
+def twice_the_brightness_is_thirty_two_times_the_scattering():
+    """Far below the limit the second scattering is small, and doubling T_m multiplies x by 32.
+
+    At one temperature x grows evenly with the turnover frequency: five times at 5 GHz.
+    """
+    cool = quantity("1e10 K")
+    once = _GHZ / _GHZ * (cool / _KP_TEMPERATURE) ** 5
+    doubled = compton_to_synchrotron(_GHZ, 2 * cool)
+    return (
+        abs(doubled / (32 * once) - 1) < exact("0.001")
+        and agrees(5 * _GHZ / _GHZ * (cool / _KP_TEMPERATURE) ** 5, 5 * once)
+        and compton_to_synchrotron(5 * _GHZ, cool) > 5 * compton_to_synchrotron(_GHZ, cool)
+        and brightness_temperature_limit(compton_to_synchrotron(_GHZ, cool), _GHZ, cool)
+        and not brightness_temperature_limit.applies(exact(1), 0 * _GHZ, cool)
+        and not brightness_temperature_limit.applies(quantity("1 K"), _GHZ, cool)
+    )
