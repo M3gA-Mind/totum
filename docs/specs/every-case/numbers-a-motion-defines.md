@@ -270,6 +270,11 @@ formulas of the motion's unknowns, their derivatives and the arguments. See
 [names inside a definition](../language/claims.md#names-inside-a-definition) and
 [ADR 136](../../adr/0136-names-inside-a-definition.md).
 
+## The least or greatest over a window
+
+With `at_time`, `least={"m": f}` or `greatest=` names the least or greatest of a formula over every moment from the
+start to that time, as `low.bound("m")(u, t)`: see [the least or greatest over a window](least-over-a-window.md).
+
 ## Not done
 
 `leaving` for a motion that starts on its level, a number of the motion's own future that keeps its value without

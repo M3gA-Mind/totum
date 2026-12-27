@@ -317,6 +317,8 @@ and fields of the statement (ADR [146](../adr/0146-fields-inside-a-definition.md
 [119](../adr/0119-numbers-a-motion-defines.md), [120](../adr/0120-numbers-a-motion-defines-in-rates.md),
 [126](../adr/0126-numbers-a-motion-defines-in-claims.md), [134](../adr/0134-definitions-whose-rates-divide.md),
 [136](../adr/0136-names-inside-a-definition.md) and [137](../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md).
+With `at_time`, `least={"m": f}` (or `greatest=`) names the least of f over the window up to that time, shown by
+`over_window` and `in_window`: see [the least or greatest over a window](every-case/least-over-a-window.md).
 
 ## Changing metric coordinates
 

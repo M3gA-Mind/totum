@@ -263,6 +263,18 @@ that divide by its unknowns, built where they have a value
 - A rate such as `sqrt(1 + x**2)` is refused unless one over the root is in the rates too, and the faces of a box are
   polynomials in what is fixed.
 
+## The least or greatest over a window
+
+[The least or greatest of a formula over a window](../every-case/least-over-a-window.md) of a motion that defines
+numbers is a number of its arguments ([ADR 148](../../adr/0148-the-least-or-greatest-over-a-window.md)).
+
+- Only with `at_time`: no window up to the first moment of an `until`, between events, or of a whole life.
+- Only in what `show` claims, also inside `same_for_all`: in no rule of a motion, rate, `given`, `when` or template
+  of `partials_at_most`, and it has no rate, jet or derivative.
+- Only of a motion whose rates hold no number of another definition and no field, and only of its own unknowns.
+- Nothing says that a statement's own motion, from the definition's start, is on one side of it at each moment.
+- `over_window` cites a `lasts` alone (not a `joined`), with no events and no `when`.
+
 ## Bounds on pi
 
 A proof may use rational bounds below and above [the exact pi](numbers.md#exact-amplitudes), which the checker works
