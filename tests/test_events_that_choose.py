@@ -480,3 +480,35 @@ def test_the_page_shows_what_its_program_prints() -> None:
     [shown] = re.findall(r"^```text\n(.*?)^```", part, re.M | re.S)
     lines = said(written(program))["the_side_follows_the_sign"]
     assert all(line in lines for line in shown.splitlines())
+
+
+# --- With a definition whose rates hold another's numbers (ADR 145; review m2). ---
+
+NESTED_COUNT = """
+x, k, q, g = unknown("x"), unknown("k"), unknown("q"), unknown("g")
+tick = event([(x, 0), (k, choose([(g >= 0, k + 1)], otherwise=k + 2))], first=x - 1 >= 0,
+             example=[x == 1, k == 0, g == 1, a == 1, b == 1])
+
+
+@theorem
+def counts():
+    with given(b > 0):
+        return lasts([(x, 1), (k, 0), (q, drift.end(z)(a, b))], always=[k + 1 > 0],
+                     never_falls=[k >= 0], events=[tick],
+                     example=[x == 0, k == 0, q == 0, g == 1, a == 1, b == 1])
+"""
+
+
+def test_the_rates_of_a_motion_with_a_choosing_event_may_hold_a_nested_number() -> None:
+    """The rates of a `lasts` whose event chooses hold drift.z, whose own rates hold top.s: the
+    rates are read as wave 4 reads a defined number in them (ADR 120), and each case keeps k >= 0.
+    A claim that the event does not keep is refused."""
+    from test_definitions_inside_rates import DRIFT, TOP
+
+    lines = said(written(TOP + DRIFT + NESTED_COUNT))["counts"]
+    assert "q changes at the rate drift.z(a, b)" in lines
+    assert "the event's case 1, if g >= 0 just before it: k becomes k + 1" in lines
+    assert "the event's case 2, if no case before it is so: k becomes k + 2" in lines
+    assert lines[-1] == "so, from then on: k + 1 > 0 and k >= 0"
+    false = NESTED_COUNT.replace("never_falls=[k >= 0]", "never_falls=[k >= 0, -k >= 0]")
+    assert refused(TOP + DRIFT + false).startswith("'- k >= 0' is not kept by the event")

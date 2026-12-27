@@ -728,6 +728,42 @@ def test_a_motion_with_a_past_takes_no_premise_of_a_chosen_field(monkeypatch: An
     assert refused(CHOSEN_POLYNOMIAL) == message
 
 
+# A motion with a past whose rates hold a number of a definition that holds another's (ADR 145),
+# or a field (ADR 146), shown by a `lasts` of the same rates (review m1).
+HELD_IN_THE_RATES = """
+cc, N, zz = unknown("cc"), unknown("N"), unknown("zz")
+back = says(once=[-cc - N > 0], for_each=[N], sure=True)
+pos = ending("e", says(always=[b > 0]))
+
+
+@theorem
+def stays():
+    return lasts([(a, 0), (b, 0), (cc, 1), (zz, NUMBER)], always=[b > 0])
+
+
+@theorem
+def it():
+    return goes([(a, 0), (b, 0), (cc, 1), (zz, NUMBER)], [b > 0, cc == 0, zz == 0],
+                [pos], before=[back], by=answers(pos, [stays]))
+"""
+
+
+@pytest.mark.parametrize("held", ["nested", "a field"])
+def test_the_rates_of_a_motion_with_a_past_may_hold_a_held_definition(held: str) -> None:
+    """No proof reads the past, which only adds what is assumed: so the rates may hold such a
+    number, as they do without a past (ADR 137), and the words print it."""
+    from test_definitions_inside_rates import DRIFT, TOP
+    from test_fields_inside_a_definition import TURN
+
+    around, number = (
+        (TOP + DRIFT, "drift.end(z)(a, b)") if held == "nested" else (TURN, "turn.end(m)(a, b)")
+    )
+    lines = said(written(around + HELD_IN_THE_RATES.replace("NUMBER", number)))
+    printed = "drift.z(a, b)" if held == "nested" else "turn.m(a, b)"
+    assert f"zz changes at the rate {printed}" in lines
+    assert HEADER in lines and lines[-1] == "from the start on: b > 0"
+
+
 def test_what_was_before_the_start_names_no_field() -> None:
     program = (
         dedent("""
