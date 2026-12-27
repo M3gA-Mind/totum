@@ -7,6 +7,10 @@ temperature exponents. The quartic and sextic coefficients are held fixed.
 These are local models around the transition, with no universal temperature
 window. The polynomials omit spatial fluctuations and regular backgrounds.
 
+Quenched below the transition, the two ordered phases form domains that coarsen. A round domain
+shrinks by its curvature alone, R^2 = R(0)^2 - 2 (d - 1) D t (Allen and Cahn), and the domains
+grow as t^(1/2) when the order is not conserved and as t^(1/3) when it is (Bray 1994).
+
 Source: Daniel Arovas, Thermodynamics and Statistical Mechanics, section 7.5.
 https://phys.libretexts.org/Bookshelves/Thermodynamics_and_Statistical_Mechanics/Book%3A_Thermodynamics_and_Statistical_Mechanics_(Arovas)/07%3A_Mean_Field_Theory_of_Phase_Transitions/7.05%3A_Landau_Theory_of_Phase_Transitions
 """
@@ -540,4 +544,136 @@ def summing_out_the_middle_spin_squares_the_bond():
         and ising_decimation(*case)
         and not ising_pair_weight.applies(2, 1, -1, 3 / 2)
         and not ising_decimation.applies(2, 1, -1, 3 / 2)
+    )
+
+
+# Coarsening: quenched below Tc, the two ordered phases form domains that grow
+# with time, as the walls between them move to cut their area.
+_BRAY = (
+    "Bray, Theory of phase-ordering kinetics, Adv. Phys. 43, 357 (1994), "
+    "doi:10.1080/00018739400101505, arXiv:cond-mat/9501089, eqs. (16) and (18) and section 2.5"
+)
+
+
+def _whole_dimensions(dimensions):
+    """Refuse a number of dimensions that is not a whole number of 2 or more."""
+    _counting.no_truth_values(dimensions=dimensions)
+    if not (isinstance(dimensions, int) and dimensions >= 2):
+        raise ChemError(f"a domain wall needs 2 or more whole dimensions: not {dimensions}")
+
+
+def collapse_time(radius, mobility, dimensions):
+    """How long a round domain of a phase, in a sea of the other, takes to vanish:
+    R^2 / (2 (d - 1) D).
+
+    The wall moves in at a speed D K, with K = (d - 1) / R its curvature (Allen and Cahn), so
+    R dR/dt = -(d - 1) D.
+    """
+    _whole_dimensions(dimensions)
+    if not (radius > 0 * radius and mobility > 0 * mobility):
+        raise ChemError(f"the radius and the mobility must be above zero: {radius}, {mobility}")
+    return radius**2 / (2 * (dimensions - 1) * mobility)
+
+
+def shrunk_radius(radius, mobility, dimensions, time):
+    """The radius of the round domain after a time: sqrt(R^2 - 2 (d - 1) D t)."""
+    if not time < collapse_time(radius, mobility, dimensions):
+        raise ChemError(f"the domain is gone after {collapse_time(radius, mobility, dimensions)}")
+    return sqrt(radius**2 - 2 * (dimensions - 1) * mobility * time)
+
+
+def _a_shrinking_domain(left, radius, mobility, dimensions, time):
+    """The radius and the mobility are above zero, the space has 2 or more whole dimensions, and
+    the time is from zero up to before the domain is gone. The wall is thin beside the radius,
+    and the phases on its two sides are equally stable.
+    """
+    if not (
+        isinstance(dimensions, int)
+        and not isinstance(dimensions, bool)
+        and dimensions >= 2
+        and radius > 0 * radius
+        and mobility > 0 * mobility
+    ):
+        return False
+    return 0 * time <= time < collapse_time(radius, mobility, dimensions)
+
+
+@law(when=_a_shrinking_domain, source=_BRAY)
+def allen_cahn_collapse(left, radius, mobility, dimensions, time):
+    """A round domain with no field shrinks as R(t)^2 = R(0)^2 - 2 (d - 1) D t: driven by its
+    curvature alone, it loses area at a steady rate, whatever the shape of the double well.
+    """
+    return agrees(left, shrunk_radius(radius, mobility, dimensions, time))
+
+
+# The power with which the size of the domains grows, L ~ t^n, when the order
+# is not kept (model A, the curvature drives the walls) and when it is kept
+# (model B, matter must diffuse from small domains to large ones).
+GROWTH_POWERS = {"not conserved": exact("1/2"), "conserved": exact("1/3")}
+
+
+def _a_kind_of_order(power, kind):
+    """The order is a scalar that is either conserved or not, and the power is above zero."""
+    return kind in GROWTH_POWERS and power > 0
+
+
+@law(when=_a_kind_of_order, source=_BRAY)
+def coarsening_power(power, kind):
+    """Late after a quench, domains grow as t^(1/2) if the order is not conserved, and as
+    t^(1/3) if it is (Lifshitz, Slyozov and Wagner).
+
+    Approximate: these are the powers of the late, scaling stage, for a scalar order with short
+    range forces, and leave out the slow logarithms of some special cases.
+    """
+    return agrees(power, GROWTH_POWERS[kind])
+
+
+_SPOT = quantity("1 um")
+_D = quantity("1e-12 m^2/s")
+
+
+@theorem
+def a_round_domain_shrinks_by_its_curvature_alone():
+    """A circle of 1 um, with D = 1e-12 m^2/s, vanishes in 0.5 s; a sphere, twice as curved, in
+    0.25 s. At half of its time a domain has 1/sqrt(2) of its radius, not half.
+    """
+    circle, ball = collapse_time(_SPOT, _D, 2), collapse_time(_SPOT, _D, 3)
+    half = shrunk_radius(_SPOT, _D, 2, circle / 2)
+    return (
+        agrees(circle, quantity("0.5 s"))
+        and agrees(ball, circle / 2)
+        and agrees(half * sqrt(2), _SPOT)
+        and allen_cahn_collapse(half, _SPOT, _D, 2, circle / 2)
+        and not allen_cahn_collapse(_SPOT / 2, _SPOT, _D, 2, circle / 2)
+        and not allen_cahn_collapse.applies(_SPOT / 2, _SPOT, _D, 2, circle)
+    )
+
+
+@theorem
+def the_two_growth_laws_come_from_how_the_walls_are_driven():
+    """If the walls move as 1/L (curvature) then L dL/dt is fixed and L^2 grows as t. If they move
+    as 1/L^2 (a current down a gradient of 1/L) then L^2 dL/dt is fixed and L^3 grows as t. So
+    four times the time doubles the domains of model A, and eight times doubles those of B.
+    """
+    a, b = GROWTH_POWERS["not conserved"], GROWTH_POWERS["conserved"]
+    return (
+        1 / a == 2
+        and 1 / b == 3
+        and agrees(exp(a * log(4)), 2)
+        and agrees(exp(b * log(8)), 2)
+        and coarsening_power(exact("1/2"), "not conserved")
+        and coarsening_power(exact("1/3"), "conserved")
+        and not coarsening_power(exact("1/3"), "not conserved")
+    )
+
+
+@theorem
+def a_domain_needs_a_radius_a_mobility_and_a_plane_at_least():
+    """No radius, a line of one dimension, or an unknown kind of order is outside the laws."""
+    return (
+        allen_cahn_collapse.applies(_SPOT, _SPOT, _D, 3, quantity("0 s"))
+        and not allen_cahn_collapse.applies(_SPOT, 0 * _SPOT, _D, 3, quantity("0 s"))
+        and not allen_cahn_collapse.applies(_SPOT, _SPOT, _D, 1, quantity("0 s"))
+        and coarsening_power.applies(exact("1/2"), "conserved")
+        and not coarsening_power.applies(exact("1/2"), "glassy")
     )
