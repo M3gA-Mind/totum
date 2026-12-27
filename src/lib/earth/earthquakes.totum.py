@@ -156,3 +156,151 @@ def loosening_a_fault_brings_it_closer_to_slipping():
     closer = coulomb_stress_change(-exact("0.3") * bar, bar, friction)
     further = coulomb_stress_change(-exact("0.3") * bar, -bar, friction)
     return agrees(closer, exact("0.1") * bar) and agrees(further, -exact("0.7") * bar)
+
+
+# How many earthquakes: Gutenberg and Richter's count by size, and Omori and Utsu's decay of
+# the aftershocks.
+_SEISMICITY = (
+    "Nanjo, Izutsu, Orihara and Kamogawa, Changes in seismicity pattern due to the 2016 Kumamoto"
+    " earthquake sequence, Tectonophysics 822, 229175 (2022), doi:10.1016/j.tecto.2021.229175,"
+    " arXiv:2104.01598, sections 1 and 2; after Gutenberg and Richter (1944), Omori (1894) and"
+    " Utsu (1961)"
+)
+_day = quantity("1 day")
+_calculus_for_aftershocks = use("calculus")
+
+
+def gutenberg_richter_count(a_value, b_value, magnitude):
+    """N = 10^(a - b M): how many earthquakes reach magnitude M or more, for given a and b."""
+    _need_above_zero(**{"b-value": b_value})
+    return exp((a_value - b_value * magnitude) * log(10))
+
+
+def _a_catalogue(count, a_value, b_value, magnitude):
+    """The b-value is above zero and the count is not below zero.
+
+    The magnitudes must be at or above those the network records completely, or small shocks
+    go missing and the count falls short of the line.
+    """
+    try:
+        _need_above_zero(**{"b-value": b_value})
+        return not count < 0
+    except ChemError, TypeError:
+        return False
+
+
+@law(when=_a_catalogue, source=_SEISMICITY)
+def gutenberg_richter(count, a_value, b_value, magnitude):
+    """The earthquakes of magnitude M or more number 10^(a - b M): log10 N = a - b M.
+
+    b is close to 1 almost everywhere, so each unit of magnitude has about ten times fewer
+    earthquakes; a sets how active the region is. It is a law of counts in a catalogue, true
+    for a large enough sample above its magnitude of completeness, and says nothing of when.
+    """
+    return agrees(count, gutenberg_richter_count(a_value, b_value, magnitude))
+
+
+def _in_days(name, value):
+    if getattr(value, "dimension", None) != _day.dimension:
+        raise ChemError(f"the {name} must be a time")
+    return value / _day
+
+
+def omori_utsu_rate(k_value, c_value, p_value, time):
+    """lambda = k (c + t)^-p: aftershocks per day a time t after the mainshock, with c and t in
+    days and k the rate when c + t is one day."""
+    c, t = _in_days("c-value", c_value), _in_days("time", time)
+    _need_above_zero(**{"c-value": c, "p-value": p_value})
+    if t < 0:
+        raise ChemError("the time must not be before the mainshock")
+    return k_value * exp(-p_value * log(c + t))
+
+
+def omori_utsu_count(k_value, c_value, p_value, time):
+    """The aftershocks from the mainshock to t: the integral of k (c + t)^-p, in days.
+
+    It is k (c^(1-p) - (c + t)^(1-p)) / (p - 1), or k ln((c + t) / c) when p = 1.
+    """
+    c, t = _in_days("c-value", c_value), _in_days("time", time)
+    _need_above_zero(**{"c-value": c, "p-value": p_value})
+    per_day = k_value * _day
+    if p_value == 1:
+        return per_day * log((c + t) / c)
+    rise = 1 - p_value
+    return per_day * (exp(rise * log(c)) - exp(rise * log(c + t))) / (p_value - 1)
+
+
+def _an_aftershock_sequence(rate, k_value, c_value, p_value, time):
+    """The c-value and p-value are above zero, the times are times, and t is not before the shock.
+
+    The decay is that of one mainshock's aftershocks, above the catalogue's completeness, and
+    not of the background rate or of the aftershocks' own aftershocks.
+    """
+    try:
+        omori_utsu_rate(k_value, c_value, p_value, time)
+    except ChemError, TypeError:
+        return False
+    return True
+
+
+@law(when=_an_aftershock_sequence, source=_SEISMICITY)
+def omori_utsu(rate, k_value, c_value, p_value, time):
+    """A time t after a mainshock its aftershocks come at k (c + t)^-p per day.
+
+    p is near 1, so the rate falls almost as 1 / t; c, a fraction of a day, keeps it finite at
+    the start. Omori's original law is p = 1 and c = 0. The total from 0 to t grows without
+    end for p of 1 or less, slowly, as a logarithm when p = 1.
+    """
+    return agrees(rate, omori_utsu_rate(k_value, c_value, p_value, time))
+
+
+@theorem
+def each_unit_of_magnitude_has_ten_times_fewer_earthquakes_when_b_is_one():
+    """With a = 5 and b = 1 there are 100 shocks of magnitude 3 or more and 10 of 4 or more,
+    exactly. With b = 0.9 the step is 10^0.9 = 7.94. The count is the one the law asks for,
+    and the law refuses a b-value of 0."""
+    hundred, ten = gutenberg_richter_count(5, 1, 3), gutenberg_richter_count(5, 1, 4)
+    step = gutenberg_richter_count(5, exact("0.9"), 3) / gutenberg_richter_count(5, exact("0.9"), 4)
+    return (
+        agrees(hundred, 100)
+        and agrees(ten, 10)
+        and exact("7.94") < step < exact("7.95")
+        and gutenberg_richter(hundred, 5, 1, 3)
+        and not gutenberg_richter(ten, 5, 1, 3)
+        and not gutenberg_richter.applies(ten, 5, 0, 3)
+    )
+
+
+@theorem
+def a_hundred_aftershocks_a_day_add_up_to_555_in_ten_days():
+    """With k = 100 per day, c = 0.05 day and p = 1.1, the count to 10 days is 555 and to one day
+    354: most come in the first day. The count's slope is the rate at 1/2, 1 and 5 days, so it
+    is the rate added up. The rate at the start is 28.5 times that a day later. With p = 1 the count
+    to 10 days is 530, from the logarithm. The law refuses a time before the mainshock."""
+    k, c, p = quantity("100 day^-1"), quantity("0.05 day"), exact("1.1")
+    ten, one = omori_utsu_count(k, c, p, 10 * _day), omori_utsu_count(k, c, p, _day)
+    calc = _calculus_for_aftershocks
+
+    def count_in_days(days):
+        rest = calc.exponential((1 - p) * calc.logarithm(exact("0.05") + days))
+        return 100 * (exp((1 - p) * log(exact("0.05"))) - rest) / (p - 1)
+
+    # The count's slope is the rate, so the closed form is the rate added up.
+    per_day = quantity("1 day^-1")
+    slopes = all(
+        agrees(calc.slope(count_in_days, at) * per_day, omori_utsu_rate(k, c, p, at * _day))
+        for at in (exact("1/2"), exact(1), exact(5))
+    )
+    start = omori_utsu_rate(k, c, p, 0 * _day) / omori_utsu_rate(k, c, p, _day)
+    plain = omori_utsu_count(k, c, 1, 10 * _day)
+    rate = omori_utsu_rate(k, c, p, _day)
+    return (
+        555 < ten < 556
+        and 354 < one < 355
+        and slopes
+        and exact("28.4") < start < exact("28.6")
+        and 530 < plain < 531
+        and omori_utsu(rate, k, c, p, _day)
+        and not omori_utsu(2 * rate, k, c, p, _day)
+        and not omori_utsu.applies(rate, k, c, p, -_day)
+    )

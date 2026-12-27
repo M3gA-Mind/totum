@@ -21,3 +21,5 @@ separate question, and `rotating_flow.rossby_number` is how to judge it.
 | `unsaturated_air_cools_at_gravity_over_its_heat` | `greenhouse` | The heat a kilogram of the air carries per kelvin is above zero. |
 | `moment_magnitude` | `earthquakes` | The moment is above zero: something slipped. |
 | `circular_stress_drop` | `earthquakes` | The moment and the radius are above zero. |
+| `gutenberg_richter` | `earthquakes` | The b-value is above zero and the count is not below zero. |
+| `omori_utsu` | `earthquakes` | The c-value and p-value are above zero, the times are times, and t is not before the shock. |
