@@ -324,6 +324,25 @@ def test_oblique_collision_keeps_tangential_velocity_and_reverses_normal_approac
         mechanics.collision_velocities(kg, kg, b, a, normal, HALF)
 
 
+def test_each_bounce_flight_is_restitution_times_the_last_until_an_elastic_ball() -> None:
+    mechanics = use("mechanics")
+    speed, gravity = quantity("1 m/s"), quantity("1 m s^-2")
+    times = mechanics.flight_times(exact("4/5"), 5 * speed, 10 * gravity, 4)
+    assert times[1:] == tuple(exact("4/5") * t for t in times[:-1])
+    assert times[0] == exact("4/5") * quantity("1 s")
+    assert mechanics.repeated_impacts(exact("4/5"), 5 * speed, 10 * gravity, 4)
+    with pytest.raises(ChemError, match="up to \\(not including\\) 1"):
+        mechanics.flight_times(1, 5 * speed, 10 * gravity, 4)
+    with pytest.raises(ChemError, match="`count` must be a number"):
+        mechanics.flight_times(exact("4/5"), 5 * speed, 10 * gravity, True)
+    for unreadable in (None, "half"):
+        assert not mechanics.repeated_impacts.applies(unreadable, 5 * speed, 10 * gravity, 4)
+        with pytest.raises(ChemError, match="give restitution"):
+            mechanics.flight_times(unreadable, 5 * speed, 10 * gravity, 4)
+    uncertain = measured("10.0(1)", REFERENCE) * speed
+    assert mechanics.repeated_impacts(exact("1/2"), uncertain, 10 * gravity, 1)
+
+
 def test_rocket_burns_add_and_reverse_mass_change_is_refused() -> None:
     mechanics = use("mechanics")
     m, u = quantity("1 kg"), quantity("2 km/s")
