@@ -8,13 +8,16 @@ in the leading-order slow-roll equations, which drop the field's kinetic energy 
 Friedmann's equation and its acceleration in the field equation. The same parameters give
 what the sky shows: the tilt n_s - 1 = 2 eta - 6 epsilon of the curvature spectrum and the
 tensor-to-scalar ratio r = 16 epsilon, which Planck's n_s matches for this potential and its
-bound on r rules out.
+bound on r rules out. The height of the potential sets how strong the ripples are,
+A_s = V / (24 pi^2 epsilon), and Planck's A_s with its bound on r caps the energy of inflation.
 
 See David Tong, Cosmology, chapter 1, "Slow Roll Solutions".
 https://www.damtp.cam.ac.uk/user/tong/cosmo/cosmohtml/S1.html
 """
 
 _expansion = use("expansion")
+_constants = use("constants")
+use("sources")
 _SOURCE = "David Tong, Cosmology, chapter 1, Slow Roll Solutions"
 _field, _mass_squared, _energy = unknown("field"), unknown("mass_squared"), unknown("energy")
 _rate, _speed, _force = unknown("H"), unknown("field_speed"), unknown("potential_gradient")
@@ -283,4 +286,141 @@ def a_mass_term_alone_tilts_the_spectrum_right_but_makes_too_many_waves():
         and ratio > r_bound
         and ratio_50 > r_bound
         and not law.applies(scalar_tilt(1, 1), tensor_ratio(1), 1, 1)
+    )
+
+
+# How strong the ripples are, and how their strength runs with scale. Planck writes the curvature
+# spectrum as A_s (k / k*)^(n_s - 1) and that of gravitational waves as r A_s (k / k*)^n_t, about a
+# pivot k* = 0.05 per Mpc (Planck 2018 X, eqs. 3 and 5). In slow roll, with 3 H^2 = V,
+# Baumann's A_s = H^2 / (8 pi^2 epsilon) and A_t = 2 H^2 / pi^2 become the two below.
+_SPECTRA = (
+    "Baumann, TASI Lectures on Inflation, arXiv:0907.5424, eqs. 148, 152, 216, 222 and 225; "
+    "Planck 2018 results X, arXiv:1807.06211, eqs. 3, 5 and 32, doi:10.1051/0004-6361/201833887"
+)
+
+
+def scalar_amplitude(energy, epsilon):
+    """A_s = V / (24 pi^2 epsilon): the strength of the curvature ripples, in reduced Planck units,
+    from H^2 / (8 pi^2 epsilon) with 3 H^2 = V."""
+    return energy / (24 * pi**2 * epsilon)
+
+
+def tensor_amplitude(energy):
+    """A_t = 2 V / (3 pi^2): the strength of the gravitational waves, from 2 H^2 / pi^2 with
+    3 H^2 = V. It depends on the height of the potential alone."""
+    return 2 * energy / (3 * pi**2)
+
+
+def power_spectrum(amplitude, tilt, wavenumber, pivot):
+    """A (k / k*)^tilt: a spectrum that leans by `tilt` in log k, as A_s with n_s - 1 or r A_s
+    with n_t. It drops the running of the tilt, which Planck finds -0.0045(67), consistent with
+    zero."""
+    if not (wavenumber > 0 and pivot > 0):
+        raise ChemError(f"wavenumbers are above zero: {wavenumber} and {pivot}")
+    return amplitude * exp(tilt * log(wavenumber / pivot))
+
+
+def _a_slowly_rolling_hill(scalar, tensor, energy, epsilon):
+    """The potential is above zero, and epsilon above zero and below one. At epsilon = 1
+    inflation ends, and with V at zero there is nothing to ripple."""
+    return energy > 0 and 0 < epsilon < 1
+
+
+@law(when=_a_slowly_rolling_hill, source=_SPECTRA)
+def primordial_amplitudes(scalar, tensor, energy, epsilon):
+    """At first order in slow roll the curvature spectrum has strength V / (24 pi^2 epsilon) and
+    that of gravitational waves 2 V / (3 pi^2), in reduced Planck units, both where the scale
+    left the horizon.
+
+    Approximate: first order in slow roll, one field with the usual kinetic term. Their ratio is
+    r = 16 epsilon, so this fixes the height of the potential from A_s and r alone:
+    V = 3 pi^2 A_s r / 2.
+    """
+    return agrees(scalar, scalar_amplitude(energy, epsilon)) and agrees(
+        tensor, tensor_amplitude(energy)
+    )
+
+
+# Planck's measured strength of the ripples: ln(10^10 A_s) = 3.044(14), Table 2, TT,TE,EE+lowE+
+# lensing. With BICEP2 and Keck, r is below 0.056 at 95%, which they turn into an energy scale
+# of inflation below 1.6 x 10^16 GeV (eq. 32).
+_log_amplitude = measured("3.044(14)", "planck-2018-x")
+_measured_amplitude = exp(_log_amplitude) / 10**10
+_c = _constants.speed_of_light
+_REDUCED_PLANCK_GEV = (
+    sqrt(_constants.reduced_planck * _c / (8 * pi * _constants.gravitational))
+    * _c**2
+    / quantity("1 GeV")
+)
+
+
+@theorem
+def the_two_amplitudes_give_the_tensor_ratio():
+    """A_t / A_s is 16 epsilon, the r of `slow_roll_observables`, for epsilon of 1/121, 1/100
+    and 1/2, and a potential of 1e-10; the law refuses epsilon = 1, where inflation ends, and a
+    potential of zero."""
+    energy, law = exact("1e-10"), primordial_amplitudes
+    for epsilon in (exact("1/121"), exact("1/100"), exact("1/2")):
+        scalar, tensor = scalar_amplitude(energy, epsilon), tensor_amplitude(energy)
+        if not (
+            law(scalar, tensor, energy, epsilon) and agrees(tensor / scalar, tensor_ratio(epsilon))
+        ):
+            return False
+    return (
+        not law(2 * scalar, tensor, energy, exact("1/2"))
+        and law.applies(scalar, tensor, energy, exact("1/2"))
+        and not law.applies(scalar, tensor, energy, exact(1))
+        and not law.applies(scalar, tensor, exact(0), exact("1/2"))
+    )
+
+
+@theorem
+def plancks_tensor_bound_caps_inflation_near_the_unification_scale():
+    """With A_s = e^3.044 / 10^10 = 2.1e-9 and r below 0.056, V = 3 pi^2 A_s r / 2 puts the
+    fourth root of the potential below 1.57e16 GeV, as Planck finds, 1.6e16 (eq. 32), and below
+    1.65e16 within the error of A_s. The reduced Planck mass, 2.435e18 GeV, comes from hbar, c
+    and G."""
+    energy = 3 * pi**2 * _measured_amplitude * exact("0.056") / 2
+    scale = sqrt(sqrt(energy)) * _REDUCED_PLANCK_GEV
+    return (
+        agrees(_measured_amplitude, exact("2.1e-9"))
+        and exact("2.43e18") < _REDUCED_PLANCK_GEV < exact("2.44e18")
+        and agrees(scale, exact("1.6e16"))
+        and scale < exact("1.65e16")
+    )
+
+
+@theorem
+def the_spectrum_leans_by_its_tilt_over_a_decade():
+    """At the pivot the spectrum is A_s; ten times further in k, with Planck's n_s = 0.9649, it
+    is 10^-0.0351 = 0.922 of it, so smaller scales ripple a little less. Its log falls by the
+    tilt times ln 10 over the decade."""
+    # The pivot is 0.05 per Mpc; only k / k* enters, so it is a plain number here.
+    tilt, pivot = exact("0.9649") - 1, exact("0.05")
+    at_pivot = power_spectrum(exact(1), tilt, pivot, pivot)
+    decade = power_spectrum(exact(1), tilt, 10 * pivot, pivot)
+    return (
+        agrees(at_pivot, 1)
+        and exact("0.922") < decade < exact("0.923")
+        and agrees(log(decade), tilt * log(exact(10)))
+    )
+
+
+@theorem
+def sixty_e_folds_of_a_mass_term_need_a_mass_of_six_millionths():
+    """For V = m^2 phi^2 / 2 sixty e-folds before the end, phi^2 = 242 and epsilon = 1/121, so
+    A_s = 121^2 m^2 / (24 pi^2); Planck's A_s then needs m = 5.8e-6 reduced Planck masses, about
+    1.4e13 GeV."""
+
+    def needed(amplitude):
+        """The mass that gives this A_s, sixty e-folds before the end."""
+        return sqrt(24 * amplitude) * pi / 121
+
+    # The formula run back: that mass gives an exact A_s of 2.1e-9 again.
+    exact_mass = needed(exact("2.1e-9"))
+    mass = needed(_measured_amplitude)
+    return (
+        agrees(scalar_amplitude(121 * exact_mass**2, exact("1/121")), exact("2.1e-9"))
+        and agrees(mass, exact("5.8e-6"))
+        and agrees(mass * _REDUCED_PLANCK_GEV, exact("1.4e13"))
     )
