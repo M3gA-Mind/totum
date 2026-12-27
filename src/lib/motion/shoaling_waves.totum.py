@@ -13,7 +13,16 @@ limit even at the deepest gauge shown.
 Records of tsunamis at gauges in Japan are set beside it too, and they say less. The paper gives no
 uncertainty for its two constants, so the ones used here are worked out in this program from the
 scatter that the paper prints. The gauges also lie outside the range of the law.
+
+A dam that breaks is the other end of long waves: not small, but steep. In long water the
+Riemann invariants u + 2 sqrt(g h) and u - 2 sqrt(g h) ride unchanged along the two families of
+characteristics, at u + sqrt(g h) and u - sqrt(g h). Onto a dry bed that gives Ritter's fan
+alone. Onto still water of depth h_r, Stoker's solution joins the same fan to a flat middle
+state, which carries the first invariant from the reservoir, and a bore that runs into the
+still water and keeps its mass and momentum but not the second invariant.
 """
+
+from fractions import Fraction as _Fraction
 
 use("sources")
 
@@ -628,4 +637,171 @@ def a_broken_dam_two_metres_deep_sends_its_front_at_twice_the_still_wave_speed()
         and ritter_dam_break.applies(at_dam[0], at_dam[1], depth, quantity("0 m"), time)
         # Before the dam breaks the water is simply at rest; Ritter's profile is not yet there.
         and not ritter_dam_break.applies(depth, 0 * c0, depth, quantity("0 m"), quantity("0 s"))
+    )
+
+
+# The same dam onto still water: Stoker's solution, built from the Riemann invariants.
+
+_STOKER = (
+    "Stoker, Water Waves (Interscience, 1957), pp. 333-341, as given by Delestre et al., "
+    "SWASHES, Int. J. Numer. Methods Fluids 72, 269 (2013), doi:10.1002/fld.3741, "
+    "arXiv:1110.0288, section 4.1.1"
+)
+
+
+def riemann_invariants(flow, depth, gravity=_g):
+    """The two Riemann invariants of long water, u + 2 sqrt(g h) and u - 2 sqrt(g h). Each rides
+    unchanged on its own characteristic, at u + sqrt(g h) and u - sqrt(g h), where the water is
+    smooth."""
+    c = sqrt(gravity * depth)
+    return flow + 2 * c, flow - 2 * c
+
+
+def _stoker_bracket(r):
+    """The root a = c_m / c_l in (sqrt r, 1) of -8 r a^2 (1 - a)^2 + (a^2 - r)^2 (a^2 + r) = 0,
+    for an exact ratio of depths 0 < r < 1, bracketed by exact fractions 2^-64 apart."""
+
+    def f(a):
+        return -8 * r * a * a * (1 - a) ** 2 + (a * a - r) ** 2 * (a * a + r)
+
+    low, high = _Fraction(_isqrt(_fixed(r) * _S), _S), _Fraction(1)
+    if not f(low) < 0 < f(high):
+        raise ChemError("the depths are too close together to bracket the middle state")
+    for _ in range(64):
+        mid = (low + high) / 2
+        low, high = (mid, high) if f(mid) < 0 else (low, mid)
+    return low, high
+
+
+def stoker_middle_speed(depth_left, depth_right, gravity=_g):
+    """c_m = sqrt(g h_m), the wave speed in the flat water between the fan and the bore.
+
+    Stoker's condition, in a = c_m / c_l and r = h_r / h_l, is
+    -8 r a^2 (1 - a)^2 + (a^2 - r)^2 (a^2 + r) = 0 with a between sqrt(r) and 1. Its root grows
+    with r, so the ends of the bounds of r bound it."""
+    ratio = depth_right / depth_left
+    if not (ratio.least > 0 and ratio.most < 1):
+        raise ChemError("give still water shallower than the reservoir and deeper than zero")
+    low, high = (
+        _stoker_bracket(_Fraction(ratio.least))[0],
+        _stoker_bracket(_Fraction(ratio.most))[1],
+    )
+    a = Quantity.bounded((low + high) / 2, ratio.dimension, (high - low) / 2)
+    return a * sqrt(gravity * depth_left)
+
+
+def wet_dam_break(depth_left, depth_right, place, time, gravity=_g):
+    """Stoker's depth and flow speed at a place and time after an ideal dam breaks onto still
+    water.
+
+    Behind x_A = -c_l t the reservoir is at rest; to x_B = (2 c_l - 3 c_m) t it is Ritter's fan;
+    to the bore at x_C = 2 c_m^2 (c_l - c_m) t / (c_m^2 - g h_r) the water is flat, h_m = c_m^2 / g,
+    and runs at u_m = 2 (c_l - c_m); beyond, the still water has not yet moved."""
+    if not _a_wet_break(0, 0, depth_left, depth_right, place, time):
+        raise ChemError(
+            "give a reservoir deeper than the still water, both above zero, after t = 0"
+        )
+    cl = sqrt(gravity * depth_left)
+    cm = stoker_middle_speed(depth_left, depth_right, gravity)
+    ratio = place / time
+    if ratio <= -cl:
+        return depth_left, 0 * cl
+    if ratio <= 2 * cl - 3 * cm:
+        return (2 * cl - ratio) ** 2 / (9 * gravity), 2 * (ratio + cl) / 3
+    if ratio <= 2 * cm**2 * (cl - cm) / (cm**2 - gravity * depth_right):
+        return cm**2 / gravity, 2 * (cl - cm)
+    return depth_right, 0 * cl
+
+
+def bore_speed(depth_left, depth_right, gravity=_g):
+    """The speed of the bore that Stoker's dam sends into the still water,
+    2 c_m^2 (c_l - c_m) / (c_m^2 - g h_r)."""
+    cl = sqrt(gravity * depth_left)
+    cm = stoker_middle_speed(depth_left, depth_right, gravity)
+    return 2 * cm**2 * (cl - cm) / (cm**2 - gravity * depth_right)
+
+
+def _a_wet_break(height, flow, depth_left, depth_right, place, time):
+    """The still water is deeper than zero and shallower than the reservoir, and the time is
+    after the break. With no water ahead the dam is Ritter's, and with as much there is no
+    dam."""
+    return depth_right > quantity("0 m") and depth_left > depth_right and time > quantity("0 s")
+
+
+@law(when=_a_wet_break, source=_STOKER)
+def stoker_dam_break(height, flow, depth_left, depth_right, place, time):
+    """After a dam of depth h_l breaks onto still water of depth h_r over a flat, frictionless
+    bed, the water at x and t has Stoker's depth and speed: Ritter's fan, a flat middle state,
+    and a bore.
+
+    It is the long-wave shallow-water equations with a sharp bore, so a real bore, which
+    friction slows and which may break into waves, departs from it."""
+    expected_height, expected_flow = wet_dam_break(depth_left, depth_right, place, time)
+    return agrees(height, expected_height) and agrees(flow, expected_flow)
+
+
+# The case that SWASHES itself runs: h_l = 5 mm onto h_r = 1 mm.
+_SWASHES_LEFT, _SWASHES_RIGHT = quantity("5 mm"), quantity("1 mm")
+
+
+@theorem
+def the_bore_keeps_mass_and_momentum_and_the_middle_keeps_the_first_invariant():
+    """In SWASHES's case the middle water is 2.539 mm deep and the bore runs at 0.948 c_l. Across
+    the bore, s (h_m - h_r) = h_m u_m and s h_m u_m = h_m u_m^2 + g (h_m^2 - h_r^2) / 2: it
+    keeps mass and momentum. The middle state carries the invariant u + 2 c of the reservoir,
+    2 c_l, through the fan; the second invariant u - 2 c jumps at the bore, which is not
+    smooth."""
+    hl, hr = _SWASHES_LEFT, _SWASHES_RIGHT
+    cl, cm, s = sqrt(_g * hl), stoker_middle_speed(hl, hr), bore_speed(hl, hr)
+    hm, um = cm**2 / _g, 2 * (cl - cm)
+    middle_plus, middle_minus = riemann_invariants(um, hm)
+    still_minus = riemann_invariants(0 * cl, hr)[1]
+    return (
+        quantity("2.539 mm") < hm < quantity("2.540 mm")
+        and exact("0.948") * cl < s < exact("0.949") * cl
+        and agrees(s * (hm - hr), hm * um)
+        and agrees(s * hm * um, hm * um**2 + _g * (hm**2 - hr**2) / 2)
+        and agrees(middle_plus, riemann_invariants(0 * cl, hl)[0])
+        and middle_minus > still_minus
+    )
+
+
+@theorem
+def the_wet_dam_has_four_parts_and_the_law_refuses_a_dry_bed():
+    """Ten seconds after SWASHES's dam breaks, the water is still three metres behind, in the fan
+    behind the dam, flat between the fan and the bore, and still beyond the bore. With a dry bed
+    the dam is Ritter's, and this law refuses it."""
+    hl, hr, t = _SWASHES_LEFT, _SWASHES_RIGHT, quantity("10 s")
+    cl, cm, s = sqrt(_g * hl), stoker_middle_speed(hl, hr), bore_speed(hl, hr)
+    law = stoker_dam_break
+    behind = quantity("-3 m")
+    fan = quantity("-1.5 m")
+    flat = s * t * exact("0.99")
+    ahead = s * t * exact("1.01")
+    h_fan, u_fan = wet_dam_break(hl, hr, fan, t)
+    return (
+        wet_dam_break(hl, hr, behind, t) == (hl, 0 * cl)
+        and law(hl, 0 * cl, hl, hr, behind, t)
+        and law(h_fan, u_fan, hl, hr, fan, t)
+        and agrees(h_fan, dam_break(hl, fan, t)[0])
+        and law(cm**2 / _g, 2 * (cl - cm), hl, hr, flat, t)
+        and law(hr, 0 * cl, hl, hr, ahead, t)
+        and not law(hl, 0 * cl, hl, hr, ahead, t)
+        and not law.applies(hr, 0 * cl, hl, 0 * hr, ahead, t)
+        and not law.applies(hr, 0 * cl, hl, hl, ahead, t)
+    )
+
+
+@theorem
+def over_very_shallow_water_the_bore_runs_almost_as_fast_as_ritters_front():
+    """With still water a five-millionth of the reservoir's depth the bore runs at 1.93 c_l,
+    close to the 2 c_l of Ritter's front onto a dry bed; with SWASHES's fifth it runs at under
+    c_l. More water ahead holds the bore back."""
+    hl = _SWASHES_LEFT
+    cl = sqrt(_g * hl)
+    fast = bore_speed(hl, quantity("1e-9 m"))
+    return (
+        exact("1.93") * cl < fast < 2 * cl
+        and bore_speed(hl, _SWASHES_RIGHT) < cl
+        and bore_speed(hl, quantity("2.5 mm")) < bore_speed(hl, _SWASHES_RIGHT)
     )
