@@ -4,7 +4,9 @@ Without friction, a steady flow past a body pushes on it from the front and the 
 body feels no drag. Circulation around it gives a push at a right angle to the flow, a lift (Kutta
 and Joukowski). Vortices stay with the fluid and keep their strength. The pressure over a body is
 added up panel by panel, and whirls are followed in time. Nature does feel drag, and it comes from
-the friction that these laws leave out.
+the friction that these laws leave out. The field's version of a whirl, the global string, is
+here too: its tension grows with the logarithm of its size, and a loop of it shrinks steadily as
+it radiates.
 
 All of it is approximate in the same way: the fluid cannot be squeezed, it has no friction, and its
 flow has no whirl except the ones that are put in. A body is smooth, so a sum over its panels
@@ -936,3 +938,121 @@ def a_vorticity_is_a_function_and_a_point_has_three_numbers():
             vortex_lines_do_not_end.applies(spin, (1, 2)),
         )
     )
+
+
+# ---------------------------------------------------------------------------------------------
+# A whirl of a field that cannot be squeezed out: the global string
+# ---------------------------------------------------------------------------------------------
+
+# A complex field whose size is fixed at f far from a line, and whose phase turns once around
+# it, makes a global string, the field's version of a line whirl in a fluid that has no friction.
+# Its energy per length, the tension, is mu = 2 pi f^2 ln(R / delta), nearly all of it in the
+# turning phase far from the core of width delta ~ 1/f: like the energy of a whirl in a fluid, it
+# grows with the logarithm of the distance R out to which the whirl is felt. A loop of it shakes
+# and sends out the field's massless waves (Goldstone bosons, axions) with a power P =
+# Gamma f^2 that does not depend on its size, Gamma about 65, so it shrinks at the steady rate
+# kappa = P / mu = Gamma / (2 pi ln(R / delta)): about 0.15 of light speed. Units: hbar = c = 1,
+# lengths in 1/f.
+_BATTYE = (
+    "Battye and Shellard, Axion string constraints, Phys. Rev. Lett. 73, 2954 (1994), "
+    "doi:10.1103/PhysRevLett.73.2954, arXiv:astro-ph/9403018, the tension in section 2 and "
+    "eqs. 2 and 3; Battye and Shellard, Global string radiation, Nucl. Phys. B 423, 260 (1994), "
+    "doi:10.1016/0550-3213(94)90573-8, arXiv:astro-ph/9311017, eq. 2.4"
+)
+
+
+def _wide(ratio):
+    """Refuse a ratio R / delta that is not a plain number above 1: a string felt no further out
+    than its own core."""
+    _plain("ratio", ratio)
+    if not ratio > 1:
+        raise ChemError(f"the ratio R / delta must be above 1: it is {ratio}")
+
+
+def global_string_tension(scale, ratio):
+    """mu = 2 pi f^2 ln(R / delta): the energy per length of a global string whose field has
+    size f, felt out to R, with a core of width delta."""
+    _plain("scale", scale)
+    _wide(ratio)
+    return 2 * pi * scale**2 * log(ratio)
+
+
+def shrinking_rate(ratio, radiation=65):
+    """kappa = Gamma / (2 pi ln(R / delta)): how fast a loop's length falls, as a share of light
+    speed, when it radiates P = Gamma f^2 out of its tension."""
+    _plain("radiation", radiation)
+    if not radiation > 0:
+        raise ChemError(f"the radiation factor must be above zero: it is {radiation}")
+    _wide(ratio)
+    return radiation / (2 * pi * log(ratio))
+
+
+def loop_length(start, elapsed, ratio, radiation=65):
+    """l = l_i - kappa (t - t_i): the length of a loop a time after it was cut, until it is gone."""
+    _plain("start", start)
+    _plain("elapsed", elapsed)
+    if not start > 0:
+        raise ChemError(f"the loop must start with a length above zero: it is {start}")
+    if elapsed < 0:
+        raise ChemError(f"the time since the loop was cut must not be below zero: it is {elapsed}")
+    return start - shrinking_rate(ratio, radiation) * elapsed
+
+
+def _a_loop_that_has_not_yet_gone(length, start, elapsed, ratio, radiation):
+    """Plain numbers: a length cut above zero, a time since that is not below zero and leaves the
+    loop a length above zero, R / delta above 1 and a radiation factor above zero."""
+    values = (length, start, elapsed, ratio, radiation)
+    try:
+        for name, x in zip(
+            ("length", "start", "elapsed", "ratio", "radiation"), values, strict=True
+        ):
+            _plain(name, x)
+    except ChemError:
+        return False
+    if not (start > 0 and elapsed >= 0 and ratio > 1 and radiation > 0):
+        return False
+    return loop_length(start, elapsed, ratio, radiation) > 0
+
+
+@law(when=_a_loop_that_has_not_yet_gone, source=_BATTYE)
+def global_string_loop_decays(length, start, elapsed, ratio, radiation):
+    """A loop of global string shrinks steadily, l = l_i - kappa (t - t_i), with
+    kappa = Gamma / (2 pi ln(R / delta)).
+
+    Approximate: the loop moves as a light string whose tension is fixed by the logarithm of its
+    size over its core, which changes slowly; Gamma depends on the shape of the loop, and 65 is
+    an average over shapes (Battye and Shellard). Strings in the early universe also feel the
+    drag of hot matter, left out here.
+    """
+    return agrees(length, loop_length(start, elapsed, ratio, radiation))
+
+
+@theorem
+def a_loop_radiates_what_its_tension_loses():
+    """The energy mu l of the loop, plus P = kappa mu for each unit of time since it was cut, is
+    mu l_i at every time: the waves carry off what the string loses. With ln(R / delta) = 70, as
+    for a loop of today's size, kappa is 0.148, the 0.15 of the source, and a loop is gone after
+    6.8 of its first lengths."""
+    ratio = exp(70)
+    mu, kappa = global_string_tension(1, ratio), shrinking_rate(ratio)
+    start = exact(100)
+    kept = all(
+        agrees(mu * loop_length(start, t, ratio) + kappa * mu * t, mu * start)
+        for t in (exact(0), exact(100), exact(600))
+    )
+    return (
+        kept
+        and exact("0.147") < kappa < exact("0.148")
+        and exact("6.7") < 1 / kappa < exact("6.8")
+        and global_string_loop_decays(loop_length(start, 600, ratio), start, 600, ratio, 65)
+        and not global_string_loop_decays.applies(exact(1), start, 700, ratio, 65)
+    )
+
+
+@theorem
+def most_of_a_global_strings_energy_is_far_from_its_core():
+    """The phase that turns around the string holds 2 pi f^2 ln(R / delta): for R / delta of
+    e^70, 440 times the f^2 of the core, and twice as much for a string felt twice as far in
+    logarithm."""
+    near, far = global_string_tension(1, exp(35)), global_string_tension(1, exp(70))
+    return exact(439) < far < exact(440) and agrees(far, 2 * near)
