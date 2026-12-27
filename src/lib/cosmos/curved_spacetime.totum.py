@@ -1,6 +1,7 @@
 """Space and time around one round, still mass (Einstein and Schwarzschild).
 
-As in `orbits`, gravity is written as `pull`: the gravitational constant times the mass.
+As in `orbits`, gravity is written as `pull`: the gravitational constant times the mass. The PPN
+parameters gamma and beta say how other theories of gravity would bend light and turn orbits.
 """
 
 _constants = use("constants")
@@ -738,4 +739,141 @@ def this_spacetime_solves_the_equation_of_einstein():
         einstein.empty_space(found)
         and agrees(clock, -found.metric[0][0])
         and agrees(ruler, -found.metric[1][1])
+    )
+
+
+# The parametrised post-Newtonian (PPN) parameters. Other theories of gravity bend space and add
+# up gravity differently from Einstein's, and in weak fields two numbers say by how much:
+# gamma, how much space curves per unit mass, and beta, how much gravity adds to itself
+# (Will 2014, section 3.2). Einstein's theory has gamma = beta = 1 (Table 3).
+_WILL = (
+    "Will, The Confrontation between General Relativity and Experiment, Living Rev. "
+    "Relativity 17, 4 (2014), doi:10.12942/lrr-2014-4, arXiv:1403.7377"
+)
+
+
+def ppn_bend_of_light(gamma, pull, distance):
+    """The angle by which a mass turns a ray that passes it at a distance, coming in along the
+    line from the observer to the mass: (1 + gamma) / 2 times 4 pull / (c^2 d) (Will 2014,
+    eq. 59 with Phi = 0)."""
+    return (1 + gamma) / 2 * bend_of_light(pull, distance)
+
+
+def ppn_turn_per_orbit(gamma, beta, pull, path):
+    """How far the closest point of an orbit moves on with each orbit: (2 + 2 gamma - beta) / 3
+    times Einstein's 6 pi pull / (c^2 a (1 - e^2)) (Will 2014, eq. 64, first term)."""
+    return (2 + 2 * gamma - beta) / 3 * turn_per_orbit(pull, path)
+
+
+def nordtvedt_parameter(gamma, beta):
+    """How much a body's own gravitational energy changes how it falls: 4 beta - gamma - 3, for
+    a theory with no preferred frame (Will 2014, eq. 66 with xi, alpha and zeta zero)."""
+    return 4 * beta - gamma - 3
+
+
+def brans_dicke_gamma(coupling):
+    """gamma in the theory of Brans and Dicke, whose scalar field has the coupling omega:
+    (1 + omega) / (2 + omega) (Will 2014, Table 3). beta is 1 in it."""
+    return (1 + coupling) / (2 + coupling)
+
+
+def _weak_ppn_bend(angle, gamma, pull, distance):
+    """Light passes over 1000 times further out than pull / c^2."""
+    return _weak(pull, distance)
+
+
+def _weak_ppn_turn(angle, gamma, beta, pull, path):
+    """The closest point of the orbit is over 1000 times further out than pull / c^2."""
+    return _weak(pull, path.half_length * (1 - path.eccentricity))
+
+
+@law(when=_weak_ppn_bend, source=_WILL + ", section 4.1.1, eq. 59")
+def light_bends_by_gamma(angle, gamma, pull, distance):
+    """In a theory with the PPN parameter gamma, a mass turns light by (1 + gamma) / 2 times
+    Einstein's angle.
+
+    Half of the angle comes from the equivalence principle alone, which every metric theory
+    shares; the other half from how much space curves, which gamma measures. Approximate: the
+    leading weak-field term only, for a ray that comes in along the line from the observer.
+    """
+    return agrees(angle, ppn_bend_of_light(gamma, pull, distance))
+
+
+@law(when=_weak_ppn_turn, source=_WILL + ", section 4.2, eq. 64")
+def orbits_turn_by_gamma_and_beta(angle, gamma, beta, pull, path):
+    """In a theory with the PPN parameters gamma and beta, an orbit turns on by (2 + 2 gamma -
+    beta) / 3 times Einstein's amount each lap.
+
+    Approximate, to within a hundredth as for `orbits_turn`. The theory must keep energy and
+    momentum and have no preferred frame, or a term in the mass ratio is added; the flattening
+    of the central body adds a Newtonian term in J2 R^2 / (2 m p), and both are left out.
+    """
+    expected = ppn_turn_per_orbit(gamma, beta, pull, path)
+    return abs(angle - expected) <= abs(expected) / 100
+
+
+@theorem
+def einstein_has_gamma_and_beta_of_one():
+    """With gamma = beta = 1 both PPN formulas give Einstein's angles for the Sun and Mercury,
+    and the Nordtvedt parameter is zero, so heavy bodies fall like light ones."""
+    one, path = exact(1), _orbits.mercury_orbit
+    bend = bend_of_light(_sun.pull, _sun.radius)
+    turn = turn_per_orbit(_sun.pull, path)
+    return (
+        agrees(ppn_bend_of_light(one, _sun.pull, _sun.radius), bend)
+        and agrees(ppn_turn_per_orbit(one, one, _sun.pull, path), turn)
+        and light_bends_by_gamma(bend, one, _sun.pull, _sun.radius)
+        and orbits_turn_by_gamma_and_beta(turn, one, one, _sun.pull, path)
+        and nordtvedt_parameter(one, one) == 0
+    )
+
+
+@theorem
+def a_theory_without_curved_space_bends_starlight_half_as_much():
+    """With gamma = 0, the Sun turns a grazing ray by 0.875 arcseconds, half of Einstein's
+    1.7505 (Will 2014, eq. 60); the eclipse of 1919 told them apart. Mercury's orbit would turn
+    by only 1/3 as much, with beta = 1: (2 + 0 - 1) / 3."""
+    zero, one, path = exact(0), exact(1), _orbits.mercury_orbit
+    half = ppn_bend_of_light(zero, _sun.pull, _sun.radius) / arcsecond
+    full = bend_of_light(_sun.pull, _sun.radius)
+    return (
+        abs(half - exact("1.7505") / 2) < exact("0.001")
+        and not light_bends_by_gamma(full, zero, _sun.pull, _sun.radius)
+        and agrees(
+            ppn_turn_per_orbit(zero, one, _sun.pull, path),
+            exact("1/3") * turn_per_orbit(_sun.pull, path),
+        )
+    )
+
+
+@theorem
+def cassini_asks_brans_and_dicke_for_omega_above_40000():
+    """Cassini measured gamma - 1 = (2.1 +- 2.3) x 10^-5 (Will 2014, section 4.1.2). Brans and
+    Dicke give gamma - 1 = -1 / (2 + omega), which is inside two standard deviations of that,
+    above -2.5 x 10^-5, only for omega above 39998: Will's omega > 40,000."""
+    lowest = exact("2.1e-5") - 2 * exact("2.3e-5")
+    return (
+        brans_dicke_gamma(exact(40000)) - 1 > lowest
+        and not brans_dicke_gamma(exact(30000)) - 1 > lowest
+        and brans_dicke_gamma(exact(39998)) - 1 == lowest
+    )
+
+
+@theorem
+def ppn_laws_hold_only_in_weak_gravity():
+    """Past the Sun and round Mercury's orbit they apply; 500 times pull / c^2 from the same
+    mass they do not.
+    """
+    one, near = exact(1), 500 * _sun.pull / _c**2
+    angle = bend_of_light(_sun.pull, _sun.radius)
+    wide, tight = (
+        _orbits.mercury_orbit,
+        thing("a tight orbit", half_length=near, eccentricity=exact(0)),
+    )
+    turn = turn_per_orbit(_sun.pull, wide)
+    return (
+        light_bends_by_gamma.applies(angle, one, _sun.pull, _sun.radius)
+        and not light_bends_by_gamma.applies(angle, one, _sun.pull, near)
+        and orbits_turn_by_gamma_and_beta.applies(turn, one, one, _sun.pull, wide)
+        and not orbits_turn_by_gamma_and_beta.applies(turn, one, one, _sun.pull, tight)
     )
