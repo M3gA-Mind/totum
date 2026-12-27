@@ -10,8 +10,10 @@ to its jets, and asks the rest of what the derivative is made of to have one, as
 count of an example's partials spent before they are listed (M32).
 """
 
+import json
 from collections.abc import Callable
 from fractions import Fraction
+from textwrap import dedent
 from typing import Any
 
 import pytest
@@ -32,6 +34,8 @@ from totum.certificates import bounded_partials, steps, work
 from totum.certificates.atoms import Atom, Bound, Follow, Jet
 from totum.certificates.bounded_partials import _partial
 from totum.certificates.core import Polynomial, Refused
+from totum.checking.checker import check
+from totum.prover.witness.book import Book
 
 Data = dict[str, Any]
 
@@ -756,3 +760,46 @@ def test_partial_asks_the_formula_at_the_members_to_have_a_value() -> None:
     assert 4 in run.exist
     _partial(run, ["partial", 0, 0, [0]])
     assert len(run.facts) == 3
+
+
+def test_each_comparison_of_an_atom_at_the_members_is_spent_by_its_size(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each atom compared with the one at the members is spent 10 and a pass over the formula put
+    in, each factor of each term, as `_pass_work` counts it (review Z4)."""
+    charged: list[int] = []
+    compared = bounded_partials._compared
+
+    def spent(amount: int, equal: bool) -> bool:
+        charged.append(amount)
+        return compared(amount, equal)
+
+    monkeypatch.setattr(bounded_partials, "_compared", spent)
+    atoms, bound, index, _ = lookup_case("nested functions", exact=True)
+    run = run_with(atoms, bound)
+    run._exp(bound - 1)
+    _partial(run, ["partial", 0, 0, index])
+    assert charged
+    assert all(amount >= work._pass_work(X) for amount in charged)
+
+
+NAMED = """
+x = unknown("x")
+
+@theorem
+def named():
+    s = let("s", x**2 + 1)
+    return show(s * s + s > 0)
+"""
+
+
+def test_a_name_in_a_statement_with_no_bound_spends_what_it_did_before() -> None:
+    """A name is asked to be of no bound only where the statement holds one: so a program with a
+    name and no bound spends what it spent before W5-J, 3,251 units on 581fa7f0d."""
+    result = check("from totum import *\n" + dedent(NAMED), "named.totum.py")
+    assert result.ok, [problem.message for problem in result.problems]
+    book = Book()
+    for one in result.theorems:
+        book.add(one)
+    data = json.loads(json.dumps(book.data()))
+    assert [one.units for one in certificates.report(data)] == [3251]
