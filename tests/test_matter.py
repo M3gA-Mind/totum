@@ -295,6 +295,28 @@ def test_a_deuteron_needs_a_scattering_length_above_twice_the_range() -> None:
         scattering.deuteron_binding(quantity("3 fm"), quantity("2 fm"), mass)
 
 
+def test_dipolar_gas_stability_turns_on_eps_dd_and_the_roton_on_the_coupling() -> None:
+    """Dysprosium-like moments of 10 Bohr magnetons on 164 daltons give a_dd near 130 a0, so a
+    gas with a = 100 a0 falls apart and one with 200 a0 holds; a ripple at k = 7/5 in a slab is
+    stable at coupling 2 and grows at 5; a moment in the wrong unit is refused."""
+    cold = use("cold_atoms")
+    constants = use("constants")
+    a0 = constants.bohr_radius_codata
+    electron = use("particles").electron.mass
+    magneton = constants.elementary_charge * constants.reduced_planck / (2 * electron)
+    dy = cold.dipolar_length(10 * magneton, quantity("164 Da"))
+    assert 125 * a0 < dy < 135 * a0
+    assert cold.a_dipolar_gas_holds_together(False, dy, 100 * a0)
+    assert cold.a_dipolar_gas_holds_together(True, dy, 200 * a0)
+    assert not cold.a_dipolar_gas_holds_together(True, dy, 100 * a0)
+    roton = cold.the_roton_softens
+    assert roton(False, exact(2), exact("7/5"))
+    assert roton(True, exact(5), exact("7/5"))
+    assert not roton.applies(True, exact(0), exact("7/5"))
+    with pytest.raises(ChemError, match="moment must be a quantity in J/T"):
+        cold.dipolar_length(exact(1), quantity("164 Da"))
+
+
 def test_a_gas_of_bosons_needs_a_real_atom_and_a_spectrum_that_is_not_empty() -> None:
     cold = use("cold_atoms")
     with pytest.raises(ChemError, match="whole number of protons, 1 or more"):

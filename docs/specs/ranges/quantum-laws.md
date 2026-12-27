@@ -18,6 +18,8 @@ These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, 
 | `the_blockade_radius_is_where_the_shift_matches_the_drive` | `cold_atoms` | The coefficient, the drive and the distance are above zero, so a radius at which the shift matches the drive exists and is unique. |
 | `a_blockaded_ensemble_is_driven_faster_by_the_root_of_its_count` | `cold_atoms` | The drive is above zero and the atoms are a whole number of at least one. |
 | `rotation_sets_the_vortex_density` | `cold_atoms` | The mass and the rotation rate are above zero, so the superfluid turns at all. |
+| `a_dipolar_gas_holds_together` | `cold_atoms` | A uniform gas, with a dipolar length and a scattering length, both lengths above zero. |
+| `the_roton_softens` | `cold_atoms` | A slab of dipoles at right angles to it, with a coupling and a wave number above zero. |
 | `overlap_is_coherence` | `decoherence` | There is at least one way, and one record for each. |
 | `stripes_or_path` | `decoherence` | The visibility and the knowledge are each from 0 to 1. |
 | `coherence_dies_first` | `decoherence` | Both times are above zero. |

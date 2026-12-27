@@ -5,7 +5,9 @@ many atoms the excited levels of a trap can hold gives the temperature where tha
 same idea, with the wrong interactions, gives helium 4 a transition at 3.14 K that is really
 at 2.17 K. Light cools atoms down to a floor set by how long an excited state lasts, and recoil
 sets another. A fluid whose excitations all cost more than speed times momentum cannot slow
-anything down (Landau), and its whirls come in steps of h / m.
+anything down (Landau), and its whirls come in steps of h / m. Atoms that are small magnets
+hold together only while that pull is weaker than their contact push, and a slab of them breaks
+up at its roton.
 """
 
 from totum.numbers.units import middle
@@ -1196,4 +1198,167 @@ def a_fluid_that_does_not_turn_and_a_pair_at_no_distance_are_refused():
         and not the_blockade_radius_is_where_the_shift_matches_the_drive.applies(
             _RB_43S_C6, 0 * drive, radius
         )
+    )
+
+
+# Dipolar gases (Lahaye, Menotti, Santos, Lewenstein and Pfau, Rep. Prog. Phys. 72, 126401
+# (2009), arXiv:0905.0386). Atoms with a large magnetic moment also pull and push on each other
+# as small magnets, in a way that depends on direction and reaches far. Its strength is a length,
+# a_dd = C_dd m / (12 pi hbar^2), with C_dd = mu0 mu^2 for a magnetic moment mu (eqs. 2.1, 3.2),
+# set against the scattering length a of the contact force: eps_dd = a_dd / a (eq. 3.3).
+_LAHAYE = (
+    "Lahaye, Menotti, Santos, Lewenstein and Pfau, The physics of dipolar bosonic quantum gases, "
+    "Rep. Prog. Phys. 72, 126401 (2009), doi:10.1088/0034-4885/72/12/126401, arXiv:0905.0386"
+)
+_mu0 = _constants.vacuum_permeability
+_bohr_magneton = _constants.elementary_charge * _hbar / (2 * use("particles").electron.mass)
+
+
+def dipolar_length(moment, atom_mass):
+    """How strongly two atoms with magnetic moment mu act on each other as magnets, as a length:
+    a_dd = mu0 mu^2 m / (12 pi hbar^2) (Lahaye et al. 2009, eqs. 2.1 and 3.2)."""
+    _in("J/T", moment=moment)
+    _in("kg", atom_mass=atom_mass)
+    _need(moment=moment, atom_mass=atom_mass)
+    return _mu0 * moment**2 * atom_mass / (12 * pi * _hbar**2)
+
+
+def sound_squared(density, coupling, ratio, angle, atom_mass):
+    """The square of the speed of a long sound wave in a uniform dipolar condensate, moving at
+    `angle` to the dipoles: n g (1 + eps_dd (3 cos^2 angle - 1)) / m (Lahaye et al. 2009,
+    eq. 5.1 as k goes to zero, with C_dd / 3 = g eps_dd). Below zero, the wave grows instead."""
+    return density * coupling * (1 + ratio * (3 * cos(angle) ** 2 - 1)) / atom_mass
+
+
+def _two_lengths_above_zero(stable: bool, dipolar, scattering):
+    """A uniform gas, with a dipolar length and a scattering length, both lengths above zero."""
+    return _like(dipolar, "m") and _like(scattering, "m") and _above_zero(dipolar, scattering)
+
+
+@law(when=_two_lengths_above_zero, source=_LAHAYE + ", section 3 and section 5.1")
+def a_dipolar_gas_holds_together(stable: bool, dipolar, scattering):
+    """A uniform dipolar condensate is `stable` exactly when its dipolar length is below its
+    scattering length: eps_dd < 1.
+
+    Sound along the dipoles always has a real speed, but across them the square of its speed is
+    n g (1 - eps_dd) / m. Past eps_dd = 1 it is below zero, long waves grow, and the gas
+    collapses. A trap changes this, since its shape decides which way the gas can squeeze, and
+    the range leaves traps out.
+    """
+    return stable == (dipolar < scattering)
+
+
+def _erfc(x):
+    """1 - erf x, for any x from 0 up, as 1 - (2 / sqrt pi) times the area under e^(-t^2) from 0
+    to x. The language's own erf stops at 1, and the roton needs x near 1.4."""
+    calculus = use("calculus")
+    area = calculus.integral(lambda t: calculus.exponential(-t * t), 0 * x, x, 8, 12)
+    return 1 - 2 / sqrt(pi) * area
+
+
+def slab_softening(wave_number):
+    """How a slab of dipoles at right angles to it feels a ripple of wave number k, in units of
+    one over the slab's Gaussian width l: V = 1 - (3/2) sqrt(pi / 2) k erfc(k / sqrt 2)
+    e^(k^2 / 2) (Lahaye et al. 2009, eq. 5.15). It is 1 for long ripples, where the dipoles
+    side by side push apart, and falls towards -1/2 for short ones, where they line up and
+    pull."""
+    k = wave_number
+    return 1 - exact(3) / 2 * sqrt(pi / 2) * k * _erfc(k / sqrt(2)) * exp(k**2 / 2)
+
+
+def slab_spectrum_squared(coupling, wave_number):
+    """The square of the frequency of a ripple of wave number k in the slab, both in the units
+    of the slab: k^4 / 4 + g V(k) k^2, with g = m C_dd n l / (4 pi hbar^2) (eq. 5.16). Its dip
+    at k of about 2 is the roton."""
+    k = wave_number
+    return k**4 / 4 + coupling * slab_softening(k) * k**2
+
+
+def _a_slab_and_a_ripple(unstable: bool, coupling, wave_number):
+    """A slab of dipoles at right angles to it, with a coupling and a wave number above zero."""
+    return _above_zero(coupling, wave_number)
+
+
+@law(when=_a_slab_and_a_ripple, source=_LAHAYE + ", section 5.6, eqs. 5.15 and 5.16")
+def the_roton_softens(unstable: bool, coupling, wave_number):
+    """A ripple of wave number k in a slab of dipoles is `unstable` exactly when the square of
+    its frequency is below zero: the roton instability (Santos, Shlyapnikov and Lewenstein).
+
+    Long ripples are always stable here, since V is near 1. As the coupling grows the dip near
+    k = 2 falls, and past a critical coupling it goes below zero and the slab breaks up into
+    ripples. The source takes the slab as Gaussian across, with width l, which holds when the
+    chemical potential is well below the trap's hbar omega; it warns that the instability lies
+    beyond that, so the coupling where it sets in is a guide and not exact.
+    """
+    return unstable == (slab_spectrum_squared(coupling, wave_number) < 0)
+
+
+@theorem
+def rubidium_is_barely_dipolar_and_chromium_is_six_times_more():
+    """With one Bohr magneton and 87 daltons, a_dd is 0.70 Bohr radii, the 0.7 a0 of Lahaye et
+    al., Table 1. Chromium 52, with six, has 36 x 52 / 87 times as much: 15.1 a0. The table gives
+    16 a0; the formula with today's constants gives 15.1, and with the table's scattering length of
+    about 100 a0, eps_dd = 0.15, not 0.16. Either way the gas holds together."""
+    a0 = _constants.bohr_radius_codata
+    rubidium = dipolar_length(_bohr_magneton, _rubidium) / a0
+    chromium52 = _isotopes.isotope(Cr, 52).mass
+    chromium = dipolar_length(6 * _bohr_magneton, chromium52) / a0
+    return (
+        exact("0.65") < rubidium < exact("0.75")
+        and exact(15) < chromium < exact("15.2")
+        and agrees(chromium / rubidium, 36 * chromium52 / _rubidium)
+        and a_dipolar_gas_holds_together(True, chromium * a0, 100 * a0)
+    )
+
+
+@theorem
+def sound_across_the_dipoles_fails_past_eps_dd_of_one():
+    """With n g / m = 1, sound along the dipoles has a speed squared of 1 + 2 eps_dd, and across
+    them 1 - eps_dd. At eps_dd = 1/2 both are real; at 3/2 the one across is -1/2, and the law
+    says the gas falls apart."""
+    one = exact(1)
+    along, across = exact(0), pi / 2
+    length = quantity("1 nm")
+    return (
+        agrees(sound_squared(one, one, exact("1/2"), along, one), exact(2))
+        and agrees(sound_squared(one, one, exact("1/2"), across, one), exact("1/2"))
+        and agrees(sound_squared(one, one, exact("3/2"), along, one), exact(4))
+        and agrees(sound_squared(one, one, exact("3/2"), across, one), exact("-1/2"))
+        and a_dipolar_gas_holds_together(True, length / 2, length)
+        and a_dipolar_gas_holds_together(False, 3 * length / 2, length)
+    )
+
+
+@theorem
+def the_area_under_the_bell_agrees_with_erf():
+    """Where the language's erf works, at 1/2 and at 1, 1 minus it is the area found here."""
+    return all(agrees(_erfc(x), 1 - erf(x)) for x in (exact("1/2"), exact(1)))
+
+
+@theorem
+def a_slab_of_dipoles_breaks_up_at_its_roton():
+    """V is 1 for the longest ripples and -0.26 at k = 2. With a coupling of 2 the ripple at
+    k = 2 has a frequency squared of 1.9 and is stable; with 5 it is -1.3 and grows, while at
+    k = 1/2 it is still stable."""
+    k = exact(2)
+    return (
+        agrees(slab_softening(exact(0)), exact(1))
+        and exact("-0.27") < slab_softening(k) < exact("-0.26")
+        and the_roton_softens(False, exact(2), k)
+        and the_roton_softens(True, exact(5), k)
+        and the_roton_softens(False, exact(5), exact("1/2"))
+    )
+
+
+@theorem
+def a_gas_needs_two_lengths_and_a_slab_a_ripple():
+    """The laws apply to two lengths above zero, and to a coupling and a ripple above zero; a
+    scattering length of zero, a pure number, or a ripple of no length are outside them."""
+    length = quantity("1 nm")
+    return (
+        a_dipolar_gas_holds_together.applies(True, length, length)
+        and not a_dipolar_gas_holds_together.applies(True, length, 0 * length)
+        and not a_dipolar_gas_holds_together.applies(True, exact(1), length)
+        and the_roton_softens.applies(True, exact(5), exact(2))
+        and not the_roton_softens.applies(True, exact(5), exact(0))
     )
