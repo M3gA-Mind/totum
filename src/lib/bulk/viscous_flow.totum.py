@@ -3,6 +3,11 @@
 They are Newton's second law for a small piece of fluid. Nobody has a general solution, and
 nobody knows whether a smooth flow always stays smooth in three dimensions. A few flows are
 known exactly, and each of them is put into the equations here.
+
+Blood is not one of them. In a glass tube narrower than about 300 microns it flows as if it were
+thinner (Fahraeus and Lindqvist, 1931): the red cells crowd to the middle and leave a layer of
+plasma at the wall to slide on. Pries and his colleagues fitted the apparent viscosity, as a
+multiple of the plasma's, to measurements in tubes from 3.3 to 1978 microns wide.
 """
 
 from itertools import pairwise as _pairwise
@@ -572,4 +577,121 @@ def a_bacterium_lives_far_below_a_reynolds_number_of_1():
         held
         and _fluids.reynolds(density, quantity("30 um/s"), quantity("1 um"), water) == exact("3e-5")
         and scale == quantity("1e-9 N")  # 10^-4 dyne
+    )
+
+
+# ---------------------------------------------------------------------------------------------
+# Blood in a narrow tube: the Fahraeus-Lindqvist effect.
+# ---------------------------------------------------------------------------------------------
+
+_PRIES = (
+    "relative apparent viscosities of human blood in glass tubes 3.3 to 1978 microns across, at "
+    "hematocrits up to 0.9 and shear rates of 50 per second or more, compiled from the literature "
+    "(from Fahraeus and Lindqvist, Am. J. Physiol. 96, 562 (1931), "
+    "doi:10.1152/ajplegacy.1931.96.3.562, on) and measured anew by Pries, Neuhaus and "
+    "Gaehtgens, Am. J. Physiol. 263, H1770 (1992), doi:10.1152/ajpheart.1992.263.6.H1770; the "
+    "fit as eqs. 3 to 5 of Secomb and Pries, C. R. Physique 14, 470 (2013), "
+    "doi:10.1016/j.crhy.2013.04.002"
+)
+
+
+def _power(x, p):
+    """x^p for x above zero and any p, as exp(p log x)."""
+    return exp(p * log(x))
+
+
+def blood_viscosity_at_normal_hematocrit(diameter):
+    """The apparent viscosity of blood with 45% red cells in a tube of this diameter, as a
+    multiple of the plasma's: 220 exp(-1.3 D) + 3.2 - 2.44 exp(-0.06 D^0.645), with D in
+    microns."""
+    d = diameter / quantity("1 um")
+    return (
+        220 * exp(exact("-1.3") * d)
+        + exact("3.2")
+        - exact("2.44") * exp(exact("-0.06") * _power(d, exact("0.645")))
+    )
+
+
+def _hematocrit_curvature(diameter):
+    """C = (0.8 + exp(-0.075 D)) (-1 + 1 / (1 + 1e-11 D^12)) + 1 / (1 + 1e-11 D^12): how far
+    from a straight line the viscosity rises with the share of red cells."""
+    d = diameter / quantity("1 um")
+    narrow = 1 / (1 + exact("1e-11") * d**12)
+    return (exact("0.8") + exp(exact("-0.075") * d)) * (narrow - 1) + narrow
+
+
+def relative_blood_viscosity(diameter, hematocrit):
+    """The apparent viscosity of blood in a tube, as a multiple of its plasma's:
+    1 + (mu_0.45 - 1) ((1 - H)^C - 1) / ((1 - 0.45)^C - 1), where H is the share of the flow
+    that is red cells."""
+    c = _hematocrit_curvature(diameter)
+    share = (_power(1 - hematocrit, c) - 1) / (_power(exact("0.55"), c) - 1)
+    return 1 + (blood_viscosity_at_normal_hematocrit(diameter) - 1) * share
+
+
+def _a_measured_tube(relative, diameter, hematocrit):
+    """The tube is from 3.3 to 1978 microns across and red cells are from none to 90% of the
+    flow: the measurements that the fit was made to, all at shear rates of 50 per second or
+    more."""
+    return quantity("3.3 um") <= diameter <= quantity("1978 um") and exact(
+        0
+    ) <= hematocrit <= exact("0.9")
+
+
+@law(when=_a_measured_tube, fitted_on=_PRIES)
+def fahraeus_lindqvist(relative, diameter, hematocrit):
+    """The apparent viscosity of blood in a tube, as a multiple of its plasma's, agrees with
+    `relative_blood_viscosity`: it falls as the tube narrows below a few hundred microns, to a
+    least value near 7 microns, and rises again in tubes narrower than a red cell.
+
+    Approximate: an empirical fit, in glass tubes, at high shear. In living microvessels the
+    apparent viscosity is substantially higher than this fit says (Secomb and Pries, eqs. 6
+    and 7), and at low shear blood is thicker."""
+    return agrees(relative, relative_blood_viscosity(diameter, hematocrit))
+
+
+@theorem
+def blood_in_a_40_micron_tube_is_two_thirds_as_thick_as_in_a_300_micron_tube():
+    """With 45% red cells, blood in a 40 micron tube is 1.92 times as thick as its plasma, and in
+    a 300 micron tube 2.97 times: a ratio of 0.65, close to the 60% that Fahraeus and Lindqvist
+    measured. The fit's own formula for 45% is the general one at H = 0.45."""
+    narrow, wide = quantity("40 um"), quantity("300 um")
+    thin, thick = (blood_viscosity_at_normal_hematocrit(d) for d in (narrow, wide))
+    return (
+        exact("1.92") < thin < exact("1.93")
+        and exact("2.97") < thick < exact("2.98")
+        and exact("0.6") < thin / thick < exact("0.7")
+        and fahraeus_lindqvist(thin, narrow, exact("0.45"))
+        and fahraeus_lindqvist(thick, wide, exact("0.45"))
+    )
+
+
+@theorem
+def blood_is_thinnest_in_a_tube_about_as_wide_as_a_red_cell():
+    """With 45% red cells the apparent viscosity is 1.25 times the plasma's at 7 microns, below
+    both 4.07 at 3.3 microns, where the cells must squeeze through one by one, and 1.92 at 40
+    microns. In the widest tube measured it is 3.2, blood's viscosity in bulk."""
+    at = blood_viscosity_at_normal_hematocrit
+    least = at(quantity("7 um"))
+    return (
+        exact("1.24") < least < exact("1.26")
+        and exact("4.06") < at(quantity("3.3 um")) < exact("4.08")
+        and least < at(quantity("40 um"))
+        and exact("3.19") < at(quantity("1978 um")) < exact("3.2")
+    )
+
+
+@theorem
+def plasma_alone_has_the_plasmas_viscosity_and_the_fit_is_held_to_its_data():
+    """With no red cells the blood is plasma, of relative viscosity 1, in any tube. Tubes
+    narrower than 3.3 microns or wider than 1978, and flows more than 90% red cells, are outside
+    the measurements, and the law refuses them."""
+    law = fahraeus_lindqvist
+    d = quantity("40 um")
+    return (
+        agrees(relative_blood_viscosity(d, exact(0)), exact(1))
+        and law(exact(1), d, exact(0))
+        and not law.applies(exact(1), quantity("2 um"), exact("0.45"))
+        and not law.applies(exact(1), quantity("3 mm"), exact("0.45"))
+        and not law.applies(exact(1), d, exact("0.95"))
     )

@@ -19,6 +19,7 @@ the unique wall curvature normalized to unit velocity at infinity.
 | `blasius_equation` | `boundary_layers` | The dimensionless distance from the plate is nonnegative. |
 | `scallop_theorem` | `viscous_flow` | The body has one angle to change, and the stroke ends in the shape it started from. |
 | `oseen_sphere_drag` | `viscous_flow` | Steady continuum flow past an isolated rigid no-slip sphere at diameter Re above 0 and below 0.4. |
+| `fahraeus_lindqvist` | `viscous_flow` | The tube is from 3.3 to 1978 microns across and red cells are from none to 90% of the flow: the measurements that the fit was made to, all at shear rates of 50 per second or more. |
 | `kolmogorov_four_fifths` | `turbulent_flow` | Homogeneous and isotropic incompressible turbulence in the stationary inertial limit. |
 | `inertial_spectrum` | `turbulent_flow` | Mid-layer longitudinal spectra for the two wind-tunnel runs in Figures 12-13. |
 | `cylinder_shedding` | `turbulent_flow` | The unheated circular-cylinder case in Hu and Koochesfahani (2011), nominal diameter Re 135. |

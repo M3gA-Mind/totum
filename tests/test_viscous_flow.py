@@ -107,3 +107,23 @@ def test_the_spectral_index_follows_from_how_fast_the_increment_grows() -> None:
     assert flow.parallel_index(exact("-5/3"), exact("2/3")) == -2
     # An isotropic cascade is its own parallel spectrum.
     assert flow.parallel_index(exact("-5/3"), 1) == exact("-5/3")
+
+
+def test_fahraeus_lindqvist_thins_blood_in_narrow_tubes() -> None:
+    flow = use("viscous_flow")
+    half = exact("0.45")
+    wide = flow.relative_blood_viscosity(quantity("1 mm"), half)
+    narrow = flow.relative_blood_viscosity(quantity("20 um"), half)
+    assert narrow < wide
+    assert flow.relative_blood_viscosity(quantity("20 um"), exact("0.2")) < narrow
+    assert flow.fahraeus_lindqvist(narrow, quantity("20 um"), half)
+    assert not flow.fahraeus_lindqvist(wide, quantity("20 um"), half)
+
+
+def test_fahraeus_lindqvist_refuses_tubes_and_hematocrits_outside_the_data() -> None:
+    law = use("viscous_flow").fahraeus_lindqvist
+    assert law.applies(exact(2), quantity("3.3 um"), exact("0.9"))
+    assert not law.applies(exact(2), quantity("3.2 um"), exact("0.45"))
+    assert not law.applies(exact(2), quantity("40 um"), exact("-0.1"))
+    with pytest.raises(ChemError, match="does not cover this case"):
+        law(exact(2), quantity("2 mm"), exact("0.45"))
