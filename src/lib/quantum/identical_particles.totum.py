@@ -252,3 +252,98 @@ def an_occupation_is_a_whole_number_not_below_zero():
     return exclusion.applies([1, 0, 1]) and not any(
         exclusion.applies(filling) for filling in ([-1, 0], [exact("1/2"), 0])
     )
+
+
+# Femtoscopy: how close two identical particles left a collision, read from their momenta.
+
+_FEMTOSCOPY = (
+    "Lisa, Pratt, Soltz and Wiedemann, Femtoscopy in relativistic heavy ion collisions: two "
+    "decades of progress, Annu. Rev. Nucl. Part. Sci. 55 (2005) 357, "
+    "doi:10.1146/annurev.nucl.55.090704.151533, arXiv:nucl-ex/0505014, equations (3), (19) "
+    "and (22)"
+)
+_hbar = _constants.reduced_planck
+_FRACTION = type(exact(1))
+
+
+def _swap_weight(spin):
+    """(-1)^(2 s) / (2 s + 1): how much of a pair's spin states a swap adds, less what it takes."""
+    spin = checked_spin(spin)
+    return (1 if spin.denominator == 1 else -1) / (2 * spin + 1)
+
+
+def _a_chaoticity(value):
+    """An exact fraction of pairs from the source, above 0 and at most 1."""
+    return isinstance(value, int | _FRACTION) and not isinstance(value, bool) and 0 < value <= 1
+
+
+def pair_correlation(spin, chaoticity, radius, momentum):
+    """C(Q) = 1 + lambda (-1)^(2 s) / (2 s + 1) exp(-(R Q / hbar)^2), for a Gaussian source.
+
+    Two identical, unpolarised particles of spin s with relative momentum Q = p_a - p_b leave a
+    source whose pair separations are Gaussian with radius R. The fraction lambda of pairs that
+    come from it is the chaoticity; the rest come from far away and are not correlated.
+    """
+    if not _a_chaoticity(chaoticity):
+        raise ChemError("the chaoticity must be an exact fraction above 0 and at most 1")
+    if not radius > 0 * quantity("1 m"):
+        raise ChemError(f"the radius must be above zero: it is {radius}")
+    width = radius * momentum / _hbar
+    return 1 + chaoticity * _swap_weight(spin) * exp(-width * width)
+
+
+def _a_femtoscopic_pair(spin, chaoticity, radius, momentum):
+    """The spin is 0, 1/2, 1, ..., the chaoticity is an exact fraction above 0 and at most 1, the
+    radius is above zero and the momentum is a momentum."""
+    return (
+        is_spin(spin)
+        and _a_chaoticity(chaoticity)
+        and isinstance(radius, Quantity)
+        and isinstance(momentum, Quantity)
+        and radius.dimension == quantity("1 m").dimension
+        and momentum.dimension == (_hbar / quantity("1 m")).dimension
+        and radius > 0 * radius
+    )
+
+
+@law(when=_a_femtoscopic_pair, source=_FEMTOSCOPY)
+def femtoscopy(spin, chaoticity, radius, momentum):
+    """Identical bosons are found with nearly equal momenta more often, and fermions less often.
+
+    The spin is 0, 1/2, 1, ..., the chaoticity is an exact fraction above 0 and at most 1, the
+    radius is above zero and the momentum is a momentum. Equation (3) gives C - 1 as the source
+    S(r) averaged against |phi|^2 - 1. For free, identical particles phi is the swapped pair of
+    plane waves, and the spin states a swap keeps add the two waves while the others subtract
+    them, as in `exchange_area`. Averaged over a Gaussian source that is equation (19),
+    C = 1 + exp(-(R Q)^2) for spinless bosons, here with the spin weight (-1)^(2 s) / (2 s + 1).
+    Equation (22) mutes it by lambda. The check takes the pair at Q = 0 from `exchange_area` with
+    equal waves, and finds C(Q) between 1 and that value. No Coulomb or strong force between
+    the two is included.
+    """
+    peak = (1 - chaoticity) + chaoticity * exchange_area(1, 1, spin) / 2
+    found = pair_correlation(spin, chaoticity, radius, momentum)
+    at_rest = pair_correlation(spin, chaoticity, radius, 0 * momentum)
+    return agrees(at_rest, peak) and min(peak, 1) <= found <= max(peak, 1)
+
+
+@theorem
+def identical_pions_from_one_fermi_double_up_and_protons_halve():
+    """Two pions with the same momentum are found twice as often as unrelated ones.
+
+    Spin-1/2 pairs are found half as often, and only one pair in four of spin 3/2 is lost. At
+    R Q / hbar = 1 the pion excess has fallen to e^-1, a little over a third. When half the
+    pions come from far away, the peak is 3/2.
+    """
+    fermi = quantity("1 fm")
+    one = _hbar / fermi
+    return (
+        femtoscopy(0, 1, fermi, 0 * one)
+        and pair_correlation(0, 1, fermi, 0 * one) == 2
+        and pair_correlation(exact("1/2"), 1, fermi, 0 * one) == exact("1/2")
+        and pair_correlation(exact("3/2"), 1, fermi, 0 * one) == exact("3/4")
+        and pair_correlation(0, exact("1/2"), fermi, 0 * one) == exact("3/2")
+        and femtoscopy(0, 1, fermi, one)
+        and exact("1.36") < pair_correlation(0, 1, fermi, one) < exact("1.37")
+        and femtoscopy(exact("1/2"), exact("1/2"), fermi, 2 * one)
+        and not femtoscopy.applies(0, 0, fermi, one)
+    )
