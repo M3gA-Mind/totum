@@ -585,10 +585,13 @@ def a_bacterium_lives_far_below_a_reynolds_number_of_1():
 # ---------------------------------------------------------------------------------------------
 
 _PRIES = (
-    "Fahraeus and Lindqvist, Am. J. Physiol. 96, 562 (1931), "
-    "doi:10.1152/ajplegacy.1931.96.3.562; the fit of Pries, Neuhaus and Gaehtgens, Am. J. "
-    "Physiol. 263, H1770 (1992), doi:10.1152/ajpheart.1992.263.6.H1770, as given in Secomb and "
-    "Pries, C. R. Physique 14, 470 (2013), doi:10.1016/j.crhy.2013.04.002, eqs. 3 to 5"
+    "relative apparent viscosities of human blood in glass tubes 3.3 to 1978 microns across, at "
+    "hematocrits up to 0.9 and shear rates of 50 per second or more, compiled from the literature "
+    "(from Fahraeus and Lindqvist, Am. J. Physiol. 96, 562 (1931), "
+    "doi:10.1152/ajplegacy.1931.96.3.562, on) and measured anew by Pries, Neuhaus and "
+    "Gaehtgens, Am. J. Physiol. 263, H1770 (1992), doi:10.1152/ajpheart.1992.263.6.H1770; the "
+    "fit as eqs. 3 to 5 of Secomb and Pries, C. R. Physique 14, 470 (2013), "
+    "doi:10.1016/j.crhy.2013.04.002"
 )
 
 
@@ -635,7 +638,7 @@ def _a_measured_tube(relative, diameter, hematocrit):
     ) <= hematocrit <= exact("0.9")
 
 
-@law(when=_a_measured_tube, source=_PRIES)
+@law(when=_a_measured_tube, fitted_on=_PRIES)
 def fahraeus_lindqvist(relative, diameter, hematocrit):
     """The apparent viscosity of blood in a tube, as a multiple of its plasma's, agrees with
     `relative_blood_viscosity`: it falls as the tube narrows below a few hundred microns, to a
