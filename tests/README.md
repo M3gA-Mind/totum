@@ -46,6 +46,7 @@ One file per area. Tests are deterministic and offline.
 | `test_qubits.py` | What the programs on qubits and mixed states refuse, and drawing from them. |
 | `test_records.py` | Guesses of a search, the questions that judge them, and the record of their fate. |
 | `test_reductions.py` | Formulas that stand in for raw physics, and how they are held against it. |
+| `test_remembering_magnets.py` | Skyrmions in a chiral magnet: the exchange floor 8 pi A d, the wall of a bubble skyrmion, and what both refuse. |
 | `test_sequences.py` | DNA, RNA, and proteins as letters; FASTA files; and genome files, what they refuse, and that no message shows a genotype. |
 | `test_sos.py` | Supplied exact sums of polynomial squares: replayed proofs, wrong decompositions, and refused weights or units. |
 | `test_sorry.py` | Proofs with a missing step, what rests on them, and how the command lists or refuses them. |

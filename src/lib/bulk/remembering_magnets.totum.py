@@ -33,7 +33,11 @@ round the field as a spin does in resonance, and its damping alpha leans it in. 
 or a film without a centre of symmetry the Dzyaloshinskii-Moriya interaction D favours one
 handedness of twist: it lowers a wall of that handedness to 4 sqrt(A K) - pi |D|, until above
 D_c = 4 sqrt(A K) / pi walls pay for themselves and the magnet becomes a cycloid of period
-4 pi A / |D| (Rohart and Thiaville, 2013).
+4 pi A / |D| (Rohart and Thiaville, 2013). A skyrmion is a round domain whose wall closes on
+itself. No twist of that kind costs less exchange than 8 pi A d in a film of thickness d
+(Belavin and Polyakov, 1975), and a large one, a bubble, costs its wall's energy times the wall's
+area, 2 pi R d (4 sqrt(A K) - pi |D|): so D makes skyrmions cheap, and above D_c a skyrmion grows
+without end into the cycloid.
 
 Where the numbers come from: J. M. D. Coey, "Materials for Spin Electronics", Lecture Notes in
 Physics 569 (Springer, 2001), pp. 277-297, Tables 12.1 and 12.2 (Ms, K1, A of Fe and Co at room
@@ -983,3 +987,106 @@ def at_the_critical_strength_a_wall_costs_nothing():
     return agrees(chiral_wall_energy(_A_CO, _K_CO, dc), 0 * dc) and agrees(
         pi * dc, wall_energy(_A_CO, _K_CO)
     )
+
+
+# ---------------------------------------------------------------------------------------------
+# Skyrmions: a wall closed into a ring.
+# ---------------------------------------------------------------------------------------------
+
+_SKYRMION = (
+    "Belavin and Polyakov, JETP Lett. 22, 245 (1975); as quoted, with the wall-energy model "
+    "of eq. 1, in Buttner, Lemesh and Beach, arXiv:1704.08489, published as Sci. Rep. 8, 4464 "
+    "(2018), doi:10.1038/s41598-018-22242-8"
+)
+
+
+def skyrmion_exchange_floor(exchange, thickness):
+    """8 pi A d: the least exchange energy of a skyrmion of charge 1 in a film of thickness d,
+    whatever its size (Belavin and Polyakov)."""
+    return 8 * pi * exchange * thickness
+
+
+def bubble_skyrmion_energy(radius, thickness, exchange, anisotropy, dmi):
+    """The wall of a large skyrmion of radius R: its area 2 pi R d times a chiral wall's energy
+    per area, 2 pi R d (4 sqrt(A K) - pi |D|). It leaves out the stray field and any applied
+    field, which set where R settles."""
+    return 2 * pi * radius * thickness * chiral_wall_energy(exchange, anisotropy, dmi)
+
+
+def _a_film(energy, exchange, thickness):
+    """A and the thickness are above zero."""
+    return _positive(exchange, thickness)
+
+
+@law(when=_a_film, source=_SKYRMION)
+def belavin_polyakov_floor(energy, exchange, thickness):
+    """The exchange energy of a skyrmion of charge 1 is at least 8 pi A d.
+
+    Approximate: a film thin enough that the moment does not change through it, and a continuous
+    moment. On a lattice a skyrmion can shrink through a point and lose its charge, so the floor
+    is the cost of making one, not a promise that it lasts."""
+    return energy >= skyrmion_exchange_floor(exchange, thickness)
+
+
+def _a_bubble(energy, radius, thickness, exchange, anisotropy, dmi):
+    """A, K, and the thickness are above zero, abs(D) is below D_c, and the radius is at least 100
+    wall widths sqrt(A / K). A smaller skyrmion squeezes its wall, which then costs more than the
+    wall of a flat domain; above D_c no wall costs anything and the skyrmion grows into the
+    cycloid."""
+    return (
+        _positive(exchange, anisotropy, thickness)
+        and abs(dmi) < critical_dmi(exchange, anisotropy)
+        and radius >= 100 * sqrt(exchange / anisotropy)
+    )
+
+
+@law(when=_a_bubble, source=_SKYRMION)
+def a_bubble_skyrmion_costs_its_wall(energy, radius, thickness, exchange, anisotropy, dmi):
+    """The wall of a bubble skyrmion of radius R costs 2 pi R d (4 sqrt(A K) - pi |D|).
+
+    Approximate: a thin wall, the same at every radius, round a domain much wider than the wall;
+    no stray field and no applied field. Buttner, Lemesh and Beach find that the wall width still
+    changes with R up to about 100 wall widths, so the range starts there."""
+    return agrees(energy, bubble_skyrmion_energy(radius, thickness, exchange, anisotropy, dmi))
+
+
+@theorem
+def a_bubble_in_a_cobalt_film_pays_more_exchange_than_the_floor():
+    """In Rohart and Thiaville's film at D = 3 mJ/m^2, 1 nm thick, a bubble of radius 120 wall
+    widths (672 nm) costs its wall, and the exchange in that wall, half of 4 sqrt(A K), meets
+    the floor of 8 pi A d many times over. A skyrmion ten times smaller is not a bubble, and at
+    D = 4 mJ/m^2, above D_c, the bubble law refuses too."""
+    d, thickness = quantity("3e-3 J/m^2"), quantity("1 nm")
+    radius = 120 * sqrt(_A_FILM / _K_FILM)
+    energy = bubble_skyrmion_energy(radius, thickness, _A_FILM, _K_FILM, d)
+    exchange_part = 2 * pi * radius * thickness * wall_energy(_A_FILM, _K_FILM) / 2
+    law = a_bubble_skyrmion_costs_its_wall
+    return (
+        law(energy, radius, thickness, _A_FILM, _K_FILM, d)
+        and energy > quantity("0 J")
+        and belavin_polyakov_floor(exchange_part, _A_FILM, thickness)
+        and exchange_part > 10 * skyrmion_exchange_floor(_A_FILM, thickness)
+        and not law.applies(energy, radius / 10, thickness, _A_FILM, _K_FILM, d)
+        and not law.applies(energy, radius, thickness, _A_FILM, _K_FILM, quantity("4e-3 J/m^2"))
+    )
+
+
+@theorem
+def a_thin_wall_would_reach_the_floor_at_two_wall_widths():
+    """The exchange in a thin wall round a ring of radius R is 2 pi R d 2 sqrt(A K). It equals
+    8 pi A d at R = 2 sqrt(A / K): so the thin-wall picture would dip below the floor in a
+    skyrmion smaller than two wall widths, where it no longer holds. Shown for cobalt."""
+    thickness = quantity("1 nm")
+    radius = 2 * sqrt(_A_CO / _K_CO)
+    exchange_part = 2 * pi * radius * thickness * wall_energy(_A_CO, _K_CO) / 2
+    floor = skyrmion_exchange_floor(_A_CO, thickness)
+    return agrees(exchange_part, floor) and not belavin_polyakov_floor(floor / 2, _A_CO, thickness)
+
+
+@theorem
+def at_the_critical_strength_a_skyrmion_costs_nothing_to_grow():
+    """At D = D_c a chiral wall costs nothing, so a bubble of any size costs nothing: it can grow
+    without limit, and above D_c the magnet fills with twist. Shown for cobalt, 1 nm thick."""
+    dc = critical_dmi(_A_CO, _K_CO)
+    thickness, radius = quantity("1 nm"), quantity("1 um")
+    return agrees(bubble_skyrmion_energy(radius, thickness, _A_CO, _K_CO, dc), quantity("0 J"))
