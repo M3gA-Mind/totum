@@ -721,6 +721,8 @@ def _spread(angle):
 def swimmer_flow(dipole, viscosity, distance, angle):
     """How fast the water moves straight out from a swimmer, at a distance r and an angle theta
     from the way it swims: p (3 cos^2 theta - 1) / (8 pi eta r^2). Below zero it moves in."""
+    if not (isinstance(dipole, _QUANTITY) and dipole.dimension == quantity("1 N m").dimension):
+        raise ChemError('the dipole must be a force times a length, such as quantity("1 pN um")')
     _need(viscosity, "Pa s", "the viscosity")
     _need(distance, "m", "the distance")
     return dipole * _spread(angle) / (8 * pi * viscosity * distance**2)
@@ -728,8 +730,9 @@ def swimmer_flow(dipole, viscosity, distance, angle):
 
 def _far_from_the_swimmer(speed, dipole, viscosity, distance, angle, length):
     """The viscosity, the swimmer's length and the distance are quantities above zero, the dipole
-    is a force times a length, and the distance is at least ten lengths, where the next terms,
-    which fall off as 1 / r^3, are about a tenth as large or less."""
+    is a force times a length, and the distance is at least ten lengths: a rule of thumb for far
+    away, not a bound on the terms left out, which fall off as 1 / r^3 and are not set by the
+    dipole."""
     return (
         _fits((viscosity, "Pa s"), (distance, "m"), (length, "m"))
         and isinstance(dipole, _QUANTITY)

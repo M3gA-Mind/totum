@@ -178,7 +178,8 @@ def test_levels_and_averages_of_an_ion_grow_with_its_charge() -> None:
 
 def test_a_swimmers_far_field_is_still_at_the_magic_angle_and_refuses_a_bad_viscosity() -> None:
     """At cos^2 theta = 1/3 the outward flow is zero; a puller draws water in ahead of it; the
-    law refuses a wrong speed and a viscosity that is not above zero."""
+    law refuses a wrong speed, and the flow a viscosity that is not above zero and a dipole that
+    is only a force."""
     sand = use("seeping_flow")
     p, eta, r = quantity("2 pN um"), quantity("1 mPa s"), quantity("50 um")
     cell = quantity("5 um")
@@ -192,6 +193,8 @@ def test_a_swimmers_far_field_is_still_at_the_magic_angle_and_refuses_a_bad_visc
     assert law.source and "arXiv:0812.2887" in law.source
     with pytest.raises(ChemError, match="the viscosity must be above zero"):
         sand.swimmer_flow(p, quantity("0 Pa s"), r, exact(0))
+    with pytest.raises(ChemError, match="the dipole must be a force times a length"):
+        sand.swimmer_flow(quantity("1 pN"), eta, r, exact(0))
 
 
 def test_sand_of_twice_the_grain_lets_four_times_the_water_through() -> None:
