@@ -350,3 +350,132 @@ def air_warmed_from_below_mixes_and_air_cooled_from_below_does_not():
 
 assert blasius_equation(2, 3, 4, -6)
 assert not blasius_equation.applies(-1, 3, 4, -6)
+
+
+# The Ekman layer: a steady wind or current over a floor on a turning planet.
+_EKMAN = (
+    "Kim and Farrell, Statistical state dynamics based study of the turbulent Ekman layer,"
+    " arXiv:2601.03033 (2026), doi:10.48550/arXiv.2601.03033, eqs. 2.4 to 2.7, after Ekman,"
+    " Ark. Mat. Astron. Fys. 2, no. 11 (1905)"
+)
+_m = quantity("1 m")
+_QUANTITY = type(_m)
+
+
+def _need_positive(unit, **named):
+    """Refuse a value that is not a quantity in `unit`, or is not above zero."""
+    for name, value in named.items():
+        if not (isinstance(value, _QUANTITY) and value.dimension == quantity(unit).dimension):
+            raise ChemError(f"the {name} must be a quantity in {unit}")
+        if not value.value > 0:
+            raise ChemError(f"the {name} must be above zero")
+
+
+def ekman_depth(viscosity, coriolis):
+    """delta = sqrt(2 nu / f): how deep the turning reaches into the layer.
+
+    With f = 2 Omega it is the paper's D = sqrt(nu / Omega).
+    """
+    _need_positive("1 m^2/s", viscosity=viscosity)
+    _need_positive("1 s^-1", **{"Coriolis parameter": coriolis})
+    return sqrt(2 * viscosity / coriolis)
+
+
+def ekman_profile(speed, depth, height):
+    """The velocity (u, v) at a height above the floor, for a geostrophic flow U along x.
+
+    u = U (1 - e^-h cos h) and v = U e^-h sin h, with h = height / delta (eqs. 2.5 and 2.7).
+    v is the flow across the isobars, toward low pressure; it is to the left of the flow above
+    where f is above zero.
+    """
+    if not depth > 0 * depth:
+        raise ChemError("the depth must be above zero")
+    h = height / depth
+    fade = exp(-h)
+    return speed * (1 - fade * cos(h)), speed * fade * sin(h)
+
+
+def _turning_floor(along, across, speed, coriolis, viscosity, height):
+    """The geostrophic speed, f and the viscosity are above zero, and the height is not below 0.
+
+    So the floor is still, f is that of the northern hemisphere, and the flow above it is steady.
+    """
+    try:
+        _need_positive("1 m/s", speed=speed)
+        _need_positive("1 s^-1", **{"Coriolis parameter": coriolis})
+        _need_positive("1 m^2/s", viscosity=viscosity)
+    except ChemError:
+        return False
+    return isinstance(height, _QUANTITY) and height.dimension == _m.dimension and height >= 0 * _m
+
+
+@law(when=_turning_floor, source=_EKMAN)
+def ekman_layer(along, across, speed, coriolis, viscosity, height):
+    """Under a geostrophic flow U, a still floor turns the wind into the Ekman spiral.
+
+    The Coriolis force, the viscous stress and the pressure gradient balance (eq. 2.4). Along
+    the flow, u = U (1 - e^-h cos h); across it, v = U e^-h sin h, with h = z / sqrt(2 nu / f).
+    The flow is laminar, steady and the same at every point of the floor. A turbulent layer
+    obeys it only with an eddy viscosity in place of nu, and then only roughly.
+    """
+    u, v = ekman_profile(speed, ekman_depth(viscosity, coriolis), height)
+    return agrees(along, u) and agrees(across, v)
+
+
+def _spiral(h):
+    """The profile in units of U and delta, as series, for the calculus program."""
+    fade = _calculus.exponential(-h)
+    return 1 - fade * _calculus.cosine(h), fade * _calculus.sine(h)
+
+
+@theorem
+def the_ekman_spiral_balances_turning_against_friction_and_sticks_to_the_floor():
+    """In units of U and delta, with f = 2 and nu = 1, so that delta = 1, the profile solves
+    nu u'' = -f v and nu v'' = f (u - 1) at heights 1/2, 1 and 3 (eq. 2.4). It is 0 at the floor,
+    so the floor is still, and at height 20 it is within 1e-8 of the flow above."""
+    solves = True
+    for at in (exact("1/2"), exact(1), exact(3)):
+        (h,) = _calculus.variables(at, order=2)
+        u, v = _spiral(h)
+        u2 = _calculus.derivative(u, 0, 0).value
+        v2 = _calculus.derivative(v, 0, 0).value
+        solves = solves and agrees(u2, -2 * v.value) and agrees(v2, 2 * (u.value - 1))
+    floor = ekman_profile(exact(1), exact(1), exact(0))
+    top_u, top_v = ekman_profile(exact(1), exact(1), exact(20))
+    return (
+        solves and floor == (0, 0) and abs(top_u - 1) < exact("1e-8") and abs(top_v) < exact("1e-8")
+    )
+
+
+@theorem
+def the_wind_at_the_floor_turns_45_degrees_and_half_a_depth_crosses_the_isobars():
+    """Just above the floor du/dz = dv/dz = U / delta, so the stress on the floor points 45
+    degrees from the flow above. Across the isobars the layer carries U delta / 2 per metre of
+    floor: the integral of e^-h sin h from 0 to 30 is 1/2, to within 1e-6."""
+    along = _calculus.slope(lambda h: _spiral(h)[0], exact(0))
+    across = _calculus.slope(lambda h: _spiral(h)[1], exact(0))
+    carried = _calculus.integral(lambda h: _spiral(h)[1], exact(0), exact(30), pieces=30)
+    return (
+        agrees(along, 1) and agrees(across, 1) and exact("0.499999") < carried < exact("0.500001")
+    )
+
+
+@theorem
+def the_ekman_layer_of_the_lower_air_is_about_300_metres_deep():
+    """With an eddy viscosity of 5 m^2/s and f = 1e-4 per second, at about 43 degrees north,
+    delta = 316 m. The paper's D = sqrt(nu / Omega) is the same length for f = 2 Omega. Under
+    a 10 m/s flow, 100 m up the wind is 3.1 m/s along it and 2.3 m/s across it, and the law
+    holds there and refuses a height below the floor or f of the southern hemisphere."""
+    nu, f = quantity("5 m^2/s"), quantity("1e-4 s^-1")
+    depth = ekman_depth(nu, f)
+    speed, up = quantity("10 m/s"), quantity("100 m")
+    u, v = ekman_profile(speed, depth, up)
+    return (
+        quantity("316 m") < depth < quantity("317 m")
+        and quantity("3.0 m/s") < u < quantity("3.2 m/s")
+        and quantity("2.2 m/s") < v < quantity("2.4 m/s")
+        and ekman_layer(u, v, speed, f, nu, up)
+        and not ekman_layer(v, u, speed, f, nu, up)
+        and not ekman_layer.applies(u, v, speed, f, nu, -up)
+        and not ekman_layer.applies(u, v, speed, -f, nu, up)
+    )

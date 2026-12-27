@@ -2,7 +2,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, certificates, exact, use
+from totum import ChemError, certificates, exact, quantity, use
 from totum.checking.library import LIBRARY, check_once
 from totum.prover.witness.book import Book
 
@@ -46,3 +46,20 @@ def test_prandtl_checks_continuity_and_both_pressure_gradients() -> None:
     assert not law(aspect, True, viscosity, velocity, lambda x, y: 0, 1, 0)
     with pytest.raises(ChemError, match="thickness at most a tenth"):
         law(exact("0.11"), True, viscosity, velocity, pressure, 1, 0)
+
+
+def test_the_ekman_layer_needs_a_turning_a_viscosity_and_a_height_above_the_floor() -> None:
+    layers = use("boundary_layers")
+    nu, f = quantity("5 m^2/s"), quantity("1e-4 s^-1")
+    with pytest.raises(ChemError, match="the Coriolis parameter must be above zero"):
+        layers.ekman_depth(nu, quantity("0 s^-1"))
+    with pytest.raises(ChemError, match="the viscosity must be a quantity in 1 m"):
+        layers.ekman_depth(quantity("5 m^2"), f)
+    with pytest.raises(ChemError, match="the depth must be above zero"):
+        layers.ekman_profile(quantity("10 m/s"), quantity("0 m"), quantity("1 m"))
+    speed, depth = quantity("10 m/s"), layers.ekman_depth(nu, f)
+    u, v = layers.ekman_profile(speed, depth, depth)
+    assert quantity("8.0 m/s") < u < quantity("8.1 m/s")
+    assert quantity("3.0 m/s") < v < quantity("3.1 m/s")
+    assert not layers.ekman_layer.applies(u, v, quantity("0 m/s"), f, nu, depth)
+    assert not layers.ekman_layer.applies(u, v, speed, f, nu, quantity("1 s"))
