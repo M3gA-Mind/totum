@@ -112,6 +112,11 @@ nothing open.
 - A stated claim uses nothing. Only `show`, `tells`, `goes`, and `whether`, and [`same_for_all`](language/claims.md#numbers-the-same-for-all) around `show`, `tells`, or `goes`, can be stated, so far. A stated
   `whether` poses a question and takes no side ([questions](language/claims.md#questions)).
 - A claim is stated once: one `stated` holds all that it says.
+- A stated `show` may speak of a field's value and its partial derivatives in its claim, and the theorem's example
+  names each, as `partial(V(a), a) == 0`. What it takes for true holds no derivative of a field: the second checker
+  reads one only with a residual, for a shown claim ([ADR 152](../adr/0152-examples-that-name-a-fields-value.md)).
+- A stated `show` whose claim speaks of a number that a motion defines needs no checked instance, as no exact case
+  works such a number out. An example, if one is given, is checked as `meets` says.
 
 ## The command
 

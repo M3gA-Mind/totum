@@ -90,8 +90,6 @@ def show(
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
     why = stating()
     if why:
-        if claim.of._has_partial:
-            raise ChemError("a claim about partial derivatives must be proved with show(...)")
         if using:
             raise ChemError("a stated claim uses nothing, as it is not shown; leave out `using`")
         if sos is not None:

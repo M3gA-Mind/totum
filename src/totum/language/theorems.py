@@ -41,7 +41,7 @@ from totum.prover import (
     _unknown_evidence,
 )
 from totum.prover.branches import _Made, every_path, reached_by
-from totum.prover.core.given import _listed
+from totum.prover.core.given import _listed, _speaks_of_a_defined_number
 from totum.prover.core.unknowns import (
     _let,
 )
@@ -207,9 +207,12 @@ def theorem(
 
     A claim with a number that a motion defines cannot be worked out at an example (ADR 126):
     `meets` holds shown theorems about numbers that say it there, with the example's numbers put
-    in, as for `lasts`.
+    in, as for `lasts`. A stated claim of such a number needs no example, as none can check it.
+
+    An example may name a field's value or jet that the claim speaks of, as
+    `partial(V(a), a) == 0` (ADR 152).
     """
-    examples = _as_claims(example, "example")
+    examples = _as_claims(example, "example", partials=True)
     # Listed once: what gives them one at a time would be gone after the first statement.
     meeting_theorems = _listed(meets, "meets", "theorems")
     if example_time is not None and not examples:
@@ -309,7 +312,9 @@ def theorem(
                 elif isinstance(statement, Shown) and statement.rule == "refutes":
                     goals = tuple(goal.opposite() for goal in statement.always)
                 with meeting(meeting_theorems, None):
-                    matches, failure = _instance_counterexample(examples, givens, goals)
+                    matches, failure = _instance_counterexample(
+                        examples, givens, goals, getattr(statement, "everywhere", ())
+                    )
                 if not matches:
                     continue
                 checked = True
@@ -334,12 +339,21 @@ def theorem(
         # motion goes for the rest of its life (`goes`). No exact-instance checker follows one
         # through time, so a theorem that shows nothing else cannot be given a checked instance:
         # it stays a gap, which the plan lists, as `stated` says.
-        # A question that is stated has no side yet, so no example can check it either.
+        # A question that is stated has no side yet, so no example can check it either. Nor can
+        # one work out a number that a motion defines, which a stated claim about numbers speaks
+        # of: it holds at an example only as a theorem of `meets` says, and for some definitions
+        # no such theorem can be shown (ADR 146). So it needs none; an example that is given is
+        # checked above all the same (ADR 152).
         only_methods = bool(shown) and all(
             isinstance(one, Shown)
             and (
                 all(
                     (inside.inner or inside).rule in ("tells", "goes")
+                    or (
+                        bool(one.open)
+                        and (inside.inner or inside).rule == "numbers"
+                        and _speaks_of_a_defined_number((inside.inner or inside).always)
+                    )
                     for inside in (one.under_one_choice or (one,))
                 )
                 or (one.rule == "whether" and (one.open or one.asked is not None))

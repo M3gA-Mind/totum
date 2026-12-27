@@ -12,6 +12,7 @@ from collections.abc import Container, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
+from typing import TYPE_CHECKING
 
 from totum.checking.evidence import assume, mark_fixed_unknown
 from totum.errors import ChemError
@@ -43,6 +44,9 @@ from totum.prover.core.unknowns import (
 )
 from totum.prover.polynomials import ONE
 from totum.prover.proofs import Proof
+
+if TYPE_CHECKING:
+    from totum.prover.core.premises import Premise
 
 
 def _listed(values: object, word: str, what: str) -> list[object]:
@@ -213,13 +217,63 @@ def _has_a_case(example: list[Claim]) -> bool:
 
 
 def _case_for(example: list[Claim], *, fields: bool = False) -> _Case | None:
-    """Check an exact assignment supplied as equalities, or find one if none was supplied."""
+    """Check an exact assignment supplied as equalities, or find one if none was supplied.
+
+    An example that names a field's value or jet is read so, as `given` reads one, wherever it
+    names a case (ADR 152). Each field that a premise at every point gives an example then has
+    that example's value there, so that the example field and the case meet all at once.
+    """
     if not example:
         if any(_defines(claim) for claim in _now.given):
             # No case can work such a number out: an example names one, with `meets`.
             return None
         return _a_case(_now.given, 5000)  # Being refused for bad luck is worse than slow.
+    if not fields and _names_a_field(example):
+        return _case_for_example(example, _now.given, fields=True, premises=_now.everywhere)
     return _case_for_example(example, _now.given, fields=fields)
+
+
+def _names_a_field(example: Sequence[Claim]) -> bool:
+    """Whether an example names a field's value or one of its jets (ADR 152)."""
+    return any(name.jet is not None for claim in example for name in _names_in(claim.of.top))
+
+
+def _held_to_premises(case: _Case, premises: Sequence[Premise]) -> None:
+    """Refuse a case that gives a field, at a point, another value than the example of that field
+    in a premise at every point gives there (ADR 152).
+
+    A field is any field that meets the premises. The example field meets them, which is shown when
+    the block opens. So a case in which each named jet is that example's jet meets, with the example
+    field, all that is taken for true, and the theorem is about something. A field that no premise
+    held as true gives an example is any field, and its jets at one point are any numbers.
+    """
+    # Imported here: the premises import what is given.
+    from totum.prover.core.premises import _example_value, _examples_of
+
+    held = [one for one in premises if not one.claimed]
+    if not held:
+        return
+    examples = _examples_of(held)
+    put = {
+        number: Unknown({ONE: value}, {}, _names[number].dimension)
+        for number, value in case.items()
+    }
+    for number in sorted(case):
+        name = _names[number]
+        if name.jet is None or id(name.jet.field) not in examples:
+            continue
+        there = _replaced(_example_value(name, examples, {}), put, True)
+        if set(there.top) - {ONE} or there.below:
+            raise ChemError(
+                f"the example names {name.text}, and the example of {name.jet.field._name} at "
+                "every point needs a number for each unknown that it is made of there"
+            )
+        expected = there.top.get(ONE, Fraction(0))
+        if expected != case[number]:
+            raise ChemError(
+                f"the example gives {name.text} the value {case[number]}, but the example of "
+                f"{name.jet.field._name} at every point gives {expected} there: give it that value"
+            )
 
 
 def _defines(claim: Claim) -> bool:
@@ -255,11 +309,18 @@ def _met_by_theorems(claims: Sequence[Claim], case: _Case) -> bool:
 
 
 def _case_for_example(
-    example: Sequence[Claim], given: Sequence[Claim], *, fields: bool = False
+    example: Sequence[Claim],
+    given: Sequence[Claim],
+    *,
+    fields: bool = False,
+    goals: Sequence[Claim] = (),
+    premises: Sequence[Premise] = (),
 ) -> _Case | None:
     """The exact case named by an example, if it meets what is given.
 
-    A claim with a number that a motion defines is met only as a theorem of `meets` says it.
+    A claim with a number that a motion defines is met only as a theorem of `meets` says it. With
+    `fields`, the example may name jets of fields that what is given, or the `goals` to be checked
+    there, speak of; with `premises`, each is held to the example of its field (ADR 152).
     """
     defined = [claim for claim in given if _defines(claim)]
     given = [claim for claim in given if not _defines(claim)]
@@ -289,7 +350,7 @@ def _case_for_example(
     mentioned = {
         name.number
         for name in _all_names_in(
-            *(a for c in given for a in (c.of.top, *(key.base for key in c.of.below)))
+            *(a for c in (*given, *goals) for a in (c.of.top, *(key.base for key in c.of.below)))
         )
     }
     for name in _all_names_in(
@@ -297,6 +358,7 @@ def _case_for_example(
     ):
         if fields and name.jet is not None and name.number not in mentioned:
             raise ChemError(f"the example names {name.text}, which no given mentions")
+    unnamed_field = False
     for name in _all_names_in(
         *(a for c in (*given, *example) for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
@@ -305,16 +367,16 @@ def _case_for_example(
         if _is_unknown(name) or (fields and name.jet is not None):
             raise ChemError(f"the example gives no number for {name.text}")
         if name.jet is not None:
-            # A field's value is read from the case, as an unknown's is, but this example cannot
-            # name it (`fields` is for the example of `given` alone, so far).
-            raise ChemError(
-                f"the example gives no number for {name.text}, the value of a field, and only the "
-                "example of `given` names one, so far: leave this `example` out"
-            )
+            # What is given speaks of a field's value, which an example that names none has no
+            # number for: so it is no case (ADR 152), and not one to work out.
+            unnamed_field = True
+            continue
         if _read_from_the_case(name):
             raise ChemError(
                 f"the example gives no number for {name.text}, and an example cannot name it"
             )
+    if unnamed_field:
+        return None
     if not all(_in_bounds(_names[number], value) for number, value in case.items()):
         return None
     above = (None if number in _now.moving else _names[number].above for number in case)
@@ -322,6 +384,8 @@ def _case_for_example(
         return None
     if any(_names[number].jet is not None for number in case) and not _consistent_jets(case):
         raise ChemError("the example gives different values for the same jet entry at one point")
+    if premises:
+        _held_to_premises(case, premises)
     if not _is_met(given, case):
         return None
     if defined and not _met_by_theorems(defined, case):
@@ -340,25 +404,48 @@ def _case_for_example(
     return case
 
 
+def _with_each_partial(claims: Sequence[Claim]) -> list[Claim]:
+    """The claims, with each bound on partial derivatives taken apart into its partials."""
+    return [
+        one
+        for claim in claims
+        for one in (_each_partial(claim) if _holds_a_bound(claim) else [claim])
+    ]
+
+
+def _speaks_of_a_defined_number(claims: Sequence[Claim]) -> bool:
+    """Whether a claim speaks of a number that a motion defines, also inside a bound on partial
+    derivatives: no exact case can work it out (ADR 126, 152)."""
+    return any(_defines(one) for one in _with_each_partial(claims))
+
+
 def _instance_counterexample(
-    example: Sequence[Claim], given: Sequence[Claim], goals: Sequence[Claim]
+    example: Sequence[Claim],
+    given: Sequence[Claim],
+    goals: Sequence[Claim],
+    premises: Sequence[Premise] = (),
 ) -> tuple[bool, str | None]:
-    """Whether an exact example meets these givens, and its counterexample if a goal fails."""
-    case = _case_for_example(example, given)
+    """Whether an exact example meets these givens, and its counterexample if a goal fails.
+
+    An example that names a field's jet is read as `_case_for` reads one, with the `premises` at
+    every point of the statement (ADR 152).
+    """
+    case = (
+        _case_for_example(example, given, fields=True, goals=goals, premises=premises)
+        if _names_a_field(example)
+        else _case_for_example(example, given)
+    )
     if case is None:
         return False, None
+    # A bound on partial derivatives is the conjunction of its partials there (ADR 147). It is
+    # taken apart first, so that a number that a motion defines inside one is seen (ADR 152).
+    goals = _with_each_partial(goals)
     # A goal with a number that a motion defines holds at the example only as a theorem of
     # `meets` says (ADR 126): no case can work such a number out.
     defined = [claim for claim in goals if _defines(claim)]
     if defined and not _met_by_theorems(defined, case):
         return True, f"the example {_spoken(case)}, as no theorem of `meets` shows it there"
     goals = [claim for claim in goals if not _defines(claim)]
-    # A bound on partial derivatives is the conjunction of its partials there (ADR 147).
-    goals = [
-        one
-        for claim in goals
-        for one in (_each_partial(claim) if _holds_a_bound(claim) else [claim])
-    ]
     for claim in goals:
         for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
             if (

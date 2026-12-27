@@ -414,7 +414,8 @@ def goes(
     of `some` or `for_each`. The ways are shown by `joined`, so `answers(..., using=[ends(...)])`
     gives each of their proofs what `ends` says at the state, and a `lasts` with such a rate takes
     `ends` in its `using`. `example` names the start, and `meets` the theorems that show its claims
-    there, as for `lasts`.
+    there, as for `lasts`. The example may name a field's value or jet at the start, as
+    `F(b) == 0`, which is then that of the field's example in a premise at every point (ADR 152).
 
     **An event** (ADR 143): `events=[event(steps, first=g >= 0)]`, one that has to happen, which
     may `choose`. Each motion then jumps at the first moment after the start, and after each event,
@@ -471,7 +472,11 @@ def goes(
     what = "all claims of `start` and `throughout`"
     with meeting(meets, caller):
         _ask_for_a_start(
-            [*begun, *nature], _as_claims(example, "example"), not_exact, what, checked_later=False
+            [*begun, *nature],
+            _as_claims(example, "example", partials=True),
+            not_exact,
+            what,
+            checked_later=False,
         )
     names = [_names[number] for number in sorted(still)]
     here = _Here(

@@ -481,11 +481,14 @@ class Book:
             statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
         if shown.rule == "each_n":
             words += ("each", "large")
+        # A stated claim about numbers may speak of a field's jets in what it says (ADR 152).
+        stated_jets = bool(shown.open) and statement["rule"] == "numbers"
         if any(
             claim.of._has_partial
             for word in words
             for claim in getattr(shown, word)
-            if word not in ("given", "always") or statement["rule"] != "partials"
+            if (word not in ("given", "always") or statement["rule"] != "partials")
+            and not (stated_jets and word == "always")
         ):
             raise NotWritten("partial derivatives must be shown in a claim about numbers")
         statement["construction"] = [
