@@ -1075,12 +1075,18 @@ def a_bubble_in_a_cobalt_film_pays_more_exchange_than_the_floor():
 def a_thin_wall_would_reach_the_floor_at_two_wall_widths():
     """The exchange in a thin wall round a ring of radius R is 2 pi R d 2 sqrt(A K). It equals
     8 pi A d at R = 2 sqrt(A / K): so the thin-wall picture would dip below the floor in a
-    skyrmion smaller than two wall widths, where it no longer holds. Shown for cobalt."""
+    skyrmion smaller than two wall widths, where it no longer holds. Shown for cobalt. A film
+    with no thickness holds no skyrmion, and the floor law refuses it."""
     thickness = quantity("1 nm")
     radius = 2 * sqrt(_A_CO / _K_CO)
     exchange_part = 2 * pi * radius * thickness * wall_energy(_A_CO, _K_CO) / 2
     floor = skyrmion_exchange_floor(_A_CO, thickness)
-    return agrees(exchange_part, floor) and not belavin_polyakov_floor(floor / 2, _A_CO, thickness)
+    law = belavin_polyakov_floor
+    return (
+        agrees(exchange_part, floor)
+        and not law(floor / 2, _A_CO, thickness)
+        and not law.applies(floor, _A_CO, 0 * thickness)
+    )
 
 
 @theorem
