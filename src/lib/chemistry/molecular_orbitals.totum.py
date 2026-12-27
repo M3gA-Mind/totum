@@ -677,6 +677,9 @@ class Molecule:
 
     def level(self, number, spin=0):
         """The energy of an orbital, counted from 1. This is a guess, and not a bound."""
+        count = len(self.levels[spin])
+        if not (_whole(number) and 1 <= number <= count):
+            raise ChemError(f"orbitals are counted from 1 to {count}, not {number!r}")
         return _variation.as_fraction(self.levels[spin][number - 1])
 
 
@@ -827,6 +830,57 @@ def is_bound(molecule_, *parts):
     """
     # Start the sum at zero in the unit of the parts.
     return molecule_.energy < sum(parts, exact(0) * parts[0])
+
+
+def frozen_ionization(molecule_, number):
+    """Minus the energy of orbital `number`, counted from 1: a guess.
+
+    It is what taking one electron out of that orbital costs if the other orbitals stay as they
+    were. The level is the guess of the search, so this is a guess too.
+    """
+    return -molecule_.level(number) * hartree
+
+
+def _closed_and_filled(molecule_, number, ionization):
+    """Every electron is in a pair, and orbital `number`, counted from 1, holds two of them."""
+    up, down = molecule_.filled
+    return up == down and _whole(number) and 1 <= number <= up
+
+
+@law(
+    when=_closed_and_filled,
+    source=(
+        "Koopmans, Physica 1, 104 (1934), https://doi.org/10.1016/S0031-8914(34)90011-2; "
+        "Wikipedia, Koopmans' theorem, https://en.wikipedia.org/wiki/Koopmans%27_theorem, "
+        "read on 2026-12-27"
+    ),
+)
+def koopmans_ionization(molecule_, number, ionization):
+    """The energy to take one electron out of orbital `number` is minus the orbital's energy.
+
+    This is exact if the other orbitals stay as they were (Koopmans). They do not: the ion
+    lets them shrink, which makes it cheaper, and the dodging of electrons that orbitals leave
+    out makes it dearer again. The two often nearly cancel.
+    """
+    return agrees(ionization, frozen_ionization(molecule_, number))
+
+
+def _highest(molecule_):
+    """The number of the highest filled orbital of a molecule whose electrons are in pairs."""
+    return molecule_.filled[0]
+
+
+def _ion(molecule_):
+    """The same nuclei with one electron less, and its orbitals free to settle anew."""
+    return Molecule(molecule_.atoms, charge=1, unpaired=1)
+
+
+# Measured first ionization energies, NIST WebBook (evaluated, Lias).
+_IONIZED = {
+    "water": measured("12.621(2) eV", "nist-webbook"),
+    "nitrogen": measured("15.581(8) eV", "nist-webbook"),
+    "hydrogen": measured("15.42593(5) eV", "nist-webbook"),
+}
 
 
 @theorem
@@ -1117,4 +1171,72 @@ def a_bent_pair_falls_by_the_square_of_its_coupling_over_twice_its_stiffness():
         and jahn_teller(coupling, stiffness, exact("5/2") * bottom, 0, 1)
         and jahn_teller_levels(coupling, stiffness, 2 * bottom)[0] == 0
         and not jahn_teller.applies(0, stiffness, bottom, 1, 0)
+    )
+
+
+@theorem
+def one_orbital_cannot_relax():
+    """With one function on each atom, H2 and its ion have one bonding orbital between them.
+
+    The ion cannot change it, so taking out an electron costs just minus its energy, 15.7 eV.
+    15.43 eV is measured. The gap is not the dodging of the two electrons, which would push the
+    other way: the ion has one electron and nothing to dodge, so dodging lowers only the neutral
+    molecule and makes ionizing dearer. It comes from the one function on each atom and from the
+    nuclei held still, while the measured threshold lets the ion's bond stretch.
+    """
+    molecule_ = in_pairs(H, H, exact("1.4"))
+    found = frozen_ionization(molecule_, 1)
+    settled = (_ion(molecule_).energy - molecule_.energy) * hartree
+    return abs(found - settled) < quantity("1e-6 eV") and abs(
+        found / _IONIZED["hydrogen"] - 1
+    ) < exact("0.03")
+
+
+@theorem
+def the_ion_settles_below_frozen_orbitals():
+    """Letting the orbitals of the ion settle makes ionizing cheaper than Koopmans says.
+
+    For water by 2.3 eV, for nitrogen by 0.2 eV.
+    """
+    return all(
+        (_ion(molecule_).energy - molecule_.energy) * hartree
+        < frozen_ionization(molecule_, _highest(molecule_))
+        for molecule_ in (_water, _nitrogen)
+    )
+
+
+@theorem
+def koopmans_beats_the_settled_ion():
+    """The errors cancel in part: minus the highest level is nearer what is measured.
+
+    Water: 10.6 eV by Koopmans and 8.4 eV with the ion settled, against 12.62 measured.
+    Nitrogen: 14.7 and 14.4 eV, against 15.58.
+    """
+    for name, molecule_ in (("water", _water), ("nitrogen", _nitrogen)):
+        measured_ = _IONIZED[name]
+        found = frozen_ionization(molecule_, _highest(molecule_))
+        settled = (_ion(molecule_).energy - molecule_.energy) * hartree
+        if not abs(found - measured_) < abs(settled - measured_):
+            return False
+    return True
+
+
+@theorem
+def few_orbitals_give_too_little():
+    """With three Gaussians an orbital, water's top level gives 10.6 eV, 16% under 12.62 eV."""
+    found = frozen_ionization(_water, _highest(_water))
+    return exact("0.8") < found / _IONIZED["water"] < exact("0.9")
+
+
+@theorem
+def koopmans_needs_electrons_in_pairs():
+    """Oxygen has two unpaired electrons, and an empty orbital has none to give.
+
+    Water's top filled orbital, the fifth, is taken, and the law holds for its own level.
+    """
+    top = frozen_ionization(_water, 5)
+    return (
+        not koopmans_ionization.applies(_oxygen, 8, top)
+        and not koopmans_ionization.applies(_water, 6, top)
+        and koopmans_ionization(_water, 5, top)
     )
