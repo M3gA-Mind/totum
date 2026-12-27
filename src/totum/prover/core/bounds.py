@@ -285,8 +285,13 @@ def _indices(n: int, least: int, most: int) -> list[tuple[int, ...]]:
 
 
 def _of_order(n: int, order: int) -> list[tuple[int, ...]]:
-    if n == 1:
-        return [(order,)]
-    return [
-        (first, *rest) for first in range(order, -1, -1) for rest in _of_order(n - 1, order - first)
-    ]
+    """Each multi-index over n slots of exactly this order, in `bounded_partials._of_order`'s
+    order, with no call for each slot."""
+    counts = [order, *([0] * (n - 1))]
+    found = [tuple(counts)]
+    while (last := next((i for i in range(n - 2, -1, -1) if counts[i] > 0), None)) is not None:
+        after = sum(counts[last + 1 :]) + 1
+        counts[last] -= 1
+        counts[last + 1 :] = [after, *([0] * (n - last - 2))]
+        found.append(tuple(counts))
+    return found

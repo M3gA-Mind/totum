@@ -803,3 +803,31 @@ def test_a_name_in_a_statement_with_no_bound_spends_what_it_did_before() -> None
         book.add(one)
     data = json.loads(json.dumps(book.data()))
     assert [one.units for one in certificates.report(data)] == [3251]
+
+
+def test_multi_indices_are_listed_without_a_call_for_each_slot() -> None:
+    """Of order 0 there is one multi-index however many slots there are, so the count allows any
+    number of them: neither checker may need a call for each slot (review of PR 989). Both list
+    them in one order, by order and then with the first slot's count highest."""
+    from totum.certificates.bounded_partials import _indices as checked
+    from totum.prover.core.bounds import _indices as proved
+
+    for listed in (list(checked(5000, 0, 0)), proved(5000, 0, 0)):
+        assert listed == [(0,) * 5000]
+    assert (
+        list(checked(3, 0, 2))
+        == proved(3, 0, 2)
+        == [
+            (0, 0, 0),
+            (1, 0, 0),
+            (0, 1, 0),
+            (0, 0, 1),
+            (2, 0, 0),
+            (1, 1, 0),
+            (1, 0, 1),
+            (0, 2, 0),
+            (0, 1, 1),
+            (0, 0, 2),
+        ]
+    )
+    assert list(checked(1, 1, 3)) == proved(1, 1, 3) == [(1,), (2,), (3,)]

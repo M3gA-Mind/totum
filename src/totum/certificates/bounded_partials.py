@@ -237,13 +237,20 @@ def _indices(n: int, least: int, most: int) -> Iterator[tuple[int, ...]]:
 
 
 def _of_order(n: int, order: int) -> Iterator[tuple[int, ...]]:
-    """Each multi-index over n slots of exactly this order, the first slot's count highest."""
-    if n == 1:
-        yield (order,)
-        return
-    for first in range(order, -1, -1):
-        for rest in _of_order(n - 1, order - first):
-            yield (first, *rest)
+    """Each multi-index over n slots of exactly this order, the first slot's count highest, then
+    the next's, and so on: from (order, 0, ..., 0) to (0, ..., 0, order). With no call for each
+    slot, as the count lets any number of slots be of order 0. From one index, the next takes one
+    from the last slot but the last that has any, and puts it with all that came after it in the
+    slot after that one."""
+    counts = [order, *([0] * (n - 1))]
+    while True:
+        yield tuple(counts)
+        last = next((i for i in range(n - 2, -1, -1) if counts[i] > 0), None)
+        if last is None:
+            return
+        after = sum(counts[last + 1 :]) + 1
+        counts[last] -= 1
+        counts[last + 1 :] = [after, *([0] * (n - last - 2))]
 
 
 def _index(bound: Bound, data: Json) -> tuple[int, ...]:
