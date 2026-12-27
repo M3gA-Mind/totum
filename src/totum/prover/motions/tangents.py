@@ -110,7 +110,10 @@ class Tangent(Motion):
                     f"when a number is moved, say the start of {x} once in `start`, as {x} == S, "
                     "and in no other claim at first"
                 )
-            if any(name.follow is not None for name in _all_names_in(*_parts_of(at))):
+            if any(
+                name.follow is not None or name.jet is not None
+                for name in _all_names_in(*_parts_of(at))
+            ):
                 raise ChemError(_MOVED_START)
             found[number] = at
         return found
@@ -187,7 +190,7 @@ more from these (ADR 125)."""
 
 _NOT_SMOOTH = (
     "a derivative in the start needs rates made of sums, products, roots, one over, waves, e, "
-    "logs, atan, erf, Gamma of what never changes, and whole numbers"
+    "logs, atan, erf, Gamma of what never changes, whole numbers, and fields"
 )
 
 _DEFINED_IN_A_DIRECTION = (
@@ -211,16 +214,63 @@ def _smooth(name: _Name) -> bool:
 
 def _smooth_or_whole(name: _Name) -> bool:
     """Whether a name is of a kind that the second checker differentiates, or a whole number,
-    which is fixed in a motion and has no rate (ADR 108): what a tangent's rates may hold."""
+    which is fixed in a motion and has no rate (ADR 108), and no field: what `_smooth` and so a
+    definition's rates, start and names take (ADR 119, 136)."""
+    return name.jet is None and _smooth_whole_or_field(name)
+
+
+def _smooth_whole_or_field(name: _Name) -> bool:
+    """Whether a name may be in the rates of a motion with derivatives in the start: one that
+    `_smooth_or_whole` takes, or a field at some arguments (ADR 138), which the chain rule
+    differentiates up to its declared order. It is the second checker's `_smooth_whole_or_field`,
+    for the rates of `tangent` alone: a definition's rates, its start and its names keep `_smooth`,
+    which is this without a field, so that the two lists are one.
+    """
     return (
         name.integral is None
         and name.opened is None
         and name.least is None
-        and name.jet is None
         and name.complex_rule is None
         and name.box_root is None
         and not name.whole_turn
     )
+
+
+def _ask_fields_of_order(
+    rates: Sequence[Unknown], tracked: set[int], moving: set[int], order: int
+) -> None:
+    """Refuse a field in the rates whose order is too low for derivatives of this order.
+
+    The second checker differentiates each field whose arguments move, `order` times along each
+    unknown that moves or is moved (`_levels`), and refuses past the field's declared order. So a
+    field at an unknown that the start does not move, such as a clock, needs its own order and
+    `order` more. One at what the start moves is in the rates of the derivatives `order` orders
+    higher, and every rate needs one order more than the field there (ADR 112): it needs one
+    more still. Said here, before the checker says it in its own words.
+    """
+    for name in _all_names_in(*(part for rate in rates for part in _parts_of(rate))):
+        jet = name.jet
+        if jet is None:
+            continue
+        held = {
+            one.number
+            for one in _all_names_in(*(part for a in jet.arguments for part in _parts_of(a)))
+        }
+        if not held & moving:
+            continue
+        own = sum(jet.index)
+        if held & tracked:
+            needed = own + order + 1
+            if needed > jet.field._order:
+                raise ChemError(
+                    f"derivatives of order {order} in the start need field {jet.field._name} of "
+                    f"order {needed}, one more than its derivatives in their rates: declare it so"
+                )
+        elif own + order > jet.field._order:
+            raise ChemError(
+                f"field {jet.field._name} is at what the start does not move; derivatives of order "
+                f"{order} in the start still need it of order {own + order}: declare it so"
+            )
 
 
 def _inside_a_root(name: _Name, numbers: set[int]) -> bool:
@@ -298,8 +348,11 @@ def tangent(
     An unknown of the motion that is not in `along`, such as a clock, starts where it did. Its rate
     may not lean on one that is in `along`, nor on a moved number, and it may not be inside a root,
     a log, atan or Gamma. The rates have to be made of sums, products, roots, one over, waves, e,
-    logs, atan, erf, Gamma of what never changes and whole numbers, so that they have derivatives
-    wherever they have a value and what those need is in the rates. The moment is held: this is
+    logs, atan, erf, Gamma of what never changes, whole numbers and fields, so that they have
+    derivatives wherever they have a value and what those need is in the rates. A field needs one
+    order more than its derivatives in the rates of the derivatives in the start (ADR 112, 138):
+    with V' in the rates, derivatives of order 2 need V of order 4. The meaning rests on no
+    premise about the field: it is so for every field of that order. The moment is held: this is
     the state at a time, not at a moment that moves with the start, such as a return.
     """
     if (direction is None) == (moving is None):
@@ -364,7 +417,7 @@ def tangent(
         if _mentions(rate, all_derivatives):
             raise ChemError("the motion's rates may not have a derivative in the start in them")
         names = _all_names_in(*_parts_of(rate))
-        if not all(_smooth_or_whole(name) for name in names):
+        if not all(_smooth_whole_or_field(name) for name in names):
             raise ChemError(_NOT_SMOOTH)
         if any(_inside_a_root(name, others) for name in names):
             raise ChemError(
@@ -382,6 +435,12 @@ def tangent(
                 "derivative in the start too"
             )
     turned = _direction(direction, tuples, changing, inner_derivatives, moved)
+    _ask_fields_of_order(
+        [rate for n, rate in changing.items() if n not in inner_derivatives],
+        {*inner_tracked, *tracked_here, *moved},
+        {*changing, *moved},
+        order + (inner.order() if inner is not None else 0),
+    )
     if parameter is not None:
         _units_in(parameter, tuples)
     # The derivatives of the first order along this move, and each one higher along it.
@@ -401,7 +460,9 @@ def tangent(
     terms = sum(len(rate_of[n].top) for n in inner_derivatives)
     for pair in tuples:
         for lower, upper in pairwise(pair):
-            rate = rate_of[_number_of(lower)].change(chain)
+            # A field is differentiated by the chain rule, one order higher in each slot whose
+            # argument moves (ADR 138); `_ask_fields_of_order` asked that it has the orders.
+            rate = rate_of[_number_of(lower)].change(chain, _field_partial=True)
             terms += len(rate.top)
             if terms > _MOST_PROVER_TERMS:
                 raise ChemError(_TOO_LARGE)

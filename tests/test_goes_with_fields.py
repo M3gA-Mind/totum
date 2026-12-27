@@ -870,7 +870,9 @@ def test_numbers_alone_around_goes_with_a_premise() -> None:
 # --- What reads a `goes` with premises. ---
 
 
-def test_a_tangent_with_a_field_in_the_rates_is_refused() -> None:
+def test_a_tangent_with_a_field_of_too_low_an_order_is_refused() -> None:
+    """F of order 1 by its value in the rate of x: the rate of dx holds F', which needs F of order 2
+    (ADR 112, 138)."""
     program = (
         ASSUMED
         + """
@@ -886,8 +888,8 @@ def with_a_tangent():
 """
     )
     assert refused(program) == (
-        "a derivative in the start needs rates made of sums, products, roots, one over, waves, e, "
-        "logs, atan, erf, Gamma of what never changes, and whole numbers"
+        "derivatives of order 1 in the start need field F of order 2, one more than its "
+        "derivatives in their rates: declare it so"
     )
 
 
@@ -913,16 +915,42 @@ def with_a_premise():
 """
 
 
-def test_a_tangent_with_a_premise_and_no_field_in_the_rates() -> None:
-    data = written(TANGENT)
-    assert said(data)["with_a_premise"][1] == "at every point y: -G(y)**2 + 1 >= 0"
-    # A field in the rates, put there by hand, is refused by the checker too.
-    statement = statement_of(data, "with_a_premise")
-    x = atom(statement, "x")
+def _with_g_in_the_rate_of_x(data: dict[str, Any], order: int, derivative: bool) -> dict[str, Any]:
+    """The file with G(x) put by hand in the rate of x, and, with `derivative`, G'(x) and the rate
+    of dx that the derivative in the start then has, every G of this order."""
+    forged = copy.deepcopy(data)
+    statement = statement_of(forged, "with_a_premise")
+    x, dx = atom(statement, "x"), atom(statement, "dx")
     at_x = jet_at(statement, "G", alone(x))
     [rate] = [one for one in statement["rates"] if one[0] == x]
     rate[1] = [*rate[1], term("1", (at_x, 1))]
-    assert "a derivative in the start" in why(data)
+    if derivative:
+        slope = copy.deepcopy(statement["atoms"][at_x])
+        slope["jet"]["index"] = [1]
+        statement["atoms"].append(slope)
+        [of_dx] = [one for one in statement["rates"] if one[0] == dx]
+        of_dx[1] = [*of_dx[1], term("1", (dx, 1), (len(statement["atoms"]) - 1, 1))]
+    for one in statement["atoms"]:
+        if "jet" in one:
+            one["jet"]["order"] = order
+    return forged
+
+
+def test_a_tangent_with_a_premise_and_no_field_in_the_rates() -> None:
+    data = written(TANGENT)
+    assert said(data)["with_a_premise"][1] == "at every point y: -G(y)**2 + 1 >= 0"
+    # A field put by hand in the rates (ADR 138): alone, the derivative it needs is missing; with
+    # it and the rate of dx that it gives, G of order 1 is too low for that rate (ADR 112); of
+    # order 2 the derivatives are taken, and only the way's proof no longer fits the new rates.
+    alone_there = _with_g_in_the_rate_of_x(data, 1, False)
+    assert why(alone_there) == (
+        "with_a_premise: a field derivative needs the next jet at the same arguments"
+    )
+    too_low = _with_g_in_the_rate_of_x(data, 1, True)
+    assert why(too_low) == (
+        "with_a_premise: a field in a rate needs one order more than the derivatives of it there"
+    )
+    assert why(_with_g_in_the_rate_of_x(data, 2, True)) == "with_a_premise: there is no such fact"
 
 
 def test_nothing_but_a_split_reads_a_goes_with_premises(pushed: dict[str, Any]) -> None:

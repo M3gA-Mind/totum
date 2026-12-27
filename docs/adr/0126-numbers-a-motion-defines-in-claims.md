@@ -35,6 +35,9 @@ parts are read by their fields, so a formula that two parts share is still asked
 | `same_for_all` | the statement inside, by its rule | a number's formula, a claimed given, a list |
 | every other rule | nothing | everything |
 
+Since [ADR 137](0137-numbers-a-motion-defines-in-the-rates-of-goes.md), the rates of `goes` may hold one too, by its
+value, at arguments that are polynomials in plain unknowns, moving or fixed.
+
 Also refused everywhere: the direction of a derivative in the start (`tangent`), and a derivative (`[jet ...]`) in a
 rate. The parts refused are those that a rule reads beside its claims (what counts down, a level, a share, `when`),
 or works out at an exact point (the witness of an event, which meets the start and what holds at every moment), and
@@ -209,8 +212,10 @@ sides.
   n^2 tangent unknowns); fields inside a definition, such as the mean of an arbitrary field over one turn;
   derivatives of order 2; such numbers in a premise at every point.
 - These numbers in a `lasts` with events, in `first`, `by`, counts, levels, rises, shares, `when`, the goal of
-  `happens`, `whether`, `either_fixed`, `given`, and a number's formula. The goal of `happens` would be sound, as
-  its proofs take the goal's other side only once it has a value, and waits for a prover path.
+  `happens`, `either_fixed`, `given`, and a number's formula. The goal of `happens` would be sound, as its proofs
+  take the goal's other side only once it has a value, and waits for a prover path. A question about a motion
+  ([ADR 132](0132-questions-about-how-a-motion-goes.md)) takes them in the ways and assumptions of what it asks,
+  and in nothing that it is given, at first or at every moment.
 - `sqrt(1 + C^2)` and `1 / (1 + C^2)` of a chosen number in a hypothesis have a value for every C, and are still
   refused (Decision 1, rule 2).
 - In the prover: a root of an argument with no sign at module level needs `where=`, for a start or a time; a rate

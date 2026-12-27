@@ -208,6 +208,11 @@ class _Now(threading.local):
         """Claims that are taken for true as they are, at a moment of a motion: a number that a
         motion defines in one has a value then, as a claim that is so has every atom with a value
         (ADR 126). It counts only while the claim is given."""
+        self.signs: dict[tuple[object, ...], int] | None = None
+        """While a part of a definition is built under `where` (ADRs 126, 134): what each search
+        for a sign, or for not being zero, answered, by all that it started from (`signs.py`).
+        Only the answer is kept, never a proof, which would cite the claims of the search that
+        found it. `None` everywhere else."""
         self.meets: list[Claim] = []
         """While a motion word asks for a start: what theorems in its `meets` show of numbers that
         a motion defines at exact arguments. A claim with such a number holds at an example's case

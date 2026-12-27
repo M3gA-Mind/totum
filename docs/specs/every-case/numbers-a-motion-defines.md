@@ -122,7 +122,11 @@ With `at_time`, the moment moves only if tau is made of u1.
 A rate of `lasts`, `happens`, `hits`, `eventually` or `joined` may be such a number at formulas of the state:
 `(z, flight.end(s)(w, h))` adds up the flight time of a throw at w. A proof at a moment gets facts about it from
 `ends` there, from what is so at that moment: `lasts` takes `ends(...)` in its `using`. It is a value there, not a
-derivative ([ADR 120](../../adr/0120-numbers-a-motion-defines-in-rates.md)).
+derivative ([ADR 120](../../adr/0120-numbers-a-motion-defines-in-rates.md)). A rate of `goes` may be one too, at
+arguments that are polynomials in plain unknowns, moving or fixed. Its ways are shown as any way of `goes` is,
+by `answers` with `joined` theorems; a `lasts` that takes `ends(...)` is one link such a theorem may use, and a
+way can also follow from what is assumed alone ([ADR 137](../../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)). The motion obeys its rates only where
+they have a value: where the number has none, it ends, and what a way says is so up to then.
 
 ## Rates that divide
 
@@ -210,7 +214,7 @@ a shown theorem that says the claim there: `show(1 - top.end(y)(0, 1) >= 0, usin
 | `lasts` | rates; `always`, `never_falls`, `so`; `throughout` (not with events) |
 | `happens`, `hits`, `eventually` | rates; `throughout` |
 | `joined` | rates; `start`, `throughout`, `always`, `once` (not `by` or `first`) |
-| `goes` | `start`, `throughout`, what its ways and assumptions say |
+| `goes` | rates, at polynomials in plain unknowns, moving or fixed; `start`, `throughout`, what its ways and assumptions say |
 | `tells` | what its endings say |
 | `same_for_all` | the statement inside, by its rule |
 
@@ -226,6 +230,18 @@ numbers then have a value only where each root and log there is of what is above
 of what is not zero, as the words say; `ends` shows that at its arguments. Build such a formula where it has a value:
 `at_time=lambda: sqrt(k1), where=[k1 > 0]`. Nothing rests on `where`. A time with a division, such as
 `k1 / (1 + k1**2)`, is written with the clock times what is 1 wherever the time has a value, and is said as written.
+
+## Names inside a definition
+
+A name (`let`) of a part of the rates, the start or the time, made of the motion's own unknowns and arguments, is
+printed inside the motion's lines, right after the first line, which binds what it reaches, under the line "each name
+stands for its formula at each moment of motion flight, in each line of that motion". So a long force can be named
+once: `(vx, -k1 * let("sp", (vx**2 + vy**2) * let("ir", 1 / r)) * vx)`. A name of the motion and of what is outside
+it, and a name of the argument in `along`, which the line of its tangents moves, are refused. The rates of the
+derivatives in `along` are worked out by `follow`: name their parts with `names=[let("e", 3 * v**2 * dv), ...]`,
+formulas of the motion's unknowns, their derivatives and the arguments. See
+[names inside a definition](../language/claims.md#names-inside-a-definition) and
+[ADR 136](../../adr/0136-names-inside-a-definition.md).
 
 ## Not done
 

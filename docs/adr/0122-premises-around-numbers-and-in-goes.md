@@ -291,7 +291,8 @@ a jet alone; and a link placed so that its premise names C; the epsilon-delta fo
 number of a way or an assumption; an example that names a way's number; a side with a stronger premise, a premise at
 a point of another name, or a field of another order, for `either` and `either_fixed`; a split number or `after` that
 is a point; a split on a jet; a limit that is a point; an assumption that names a chosen field and nothing that moves;
-a field in a rate without its order; a field in the rates of a `tangent`; a `goes` as a link or as the method of
+a field in a rate without its order; a field in the rates of a `tangent` (taken since
+[ADR 138](0138-fields-in-the-rates-of-derivatives-in-the-start.md)); a `goes` as a link or as the method of
 `goes_by`; and sides that take the witness premise of a chosen field by hand, taken with the same witness and refused
 with another.
 
@@ -331,7 +332,9 @@ refused (ADR 121).
 - **`lasts`, `happens`, `hits`, `joined` cannot be stated** (`stated` takes `show`, `tells`, `goes`), so a goal of this
   form is a `tells` or a `goes`.
 - **A field in the rates of a `tangent`:** refused, as a tangent needs smooth rates with no field (ADR 116). A `goes`
-  with a tangent and a premise, with no field in its rates, is taken.
+  with a tangent and a premise, with no field in its rates, is taken. Since
+  [ADR 138](0138-fields-in-the-rates-of-derivatives-in-the-start.md) a field in the rates is taken too, of one order
+  more than its derivatives in the rates of the derivatives.
 - **A side that takes the witness premise of a chosen field.** The prover writes a split of a `goes` around which a
   field is chosen when each side takes no premise, or a block that is opened around the word. It cannot write a side
   that takes the witness premise: that premise is made afresh inside `show`, and a side is matched by the same block.

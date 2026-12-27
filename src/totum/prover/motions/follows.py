@@ -92,12 +92,16 @@ class Follow:
         tangents: tuple[tuple[int, int, int], ...],
         where: tuple[Claim, ...] = (),
         crossing: Unknown | None = None,
+        names: tuple[Unknown, ...] = (),
     ) -> None:
         """Keep a definition that `follow` has checked."""
         self.name, self.rates, self.arguments, self.start = name, rates, arguments, start
         self.clock, self.until, self.timed, self.tangents = clock, until, timed, tangents
         self.where = where
         """What its rates, end, start and time were built under, to differentiate them."""
+        self.names = names
+        """Formulas named with `let` for the words of the statements that write it (ADR 136). No
+        rule reads them, and they are not part of what makes two definitions one."""
         self._crossing = crossing
         self.unknowns = tuple(_names[number] for number in rates)
         self._entries: dict[tuple[object, ...], _Name] = {}
@@ -262,13 +266,19 @@ def _ask_where(claims: Sequence[Claim], own: Container[int]) -> None:
 @contextmanager
 def _built_where(claims: Sequence[Claim]) -> Iterator[None]:
     """While a part of a definition is built: `where` is taken for true, so that a root or one over
-    something can be made. Nothing is assumed of a theorem by it (ADRs 126, 134)."""
-    before = _now.given[:]
+    something can be made. Nothing is assumed of a theorem by it (ADRs 126, 134).
+
+    What each search for a sign answers there is kept while the part is built (`_now.signs`,
+    `core/signs.py`): its formulas divide by the same roots again and again, and each search took
+    seconds. Only the answers are kept, never a proof."""
+    before, signs = _now.given[:], _now.signs
     _now.given.extend(claims)
+    _now.signs = {}
     try:
         yield
     finally:
         _now.given[:] = before
+        _now.signs = signs
 
 
 def _own(name: _Name) -> bool:
@@ -350,6 +360,7 @@ def follow(
     at_time: object = None,
     along: Sequence[object] = (),
     where: Sequence[object] = (),
+    names: Sequence[object] = (),
 ) -> Follow:
     """A motion that defines numbers: what its unknowns are at the moment that it ends.
 
@@ -382,6 +393,16 @@ def follow(
     about motions refuse such a choice, so write x. `ends` cannot use an `until` that divides yet:
     write it multiplied through. `follow` refuses rates that may have no derivative where they have
     a value, as the second checker does, also if no number of the motion is used.
+
+    A part of the rates, the start or the time may be named with `let` where it is built, as
+    `(v, -1 + let("big", y**3 + v**3))`: the words of each statement that speaks of the motion print
+    the name inside the motion's lines (ADR 136). A name of the motion's own unknowns and arguments
+    alone is taken, and one over the argument of `along` is refused when the statement is written.
+    The rates of the derivatives in `along` are worked out here, so no program builds them: name
+    their parts with `names=[let("tX1", tY1 + mu * tQ1), ...]`, formulas of the unknowns, their
+    derivatives and the arguments alone, and the words print each where it divides a formula of
+    the motion, as a name that the rates were built of. They are not part of the motion: two
+    definitions alike but for `names` are one.
     """
     # The second checker reads the length of a name first, and asks the rest of it of the
     # definition: `_ask_definition` does that below, in its words.
@@ -496,19 +517,71 @@ def follow(
                 rates_of[w.number] = base[x.number].change(chain)
                 begins[w.number] = begins[x.number].change({axis.number: chain[axis.number]})
             tangents.append((x.number, index, w.number))
+    for_words = _names_of(names, {*rates_of, *(one.number for one in arguments)})
     crossing = None
     if not timed:
         # A definition whose `until` has no derivative is refused below, with the checker's words.
         with _built_where(claims), suppress(ChemError):
             crossing = level.change(base)
     made = Follow(
-        name, rates_of, arguments, begins, tick, level, timed, tuple(tangents), claims, crossing
+        name,
+        rates_of,
+        arguments,
+        begins,
+        tick,
+        level,
+        timed,
+        tuple(tangents),
+        claims,
+        crossing,
+        for_words,
     )
     # Imported here: the writers import the words about motion, which import this module.
     from totum.prover.witness.definitions import _ask_definition
 
     _ask_definition(made)
     return made
+
+
+def _names_of(names: object, own: Container[int]) -> tuple[Unknown, ...]:
+    """The formulas of `follow(..., names=[...])` (ADR 136): each named with `let`, and made of the
+    motion's own unknowns, the derivatives in its arguments, and its arguments alone, of the kinds
+    that its rates are made of, as the same walk asks of the rates. Each is of at least one of them:
+    a name of constants alone, such as `pi**2 + 1`, would be a name of each statement that writes
+    the motion, printed at its top and put into its claims.
+
+    Only that is asked here, as there is no statement yet. Whether the words can print a name, and
+    where, the second checker works out from the statement that writes the motion, and the prover
+    asks it in the checker's words before it writes one (`Book._printed`): a name of the argument
+    in which the motion is differentiated is refused there.
+    """
+    found: list[Unknown] = []
+    for one in _listed(names, "names", "formulas named with let"):
+        if not isinstance(one, Unknown) or one.named is None:
+            raise ChemError(
+                f"names takes formulas named with let, as let('tX1', tY1 + mu * tQ1), not {one!r}"
+            )
+        mine = False
+        for part in _all_names_in(*_parts_of(one)):
+            if not _own(part):
+                raise ChemError(
+                    f"the name {one.named[1]!r} of a motion is made of sums, products, roots, one "
+                    "over, waves, e, logs, atan and erf"
+                )
+            if _is_ordinary_name(part) and part.number not in own:
+                raise ChemError(
+                    f"the name {one.named[1]!r} is of {part.text}, which is not of the motion: a "
+                    "name of a motion is made of its unknowns, their derivatives in its arguments, "
+                    "and its arguments alone"
+                )
+            mine = mine or _is_ordinary_name(part)
+        if not mine:
+            raise ChemError(
+                f"the name {one.named[1]!r} is of no unknown of the motion: a name of a motion is "
+                "made of its unknowns, their derivatives in its arguments, and its arguments alone"
+            )
+        found.append(one)
+    return tuple(found)
 
 
 # --- The steps. ---

@@ -112,5 +112,6 @@ holds of one function is used of another. A premise that no field meets is refus
   122](0122-premises-around-numbers-and-in-goes.md) lifts both: `_check_same_for_all` checks the premises inside,
   and `goes` takes fields and premises, with a side of a split taking only premises that are here. A whole number in
   a premise was refused, as a premise was a polynomial in plain unknowns and fields; ADR 123 takes it. A whole number
-  of a motion with a field is fixed, as in any motion. A `tangent` may take a premise: its rates have no field
-  (`_is_smooth`), so the derivatives rest on what they did.
+  of a motion with a field is fixed, as in any motion. A `tangent` may take a premise. What its derivatives
+  are rests on no premise: since [ADR 138](0138-fields-in-the-rates-of-derivatives-in-the-start.md) its rates may
+  hold a field, and the derivatives are so for every field of the declared order, which a premise only narrows.

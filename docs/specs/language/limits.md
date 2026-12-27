@@ -265,15 +265,16 @@ if the search finds none. A `refutes` witness assigns an exact constant to every
 target's givens and comparison. Point certificates support plain and whole unknowns.
 Existential claims and refutations cannot be used as universal comparisons in `show`.
 
-A question (`whether`) asks about one claim about numbers. It is not about a motion, and not about
-an unknown with a bound below or a range, whose bound the words could not say. Its side no is one
+A question (`whether`) about numbers asks about one claim about numbers, and not about an unknown
+with a bound below or a range, whose bound the words could not say. Its side no is one
 exact point, as for `refutes`, so its claim and what is given are polynomials in plain or whole
 unknowns; its side yes is a claim that `show` proves with `using`, not with `sos=`. It takes no field,
 no partial derivative, no root of a box, and no unknown named pi, whose words would read as those of
 another question. A question is not a fact that `show`, `using`, a law, or `joined` may use, even
 one answered yes. `joined` builds only on claims about numbers and on the motion rules that the
 second checker takes as links; it refuses `there_is`, `there_is_by`, `refutes`, `root_between`, and
-every other rule.
+every other rule. A question about a motion has its own limits, in
+[proof limits](proof-limits.md#questions-about-how-a-motion-goes).
 
 ## Numbers the same for all
 
@@ -292,7 +293,9 @@ every other rule.
 - In the rates, and in what is taken for true at first, at every moment, or of each motion of `goes`, no root, one
   over something, log, integral, or number that a motion defines is made of a number or a field that is chosen
   ([ADR 126](../../adr/0126-numbers-a-motion-defines-in-claims.md)): `sqrt(C - 2)` in a rate has no value at C = 0,
-  and then no motion is spoken of. A polynomial that a bad choice makes false is not caught. A root of what is
+  and then no motion is spoken of. A polynomial that a bad choice makes false is not caught, nor a number that a
+  motion defines at an unknown of rate 0 that starts at a chosen number
+  ([ADR 137](../../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)). A root of what is
   written as a square, as `abs(x - C)` is, is taken. `sqrt(1 + C**2)` and `1 / (1 + C**2)` have a value for every
   C too, and are still refused, as only a square is read as written.
 - `show` says one claim, with `show`, `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, `tells`, or

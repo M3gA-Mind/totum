@@ -186,6 +186,26 @@ for true only premises that are here, word for word: it is shown in the same blo
 and `after`, is no point of a premise, and `either_fixed` is not split by a field, as `F(0) >= 0`.
 [`test_goes_with_fields.py`](../../tests/test_goes_with_fields.py) has the programs and the refusals.
 
+## Numbers that a motion defines in the rates
+
+A rate may be a number that a motion defines, by its value, at arguments that are polynomials in plain unknowns, moving
+or fixed ([ADR 137](../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)): the slow rate of an averaged motion
+is a mean over the fast motion through the state. A sum that gathers how long a ball thrown at w is in the air never
+falls:
+
+```python
+rates = [(w, 1), (z, flight.end(s)(w, h))]
+up = ending("the sum never falls", says(always=[z >= 0]))
+goes(rates, [w == w0, z == z0], [up], by=answers(up, [the_time_in_the_air_adds_up]))
+```
+
+A way is shown by a `lasts` that takes `ends(...)` in its `using`, as for any rate with such a number. The motion
+obeys its rates only where they have a value, so it ends where the number has none, and a way says nothing past that
+moment. Whoever writes a goal so shows that the number has a value on the whole region of its starts. A question
+takes none in its rates, as its side no needs a `lasts_for` with them, which takes none.
+[`test_defined_numbers_in_goes_rates.py`](../../tests/test_defined_numbers_in_goes_rates.py) has the programs and the
+refusals.
+
 ## Why it is so
 
 A way shown by `answers` is shown for all motions at once, by a [`joined`](every-case/joining.md) for each thing that
@@ -261,7 +281,8 @@ these ways". A side yes prints "answer: yes, all of it is so".
 - A number of `for_each` of an assumption is put in for only where it is not inside a root, a division, or another
   atom: the second checker refuses that. The prover asks more, that all of each such claim is made of plain unknowns.
 - No exact example checks a `goes`, as none follows a motion through time: a stated one stays a listed gap.
-- A field in the rates of a `tangent` is refused, as the tangent needs smooth rates. An assumption that names a field
+- A field in the rates of a `tangent` needs one order more than its derivatives in the rates of the derivatives
+  ([ADR 138](../adr/0138-fields-in-the-rates-of-derivatives-in-the-start.md)); a moved start takes none. An assumption that names a field
   and nothing that moves may leave no field, and then the claim says nothing, which is true.
 - A question about a motion takes no way with a deadline, or with `so` after a moment; no chain whose first moment is
   by a deadline or says what is so up to it, and no failing place after a moment that is not a first moment;

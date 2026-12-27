@@ -4,6 +4,12 @@ A way is shown as an answer of `tells` is, by a `joined` from the start for each
 says, without a method. Or the motions are split in two, by a comparison of the fixed numbers or by
 the whole life of one claim, and each side is an earlier "goes".
 
+The rates may hold a number that a motion defines, by its value (ADR 137). Here the rates are
+read only to give them to a way's `joined` (`rules_methods._Method._say`), which takes them as
+ADR 120 does; to key them, with each such number by its whole definition, so that a side of a
+split is about the same motion (`_side`); and for which unknowns move and that the clock's rate is
+1 (`_sides`).
+
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 

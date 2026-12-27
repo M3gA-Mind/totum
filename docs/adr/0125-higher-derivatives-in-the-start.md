@@ -307,7 +307,8 @@ forms of the rates, so as not to spend its time before the check refuses.
   defines a rate, but this check takes none in the rates or in the start, so their derivatives are
   still to come.
 - **Fields in the rates of derivatives.** They could be taken to the order they are declared through
-  less the order asked; that needs its own review.
+  less the order asked; that needs its own review. [ADR 138](0138-fields-in-the-rates-of-derivatives-in-the-start.md)
+  takes them, with one order more than their derivatives in the rates of the derivatives.
 - **Over-refusals, not holes.** Step 8 differentiates along O to order K, though O's motion does not
   move with h. An atom of P alone, such as one over sqrt(L), has to be in the rates of B, though one
   in `given` would do. Gamma of what moves is refused at any order: its derivative needs Gamma' in

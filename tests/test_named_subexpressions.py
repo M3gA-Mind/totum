@@ -463,9 +463,10 @@ BINDERS = {
     "the position of a sum over indices": (ODD, "n", "sum 1"),
     "a family value of a sum over indices": (SPLIT, "x at index", "sum 1"),
     "the clock of emerges": (EMERGES, "x", "eps"),
-    "an unknown of a motion that defines numbers": (BALL, "y", "u"),
-    "an argument of a motion that defines numbers": (BALL, "u1", "u"),
     "a number that derivatives in the start move": (MOVED, "L", "g"),
+    # A motion that defines numbers binds its unknowns and arguments in its own block, where the
+    # names of them are printed (ADR 136): `test_names_inside_a_definition.py` refuses a name of
+    # them and of what is outside the motion, with its own words.
 }
 
 
@@ -2234,6 +2235,71 @@ def test_a_name_may_not_be_a_motion_of_the_statement_inside_same_for_all() -> No
         "first moment at which -v >= 0",
     ]
     same["let"][0][0] = "top"
+    assert why(data) == message
+
+
+TOP_GOES = """
+y, v, s = unknown("y"), unknown("v"), unknown("s")
+y1, v1 = unknown("y1"), unknown("v1")
+top = follow(
+    "top", [(y, v), (v, -1), (s, 1)], of=[y1, v1], start=[(y, y1), (v, v1), (s, 0)], clock=s,
+    until=-v >= 0,
+)
+p, w = unknown("p"), unknown("w")
+
+
+@theorem
+def it_is_not_negative():
+    with given(w > 0):
+        with stated("the time to the top is not negative"):
+            T = let("NAME", top.end(s)(p, w))
+            return goes(
+                [(p, 0), (w, 0)], [w > 0], [ending("it is not negative", says(always=[T >= 0]))],
+                example=[p == 1, w == 1],
+            )
+"""
+"""An open `goes` whose way speaks of the time to the top of a motion that defines numbers."""
+
+
+def _asked(data: Data) -> Data:
+    """The file with its one open `goes` asked, as an open question about a motion (ADR 132).
+
+    The question holds the atoms and the names, and what it asks holds the motion that defines
+    numbers, as the reader takes them and the prover writes them. Made by hand from the `goes`, it
+    lets a test put on the question a name that the prover refuses.
+    """
+    changed = copy.deepcopy(data)
+    [goes] = changed["statements"]
+    atoms, question, names = goes.pop("atoms"), goes.pop("open"), goes.pop("let")
+    words = ("given", "always", "start", "throughout", "goal", "construction", "witness")
+    changed["statements"] = [
+        {"rule": "whether", "open": question, "asked": goes, "atoms": atoms, "let": names}
+        | {word: [] for word in words}
+    ]
+    return changed
+
+
+def test_a_name_may_not_be_a_motion_of_what_a_question_asks() -> None:
+    """A question prints the lines of what it asks, "motion top of (y1, v1)" among them, beside
+    the lines of the names: a name top would be a motion and a number in one text. The prover
+    refuses it, of the `goes` alone and of a question, and the checker refuses it of a question
+    that asks that `goes`, written by hand, with the same words. Another name of the same number
+    is read."""
+    message = "the name 'top' is taken by an atom, a field or a motion"
+    with pytest.raises(ChemError) as refusal:
+        written(TOP_GOES.replace("NAME", "top"))
+    assert str(refusal.value) == message
+    data = _asked(written(TOP_GOES.replace("NAME", "T")))
+    question = data["statements"][0]
+    assert [one["name"] for one in question["asked"]["follows"]] == ["top"]
+    [words] = opened(data)
+    assert words[:3] == [
+        MOMENTS,
+        "T stands for top.s(p, w)",
+        "the question, whether all that follows, up to the answer, is so",
+    ]
+    assert words[-1] == "from the start on: T >= 0"
+    question["let"][0][0] = "top"
     assert why(data) == message
 
 

@@ -222,7 +222,9 @@ that proof needs its bound. The decision is [ADR 71](../adr/0071-one-statement-p
 
 A statement may have `let`, names that the program gave to formulas, each as `[name, formula]` with factors that are
 atoms or earlier names. No rule reads them. The words print `name stands for ...` first, and each name where the
-checker finds its formula, which it works out from the checked formula alone. Names hold the atom numbers of the
+checker finds its formula, which it works out from the checked formula alone. A name of the unknowns and arguments of
+one motion that defines numbers is printed in that motion's lines instead, which the checker works out from its
+formula too ([ADR 136](../adr/0136-names-inside-a-definition.md)). Names hold the atom numbers of the
 file. To compare two statements, compare their words without names, `in_words(replace(statement, lets=()))`, which
 are the words of today. See [ADR 124](../adr/0124-names-in-the-printed-words.md) for what is refused.
 
@@ -306,7 +308,10 @@ What the file says is printed, so the checker reads all of it first. It refuses:
 - a name of more than 1,000 characters, of an atom, a field, a motion, a theorem or a law, as a name is printed
   wherever it is used ([ADR 127](../adr/0127-caps-as-a-proof-file-is-read.md)).
 - a name (`let`) that could read as something else, that stands for a number or one unknown, or whose formula
-  reaches an unknown that the words bind after its line ([ADR 124](../adr/0124-names-in-the-printed-words.md)).
+  reaches an unknown that the words bind after its line ([ADR 124](../adr/0124-names-in-the-printed-words.md)); a
+  name of the unknowns and arguments of one motion is printed in its lines, but not one of a motion and of what is
+  outside it, or of an argument in which the motion is differentiated
+  ([ADR 136](../adr/0136-names-inside-a-definition.md)).
 - a statement whose check or words would ask for more work than its size allows, 5,000,000 units and 10,000 for
   each of its bytes, or hold a formula of more than 4,500,000 terms and factors
   ([ADR 129](../adr/0129-bounded-work-for-every-check.md)). The prover refuses to write such a statement first.

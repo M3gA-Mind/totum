@@ -1026,13 +1026,16 @@ def test_refuses_such_a_number_in_the_moment_of_a_way(ball: Data) -> None:
     assert forged(ball, GOES, change) == other_part("goes")
 
 
-def test_refuses_such_a_number_in_the_rates_of_goes(ball: Data) -> None:
+def test_refuses_such_a_number_in_the_rates_of_tells(ball: Data) -> None:
+    """A method works its numbers out exactly, and these numbers cannot be. `goes` takes one in its
+    rates since ADR 137 (`test_defined_numbers_in_goes_rates.py`)."""
+
     def change(statement: Data, data: Data) -> None:
         statement["rates"][0][1] = number_at_the_state(statement)
 
-    assert forged(ball, GOES, change) == (
+    assert forged(ball, TELLS, change) == (
         "a number that a motion defines is in the rates of lasts, happens, hits, eventually, "
-        "joined alone, so far"
+        "joined, goes alone, so far"
     )
 
 

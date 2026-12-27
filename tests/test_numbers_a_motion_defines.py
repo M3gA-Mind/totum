@@ -639,8 +639,8 @@ def test_the_second_checker_takes_these_numbers_only_in_claims_and_some_rates(ba
     problems = forged(ball, "it_is_down_in_time", change)
     assert why(problems, "it_is_down_in_time") == (
         "a number that a motion defines is only for a claim about numbers, the rates of lasts, "
-        "happens, hits, eventually, joined, and what a motion, a way of goes or an ending of tells "
-        "says, so far"
+        "happens, hits, eventually, joined, goes, and what a motion, a way of goes or an ending of "
+        "tells says, so far"
     )
     problems = forged(
         ball, "it_is_down_in_time", lambda statement, data: statement.update(follows=[])

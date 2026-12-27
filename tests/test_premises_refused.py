@@ -329,23 +329,25 @@ def test_a_tangent_takes_a_premise_about_a_field_that_its_rates_are_without() ->
     ]
 
 
-def test_a_tangent_takes_no_field_in_its_rates() -> None:
-    program = (
-        DECAY
-        + """
+PUSHED = """
 v, dx, dv = unknown("v"), unknown("dx"), unknown("dv")
 pushed = tangent([(x, v), (v, -x + F(x))], along=[(x, dx), (v, dv)], direction=[1, 0])
 
 @theorem
 def kept():
     with SMALL:
-        return lasts(pushed, always=[], never_falls=[dx**2 + dv**2 >= 0])
+        return lasts(pushed, [dx**2 + dv**2 + 1 > 0])
 """
+
+
+def test_a_tangent_needs_its_field_one_order_more_than_its_derivatives() -> None:
+    """F by its value in the rates, and the first derivatives in the start: the rate of dv holds
+    F', which needs F of order 2 (ADR 112, 138). Of order 1 it is refused, of order 2 taken."""
+    assert _prover_says(DECAY + PUSHED) == (
+        "derivatives of order 1 in the start need field F of order 2, one more than its "
+        "derivatives in their rates: declare it so"
     )
-    assert _prover_says(program) == (
-        "a derivative in the start needs rates made of sums, products, roots, one over, waves, e, "
-        "logs, atan, erf, Gamma of what never changes, and whole numbers"
-    )
+    _written("from totum import *\n" + DECAY.replace("order=1", "order=2") + PUSHED)
 
 
 SAME = """

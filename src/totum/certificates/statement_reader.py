@@ -36,7 +36,7 @@ from .endings import (
     _read_moment,
     _read_moments,
 )
-from .follows import _check_definitions, _read_definitions
+from .follows import _IN_RATES, _check_definitions, _read_definitions
 from .formulas import _has_derivative_jet, _reachable, _unknowns
 from .lets import _read_lets
 from .names import _ask_short
@@ -79,21 +79,16 @@ argued for yet: `reaches`, `periodic_orbit`, `encloses`, `emerges`, `settles_at`
 _MOTION = frozenset(("rates", "fixed"))
 
 
-_IN_RATES = ("lasts", "happens", "hits", "eventually", "joined")
-"""The rules about a motion whose rates may have numbers that a motion defines (ADR 119).
-
-Each argues for every motion that obeys its rates, from one moment to the next, with facts about
-the numbers at that moment, as for a field (ADR 112). Such a number has a value and changes
-smoothly on an open set, so rates with it are C^1 where they have a value. The others are not
-argued for yet, and `tells` works its numbers out exactly, which these are not."""
-
-
-_DEFINED_IN = ("numbers", *_IN_RATES, "goes", "tells")
+_DEFINED_IN = ("numbers", *_IN_RATES, "tells")
 """The rules whose statements may speak of numbers that a motion defines (ADRs 119, 120, 126).
 
-"goes" and "tells" show what their ways and endings say by a `joined` from the start, so they may
-say what a `joined` may (`follows._check_definitions` asks which part may hold one). Numbers the
-same for all may say there are numbers for a statement of one of these, by its rule."""
+Each rule of `follows._IN_RATES` argues for every motion that obeys its rates, from one moment to
+the next, with facts about the numbers at that moment (ADR 120); none needs the rates to be C^1 or
+the motion to be unique (ADR 137, `follows._POLYNOMIAL_ARGUMENTS`). "goes" and "tells" show what
+their ways and endings say by a `joined` from the start, so they may say what a `joined` may
+(`follows._check_definitions` asks which part may hold one); `tells` takes none in its rates, as a
+method works its numbers out exactly. Numbers the same for all may say there are numbers for a
+statement of one of these, by its rule."""
 
 
 _EVERYWHERE = frozenset(("everywhere", "examples", "examples_shown", "everywhere_defined"))

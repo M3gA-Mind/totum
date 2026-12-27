@@ -52,6 +52,7 @@ where it imports. A folder's `__init__.py` has its own table and a longer accoun
 | `core/waves.py` | sines, cosines, and the functions that are known by name |
 | `core/cases.py` | single cases that meet what is given, to see that a claim can fail |
 | `core/search.py` | the fact database and the search for proofs of `N > 0` |
+| `core/signs.py` | what each search for a sign answered while a definition is built, so that each is made once |
 | `core/substitution.py` | formulas put in for unknowns |
 | `core/domains.py` | where a formula has a value |
 | `core/claims.py` | `Claim`, the choices that its answers make, and their guard |
@@ -70,7 +71,7 @@ where it imports. A folder's `__init__.py` has its own table and a longer accoun
 | `motions/eventually.py` | `eventually`, `happens`, `returns`, and the claims in proportion |
 | `motions/lasting.py` | `lasts`, `gronwall`, `lift_angle`, `no_closed_orbit` |
 | `motions/stretch.py` | `lasts_for`: a motion goes on for a time, in a box where its rates are smooth |
-| `motions/follows.py` | `follow`, `ends`, `at_end`: numbers that a motion defines, at the moment that it ends |
+| `motions/follows.py` | `follow`, `ends`, `at_end`: numbers that a motion defines, at the moment that it ends, and names of parts of its rates for the words (`names=`, ADR 136) |
 | `motions/limits.py` | `hits`, `settles`, `settles_at` |
 
 ### `integrals/`: definite integrals

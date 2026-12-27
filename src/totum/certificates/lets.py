@@ -21,7 +21,10 @@ whether the words still say what was checked. Each refusal here is one way in wh
   on a small one.
 - A name's formula reaches no unknown that a part of the words binds, as the sum over indices
   binds its position. `words._ask_names_bind_nothing` asks that where the
-  words are printed, once all that they bind is known.
+  words are printed, once all that they bind is known. A name of the unknowns and arguments of
+  one motion that defines numbers alone, and of no argument in which that motion is
+  differentiated, is printed inside that motion's lines instead, after the line that binds them
+  (ADR 136): `_mixed_name` and `_moved_name` are what is said of the others.
 - A rule whose words are made while it is checked, or by itself, takes no name: those words would
   print without them, or from atoms of another statement (`_NO_NAMES`).
 
@@ -178,6 +181,27 @@ def _bound_name(name: str, reached: Iterable[str]) -> str:
     )
 
 
+def _mixed_name(name: str, inside: Iterable[str], motion: str, outside: Iterable[str]) -> str:
+    """What is said of a name over the unknowns and arguments of a motion that defines numbers
+    and over what is outside it, as another motion or what the claims speak of (ADR 136): no line
+    of a name can be in the block of the one and before the other. The prover says it too."""
+    return (
+        f"the name {name!r} stands for a formula of {', '.join(inside)}, of motion {motion}, and "
+        f"of {', '.join(outside)}, outside it; name each part where it is"
+    )
+
+
+def _moved_name(name: str, moved: Iterable[str], motion: str) -> str:
+    """What is said of a name over an argument in which a motion that defines numbers is
+    differentiated (ADR 136): its line of tangents and its jet lines move that argument after the
+    line of the name, with all else as it was, as the line of derivatives in the start moves its
+    numbers (ADR 125). The prover says it too."""
+    return (
+        f"the name {name!r} stands for a formula of {', '.join(moved)}, in which motion {motion} "
+        "is differentiated after the name's line; write it out where it is"
+    )
+
+
 _NO_NAMES = {
     "partials": "its words are made while its residuals are checked",
     "handover": "its words print the rates of each stage in that stage's own atoms",
@@ -199,9 +223,10 @@ def _read_lets(data: Json, s: Statement, explicit: Iterable[str]) -> tuple[Let, 
     _ask(s.rule not in _NO_NAMES, f"the rule {s.rule!r} takes no name: {_NO_NAMES.get(s.rule)}")
     atoms = s.atoms
     taken = {word for atom in atoms for word in atom.name.split()}
-    # The motions that define numbers print in the same text: those of the statement, and those
-    # of the one inside "same_for_all", whose names are on the statement around (ADR 126).
-    inside = s.inner.follows if s.inner is not None else []
+    # The motions that define numbers print in the same text: those of the statement, those of
+    # the one inside "same_for_all" (ADR 126), and those of what a question about a motion asks
+    # (ADR 132), whose names are on the statement around.
+    inside = [one for part in (s.inner, s.asked) if part is not None for one in part.follows]
     taken |= {one.name for one in (*s.follows, *inside)}
     for atom in atoms:
         _ask("stands" not in atom.name.split(), _STANDS)

@@ -287,21 +287,22 @@ derivatives along each of them need only what is in the rates, a start made of t
 are the variational equations, and that no unknown of it is in another part of the statement, nor a number in
 `given`.
 
-Three steps give facts. `["ends", d, at, first, names, given, goes, names, given, start, below]` cites a `joined`
-with `first=g >= 0` and a `lasts_for`, each about the motion as written (the same rates, start and g, unknown by
-unknown), with the given of each shown at `at`, the start of the `lasts_for` and `g < 0` at the definition's start;
-`first` has the rate of g above zero among its claims. It gives the numbers at `at` a value, and the facts that the
-clock there is above 0 and at most the time of the `lasts_for`, and each claim of `first` with the numbers put in.
-`["at_end", d, at, first, names, given]` gives the claims of another such `joined`. `["jet", atom]` gives the
-derivative: `J (G . f) + G . w + dg/da == 0` for the clock, `J - w_x - f_x J_s == 0` for another unknown. In `use`,
-such an atom stands only for one of a definition with the same key. See
-[ADR 119](../../adr/0119-numbers-a-motion-defines.md). `lasts`, `happens`, `hits`, `eventually` and `joined` may have
-`follows` too, with such a number by its value in their rates, and the steps in their proofs at a moment
-([ADR 120](../../adr/0120-numbers-a-motion-defines-in-rates.md)). It may also be in what a motion says, part by
+Three steps give facts. `["ends", d, at, first, names, given, goes, names, given, start, below]` cites a `joined` with
+`first=g >= 0` and a `lasts_for`, each about the motion as written (the same rates, start and g, unknown by unknown),
+with the given of each shown at `at`, the start of the `lasts_for` and `g < 0` at the definition's start; `first` has
+the rate of g above zero among its claims. It gives the numbers at `at` a value, and the facts that the clock there is
+above 0 and at most the time of the `lasts_for`, and each claim of `first` with the numbers put in. `["at_end", d, at,
+first, names, given]` gives the claims of another such `joined`. `["jet", atom]` gives the derivative: `J (G . f) + G .
+w + dg/da == 0` for the clock, `J - w_x - f_x J_s == 0` for another unknown. In `use`, such an atom stands only for one
+of a definition with the same key. See [ADR 119](../../adr/0119-numbers-a-motion-defines.md). `lasts`, `happens`,
+`hits`, `eventually` and `joined` may have `follows` too, with such a number by its value in their rates, and the steps
+in their proofs at a moment ([ADR 120](../../adr/0120-numbers-a-motion-defines-in-rates.md)); so may `goes`, at
+arguments that are polynomials in plain unknowns, moving or fixed ([ADR
+137](../../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)). It may also be in what a motion says, part by
 part, and in `goes`, `tells`, and the statement inside `same_for_all`, which reads `follows` there. `_change`
-differentiates it by the chain rule with the atoms of `[jet ...]` at the same arguments. A start or a time with
-roots, one over something or logs gives `ends` a twelfth part, `values`: one fact for each such atom of what is
-written, at `at` ([ADR 126](../../adr/0126-numbers-a-motion-defines-in-claims.md)).
+differentiates it by the chain rule with the atoms of `[jet ...]` at the same arguments. A start or a time with roots,
+one over something or logs gives `ends` a twelfth part, `values`: one fact for each such atom of what is written, at
+`at` ([ADR 126](../../adr/0126-numbers-a-motion-defines-in-claims.md)).
 
 ## One induction that rests on another
 

@@ -28,7 +28,12 @@ def _ask_in_start(shown: Shown) -> Shown:
     if shown.in_start is None:
         return shown
     table = _Table()
-    rates, data = _motion(table, shown)
+    try:
+        # It works out what the checker's derivatives need with the checker's `_change`, which
+        # may refuse, as for a field past its order (ADR 138): in the checker's words, too.
+        rates, data = _motion(table, shown)
+    except Refused as refused:
+        raise ChemError(str(refused)) from None
 
     def claims(found: Any) -> list[Any]:
         return [table.claim(claim) for claim in found]

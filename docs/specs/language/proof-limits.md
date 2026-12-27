@@ -18,22 +18,24 @@ A nilpotent matrix uses rate zero by default.
 provably positive. Rates share a unit and are unitless or in inverse time.
 
 [`follow`](../every-case/numbers-a-motion-defines.md) defines numbers for claims of `show`, the rates of `lasts`,
-`happens`, `hits`, `eventually` and `joined`, the parts of what a motion says that
-[ADR 126](../../adr/0126-numbers-a-motion-defines-in-claims.md) lists for each rule, what a way of `goes` and an
-ending of `tells` say, and the statement inside `same_for_all`, so far: not in what is given, not as a derivative
-in a rate, not in the direction of a derivative in the start, not where something holds at every point, and not
-in `first`, `by`, an event, `when`, `either_fixed` or the formula of a number. `lasts`, `joined` and `answers`
-take `ends` in their `using`. Its start and its `at_time` are made of the arguments and pi, with roots, one over,
-waves and logs of them, built with `where=` where they have a value; its rates and `until` are smooth, and only
-first derivatives in an argument are given. `ends` takes a `lasts_for` as what shows that the motion goes on, and
-not `reaches` or a `joined` with `by`. A motion that starts on its level (`leaving`) is not taken.
+`happens`, `hits`, `eventually`, `joined` and `goes` (in `goes` at arguments that are polynomials in plain unknowns,
+moving or fixed, [ADR 137](../../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)), the parts of what a motion
+says that [ADR 126](../../adr/0126-numbers-a-motion-defines-in-claims.md) lists for each rule, what a way of `goes` and
+an ending of `tells` say, and the statement inside `same_for_all`, so far: not in what is given, not as a derivative in
+a rate, not in the direction of a derivative in the start, not where something holds at every point, and not in `first`,
+`by`, an event, `when`, `either_fixed` or the formula of a number. `lasts`, `joined` and `answers` take `ends` in their
+`using`. Its start and its `at_time` are made of the arguments and pi, with roots, one over, waves and logs of them,
+built with `where=` where they have a value; its rates and `until` are smooth, and only first derivatives in an argument
+are given. `ends` takes a `lasts_for` as what shows that the motion goes on, and not `reaches` or a `joined` with `by`.
+A motion that starts on its level (`leaving`) is not taken.
 
 [`tangent`](../every-case/joining.md#derivatives-in-the-start) gives derivatives in the start up to
 order 12, along directions and in numbers that never change and are moved wherever they are, at a
 time held fixed: not the derivative at a return or a hit whose moment moves with the start. Its rates
-are made of sums, products, roots, one over, waves, e, logs, atan, erf, Gamma of what never changes
-and whole numbers; Gamma of what moves is refused, as the checker knows no derivative of Gamma'. No field is taken in
-its rates yet. An unknown that the start does not move may not lean on one that it does, nor on a
+are made of sums, products, roots, one over, waves, e, logs, atan, erf, Gamma of what never changes,
+whole numbers and fields; Gamma of what moves is refused, as the checker knows no derivative of Gamma'. A field needs
+one order more than its derivatives in the rates of the derivatives, and a moved start takes none
+([ADR 138](../../adr/0138-fields-in-the-rates-of-derivatives-in-the-start.md)). An unknown that the start does not move may not lean on one that it does, nor on a
 moved number, nor be inside a root, a log, atan or Gamma. What the derivative divides by has to be
 in the motion's own rates: write `(1 + x**2) / sqrt(1 + x**2)` for `sqrt(1 + x**2)`. A direction
 holds no moved number, nothing taken for true ties a moved number to anything else, and a number
@@ -128,7 +130,7 @@ claim that it cannot show, with a case if it finds one.
   premise names no chosen number; a bound that a chosen delta puts on a field is said through one more fixed number d,
   with the premise `F(y)^2 <= d` and `delta - d >= 0` given. With a field chosen, a premise that names what is chosen
   is claimed of it ([ADR 121](../../adr/0121-fields-known-to-exist.md)). A
-  `tangent` takes a premise about a field that its rates are without. `lasts_for` takes no whole number and no
+  `tangent` takes a premise about a field, in its rates or not: what the derivatives are rests on no premise. `lasts_for` takes no whole number and no
   field, and a step that moves on takes no premise at every point and no field in its rates. See
   [ADR 113](../../adr/0113-what-holds-at-every-point.md) and
   [ADR 114](../../adr/0114-differentiate-an-identity-on-an-open-set.md).
@@ -169,7 +171,7 @@ claim that it cannot show, with a case if it finds one.
 - A whole unknown is a fixed number of a motion only by `lasts`, `happens`, `hits`, `settles`, `eventually`,
   `returns`, `joined`, `tells` and `goes`, and never has a rate. A number of a way of `goes` is a plain unknown,
   and its formula may be made of whole numbers that are fixed. A list of `same_for_all` may hold one. The rates of
-  a `tangent` take none yet. A floor is in no motion. The prover uses one fact of whole
+  a `tangent` take one, as it is fixed (ADR 125). A floor is in no motion. The prover uses one fact of whole
   numbers by itself, `P - 1 >= 0` from `P > 0`; floors and divisors are written by hand. See
   [ADR 108](../../adr/0108-whole-numbers-in-motions.md).
 - A root or a log that cancels is still asked to have a value, as a division that cancels is. See
@@ -209,7 +211,8 @@ a `goes` from it that goes the other side, and a `lasts_for`
   a failing place after a moment by a deadline or one that a link waits for, `never` of a moment that comes after
   another, or `never_when` after first moments.
 - What holds at every moment is of `>` and `>=` alone. What is asked takes no premise, field or derivative in the
-  start, and no number that a motion defines in what is given, at first or at every moment.
+  start, and no number that a motion defines in what is given, at first, at every moment or in its rates: the side
+  no needs a `lasts_for` with those rates, which takes none. In a way or an assumption one is taken.
 - The other side of a chain that fails at what is so from its last moment on has one moment more than the chain, and
   a statement holds at most 16 moments. So a way of 16 moments that fails so has no answer no.
 - A first moment of the other side is of a polynomial of unknowns, and with `==` not above zero at the point; a formula
