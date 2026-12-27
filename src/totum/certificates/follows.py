@@ -53,7 +53,7 @@ def _read_definitions(data: Json, atoms: list[Atom]) -> list[Definition]:
             one,
             (
                 *("name", "unknowns", "of", "rates", "start", "clock", "until", "timed"),
-                *("tangents", "extremes"),
+                *("tangents", "extremes", "order"),
             ),
             "a motion that defines numbers has a field that is not read",
         )
@@ -85,6 +85,8 @@ def _read_definitions(data: Json, atoms: list[Atom]) -> list[Definition]:
             )
             pairs.append((pair[0], pair[1], pair[2]))
         extremes = _read_extremes(one["extremes"], n) if "extremes" in one else ()
+        order = one.get("order", 1)
+        _ask("order" not in one or _an_order(order), _ORDER_OF_A_MOTION)
         found.append(
             Definition(
                 one.get("name"),
@@ -97,6 +99,7 @@ def _read_definitions(data: Json, atoms: list[Atom]) -> list[Definition]:
                 timed,
                 tuple(pairs),
                 extremes=extremes,
+                order=order,
             )
         )
     for number, atom in enumerate(atoms):
@@ -120,9 +123,16 @@ def _read_definitions(data: Json, atoms: list[Atom]) -> list[Definition]:
         _ask(
             follow.unknown < len(definition.unknowns)
             and len(atom.members) == len(definition.arguments)
-            and (follow.by is None or follow.by < len(definition.arguments)),
+            and (
+                follow.by is None
+                or isinstance(follow.by, tuple)
+                or follow.by < len(definition.arguments)
+            ),
             "a number of a motion names no unknown of it, or not one argument for each of its own",
         )
+        if isinstance(follow.by, tuple):
+            _ask(len(follow.by) == len(definition.arguments), _ONE_COUNT_EACH)
+            _ask_jet_order(sum(follow.by), definition.order)
         x = definition.unknowns[follow.unknown]
         _ask(
             all(
@@ -131,9 +141,11 @@ def _read_definitions(data: Json, atoms: list[Atom]) -> list[Definition]:
             ),
             "the unknowns and arguments of a motion that defines numbers are unknowns",
         )
-        by = "" if follow.by is None else atoms[definition.arguments[follow.by]].name
+        names = [atoms[a].name for a in definition.arguments]
         atoms[number] = replace(
-            atom, name=f"{definition.name}.{atoms[x].name}", follow=replace(follow, by_name=by)
+            atom,
+            name=f"{definition.name}.{atoms[x].name}",
+            follow=replace(follow, by_name=_index_name(follow.by, names), order=definition.order),
         )
     return found
 
@@ -158,6 +170,49 @@ def _read_extremes(data: Json, n: int) -> tuple[Extreme, ...]:
         _ask_short(one[0])
         found.append(Extreme(one[0], one[1] == "least", _polynomial(one[2], n)))
     return tuple(found)
+
+
+_MOST_ORDER = 12
+"""The highest order that a motion that defines numbers may have (ADR 149): ADR 125's cap of the
+orders of derivatives in the start."""
+
+_ORDER_OF_A_MOTION = (
+    f"a motion that defines numbers has an order of 2 to {_MOST_ORDER}, or none, which is 1"
+)
+
+_ONE_COUNT_EACH = (
+    "a derivative of order 2 or more of a number that a motion defines has one count for each "
+    "argument of its motion"
+)
+
+
+def _an_order(order: object) -> bool:
+    """Whether the order that a file writes for a motion is one: a whole number from 2 to 12, and
+    not 1, which is written by leaving it out, so that a motion of order 1 has one form."""
+    return type(order) is int and 2 <= order <= _MOST_ORDER
+
+
+def _ask_jet_order(total: int, order: int) -> None:
+    """A derivative of a number that a motion defines is of an order its motion has (ADR 149).
+
+    The prover asks this of `end(x, by=[...])` too, so that both refuse in these words."""
+    _ask(
+        total <= order,
+        f"a derivative of order {total} of a number of a motion of order {order}: declare "
+        f"order={total}",
+    )
+
+
+def _index_name(by: int | tuple[int, ...] | None, names: Sequence[str]) -> str:
+    """How the words name the index of a derivative: the name of its argument, for an int; for a
+    tuple each count with the name of its argument, in the order of the arguments, those of 0
+    left out, as the counts of a field's jet print (ADR 112). So two indices never print alike,
+    and an index written in any order of its arguments prints one way."""
+    if by is None:
+        return ""
+    if isinstance(by, int):
+        return names[by]
+    return ", ".join(f"{name}={count}" for name, count in zip(names, by, strict=True) if count)
 
 
 def _check_definition(
@@ -206,6 +261,8 @@ def _check_definition(
     held = _check_motion(atoms, definition, known, index)
     if definition.extremes:
         _check_extremes(atoms, definition, known, held)
+    if definition.order != 1:
+        _ask_smooth(atoms, definition)
     return held
 
 
@@ -278,6 +335,46 @@ def _check_extremes(
         )
 
 
+_SMOOTH = _OWN
+"""The kinds of atom of which a motion of order 2 or more may be made (ADR 149): those that are
+smooth, C^infinity, wherever they have a value. Each kind of `_OWN` is so off a root of 0, and a
+root that moves is kept off 0 by step 3, as its derivative needs one over it in the rates. A kind
+that is added to `_OWN` has to be smooth too, or this has to leave it out: a test walks the
+derivatives of a motion of each kind to order 6 and finds no atom that order 1 does not ask for.
+A number of another definition, a field, and any kind that is not proven smooth, such as a least
+over a window, are refused here by name."""
+
+_ORDER_NESTED = (
+    "a motion of order 2 or more holds no number of another motion, so far: only a motion made of "
+    "sums, products, roots, one over, waves, e, logs, atan and erf has derivatives of every order"
+)
+
+_ORDER_FIELD = (
+    "a motion of order 2 or more holds no field, so far: only a motion made of sums, products, "
+    "roots, one over, waves, e, logs, atan and erf has derivatives of every order"
+)
+
+
+def _ask_smooth(atoms: Sequence[Atom], d: Definition) -> None:
+    """Step 6 of `_check_definitions`, for a motion of order 2 or more (ADR 149): each atom of its
+    rates, `until`, start and time, at any depth, is of `_SMOOTH`. Asked of each atom as it is
+    written, and not of a formula made simpler. Nothing is asked, or spent, of a motion of order 1.
+
+    Then the rates, `until`, the start and the time are C^infinity where they have a value, and so
+    is each number that the motion defines, on the open set where it has one (ADR 149)."""
+    for atom in sorted(_reachable(atoms, *d.rates, d.until, *d.start)):
+        one = atoms[atom]
+        if one.kind in _SMOOTH:
+            continue
+        _ask(one.follow is None, _ORDER_NESTED)
+        _ask(one.jet is None, _ORDER_FIELD)
+        _ask(
+            False,
+            "a motion of order 2 or more is made of atoms that are smooth wherever they have a "
+            f"value, and one of the kind {one.kind} is not proven so, so far",
+        )
+
+
 def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
     """Ask what makes each number that a definition gives one number, wherever it has a value.
 
@@ -304,6 +401,10 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
     5. **Fresh.** No unknown or argument of a definition is in any other part of the statement,
        nor in the arguments of a number, but of one that a definition's own rates hold (ADR 145).
        What is given speaks of no number that a motion defines.
+    6. **Order** (ADR 149). A motion of order 2 or more is made of `_SMOOTH` alone (`_ask_smooth`).
+       A derivative of one of its numbers of order 2 or more is of a number of the motion itself,
+       of an order at most the motion's (`_read_definitions`), and asks for no tangents: no step
+       gives it a value, so far. A first derivative needs its tangents, at any order.
 
     With `keyed`, the keys of the numbers are not worked out again: a claim under one choice
     after the first shares the definitions of the first, whose keys were worked out with it.
@@ -394,6 +495,10 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
             x in definition.base(),
             "only a number of the motion itself has a derivative in an argument, so far",
         )
+        if isinstance(follow.by, tuple):
+            # Of order 2 or more (ADR 149): it has a meaning, and no value from any step, so it
+            # asks for no tangents. Its order was asked as it was read.
+            continue
         _spend(_TERM * len(definition.tangents))
         _ask(
             any(i == follow.by for _, i, _ in definition.tangents),
@@ -535,14 +640,18 @@ def _ask_where_they_are(s: Statement) -> None:
         + ", ".join(_IN_RATES)
         + " alone, so far",
     )
-    _ask(
-        all(
-            atoms[atom].follow is None or atoms[atom].follow.by is None  # type: ignore[union-attr]
-            for atom in _reachable(atoms, *s.rates.values())
-        ),
-        "a derivative of a number that a motion defines is in no rate: it needs a motion of "
-        "order 2, so far",
-    )
+    for atom in sorted(_reachable(atoms, *s.rates.values())):
+        follow = atoms[atom].follow
+        if follow is not None and follow.by is not None:
+            # A first derivative of a motion of order 1 is only C^0, and so would not make one
+            # motion of the rates; of a motion of a higher order no rule argues for it yet.
+            _ask(
+                False,
+                "a derivative of a number that a motion defines is in no rate: it needs a motion "
+                "of order 2, so far"
+                if follow.order == 1
+                else "a derivative of a number that a motion defines is in no rate, so far",
+            )
     if s.rule == "goes":
         numbers = [atom for atom in _reachable(atoms, *s.rates.values()) if atoms[atom].follow]
         members = [one for number in numbers for one in atoms[number].members]
@@ -733,6 +842,10 @@ _PLAIN = (
 
 _IN_ITS_RATES = "a number of another motion in where a definition ends is in its rates too"
 
+_HIGHER_HELD = (
+    "a definition holds no derivative of order 2 or more of a number of another motion, so far"
+)
+
 
 def _held_numbers(
     atoms: Sequence[Atom], d: Definition, index: int, written: set[int], held: set[int]
@@ -763,6 +876,9 @@ def _held_numbers(
         _ask(follow.extreme is None, _EXTREME_IN_RATES)
         _ask(follow.definition < index, _BEFORE)
         _ask(bool(follow.key), "a number that a motion defines has no definition yet")
+        # Of order 2 or more (ADR 149): in no rate of a definition, of the motion itself or of
+        # its derivatives, as nothing argues for what such a number does there yet.
+        _ask(not isinstance(follow.by, tuple), _HIGHER_HELD)
         if atom not in held:
             continue
         tangents: tuple[tuple[int, int, int], ...] = follow.key[-1]  # type: ignore[assignment]

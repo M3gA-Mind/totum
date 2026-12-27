@@ -359,10 +359,18 @@ class Shown:
                     "a number that a motion defines is in the rates of "
                     f"{', '.join(NUMBERS_IN_RATES)} alone, so far"
                 )
-            if any(name.follow.by is not None for name in names_in(*rates) if name.follow):
+            jets = [
+                name.follow
+                for name in names_in(*rates)
+                if name.follow and name.follow.by is not None
+            ]
+            if jets:
+                # In the second checker's words, by the order of its motion (ADR 149).
                 raise ChemError(
                     "a derivative of a number that a motion defines is in no rate: it needs a "
                     "motion of order 2, so far"
+                    if jets[0].definition.order == 1
+                    else "a derivative of a number that a motion defines is in no rate, so far"
                 )
             arguments = [
                 argument

@@ -71,7 +71,10 @@ def _ask_not_inside(run: Run, *formulas: Polynomial) -> None:
 def _number_at(
     run: Run, number: int, unknown: int, at: Sequence[Polynomial], by: int | None
 ) -> int | None:
-    """The atom of the number of a definition's unknown at these arguments, if there is one."""
+    """The atom of the number of a definition's unknown at these arguments, if there is one.
+
+    With `by` None, the number itself, and with an int, its first derivative: a derivative of a
+    higher order holds a tuple, which is neither (ADR 149)."""
     _spend(_TERM * len(run.atoms))
     for n, one in enumerate(run.atoms):
         follow = one.follow
@@ -459,6 +462,13 @@ def _jet(run: Run, step: Sequence[Json]) -> None:
         follow is not None and follow.by is not None, "a jet step is of a derivative in an argument"
     )
     assert follow is not None and follow.by is not None
+    # Of order 2 or more (ADR 149): its fact would need the derivatives of the motion of that
+    # order, which no definition has.
+    _ask(
+        isinstance(follow.by, int),
+        "the jet step gives a first derivative: one of a higher order has no step, so far",
+    )
+    assert isinstance(follow.by, int)
     _ask_not_inside(run, *one.members)
     index, d = _definition(run, follow.definition)
     values = tuple(one.members)

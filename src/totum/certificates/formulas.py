@@ -779,6 +779,15 @@ _EXTREME_NO_RATE = (
 reached, if it is, may jump as the arguments move, so the number may have a corner or a jump."""
 
 
+_ONE_ORDER_MORE = (
+    "the change of a derivative of a number that a motion defines is a derivative of one order "
+    "more, which no step gives a value yet, so far"
+)
+"""Why a derivative of a number of a motion of order 2 or more has no rate as its arguments move
+(ADR 149): the chain rule would read derivatives of one order more, of which no step gives one a
+value, and so the rule is not given, so far. A motion of order 1 keeps its words."""
+
+
 def _follow_steps(run: _Changes, one: Atom, budget: _Budget | None) -> _Steps:
     """`_follow_change`, as a step of `_change`."""
     atoms, needed = run.atoms, run.needed
@@ -794,7 +803,9 @@ def _follow_steps(run: _Changes, one: Atom, budget: _Budget | None) -> _Steps:
         _ask(
             follow.by is None,
             "the change of a derivative of a number that a motion defines is a second "
-            "derivative, and a definition has order 1, so far",
+            "derivative, and a definition has order 1, so far"
+            if follow.order == 1
+            else _ONE_ORDER_MORE,
         )
         # Its key is the whole definition (`follow_keys._key`): the reader gives it one before any
         # claim is differentiated, and the prover's writer gives it the same one.
@@ -808,7 +819,9 @@ def _follow_steps(run: _Changes, one: Atom, budget: _Budget | None) -> _Steps:
             _ask(
                 all(w != follow.unknown for _, _, w in tangents),
                 "a number of a derivative of a motion that defines numbers changes by a second "
-                "derivative, and a definition has order 1, so far",
+                "derivative, and a definition has order 1, so far"
+                if follow.order == 1
+                else _ONE_ORDER_MORE,
             )
             _ask(
                 any(i == slot for _, i, _ in tangents),

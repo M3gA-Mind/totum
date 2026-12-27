@@ -16,7 +16,16 @@ from dataclasses import dataclass
 from fractions import Fraction
 from types import CodeType
 
-from totum.certificates.follows import _EXTREME_KINDS, _EXTREME_OF, _EXTREME_TIMED
+from totum.certificates.core import Refused
+from totum.certificates.follows import (
+    _EXTREME_KINDS,
+    _EXTREME_OF,
+    _EXTREME_TIMED,
+    _ORDER_OF_A_MOTION,
+    _an_order,
+    _ask_jet_order,
+    _index_name,
+)
 from totum.certificates.names import _LONGEST_NAME, _TOO_LONG
 from totum.checking.evidence import use_theorem
 from totum.errors import ChemError
@@ -54,7 +63,7 @@ class _Applied:
     unknown: int | None
     """None for a least or greatest over a window (`extreme`, ADR 148)."""
     arguments: tuple[Unknown, ...]
-    by: int | None
+    by: int | tuple[int, ...] | None
     extreme: int | None = None
     """The place of a least or greatest among the definition's `extremes`."""
 
@@ -98,6 +107,7 @@ class Follow:
         crossing: Unknown | None = None,
         names: tuple[Unknown, ...] = (),
         extremes: tuple[tuple[str, bool, Unknown], ...] = (),
+        order: int = 1,
     ) -> None:
         """Keep a definition that `follow` has checked."""
         self.name, self.rates, self.arguments, self.start = name, rates, arguments, start
@@ -111,6 +121,8 @@ class Follow:
         self.extremes = extremes
         """Each least and greatest over its window, as its name, whether it is a least, and its
         formula (ADR 148)."""
+        self.order = order
+        """The highest order of a derivative of its numbers that a claim may speak of (ADR 149)."""
         self.unknowns = tuple(_names[number] for number in rates)
         self._entries: dict[tuple[object, ...], _Name] = {}
         self._extreme_entries: dict[tuple[object, ...], _Name] = {}
@@ -164,13 +176,20 @@ class Follow:
         return Claim(self.crossing(), ">")
 
     def end(self, unknown: object, by: object = None) -> Number:
-        """The number of one unknown at the end, or with `by` its derivative in an argument."""
+        """The number of one unknown at the end, or with `by` its derivative in an argument.
+
+        With `by` a list of arguments, one for each time it is differentiated, as `by=[a1, a1]`,
+        it is a derivative of order 2 or more, of a motion of that order at least (ADR 149). The
+        list is held as a count for each argument, so `[a1, h1]` and `[h1, a1]` are one number.
+        """
         name = _number_of(unknown, "the number of a motion is of one of its unknowns, and it")
         if name.number not in self.rates:
             raise ChemError(f"{name.text} is not an unknown of the motion {self.name}")
         place = list(self.rates).index(name.number)
         if by is None:
             return Number(self, place, None)
+        if isinstance(by, (list, tuple)):
+            return Number(self, place, self._counts(name, by))
         axis = _number_of(by, "a derivative is in one argument of the motion, and it")
         if axis not in self.arguments:
             raise ChemError(f"{axis.text} is not an argument of the motion {self.name}")
@@ -184,7 +203,31 @@ class Follow:
             )
         return Number(self, place, index)
 
-    def _entry(self, unknown: int, by: int | None, arguments: tuple[Unknown, ...]) -> Unknown:
+    def _counts(self, name: _Name, by: Sequence[object]) -> tuple[int, ...]:
+        """The index of a derivative of order 2 or more, as the second checker reads it: the
+        count of each argument, in their order (ADR 149). Its order is asked in the checker's
+        words, and then that it is of a number of the motion itself."""
+        counts = [0] * len(self.arguments)
+        for one in by:
+            axis = _number_of(one, "a derivative is in arguments of the motion, and each")
+            if axis not in self.arguments:
+                raise ChemError(f"{axis.text} is not an argument of the motion {self.name}")
+            counts[self.arguments.index(axis)] += 1
+        if sum(counts) < 2:
+            raise ChemError(
+                "a derivative of order 1 is in one argument: write it by=a, and not as a list"
+            )
+        try:
+            _ask_jet_order(sum(counts), self.order)
+        except Refused as refused:
+            raise ChemError(str(refused)) from None
+        if name not in self.base():
+            raise ChemError("only a number of the motion itself has a derivative, so far")
+        return tuple(counts)
+
+    def _entry(
+        self, unknown: int, by: int | tuple[int, ...] | None, arguments: tuple[Unknown, ...]
+    ) -> Unknown:
         """The name of one number at these arguments, the same each time."""
         key = (unknown, by, *((_key(one.top), frozenset(one.below.items())) for one in arguments))
         x = self.unknowns[unknown]
@@ -193,12 +236,19 @@ class Follow:
             if name is None:
                 dimension = x.dimension
                 label = f"{self.name}.{x.text}({', '.join(map(str, arguments))})"
-                if by is not None:
+                if isinstance(by, int):
                     axis = self.arguments[by]
                     dimension = tuple(
                         a - b for a, b in zip(x.dimension, axis.dimension, strict=True)
                     )
                     label += f" [jet {axis.text}=1]"
+                elif by is not None:
+                    for axis, count in zip(self.arguments, by, strict=True):
+                        dimension = tuple(
+                            a - count * b for a, b in zip(dimension, axis.dimension, strict=True)
+                        )
+                    names = [axis.text for axis in self.arguments]
+                    label += f" [jet {_index_name(by, names)}]"
                 name = _named(label, dimension)
                 name.follow = _Applied(self, unknown, arguments, by)
                 self._entries[key] = name
@@ -239,7 +289,7 @@ class Follow:
 class Number:
     """One number that a motion defines, as a function of its arguments: `flight.end(s)`."""
 
-    def __init__(self, definition: Follow, unknown: int, by: int | None) -> None:
+    def __init__(self, definition: Follow, unknown: int, by: int | tuple[int, ...] | None) -> None:
         """Keep which number of which definition it is."""
         self.definition, self.unknown, self.by = definition, unknown, by
 
@@ -421,6 +471,7 @@ def follow(
     names: Sequence[object] = (),
     least: object = None,
     greatest: object = None,
+    order: object = 1,
 ) -> Follow:
     """A motion that defines numbers: what its unknowns are at the moment that it ends.
 
@@ -435,7 +486,10 @@ def follow(
     number has a value only where g is below 0 at the start, the motion gets to that moment, and
     g rises there. `along=[(a, [(x, dx), ...])]` adds, for an argument a, how each unknown x but
     the clock changes with a; then `end(x, by=a)` is a derivative. The unknowns and arguments are
-    the motion's own: a claim speaks of its numbers at other formulas.
+    the motion's own: a claim speaks of its numbers at other formulas. With `order=K`, 2 to 12,
+    `end(x, by=[a, a])` is a derivative of order 2 through K (ADR 149): it needs no `along`, and
+    no step gives it a value yet, so a claim of one is stated. Such a motion holds no field and no
+    number of another.
 
     The start and the time may have roots, one over something, waves, e, logs, atan and erf of the
     arguments (ADR 126), such as the speed `sqrt(2 * e1)` at the bottom of a swing of energy e1.
@@ -475,6 +529,10 @@ def follow(
     # definition: `_ask_definition` does that below, in its words.
     if isinstance(name, str) and len(name) > _LONGEST_NAME:
         raise ChemError(_TOO_LONG)
+    # Order 1 is written by leaving it out of the file; any other is read as the checker reads it.
+    if not (type(order) is int and (order == 1 or _an_order(order))):
+        raise ChemError(_ORDER_OF_A_MOTION)
+    assert isinstance(order, int)
     claims = _where_claims(where)
     if callable(rates):
         with _built_where(claims):
@@ -608,6 +666,7 @@ def follow(
         crossing,
         for_words,
         extremes,
+        order,
     )
     # Imported here: the writers import the words about motion, which import this module.
     from totum.prover.witness.definitions import _ask_definition
@@ -1000,18 +1059,21 @@ def _jets(
     what `ends` gives before them."""
     ended = shown_there[0]
     found: list[Claim] = []
+    # First derivatives alone: one of a higher order has no fact, so far (ADR 149).
     for i in {name.follow.by for name in d.entries(at) if name.follow is not None}:
-        if i is not None:
+        if isinstance(i, int):
             _moment(d, at, i)  # The derivative of the moment comes first, and the others use it.
     names = [
-        name for name in d.entries(at) if name.follow is not None and name.follow.by is not None
+        name
+        for name in d.entries(at)
+        if name.follow is not None and isinstance(name.follow.by, int)
     ]
     clock = list(d.rates).index(d.clock.number)
     names.sort(key=lambda name: name.follow.unknown != clock)  # type: ignore[union-attr]
     moments: dict[int, Claim] = {}
     for name in names:
         applied = name.follow
-        assert applied is not None and applied.by is not None
+        assert applied is not None and isinstance(applied.by, int)
         i = applied.by
         tangents = {x: w for x, j, w in d.tangents if j == i}
         along: dict[int, Unknown] = {x: _itself(_names[w]) for x, w in tangents.items()}

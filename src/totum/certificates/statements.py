@@ -133,6 +133,9 @@ class Definition:
     """The least and greatest of formulas over its window, from the start to the moment at which
     it ends (ADR 148). They are no part of the key, so an end number keeps its identity; each
     such number is keyed by its own `Follow.extreme_key`."""
+    order: int = 1
+    """The highest order of a derivative of its numbers that a statement may speak of (ADR 149):
+    1, or 2 to 12 as the file writes it. It is part of the key when it is not 1."""
 
     def __post_init__(self) -> None:
         """Note the place of each unknown, the first if one is there twice, so that its rate and

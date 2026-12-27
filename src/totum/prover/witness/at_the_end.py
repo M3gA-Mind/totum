@@ -188,7 +188,7 @@ def _rate_values(step: Any, table: _Table) -> list[int]:
 def _jet_as_made(name: _Name, table: _Table) -> Polynomial:
     """The fact of a derivative, as the checker makes it (`follow_steps._jet`)."""
     applied = name.follow
-    assert applied is not None and applied.by is not None
+    assert applied is not None and isinstance(applied.by, int)
     d, i = applied.definition, applied.by
     written = _written(table, d)
     put = {

@@ -193,16 +193,21 @@ class Follow:
 
     `definition` is its place in the statement's list of definitions, and `unknown` the place of
     the unknown in that definition: the number is what the unknown is at the moment at which the
-    motion from the start at the arguments ends. With `by`, it is the derivative of that number
-    in the argument at that place, with the moment moving too. `by_name` is the name of that
-    argument, for the words.
+    motion from the start at the arguments ends. With `by`, it is a derivative of that number,
+    with the moment moving too: an int is the first derivative in the argument at that place, and
+    a tuple of counts, one for each argument, of 2 or more in all, the partial derivative that many
+    times in each (ADR 149). `None` is the number itself, and nothing else is: so every reader that
+    asks for the number itself by `by is None` meets no derivative of any order. `by_name` is how
+    the words name the index: the argument's name, or each count with its argument's name, in the
+    order of the arguments, those of 0 left out. `order` is that of its definition (ADR 149), which
+    `_read_definitions` puts in with `by_name`.
     """
 
     definition: int
     unknown: int | None
     """None for a least or greatest over a window (`extreme`), which is no unknown at the end: so a
     reader that indexes the unknowns with it fails loudly, and none matches it to an end number."""
-    by: int | None = None
+    by: int | tuple[int, ...] | None = None
     by_name: str = ""
     key: tuple[object, ...] = ()
     """The whole of the definition, as written (`follow_keys._key`), once it is checked. Two such
@@ -215,6 +220,7 @@ class Follow:
     """With `extreme`, what it is as written, once it is checked: its name, whether it is a least,
     and the shape of its formula (`follow_keys._extreme_key`). Not its place, so two lists of the
     same extremes in two orders name the same numbers."""
+    order: int = 1
 
 
 @dataclass(frozen=True)

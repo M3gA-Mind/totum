@@ -195,7 +195,7 @@ def _definitions_in_words(
     atoms = s.atoms
     # The arguments in which numbers of each motion are differentiated, by one pass over the atoms.
     _spend(_TERM * len(atoms))
-    differentiated: dict[int, set[int]] = {}
+    differentiated: dict[int, set[int | tuple[int, ...]]] = {}
     for one in atoms:
         if one.follow is not None and one.follow.by is not None:
             differentiated.setdefault(one.follow.definition, set()).add(one.follow.by)
@@ -220,13 +220,13 @@ def _block_in_words(
     s: Statement,
     definition: Definition,
     naming: _Names | None,
-    differentiated: dict[int, set[int]],
+    differentiated: dict[int, set[int | tuple[int, ...]]],
 ) -> list[str]:
     """The lines of one motion that defines numbers, but those of its names: its first line, the
     line of its tangents in each argument, the line of its numbers, and a line for each argument
     in which a number of it is differentiated (`differentiated`, by the place of each motion)."""
     # Imported here: `follows.py` imports this module.
-    from .follows import _time, _values_needed
+    from .follows import _index_name, _time, _values_needed
 
     atoms = s.atoms
     lines = []
@@ -280,20 +280,46 @@ def _block_in_words(
             f"as {along} moves from where it is, with all else as it was"
         )
     numbers = ", ".join(f"{definition.name}.{atoms[x].name}" for x in definition.unknowns)
+    # The order of a motion of order 2 or more (ADR 149), which is part of what makes it one.
+    # The numbers of the motion itself alone: a claim of the order of a tangent's number is not
+    # needed, and is not made (ADR 149).
+    itself = ", ".join(f"{definition.name}.{atoms[x].name}" for x in definition.base())
+    orders = (
+        f"; {itself} {'has' if len(definition.base()) == 1 else 'have'} derivatives in "
+        f"{'its' if len(definition.base()) == 1 else 'their'} arguments through order "
+        f"{definition.order} wherever {'it has' if len(definition.base()) == 1 else 'they have'} "
+        "a value"
+        if definition.order != 1
+        else ""
+    )
     lines.append(
         f"{numbers} of ({arguments}) are {named(definition.unknowns)} at that moment; each has "
-        f"a value only where {where}"
+        f"a value only where {where}{orders}"
     )
     lines += _extremes_in_words(s, definition, naming)
     # The first motion equal to this one, as the atoms name a motion by its place.
     _spend(_TERM * len(s.follows))
     index = s.follows.index(definition)
-    for by in sorted(differentiated.get(index, ())):
+    found = differentiated.get(index, set())
+    for by in sorted(one for one in found if isinstance(one, int)):
         name = atoms[definition.arguments[by]].name
         lines.append(
             f"[jet {name}=1] after a number of {definition.name} is its derivative in its "
             f"argument {name}, with the moment at which the motion ends moving too, and it has "
             "a value wherever the number does"
+        )
+    for counts in sorted(one for one in found if isinstance(one, tuple)):
+        names = [atoms[a].name for a in definition.arguments]
+        mark = _index_name(counts, names)
+        how = " and ".join(
+            f"{_times_in_words(n)} in its argument {name}"
+            for name, n in zip(names, counts, strict=True)
+            if n
+        )
+        lines.append(
+            f"[jet {mark}] after a number of {definition.name} is its derivative of order "
+            f"{sum(counts)}, {how}, with the moment at which the motion ends moving too, and it "
+            "has a value wherever the number does"
         )
     return lines
 
@@ -338,6 +364,11 @@ def _extremes_in_words(s: Statement, d: Definition, naming: _Names | None) -> li
             "at all those moments"
         )
     return lines
+
+
+def _times_in_words(count: int) -> str:
+    """How many times a derivative is taken in one argument: once, twice, or 3 times and more."""
+    return {1: "once", 2: "twice"}.get(count, f"{count} times")
 
 
 _PILE_IN_GOES = (

@@ -328,6 +328,9 @@ class _Table:
         }
         if definition.timed:
             record["timed"] = True
+        if definition.order != 1:
+            # Order 1 is left out, so that a file of a motion of order 1 is as it was (ADR 149).
+            record["order"] = definition.order
         if definition.tangents:
             record["tangents"] = [
                 [self.name(_names[x]), i, self.name(_names[w])] for x, i, w in definition.tangents
@@ -414,7 +417,9 @@ class _Table:
                 else:
                     assert applied.unknown is not None
                     x = applied.definition.unknowns[applied.unknown]
-                    place = FollowAtom(index, applied.unknown, applied.by, key=whole)
+                    place = FollowAtom(
+                        index, applied.unknown, applied.by, key=whole, order=written.order
+                    )
                     label = f"{applied.definition.name}.{x.text}"
                 self._names[name.number] = self._new(
                     Atom("follow", label, members=args, follow=place), name
@@ -1090,4 +1095,5 @@ def _definition_of(record: Mapping[str, Any], n: int) -> Definition:
             Extreme(name, kind == "least", _polynomial(formula, n))
             for name, kind, formula in record.get("extremes", [])
         ),
+        order=record.get("order", 1),
     )

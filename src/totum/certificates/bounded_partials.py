@@ -107,6 +107,17 @@ _ONE_ORDER = (
     "a number that a motion defines has derivatives through order 1, so far: a bound on its "
     "partial derivatives is of order 1 at most"
 )
+"""Of a motion of order 1. Of a motion of order K (ADR 149), a bound is of order K at most."""
+
+_OF_THE_MOTION = (
+    "a bound on partial derivatives of order 2 or more is of a number of the motion itself, and "
+    "not of one of its derivatives in an argument, so far"
+)
+
+_ITSELF = (
+    "a bound on partial derivatives is of a number that a motion defines itself, and not of a "
+    "derivative of it, so far"
+)
 
 
 def _ask_bounds_in_rule(atoms: Sequence[Atom], about: str, rule: str) -> None:
@@ -132,7 +143,8 @@ def _check_bounds(s: Statement) -> None:
     4. Of what its template is made. In a claim of `show` (class C): sums, products, roots, one
        over, waves, e, logs, atan, erf, jets and numbers that a motion defines, with each jet at
        an argument that holds a slot of `of` within its field's order by b more, and such a number
-       only itself, of order b <= 1, of a definition that holds no other's numbers and no field.
+       only itself, of order b <= 1, of a definition that holds no other's numbers and no field,
+       or b <= K for a definition of order K (ADR 149).
        At every point (class P): a polynomial in its slots and in jets at polynomials of its slots
        (`Bound.total`), with the same orders of jets.
     """
@@ -224,8 +236,23 @@ def _ask_template(
                 f"a bound on partial derivatives of order {bound.most} of field {one.name} "
                 f"needs it of order {needed}: declare it so",
             )
-        if one.follow is not None:
+        if one.follow is None or not follows:
+            # Around same_for_all the atoms have no order yet, as the statement inside reads the
+            # definitions after this: it asks the rest of the same atoms, with them (ADR 149).
+            continue
+        if one.follow.order == 1:
             _ask(one.follow.by is None and bound.most <= 1, _ONE_ORDER)
+            continue
+        # A number of a motion of order K has its partials through order K (ADR 149): one of the
+        # motion itself, which is what the words say of order K.
+        _ask(one.follow.by is None, _ITSELF)
+        _ask(
+            bound.most <= one.follow.order,
+            f"a bound on partial derivatives of order {bound.most} of a number of motion "
+            f"{one.name.partition('.')[0]} needs a motion of order {bound.most}: declare it so",
+        )
+        d = follows[one.follow.definition]
+        _ask(bound.most <= 1 or d.unknowns[one.follow.unknown] in d.base(), _OF_THE_MOTION)
 
 
 # --- Multi-indices. ---
