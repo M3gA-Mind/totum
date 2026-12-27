@@ -706,9 +706,9 @@ def test_the_numbers_held_as_variables_are_charged_for_each_change() -> None:
 
 def test_a_chain_of_definitions_is_written_at_any_depth() -> None:
     """ADR 145 sets no depth: a definition may hold the number of one that holds another, and
-    so on. Each is written after those that it holds, found with a list rather than a call for
-    each level, so a chain of 250, past the depth of calls that Python allows, is written and
-    checked (review of PR 989)."""
+    so on. Each is written after those that it holds, with a list rather than a call for each
+    level, so a chain of 250, past the depth of calls that Python allows, is written and checked
+    (review of PR 989)."""
     lines = ['a = unknown("a")', 'z0, c0 = unknown("z0"), unknown("c0")']
     lines.append(
         'd0 = follow("d0", [(z0, 1), (c0, 1)], of=[], start=[(z0, 0), (c0, 0)], clock=c0, '
@@ -736,4 +736,52 @@ def deep():
     )
     data = written(program)
     assert len(data["statements"][number_of(data, "deep")]["follows"]) == deep
+    assert not certificates.check(data).problems
+
+
+BRANCHING = """
+q = unknown("q")
+z1, c1, z2, c2, z3, c3 = (unknown(n) for n in ("z1", "c1", "z2", "c2", "z3", "c3"))
+z4, c4, z5, c5 = (unknown(n) for n in ("z4", "c4", "z5", "c5"))
+one = follow("one", [(z1, 1), (c1, 1)], of=[], start=[(z1, 0), (c1, 0)], clock=c1, at_time=1)
+two = follow(
+    "two", [(z2, one.end(z1)()), (c2, 1)], of=[], start=[(z2, 0), (c2, 0)], clock=c2, at_time=1
+)
+three = follow(
+    "three", [(z3, 2 * one.end(z1)()), (c3, 1)], of=[], start=[(z3, 0), (c3, 0)], clock=c3,
+    at_time=1,
+)
+four = follow(
+    "four", [(z4, three.end(z3)() + two.end(z2)()), (c4, 1)], of=[], start=[(z4, 0), (c4, 0)],
+    clock=c4, at_time=1,
+)
+five = follow(
+    "five", [(z5, four.end(z4)() * one.end(z1)()), (c5, 1)], of=[], start=[(z5, 0), (c5, 0)],
+    clock=c5, at_time=1,
+)
+
+
+@theorem
+def branching():
+    with stated("the last of five definitions, two of them side by side"):
+        return goes([(q, 0)], [q == 0], [ending("e", says(always=[five.end(z5)() - 1 >= 0]))],
+                    example=[q == 0])
+"""
+
+
+def test_definitions_are_written_in_the_order_of_a_walk_that_writes_each_where_it_is_reached() -> (
+    None
+):
+    """Five definitions, two side by side, and one held by three others. The writer stops where
+    it reaches a definition that is not written, writes it, and walks again; what the file holds,
+    and in what order, is what the writer that wrote each in a call of its own wrote at
+    cbd96b9a5 (the lists below are its output): each definition once, after what it holds, side
+    by side ones in the order reached, and every atom where that walk made it."""
+    data = written(BRANCHING)
+    [told] = data["statements"]
+    assert [one["name"] for one in told["follows"]] == ["one", "three", "two", "four", "five"]
+    assert [one.get("name") or next(iter(one)) for one in told["atoms"]] == [
+        *("q", "z5", "c5", "z1", "c1", "follow", "z4", "c4", "z3", "c3", "follow", "z2", "c2"),
+        *("follow", "follow", "follow"),
+    ]
     assert not certificates.check(data).problems
