@@ -20,6 +20,7 @@ One file per area. Tests are deterministic and offline.
 | `test_genetics.py` | What the programs on genes, proteins, DNA melting, and changes of one base refuse, and cases beyond their theorems. |
 | `test_graphs.py` | Telling graphs apart, where symmetry or size makes it hard. |
 | `test_ionosphere.py` | Knight's current along an auroral field line: how it grows with the drop and the mirror, and what it refuses. |
+| `test_kpz.py` | The Kardar-Parisi-Zhang exponents of a growing front: the line's three, the Galilean relation alpha + z = 2, and exponents outside the laws. |
 | `test_language.py` | The vocabulary of the language: elements, units, theorems, laws. |
 | `test_laws_once_in_part.py` | Pascal, Gay-Lussac's volumes, Joule, and Beer and Lambert: cases that the library does not try itself, and what is refused. |
 | `test_library.py` | `use`, and that the whole library of laws in `src/lib/` checks. |
