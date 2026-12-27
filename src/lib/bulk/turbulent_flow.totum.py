@@ -451,7 +451,8 @@ von_karman = exact("0.4")
 
 
 def _positive(name, value, unit):
-    if value.dimension != quantity(f"1 {unit}").dimension or not value.value > 0:
+    # The lowest value its bounds allow must be above zero, not only its centre.
+    if value.dimension != quantity(f"1 {unit}").dimension or not value.least > 0:
         raise ChemError(f"the {name} must be a quantity in {unit} above zero")
 
 
@@ -471,10 +472,8 @@ def wall_mixing_length(height):
 
 
 def _a_turbulent_shear_layer(stress, density, mixing_length, shear):
-    """The density and the mixing length are above zero, the stress is in Pa and the shear in 1/s.
-
-    The flow must be turbulent and sheared one way, as near a wall above its viscous sublayer.
-    """
+    """The flow is turbulent and sheared one way, as near a wall above its viscous sublayer; the
+    density and the mixing length are above zero, the stress is in Pa and the shear in 1/s."""
     try:
         _positive("density", density, "kg/m^3")
         eddy_viscosity(mixing_length, shear)
@@ -485,7 +484,7 @@ def _a_turbulent_shear_layer(stress, density, mixing_length, shear):
 
 @law(when=_a_turbulent_shear_layer, source=_MIXING_LENGTH)
 def mixing_length(stress, density, mixing_length, shear):
-    """The eddies carry a shear stress tau = rho l^2 (dU/dz)^2 = rho nu_t dU/dz (eq. 1.2).
+    """The eddies carry a shear stress of size tau = rho l^2 (dU/dz)^2 = rho nu_t |dU/dz| (eq. 1.2).
 
     Prandtl pictured lumps of fluid carried a distance l across the flow before mixing in, so
     each carries a velocity difference l dU/dz. With l = kappa z near a wall and the stress there
