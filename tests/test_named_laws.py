@@ -509,6 +509,21 @@ REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
     ),
     ("seeping_flow", lambda p: p.carman_permeability(1, quantity("1 mm")), "between 0 and 1"),
     ("seeping_flow", lambda p: p.bundle_permeability((), quantity("1 m^2")), "a bundle needs"),
+    (
+        "seeping_flow",
+        lambda p: p.uniaxial_storage(quantity("1e-10 Pa^-1"), 2, quantity("10 MPa")),
+        "Biot's coefficient is a plain number above 0 and at most 1",
+    ),
+    (
+        "seeping_flow",
+        lambda p: p.uniaxial_storage(quantity("-1e-10 Pa^-1"), 1, quantity("10 MPa")),
+        "the storativity must not be below zero",
+    ),
+    (
+        "seeping_flow",
+        lambda p: p.consolidation_time(quantity("1e-8 m^2/s"), quantity("0 m")),
+        "the drainage length must be above zero",
+    ),
     ("magnetic_circuits", lambda p: p.in_series(), "at least one reluctance"),
     (
         "magnetic_circuits",

@@ -551,3 +551,142 @@ def closed_pores_are_outside_kozeny_and_carman():
         and not kozeny_carman.applies(d**2 / 1000, True, d)
         and not kozeny_carman.applies(d**2 / 1000, exact("0.4"), quantity("0 m"))
     )
+
+
+# Squeezing wet ground: the push on the pores seeps away as a diffusion.
+_POROELASTIC = (
+    "Merxhani, An introduction to linear poroelasticity, arXiv:1607.04274 (2016), eqs. 101,"
+    " 109 and 112 to 114, after Biot, General theory of three-dimensional consolidation,"
+    " J. Appl. Phys. 12, 155 (1941), doi:10.1063/1.1712886, and Terzaghi (1925)"
+)
+
+
+def _need_ratio(biot):
+    """Refuse a Biot coefficient that is not a plain number above 0 and at most 1."""
+    plain = isinstance(biot, int | _FRACTION) or (
+        isinstance(biot, _QUANTITY) and biot.dimension == _NO_UNIT
+    )
+    if isinstance(biot, bool) or not plain or not 0 < biot <= 1:
+        raise ChemError("Biot's coefficient is a plain number above 0 and at most 1")
+
+
+def _need_storativity(storativity):
+    """Refuse a storativity that is not a quantity in 1/Pa, or that is below zero."""
+    if (
+        isinstance(storativity, bool)
+        or not isinstance(storativity, _QUANTITY)
+        or storativity.dimension != quantity("1 Pa^-1").dimension
+    ):
+        raise ChemError(
+            'the storativity must be a quantity in 1/Pa, such as quantity("1e-10 Pa^-1")'
+        )
+    if storativity.value < 0:
+        raise ChemError("the storativity must not be below zero")
+
+
+def uniaxial_storage(storativity, biot, constrained):
+    """The water a squeezed layer gives up per unit of pore pressure: S = S_e + alpha^2 / (l + 2G).
+
+    `storativity` S_e is what the pores hold per pascal when the ground does not move,
+    `biot` is Biot's coefficient alpha, and `constrained` is the modulus lambda + 2G of the
+    ground squeezed with its sides held (eqs. 109 and 114).
+    """
+    _need_storativity(storativity)
+    _need_ratio(biot)
+    _need(constrained, "Pa", "the constrained modulus")
+    return storativity + biot**2 / constrained
+
+
+def consolidation_coefficient(permeability, viscosity, storage):
+    """c = k / (mu S): how fast the pore pressure spreads, in m^2/s (eq. 113)."""
+    _need(permeability, "m^2", "the permeability")
+    _need(viscosity, "Pa s", "the viscosity")
+    _need(storage, "Pa^-1", "the storage")
+    return permeability / (viscosity * storage)
+
+
+def consolidation_time(coefficient, drainage):
+    """H^2 / c: the time over which a layer drained over a length H gives up its water."""
+    _need(coefficient, "m^2/s", "the consolidation coefficient")
+    _need(drainage, "m", "the drainage length")
+    return drainage**2 / coefficient
+
+
+def _wet_ground(coefficient, permeability, viscosity, storativity, biot, constrained):
+    """The permeability, viscosity and constrained modulus are above zero, the storativity is not
+    below zero, and Biot's coefficient is above 0 and at most 1."""
+    if not _fits((permeability, "m^2"), (viscosity, "Pa s"), (constrained, "Pa")):
+        return False
+    try:
+        _need_storativity(storativity)
+        _need_ratio(biot)
+    except ChemError:
+        return False
+    return True
+
+
+@law(when=_wet_ground, source=_POROELASTIC)
+def biot_consolidation(coefficient, permeability, viscosity, storativity, biot, constrained):
+    """Pore pressure in squeezed wet ground spreads at c = k M / (mu (alpha^2 + M S_e)).
+
+    Here M = lambda + 2G is the constrained modulus. That is Biot's coefficient of consolidation
+    (eq. 101), with Darcy's k / mu for the water's ease of flow. Pressure then obeys dp/dt = c
+    d^2p/dz^2 in a layer held at its sides under a steady load (eq. 112). With incompressible
+    grains and water, alpha = 1 and S_e = 0, it is Terzaghi's c = k (l + 2G) / mu. The theory is
+    linear: small strains, and k unchanged by them.
+    """
+    stiff = constrained / (biot**2 + constrained * storativity)
+    return agrees(coefficient, permeability * stiff / viscosity)
+
+
+@theorem
+def biots_coefficient_is_darcys_flow_over_the_uniaxial_storage():
+    """For every positive k, mu, l + 2G, S_e and alpha, eq. 101 is k / (mu S) with eq. 114's S.
+
+    So the two ways the source writes the coefficient agree exactly, and with alpha = 1 and
+    S_e = 0 it falls to Terzaghi's k (l + 2G) / mu."""
+    k, mu = unknown("k", "m^2"), unknown("mu", "Pa s")
+    modulus, held = unknown("M", "Pa"), unknown("S_e", "Pa^-1")
+    alpha = unknown("alpha")
+    with given(k > 0, mu > 0, modulus > 0, held >= 0, alpha > 0):
+        same = show(
+            k * modulus / (mu * (alpha**2 + modulus * held))
+            == k / (mu * (held + alpha**2 / modulus))
+        )
+    with given(k > 0, mu > 0, modulus > 0):
+        terzaghi = show(k / (mu * (0 * held + 1 / modulus)) == k * modulus / mu)
+    return same and terzaghi
+
+
+_clay = (quantity("1e-18 m^2"), quantity("10 MPa"))
+_rock = quantity("30 GPa")
+# About what the pores of ground half full of water hold per pascal: half of 1 / (2.2 GPa).
+_wet = quantity("2.3e-10 Pa^-1")
+
+
+@theorem
+def a_clay_layer_ten_metres_thick_takes_about_a_century_to_settle():
+    """Clay of permeability 1e-18 m^2 and constrained modulus 10 MPa, under water at 10 C, has
+    c = 7.6e-9 m^2/s. Drained at top and bottom, a 10 m layer has H = 5 m, and H^2 / c is 104
+    years. These are round numbers for a soft clay, not a measured one. The water's own give
+    changes c by 0.2% in clay, and by a factor of 7.9 in rock 3000 times as stiff."""
+    permeability, modulus = _clay
+    stiff = _rock
+    held, loose = uniaxial_storage(0 * _wet, 1, modulus), uniaxial_storage(_wet, 1, modulus)
+    terzaghi = consolidation_coefficient(permeability, _VISCOSITY, held)
+    wet = consolidation_coefficient(permeability, _VISCOSITY, loose)
+    # The water's give changes c by the ratio of the storages, which does not need the viscosity.
+    in_clay = held / loose
+    in_rock = uniaxial_storage(_wet, 1, stiff) / uniaxial_storage(0 * _wet, 1, stiff)
+    years = consolidation_time(terzaghi, quantity("5 m")) / quantity("1 yr")
+    return (
+        quantity("7.5e-9 m^2/s") < terzaghi < quantity("7.7e-9 m^2/s")
+        and 100 < years < 108
+        and exact("0.997") < in_clay < exact("0.999")
+        and exact("7.8") < in_rock < exact("8.0")
+        and biot_consolidation(terzaghi, permeability, _VISCOSITY, 0 * _wet, 1, modulus)
+        and biot_consolidation(wet, permeability, _VISCOSITY, _wet, 1, modulus)
+        and not biot_consolidation(terzaghi, permeability, _VISCOSITY, _wet, 1, stiff)
+        and not biot_consolidation.applies(terzaghi, permeability, _VISCOSITY, -_wet, 1, modulus)
+        and not biot_consolidation.applies(terzaghi, permeability, _VISCOSITY, _wet, 2, modulus)
+    )
