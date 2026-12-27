@@ -66,3 +66,25 @@ def test_landau_damping_remains_negative_below_the_exponential_resolution() -> N
     assert waves.landau_damping(rounded, cold, x)
     assert not waves.landau_damping(-rounded, cold, x)
     assert not waves.landau_damping(2 * rounded, cold, x)
+
+
+def test_ionospheric_conductivities_split_by_collisions_and_refuse_a_plasma_without_ions() -> None:
+    """With electrons and ions both hit exactly as often as they turn, each carries n e / (2 B)
+    along the field, n e / B in all, and the Hall currents cancel; a list of no ions and a density
+    in the wrong unit are refused."""
+    sky = use("ionosphere")
+    field, n, mass = quantity("40 uT"), quantity("2e10 m^-3"), quantity("30 Da")
+    rad = quantity("1 rad")
+    electron = use("particles").electron.mass
+    e_rate = sky.cyclotron_frequency(electron, field) * rad
+    i_rate = sky.cyclotron_frequency(mass, field) * rad
+    electrons, ions = (n, e_rate), [(n, mass, i_rate)]
+    unit = n * use("constants").elementary_charge / field
+    assert agrees(sky.pedersen_conductivity(field, electrons, ions), unit)
+    assert agrees(sky.hall_conductivity(field, electrons, ions), 0 * unit)
+    assert sky.currents_cross_the_field(unit, 0 * unit, field, electrons, ions)
+    assert not sky.currents_cross_the_field(2 * unit, 0 * unit, field, electrons, ions)
+    with pytest.raises(ChemError, match="at least one kind of ion"):
+        sky.pedersen_conductivity(field, electrons, [])
+    with pytest.raises(ChemError, match="the density must be a quantity in m\\^-3"):
+        sky.pedersen_conductivity(field, (exact(1), e_rate), ions)

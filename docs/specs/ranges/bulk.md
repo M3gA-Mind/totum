@@ -32,6 +32,7 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `radio_reflection` | `plasma` | The frequency and the peak density are above zero. |
 | `sheath_forms` | `plasma_sheaths` | The speed, the temperature and the mass are above zero. |
 | `space_charge_limit` | `plasma_sheaths` | The current, the gap, the voltage and the mass are above zero. |
+| `currents_cross_the_field` | `ionosphere` | A magnetic field above zero, at least one kind of ion, and every density and collision rate above zero; each ion carries one charge. |
 | `bragg` | `solids` | The order is a whole number from 1, and the wavelength and the spacing are above zero. |
 | `boltzmann_distribution` | `statistical_mechanics` | The temperature is above zero, and each chance is from 0 to 1. |
 | `stefan_boltzmann` | `statistical_mechanics` | The area and the temperature are above zero. |
