@@ -69,13 +69,17 @@ multi-index alpha over the slots of `of` with a <= |alpha| <= b of |d^alpha T| <
 **Two steps read and show it.** `["partial", fact, k, alpha]` gives, from a fact `B' - P >= 0` with P among the
 atoms with a value, `B' - D >= 0` and `B' + D >= 0`, where D is the partial at alpha of the k-th formula, worked out
 by `_change` along the slots ([ADR 94](0094-replay-partial-derivatives-in-equations.md)'s replay) and rebuilt at the
-members by looking up each atom that holds a slot (a jet as `points._instance` does, a defined number by its key,
-a wave, e, a log, a root, one over, atan or erf by what it is of). Nothing of D is read from the file, and no slot
-may be left in it. `["all_partials", P, B]` gives `B - P >= 0` once both bounds of each partial are facts, B is free
+members by looking up each atom that holds a slot (a jet by its field, index and arguments, a defined number by its
+key, a wave, e, a log, a root, one over, atan or erf by what it is of). Each is compared as it is written, as
+`follows._again` compares, never by `same`: `same` holds only where every atom has a value, so sin(x**2 * (1/x))
+was found for sin(x) and gave 1/x a value at 0 (review Y1). An atom found holds no slot. Nothing of D is read from
+the file, and no slot may be left in it. `["all_partials", P, B]` gives `B - P >= 0` once both bounds of each partial are facts, B is free
 of P, and the members, each partial, each formula of the template and each atom that `_change` needed for a partial,
 all at the members, have a value: so "has a value" is asked as it is said, as the derivative of log(x) leaves the log
-out, which has none at x <= 0. `partial` gives a value only to what the claim says has one: the k-th formula's own
-atoms at the members, and with them its jets there and the partner of each wave. The rest of what D, and each
+out, which has none at x <= 0. `partial` gives a value only to what the claim says has one: each atom of the k-th
+formula found at the members as it is written, and each jet there that a partial needs, and with them the partner
+of each wave. It gives each of those alone, not what it is made of, and asks first that what each is made of is one
+of them or has a value already, as `follows._number_at` and `Placed._ask_same_bound` ask. The rest of what D, and each
 derivative on the way to it, is written with (one over a root or a log, e to -x**2 for erf, a derivative of a number
 that a motion defines) it asks to have a value already, as ADR 94's `partial` asks each root to be above zero. The
 claim does not say that those have one: the slope of sqrt(x**4) is 2 x, a number at 0, but `_change` writes it
@@ -117,14 +121,33 @@ number C^1 (ADR 119), each other kind C^infinity where it has a value. So there 
 one multi-index stands for every order of mixed differentiation (Schwarz).
 
 - **A hypothesis gives one conjunct.** `partial` works D out by the chain rule, and puts the members in by finding
-  atoms, not by making them; a premise is used only at points a proof names, and finds P again there. An upper
-  bound on P from any fact is an upper bound on each conjunct. It gives a value to the formula's own atoms, which
-  P having one says, and asks one of the rest of D, so D is d^alpha T where it is read.
+  atoms as they are written, not by making them or by `same`; a premise is used only at points a proof names,
+  and finds P again there. An upper bound on P from any fact is an upper bound on each conjunct. It gives a value to
+  each atom of the formula found so, which is T's own atom at zeta, as P having a value says, and to nothing under
+  it that has none; it asks a value of the rest of D, so D is d^alpha T where it is read.
 - **A conclusion needs every conjunct.** `all_partials` asks both bounds of each, at each formula and multi-index.
 - **An example meets every conjunct.** At every point a template is a polynomial in its slots with the example put
   in, so its partials past its degree are 0, and each other one is shown.
 - **It means the same in every statement that reads it,** by the key and `Placed`, and is never taken for a formula:
   with P := 3, a shown `2 - P >= 0` would be `-1 >= 0`.
+
+## What gives a value
+
+Three rounds of review found a false file through `partial` giving a value (X1, Y1, Y2). So each place in the W5-J
+code that gives an atom a value is listed here, with the sentence that says it has one and the test that holds it.
+Each other place only asks.
+
+| Where | What gets a value | The sentence that says so | Pinned by |
+|---|---|---|---|
+| `bounded_partials._partial` | each atom of the k-th formula found at the members as written, and each jet a partial needs there; their wave partners follow | "f and each of its partial derivatives ... has a value": f has one only where each of its atoms does, and a jet of a field has one through its order wherever its arguments do (ADR 105) | `test_partial_gives_the_formula_and_its_jets_their_value`, `test_an_atom_only_the_same_at_the_members_is_not_found`, the y1 and y2 tests |
+| `bounded_partials._all_partials` | P, once each conjunct is a fact and each atom of it has a value | the claim it shows, `B - P >= 0` | `test_all_partials_asks_each_partial_and_each_member_to_have_a_value` |
+| `steps.Run._use` | P in the claim put in, alone | the claim used, which holds here as its given do | `test_use_gives_a_bound_its_value` |
+| `steps.Run._waves_follow`, `formulas._parts_for_a_value`, the prover's `_Writer.make_exist` | P of polynomials in jets (`total`), where its jets have one | "at every point ...: F(y) ... has a value": a polynomial in jets of fields defined at every point, within their orders | `test_a_premise_bound_is_used_at_a_point_then_by_partial_in_a_proof_of_lasts` |
+| `steps.Run._let_exist_with_parts` | the atoms of P's members, when P is given a value with its parts | P at its members has a value only where they have one, as a jet at its arguments | `test_a_bound_given_a_value_gives_its_members_one` |
+
+Asked, not given: `Placed._ask_same_bound` (the members), `points._instance` (a premise at a point), `_example_goals`
+(an example, which gives nothing), `fields_chosen` (a refusal). The prover's template (`prover/core/bounds.py`)
+differentiates formally, and the second checker checks all that it writes.
 
 ## What was decided against
 

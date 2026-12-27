@@ -145,8 +145,9 @@ def run_with(atoms: list[Atom], bound: int, most: int = 2) -> steps.Run:
     return run
 
 
-def bound_of(formula: Polynomial, member: Polynomial, most: int = 1) -> Atom:
-    return Atom("partials", members=(member,), bound=Bound((1,), (0,), 1, most, (formula,), False))
+def bound_of(formula: Polynomial, member: Polynomial, most: int = 1, least: int = 1) -> Atom:
+    bound = Bound((1,), (0,), least, most, (formula,), False)
+    return Atom("partials", members=(member,), bound=bound)
 
 
 X, S = mono(0), mono(1)
@@ -433,3 +434,294 @@ def test_two_formulas_from_order_zero_read_with_one_and() -> None:
         "at every point y: each of F(y), y * F(y) and their partial derivatives in y through "
         "order 1 has a value, not above 1 and not below -1"
     )
+
+
+# --- An atom at the members is found as it is, not as one only the same where all has a value. ---
+
+MISS = "a partial derivative of a bound needs an atom at its members: write it"
+PLAIN = (0,) * 7
+
+
+def field_jet(member: Polynomial, index: int = 0) -> Atom:
+    return Atom("jet", "F", members=(member,), jet=Jet(((0, PLAIN),), PLAIN, 4, (index,), PLAIN))
+
+
+# x**2 * (1/x): the same as x wherever 1/x has a value, which it has not at 0.
+NOT_REDUCED = poly((1, ((0, 2), (2, 1))))
+
+
+def stated_sin_bound() -> Data:
+    """S1, proved: |sin x| <= 1, as 1 -+ sin x = (1 -+ sin x)**2 / 2 + cos(x)**2 / 2, so the bound
+    of sin of order 0 at x is at most 1. Atoms: x, xs, sin(xs), P, sin(x), cos(x)."""
+    atoms = [
+        {"name": "x"},
+        {"name": "xs"},
+        {"sin": [term(1, (1, 1))]},
+        {
+            "partials": {
+                "slots": [1],
+                "of": [0],
+                "orders": [0, 0],
+                "formulas": [[term(1, (2, 1))]],
+                "at": [[term(1, (0, 1))]],
+            }
+        },
+        {"sin": [term(1, (0, 1))]},
+        {"cos": [term(1, (0, 1))]},
+    ]
+    below, above = [term(1), term(-1, (4, 1))], [term(1), term(1, (4, 1))]
+    proof = [
+        ["sum", ">=", below, [["1/2", [], [below]], ["1/2", [], [[term(1, (5, 1))]]]]],
+        ["sum", ">=", above, [["1/2", [], [above]], ["1/2", [], [[term(1, (5, 1))]]]]],
+        ["all_partials", 3, number(1)],
+    ]
+    return numbers("sin_small", atoms, [], [">=", [term(1), term(-1, (3, 1))]], proof)
+
+
+def sin_used(*extra: Data, claim: list[Any], last: list[Any]) -> Data:
+    """S2: x, 1/x, sin(x**2 * (1/x)), a slot, sin(slot), P at x, then `extra`. Given x == 0, S1
+    is used at x and `partial` gives its one conjunct; `last` is the step after it."""
+    atoms = [
+        {"name": "x"},
+        {"inverse": [term(1, (0, 1))]},
+        {"sin": [term(1, (0, 2), (1, 1))]},
+        {"name": "as"},
+        {"sin": [term(1, (3, 1))]},
+        {
+            "partials": {
+                "slots": [3],
+                "of": [0],
+                "orders": [0, 0],
+                "formulas": [[term(1, (4, 1))]],
+                "at": [[term(1, (0, 1))]],
+            }
+        },
+        *extra,
+    ]
+    given = [["==", [term(1, (0, 1))]]]
+    into = [[term(1, (0, 1))], None, None, [term(1, (5, 1))], None, None]
+    proof = [
+        ["given", "==", given[0][1], True],
+        ["use", 0, 0, into, [], []],
+        ["partial", 1, 0, [0]],
+        *last,
+    ]
+    s2 = numbers("zero_is_one", atoms, given, claim, proof, witness=[[0, "0"]])
+    return file_of(stated_sin_bound(), s2)
+
+
+def test_a_proved_bound_of_sin_gives_no_value_to_one_over_zero() -> None:
+    """The review's y1: sin(x**2 * (1/x)) is the same as sin(x) where 1/x has a value. Found by
+    `same`, it was given a value as the formula's own atom, and 1/x with it, at x = 0: so -1 >= 0
+    from a proved |sin x| <= 1. An atom is found as it is, so here none is."""
+    minus_one = ["sum", ">=", [term(-1)], [["-1", [0, 0], [[term(1, (1, 1))]]]]]
+    assert why(sin_used(claim=[">=", [term(-1)]], last=[minus_one])).endswith(MISS)
+
+
+def test_a_proved_bound_of_sin_gives_its_conjunct_at_the_atom_as_it_is() -> None:
+    """The twin: with sin(x) among the atoms, after the one that is only the same, `partial`
+    finds it and gives 1 + sin(x) >= 0; 1/x still has no value, so -1 >= 0 is refused."""
+    claim = [">=", [term(1), term(1, (6, 1))]]
+    data = sin_used({"sin": [term(1, (0, 1))]}, claim=claim, last=[])
+    assert said(data)["zero_is_one"][-1] == "so: sin(x) + 1 >= 0"
+    minus_one = ["sum", ">=", [term(-1)], [["-1", [0, 0], [[term(1, (1, 1))]]]]]
+    data = sin_used({"sin": [term(1, (0, 1))]}, claim=[">=", [term(-1)]], last=[minus_one])
+    assert why(data).endswith("it uses what may have no value")
+
+
+def field_bound() -> Data:
+    """S1, proved: given |F(y)| <= 1, the bound of F of order 0 at y is at most 1."""
+    atoms = [
+        {"name": "y"},
+        {"name": "ys"},
+        jet_atom([term(1, (1, 1))], 0),
+        jet_atom([term(1, (0, 1))], 0),
+        {
+            "partials": {
+                "slots": [1],
+                "of": [0],
+                "orders": [0, 0],
+                "formulas": [[term(1, (2, 1))]],
+                "at": [[term(1, (0, 1))]],
+            }
+        },
+    ]
+    given = [[term(1), term(-1, (3, 1))], [term(1), term(1, (3, 1))]]
+    proof = [*(["given", ">=", one, True] for one in given), ["all_partials", 4, number(1)]]
+    return numbers(
+        "s1",
+        atoms,
+        [[">=", one] for one in given],
+        [">=", [term(1), term(-1, (4, 1))]],
+        proof,
+        witness=[[0, "0"], [3, "0"]],
+    )
+
+
+def test_a_proved_bound_of_a_field_gives_no_value_to_one_over_zero() -> None:
+    """The review's y2: F(y**2 * (1/y)) before F(y) among the atoms. `use` puts F(y) in for F(y),
+    and `partial` found F(y**2 / y) by `same`, and gave 1/y a value at y = 0. It finds F(y)."""
+    atoms = [
+        {"name": "y"},
+        {"inverse": [term(1, (0, 1))]},
+        jet_atom([term(1, (0, 2), (1, 1))], 0),
+        {"name": "as"},
+        jet_atom([term(1, (3, 1))], 0),
+        jet_atom([term(1, (0, 1))], 0),
+        {
+            "partials": {
+                "slots": [3],
+                "of": [0],
+                "orders": [0, 0],
+                "formulas": [[term(1, (4, 1))]],
+                "at": [[term(1, (0, 1))]],
+            }
+        },
+    ]
+    given = [
+        ["==", [term(1, (0, 1))]],
+        [">=", [term(1), term(-1, (5, 1))]],
+        [">=", [term(1), term(1, (5, 1))]],
+    ]
+    into = [[term(1, (0, 1))], None, None, [term(1, (5, 1))], [term(1, (6, 1))]]
+    proof = [
+        *(["given", kind, of, True] for kind, of in given),
+        ["use", 0, 0, into, [1, 2], []],
+        ["partial", 3, 0, [0]],
+        ["sum", ">=", [term(-1)], [["-1", [0, 0], [[term(1, (1, 1))]]]]],
+    ]
+    s2 = numbers("y2", atoms, given, [">=", [term(-1)]], proof, witness=[[0, "0"], [5, "0"]])
+    assert why(file_of(field_bound(), s2)).endswith("it uses what may have no value")
+    # The twin: its claim is the conjunct at F(y), which holds.
+    s2 = numbers(
+        "y2",
+        atoms,
+        given,
+        [">=", [term(1), term(1, (5, 1))]],
+        proof[:-1],
+        witness=[[0, "0"], [5, "0"]],
+    )
+    assert said(file_of(field_bound(), s2))["y2"][-1] == "so: F(y) + 1 >= 0"
+
+
+def test_a_jet_that_holds_a_slot_is_not_found_at_the_members() -> None:
+    """The review's m11_observed: F(y * s * (1/s)), with s the template's own slot, comes before
+    F(y). It is the same as F(y) where 1/s has a value, and was found, and only the second guard
+    refused it. A jet that holds a slot is not found: F(y) is (review Y2)."""
+    atoms = [
+        {"name": "y"},
+        {"name": "as"},
+        {"inverse": [term(1, (1, 1))]},
+        jet_atom([term(1, (0, 1), (1, 1), (2, 1))], 0),
+        jet_atom([term(1, (1, 1))], 0),
+        jet_atom([term(1, (0, 1))], 0),
+        {
+            "partials": {
+                "slots": [1],
+                "of": [0],
+                "orders": [0, 0],
+                "formulas": [[term(1, (4, 1))]],
+                "at": [[term(1, (0, 1))]],
+            }
+        },
+    ]
+    given = [[term(1), term(-1, (5, 1))], [term(1), term(1, (5, 1))]]
+    into = [[term(1, (0, 1))], None, None, [term(1, (5, 1))], [term(1, (6, 1))]]
+    proof = [
+        *(["given", ">=", one, True] for one in given),
+        ["use", 0, 0, into, [0, 1], []],
+        ["partial", 2, 0, [0]],
+        ["sum", ">=", given[0], [["1", [0], []]]],
+    ]
+    s2 = numbers(
+        "m11_observed",
+        atoms,
+        [[">=", one] for one in given],
+        [">=", given[0]],
+        proof,
+        witness=[[0, "0"], [5, "0"]],
+    )
+    assert said(file_of(field_bound(), s2))["m11_observed"][-1] == "so: -F(y) + 1 >= 0"
+
+
+def test_the_members_are_put_in_with_no_slot_left_as_a_second_guard(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`_rebuilt` finds only atoms that hold no slot, and the slots are in no members (X2), so a
+    slot left after it is a fault of the lookup: refused, not given a value (review Y2, M11)."""
+    atoms, _ = case_a_log()
+    run = run_with(atoms, len(atoms) - 1)
+    run.exist.add(5)
+    monkeypatch.setattr(bounded_partials, "_rebuilt", lambda *_: S)
+    with pytest.raises(Refused, match="a slot is left in it"):
+        _partial(run, ["partial", 0, 0, [1]])
+
+
+def lookup_case(name: str, exact: bool) -> tuple[list[Atom], int, list[Any], set[int]]:
+    """One case of an atom that is the same as, and not equal to, the one at the members: its
+    atoms, the bound, the multi-index, and the atoms here that the step must not give a value."""
+    atoms = [Atom("unknown", "x"), Atom("unknown", "s"), Atom("inverse", of=X)]
+    top = len(atoms)
+
+    def at(kind: str, of: Polynomial) -> int:
+        atoms.append(Atom(kind, of=of))
+        return len(atoms) - 1
+
+    if name == "a wave":
+        template = at("sin", S)
+        at("sin", NOT_REDUCED)
+        if exact:
+            at("sin", X)
+        bound, index = bound_of(mono(template), X, most=0, least=0), [0]
+    elif name == "a field at an argument not reduced":
+        atoms.append(field_jet(S))
+        template = len(atoms) - 1
+        atoms.append(field_jet(NOT_REDUCED))
+        if exact:
+            atoms.append(field_jet(X))
+        bound, index = bound_of(mono(template), X, most=0, least=0), [0]
+    elif name == "nested functions":
+        inner = at("sin", S)
+        template = at("exp", mono(inner))
+        at("exp", mono(at("sin", NOT_REDUCED)))
+        if exact:
+            at("exp", mono(at("sin", X)))
+        bound, index = bound_of(mono(template), X, most=0, least=0), [0]
+    else:
+        # The derivative's jet: F'(x**2 / x) is the same as F'(x), which the slope needs.
+        atoms += [field_jet(S), field_jet(S, 1), field_jet(X), field_jet(NOT_REDUCED, 1)]
+        template = top
+        if exact:
+            atoms.append(field_jet(X, 1))
+        bound, index = bound_of(mono(template), X), [1]
+    atoms.append(bound)
+    return atoms, len(atoms) - 1, index, {2}
+
+
+LOOKUPS = ["a wave", "a field at an argument not reduced", "nested functions", "a jet of a slope"]
+
+
+@pytest.mark.parametrize("name", LOOKUPS)
+def test_an_atom_only_the_same_at_the_members_is_not_found(name: str) -> None:
+    """Each table has an atom that is the same as the one at the members wherever 1/x has a
+    value, and not equal to it. Alone, it is not found; with the atom itself after it, that one
+    is found, and 1/x is given no value (review m1)."""
+    atoms, bound, index, kept = lookup_case(name, exact=False)
+    with pytest.raises(Refused, match=MISS):
+        _partial(run_with(atoms, bound), ["partial", 0, 0, index])
+    atoms, bound, index, kept = lookup_case(name, exact=True)
+    run = run_with(atoms, bound)
+    _partial(run, ["partial", 0, 0, index])
+    assert not kept & run.exist
+    assert len(run.facts) == 3
+
+
+def test_a_bound_given_a_value_gives_its_members_one() -> None:
+    """P at 1/x has a value only where 1/x has one, as a jet at its arguments: so P given a value
+    with its parts gives one to its members (`_let_exist_with_parts`)."""
+    atoms = [Atom("unknown", "x"), Atom("unknown", "s"), Atom("inverse", of=X)]
+    atoms.append(bound_of(S, mono(2), most=0, least=0))
+    run = steps.Run(atoms, [])
+    assert 2 not in run.exist
+    run._let_exist({3})
+    assert {2, 3} <= run.exist

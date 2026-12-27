@@ -292,6 +292,9 @@ class Placed:
         assert here is not None
         ours, its = mine[here], theirs[there]
         assert ours.bound is not None and its.bound is not None
+        # The key holds each field of the template as it is declared, its coordinates by name, as
+        # `_Keys` keys every jet: F of (y) there and F of (x) here are two declarations, so a bound
+        # of one is not read of the other, though the members are the same (review n1, round 3).
         _ask(
             _template_key(mine, ours.bound) == _template_key(theirs, its.bound)
             and len(ours.members) == len(its.members)

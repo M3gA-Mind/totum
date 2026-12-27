@@ -651,9 +651,8 @@ def test_a_partial_is_rebuilt_at_the_members_by_finding_each_atom() -> None:
     from totum.certificates.bounded_partials import _rebuilt
 
     atoms = at_two_points()
-    same = lambda a, b: formulas._vanishes(atoms, polynomials._add(a, b, -1))  # noqa: E731
     with pytest.raises(Refused, match="needs an atom at its members: write it"):
-        _rebuilt(atoms, {((2, 1),): Fraction(1)}, {1: {((4, 1),): Fraction(1)}}, {1}, same)
+        _rebuilt(atoms, {((2, 1),): Fraction(1)}, {1: {((4, 1),): Fraction(1)}}, {1}, set())
 
 
 def test_the_walks_read_a_bound_by_its_members_and_key_it_by_its_template() -> None:
@@ -1018,8 +1017,7 @@ def test_a_partial_is_found_with_its_own_index_at_the_members() -> None:
         Atom("jet", "F", members=({((1, 1),): Fraction(1)},), jet=slope),
         Atom("jet", "F", members=(x,), jet=slope),
     ]
-    same = lambda a, b: formulas._vanishes(atoms, polynomials._add(a, b, -1))  # noqa: E731
-    found = _rebuilt(atoms, {((5, 1),): Fraction(1)}, {1: x}, {1}, same)
+    found = _rebuilt(atoms, {((5, 1),): Fraction(1)}, {1: x}, {1}, set())
     assert found == {((6, 1),): Fraction(1)}
 
 

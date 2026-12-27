@@ -89,3 +89,5 @@ takes neither step in its search yet: a claim that needs one is stated, or prove
   asks one of what else the derivative is written with: one over a root or a log, e to -x**2 for erf, a derivative of
   a number that a motion defines. The slope of `sqrt(x**4)` is `2 x`, but it is written `2 x**3 / sqrt(x**4)`, so at
   0 a bound of it gives nothing of its slope; where `sqrt(x**4) > 0` is shown, `exists` gives one over it a value.
+- An atom at the members is found as it is written. `sin(x**2 * (1/x))` is not taken for `sin(x)`, though the two
+  are the same wherever `1/x` has a value: write `sin(x)` among the atoms, as a written proof writes each atom.
