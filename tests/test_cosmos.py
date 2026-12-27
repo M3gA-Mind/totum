@@ -266,6 +266,8 @@ def test_ppn_scales_bending_and_precession_and_brans_dicke_approaches_einstein()
     assert curved.light_bends_by_gamma(bend * 3 / 4, half, sun.pull, sun.radius)
     assert not curved.light_bends_by_gamma(bend, half, sun.pull, sun.radius)
     assert agrees(curved.ppn_turn_per_orbit(one, exact(4), sun.pull, path), 0 * turn)
+    assert curved.orbits_turn_by_gamma_and_beta(0 * turn, one, exact(4), sun.pull, path)
+    assert not curved.orbits_turn_by_gamma_and_beta(turn, one, exact(4), sun.pull, path)
     assert curved.orbits_turn_by_gamma_and_beta(turn * 5 / 3, one, -one, sun.pull, path)
     assert not curved.orbits_turn_by_gamma_and_beta(turn, one, -one, sun.pull, path)
     assert curved.brans_dicke_gamma(exact(0)) == half

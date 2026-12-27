@@ -809,7 +809,7 @@ def orbits_turn_by_gamma_and_beta(angle, gamma, beta, pull, path):
     of the central body adds a Newtonian term in J2 R^2 / (2 m p), and both are left out.
     """
     expected = ppn_turn_per_orbit(gamma, beta, pull, path)
-    return abs(angle - expected) < abs(expected) / 100
+    return abs(angle - expected) <= abs(expected) / 100
 
 
 @theorem
