@@ -2578,3 +2578,18 @@ def flat_tide():
 """)
     [problem] = refused.problems
     assert "does not hold in every case" in problem.message
+
+
+def test_press_schechter_lumps_fall_as_m_to_the_minus_three_halves_and_refuse_a_negative_mass() -> (
+    None
+):
+    """Well below M* the count falls as M^(-3/2): a hundredth of M* has 1000 e^(0.495) times as
+    many lumps per unit mass as M*; a mass of no kilograms is refused."""
+    galaxies = use("galaxies")
+    scale, rho = quantity("1e44 kg"), quantity("2.7e-27 kg m^-3")
+    light = galaxies.lump_density(scale / 100, scale, rho)
+    heavy = galaxies.lump_density(scale, scale, rho)
+    assert agrees(light / heavy, 1000 * exp(exact("0.495")))
+    assert galaxies.press_schechter(light, scale / 100, scale, rho)
+    with pytest.raises(ChemError, match="the mass must be above zero"):
+        galaxies.lump_density(-scale, scale, rho)
