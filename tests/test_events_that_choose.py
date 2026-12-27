@@ -405,7 +405,7 @@ _PROVER_READERS = {
     "prover/events.py": 4,
     "prover/motion.py": 4,
     "prover/motions/lasting.py": 2,
-    "prover/motions/stretch.py": 5,
+    "prover/motions/stretch.py": 7,
     "prover/witness/book.py": 3,
     "prover/witness/motions.py": 3,
     "prover/witness/paths.py": 3,
