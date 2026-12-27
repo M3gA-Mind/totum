@@ -180,14 +180,17 @@ def _ask_premises_claimed(s: Statement, frees: _Frees) -> None:
     assert inner is not None
     atoms = inner.atoms
     claimed, _ = _premises_split(s, frees)
+    bounded = any(atom.bound is not None for atom in atoms)
     for index in claimed:
         premise = inner.everywhere[index]
         formulas = [of for _, of in (*premise.where, *premise.claims)]
         # A bound on partial derivatives claimed of what is chosen would be shown from the
         # witness by each of its partials: not done (ADR 147). One whose template holds a chosen
-        # field is claimed, as `_premises_split` sees inside the template.
+        # field is claimed, as `_premises_split` sees inside the template. Asked only where the
+        # statement has a bound, so a program without one spends what it did before.
         _ask(
-            all(atoms[atom].kind != "partials" for of in formulas for atom in _atoms_in(of)),
+            not bounded
+            or all(atoms[atom].kind != "partials" for of in formulas for atom in _atoms_in(of)),
             "a bound on partial derivatives is not claimed of what same_for_all chooses, so far",
         )
         fields = _fields_named(atoms, *formulas, fields=frees.fields)

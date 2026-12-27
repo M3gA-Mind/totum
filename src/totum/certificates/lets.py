@@ -240,6 +240,7 @@ def _read_lets(data: Json, s: Statement, explicit: Iterable[str]) -> tuple[Let, 
         for atom in atoms
         if atom.kind in ("integral", "open") and atom.by is not None
     }
+    bounded = any(atom.bound is not None for atom in atoms)
     slots = {slot for atom in atoms if atom.bound is not None for slot in atom.bound.slots}
     lets: list[Let] = []
     names: set[str] = set()
@@ -272,9 +273,14 @@ def _read_lets(data: Json, s: Statement, explicit: Iterable[str]) -> tuple[Let, 
         _ask_stands_for_enough(atoms, name, expansion)
         # A bound on partial derivatives is said only as the sentence of its claim, and no name
         # may cut that sentence or stand for a formula of a template's slots (ADR 147, review F7).
+        # Asked only where the statement has a bound, so a program without one spends what it did
+        # before.
         _ask(
-            all(atoms[atom].kind != "partials" for atom in _atoms_in(expansion))
-            and not _atoms_in(expansion) & slots,
+            not bounded
+            or (
+                all(atoms[atom].kind != "partials" for atom in _atoms_in(expansion))
+                and not _atoms_in(expansion) & slots
+            ),
             f"the name {name!r} is of a bound on partial derivatives, which no name stands for",
         )
         key = frozenset(expansion.items())
