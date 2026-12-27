@@ -27,6 +27,7 @@ of those phases, the wave is stationary for as long as both phases stay in those
 | `sound_intensity` | `waves` | The acoustic impedance is positive and the RMS pressure is nonnegative. |
 | `water_dispersion_relation` | `waves` | Angular frequency, wavenumber, depth and gravity are positive. |
 | `kdv_soliton` | `nonlinear_waves` | The dispersion coefficient and inverse width are positive. |
+| `solitons_pass_through_with_a_phase_shift` | `nonlinear_waves` | The wavenumbers are exact numbers, and k1 > k2 > 0. |
 | `burgers_shock` | `nonlinear_waves` | Viscosity is positive and the velocity on the left exceeds that on the right. |
 | `nls_soliton` | `nonlinear_waves` | The amplitude is above zero. |
 | `sine_gordon_kink` | `nonlinear_waves` | The kink runs slower than the waves of the same field, so its speed is under 1. |
