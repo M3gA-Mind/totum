@@ -14,6 +14,7 @@ See [the range catalog](../ranges.md) for the two bounded path searches.
 | `maupertuis` | `fixed_energy_paths` | The potential is time independent, E is strictly above V, and T + V equals E. |
 | `jacobi_metric` | `fixed_energy_paths` | The potential is time independent, E is strictly above V, and the tangent is nonzero. |
 | `path_without_time` | `fixed_energy_paths` | The potential is time independent, E is strictly above V, the tangent is nonzero, and the parameter changes at a positive rate. |
+| `brachistochrone` | `least_action` | The circle and the gravity are larger than zero, and the end is on the first arch of the cycloid, after the start and before the circle has turned once: 0 < theta < 2 pi. |
 | `patches_keep_their_area` | `hamiltonian_motion` | Nothing rubs: the share of its momentum that a body loses each second is zero. |
 | `a_closed_orbit_encloses_two_pi_times_its_action` | `hamiltonian_motion` | The energy and the turn rate are above zero, so that the orbit closes. |
 | `an_action_stays_when_its_parameter_changes_slowly` | `hamiltonian_motion` | The turn rate is above zero and rises no faster than a hundredth of its square per unit time. |
