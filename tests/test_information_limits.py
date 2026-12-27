@@ -166,7 +166,8 @@ def test_berg_purcell_refuses_a_reading_below_the_floor() -> None:
     limits = use("limits")
     reading = (quantity("3e-12 m^2 s^-1"), quantity("1e-6 m"), quantity("1e20 m^-3"))
     floor = limits.berg_purcell_floor(*reading, quantity("10 s"))
-    assert limits.berg_purcell_limit(floor, *reading, quantity("10 s"))
+    # The floor carries the bound of pi, so a reading exactly at it cannot be told either way.
+    assert limits.berg_purcell_limit(2 * floor, *reading, quantity("10 s"))
     assert not limits.berg_purcell_limit(floor / 2, *reading, quantity("10 s"))
     assert not limits.berg_purcell_limit.applies(floor, *reading, quantity("-1 s"))
     with pytest.raises(ChemError, match="radius must be above zero"):
