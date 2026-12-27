@@ -1774,6 +1774,14 @@ source(
 )
 
 source(
+    "bonhomme-2022-germanium",
+    "Bonhomme et al., Direct measurement of the ionization quenching factor of nuclear recoils "
+    "in germanium in the keV energy range, Eur. Phys. J. C 82, 815 (2022), table 5",
+    year=2022,
+    doi="10.1140/epjc/s10052-022-10768-1",
+)
+
+source(
     "woo-2007-mgf2",
     "Woo et al., Wideband Antireflection Coatings of Porous MgF₂ Films",
     doi="10.3938/JKPS.51.1501",
