@@ -702,3 +702,38 @@ def test_the_numbers_held_as_variables_are_charged_for_each_change() -> None:
         _held_change([], {}, {}, set(), held, None)
     with _opened(_Budget(10**5, "too much")):
         assert _held_change([], {}, {}, set(), set(), None) == {}
+
+
+def test_a_chain_of_definitions_is_written_at_any_depth() -> None:
+    """ADR 145 sets no depth: a definition may hold the number of one that holds another, and
+    so on. Each is written after those that it holds, found with a list rather than a call for
+    each level, so a chain of 250, past the depth of calls that Python allows, is written and
+    checked (review of PR 989)."""
+    lines = ['a = unknown("a")', 'z0, c0 = unknown("z0"), unknown("c0")']
+    lines.append(
+        'd0 = follow("d0", [(z0, 1), (c0, 1)], of=[], start=[(z0, 0), (c0, 0)], clock=c0, '
+        "at_time=1)"
+    )
+    deep = 250
+    for k in range(1, deep):
+        lines.append(f'z{k}, c{k} = unknown("z{k}"), unknown("c{k}")')
+        lines.append(
+            f'd{k} = follow("d{k}", [(z{k}, d{k - 1}.end(z{k - 1})()), (c{k}, 1)], of=[], '
+            f"start=[(z{k}, 0), (c{k}, 0)], clock=c{k}, at_time=1)"
+        )
+    last = f"d{deep - 1}.end(z{deep - 1})()"
+    program = (
+        "\n".join(lines)
+        + f"""
+
+
+@theorem
+def deep():
+    with stated("the deepest number is at least 1"):
+        return goes([(a, 0)], [a == 0], [ending("e", says(always=[{last} - 1 >= 0]))],
+                    example=[a == 0])
+"""
+    )
+    data = written(program)
+    assert len(data["statements"][number_of(data, "deep")]["follows"]) == deep
+    assert not certificates.check(data).problems

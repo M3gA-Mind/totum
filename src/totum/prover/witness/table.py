@@ -51,6 +51,7 @@ from totum.prover.core.unknowns import (
     _is_unknown,
     _key,
     _names_in,
+    _parts_of,
 )
 from totum.prover.core.unknowns import _alone as _alone_in
 from totum.prover.core.waves import (
@@ -119,6 +120,45 @@ def _given_when(one: Unknown) -> tuple[int, str]:
     """When `let` gave a formula its name, and the name: the order of the lines of the names."""
     assert one.named is not None
     return one.named
+
+
+_SHALLOW = 16
+"""How many levels of definitions that hold others' numbers `_Table.definition` writes with a call
+for each, in the order it always did: far fewer than the depth of calls that Python allows."""
+
+
+def _held_first(definition: Any, written: set[int]) -> tuple[list[Any], int]:
+    """The definitions whose numbers this one holds, at any depth, but not this one nor those
+    already `written` (by `id`): each after those that it holds, in the order of a walk of their
+    formulas, with a list rather than a call for each level; and how many levels deep they go."""
+    order: list[Any] = []
+    levels: dict[int, int] = {}
+    done = {*written, id(definition)}
+    # Each entry: a definition, and whether what it holds has been put on the list before it.
+    waiting: list[tuple[Any, bool]] = [(one, False) for one in reversed(_held_by(definition))]
+    while waiting:
+        one, opened = waiting.pop()
+        if id(one) in done:
+            continue
+        if opened:
+            done.add(id(one))
+            order.append(one)
+            levels[id(one)] = 1 + max((levels.get(id(i), 0) for i in _held_by(one)), default=0)
+            continue
+        waiting.append((one, True))
+        waiting += [(inner, False) for inner in reversed(_held_by(one)) if id(inner) not in done]
+    depth = 1 + max((levels.get(id(one), 0) for one in _held_by(definition)), default=0)
+    return order, depth
+
+
+def _held_by(definition: Any) -> list[Any]:
+    """The definitions whose numbers the rates, start and `until` of one hold, each once."""
+    formulas = [*definition.rates.values(), *definition.start.values(), definition.until]
+    found: dict[int, Any] = {}
+    for name in _all_names_in(*(part for one in formulas for part in _parts_of(one))):
+        if name.follow is not None:
+            found.setdefault(id(name.follow.definition), name.follow.definition)
+    return list(found.values())
 
 
 class _Table:
@@ -247,10 +287,25 @@ class _Table:
         return label
 
     def definition(self, definition: Any) -> int:
-        """The place of a motion that defines numbers, which is written down if it was not."""
+        """The place of a motion that defines numbers, which is written down if it was not.
+
+        A definition whose rates, start or `until` hold numbers of an earlier one writes that one
+        when it reaches them, a call for each level. ADR 145 sets no depth, so past
+        `_SHALLOW` levels each that it holds is written first, the deepest first, found with a list
+        rather than a call for each level: writing one of them then finds the ones it holds
+        written, and a chain of any depth is written at a depth of a few calls. A shallow chain is
+        written in the order it always was."""
         for index, one in enumerate(self.definitions):
             if one is definition:
                 return index
+        order, depth = _held_first(definition, {id(one) for one in self.definitions})
+        if depth > _SHALLOW:
+            for inner in order:
+                self._write_definition(inner)
+        return self._write_definition(definition)
+
+    def _write_definition(self, definition: Any) -> int:
+        """Write down one motion that defines numbers, which is not yet written."""
         unknowns = [self.name(one) for one in definition.unknowns]
         arguments = [self.name(one) for one in definition.arguments]
         # The checker differentiates the rates of the motion itself and `until`, the time too,
