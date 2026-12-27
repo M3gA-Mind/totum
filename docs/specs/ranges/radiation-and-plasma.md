@@ -37,6 +37,7 @@ These laws continue the [ranges catalog](../ranges.md#ranges-that-are-checked).
 | `landau_damping` | `plasma_waves` | The cold plasma frequency is positive and 0 < k λ_D ≤ 0.1. |
 | `bennett_pinch` | `plasma_waves` | Integrated excess pressure is nonnegative and permeability is positive. |
 | `cylinder_safety_factor` | `magnetic_confinement` | The radii, the field, and the current are above zero, and the column is thinner than the ring is wide: a below R. |
+| `greenwald_limit` | `magnetic_confinement` | The current and the minor radius are above zero. |
 | `wave_breaking_caps_the_wake` | `laser_plasma` | The density of electrons and the field are above zero. |
 | `light_holds_an_electron_at_this_energy` | `laser_plasma` | The field and the frequency of the light are above zero, the energy is not below zero, and the normalized amplitude a_0 is below 1, so the electron quivers slower than light. |
 | `the_field_leads_below_a_beta_of_one` | `plasma` | The pressure is above zero and the field is not zero, so the ratio means something. |

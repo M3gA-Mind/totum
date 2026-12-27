@@ -12,6 +12,13 @@ When q at the edge falls below 1, a line closes on itself after less than one tu
 and the whole column can kink into a helix and hit the wall (Kruskal and Shafranov): too much
 current for the field. Real machines shape the column tall, which raises q for the same
 current; this round cylinder leaves that out.
+
+Density has a limit too, which no theory yet gives. Fuel a tokamak harder and harder and, near
+a line-averaged density of n_G = I / (pi a^2), in 10^20 per m^3 when I is in MA and a in m,
+the edge cools, confinement falls, and the discharge often disrupts (Greenwald). This is a fit
+to many machines, not a law of physics: a column held at n/n_G below 1 is in the range where
+tokamaks run, and above it is where they mostly fail. For a round column it is the earlier
+Hugill limit B_t / (q R) written with the current.
 """
 
 _magnetism = use("magnetism")
@@ -102,3 +109,83 @@ def a_column_as_wide_as_its_ring_is_refused():
     a, b, r, i = _iter
     law = cylinder_safety_factor
     return law.applies(1, a, b, r, i) and not law.applies(1, r, b, r, i)
+
+
+# Greenwald's scaling, n_G [10^20 m^-3] = I [MA] / (pi a^2 [m^2]), with its units made explicit.
+_per_current_density = quantity("1e20 m^-3") / quantity("1 MA/m^2")
+
+
+def greenwald_density(current, minor_radius):
+    """n_G = I / (pi a^2): the line-averaged density, in 10^20 per m^3 for I in MA and a in m,
+    near which a tokamak's density stops rising and its discharges tend to disrupt."""
+    return _per_current_density * current / (pi * minor_radius**2)
+
+
+def greenwald_fraction(density, current, minor_radius):
+    """n / n_G: the line-averaged density as a share of the Greenwald density."""
+    return density / greenwald_density(current, minor_radius)
+
+
+def below_greenwald(density, current, minor_radius):
+    """Whether a line-averaged density is below the Greenwald density: n / n_G below 1."""
+    return greenwald_fraction(density, current, minor_radius) < 1
+
+
+def _a_column_with_current(limit, current, minor_radius):
+    """The current and the minor radius are above zero."""
+    return current > quantity("0 A") and minor_radius > quantity("0 m")
+
+
+@law(
+    when=_a_column_with_current,
+    source=(
+        "Greenwald, Plasma Phys. Control. Fusion 44, R27 (2002), "
+        "doi:10.1088/0741-3335/44/8/201, eq. (1.3); Greenwald et al., Nucl. Fusion 28, 2199 "
+        "(1988), doi:10.1088/0029-5515/28/12/009"
+    ),
+)
+def greenwald_limit(limit, current, minor_radius):
+    """The density limit of a tokamak agrees with `greenwald_density`, I / (pi a^2) in
+    10^20 per m^3 for I in MA and a in m.
+
+    Approximate: it is an empirical fit to many tokamaks, with no derivation. It gives the
+    line-averaged density, not the density at the middle, and machines have run above it for a
+    while with peaked profiles or fuel from pellets.
+    """
+    return agrees(limit, greenwald_density(current, minor_radius))
+
+
+@theorem
+def a_round_column_meets_the_hugill_limit():
+    """For a round column, I / (pi a^2) = 2 B_t / (mu_0 q R) with q at its edge: the Greenwald
+    density is the Hugill limit B_t / (q R), written with the current in place of q."""
+    a, b, r, i = _iter
+    q = edge_safety_factor(a, b, r, i)
+    return greenwald_limit(_per_current_density * 2 * b / (_mu0 * q * r), i, a)
+
+
+@theorem
+def iter_runs_just_below_its_density_limit():
+    """ITER's 15 MA in a column 2.0 m across has n_G of 1.19e20 per m^3. Its reference burn is
+    designed near n/n_G of 0.9 (Greenwald 2002, of ITER-FEAT), which is about 1.07e20 per m^3: below the limit,
+    but not by much."""
+    a, i = _iter[0], _iter[3]
+    n_g = greenwald_density(i, a)
+    n = exact("0.9") * n_g
+    return (
+        greenwald_limit(n_g, i, a)
+        and quantity("1.19e20 m^-3") < n_g < quantity("1.20e20 m^-3")
+        and quantity("1.07e20 m^-3") < n < quantity("1.08e20 m^-3")
+        and below_greenwald(n, i, a)
+        and not below_greenwald(exact("1.1") * n_g, i, a)
+    )
+
+
+@theorem
+def a_column_without_current_has_no_limit():
+    """The limit is held up by the current: with no current, the law does not apply."""
+    a, i = _iter[0], _iter[3]
+    law = greenwald_limit
+    return law.applies(quantity("1e20 m^-3"), i, a) and not law.applies(
+        quantity("1e20 m^-3"), quantity("0 MA"), a
+    )
