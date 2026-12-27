@@ -8,6 +8,8 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `bloch` | `bands` | The ring has at least one cell, and the spacing is above zero. |
+| `acoustic_sum_rule` | `waves_of_atoms` | The atom is joined to both of its neighbours, by springs that pull it back. |
+| `two_atom_branches` | `waves_of_atoms` | The masses, the springs and the cell are above zero, and the wave is in the first zone. |
 | `gas_is_kept` | `blast_waves` | The flow is a place, a density, a speed, and a pressure, with the place, the density, and the pressure above zero. |
 | `pressure_moves_gas` | `blast_waves` | The flow is a place, a density, a speed, and a pressure, with the place, the density, and the pressure above zero. |
 | `no_heat_is_exchanged` | `blast_waves` | The flow is a place, a density, a speed, and a pressure, with the place, the density, and the pressure above zero, and the ratio of heat capacities is above 1. |

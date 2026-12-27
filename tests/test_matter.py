@@ -166,6 +166,28 @@ def test_a_chain_needs_positive_masses_springs_and_spacings() -> None:
         waves.debye_heat_capacity(0 * ROOM, quantity("300 K"))
 
 
+def test_the_dynamical_matrix_refuses_a_chain_with_nothing_to_hold_it() -> None:
+    waves = use("waves_of_atoms")
+    gram, spring, metre = quantity("1 g"), quantity("10 N/m"), quantity("1 m")
+    with pytest.raises(ChemError, match="at least one other"):
+        waves.onsite_constant(())
+    with pytest.raises(ChemError, match="the coupling must be a quantity in N/m"):
+        waves.onsite_constant((exact(1),))
+    assert waves.onsite_constant((-spring, -2 * spring, spring)) == 2 * spring
+    with pytest.raises(ChemError, match="the far must be above zero"):
+        waves.two_atom_dynamical_matrix(gram, gram, spring, 0 * spring, metre, 1 / metre)
+    with pytest.raises(ChemError, match="the second must be above zero"):
+        waves.two_atom_frequency(gram, -gram, spring, spring, metre, 1 / metre, True)
+    # Equal atoms and springs at the edge of the zone: the branches meet, and the root of a gap
+    # of zero cannot be told from that of a number below it.
+    with pytest.raises(ChemError, match="could be below zero"):
+        waves.two_atom_frequency(gram, gram, spring, spring, metre, pi / metre, True)
+    sum_rule = waves.acoustic_sum_rule
+    assert sum_rule(2 * spring, -spring, -spring)
+    assert not sum_rule(spring, -spring, -spring)
+    assert not sum_rule.applies(2 * spring, -spring, 0 * spring)
+
+
 def test_the_speed_of_sound_law_was_not_asked_about_a_wave_of_no_length() -> None:
     """A wavenumber of zero divided by zero, where the range now says no."""
     waves = use("waves_of_atoms")
