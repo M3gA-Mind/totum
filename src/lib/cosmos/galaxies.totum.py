@@ -166,6 +166,65 @@ def oort_constants_set_the_circular_speed(a, b, speed, radius):
     return speed.most >= lowest and speed.least <= highest
 
 
+def _need_exact(**named):
+    """Refuse a slope or an anisotropy that is not an exact number without units."""
+    for name, value in named.items():
+        if isinstance(value, bool) or not isinstance(value, (int, type(exact("1/2")))):
+            raise ChemError(f"the {name.replace('_', ' ')} must be an exact number: it is {value}")
+
+
+def jeans_pull(spread, radius, density_fall, spread_fall, anisotropy):
+    """G times the mass inside `radius` that holds a round cloud of stars still, by Jeans.
+
+    `spread` is the spread of the stars' speeds along the radius. `density_fall` is minus the
+    slope of the log of their number density against the log of the radius, and `spread_fall`
+    the same for the spread squared. `anisotropy` is beta, 1 less the spread across the radius
+    squared over that along it: 0 for orbits that go every way alike, 1 for orbits that are
+    all radial, and below 0 for orbits that tend to circle. The pull is the radius times the
+    spread squared times (density_fall + spread_fall - 2 beta).
+    """
+    _need_positive(_kms, spread=spread)
+    _need_positive(_m, radius=radius)
+    _need_exact(density_fall=density_fall, spread_fall=spread_fall, anisotropy=anisotropy)
+    return radius * spread**2 * (density_fall + spread_fall - 2 * anisotropy)
+
+
+def _a_still_round_cloud(pull, spread, radius, density_fall, spread_fall, anisotropy):
+    """The pull, the spread and the radius are above zero, beta is at most 1, and the slopes
+    leave a pull above zero: density_fall + spread_fall - 2 beta is above zero."""
+    exact_numbers = all(
+        not isinstance(x, bool) and isinstance(x, (int, type(exact("1/2"))))
+        for x in (density_fall, spread_fall, anisotropy)
+    )
+    return (
+        exact_numbers
+        and pull > 0 * _PULL
+        and spread > 0 * _kms
+        and radius > 0 * _m
+        and anisotropy <= 1
+        and density_fall + spread_fall - 2 * anisotropy > 0
+    )
+
+
+@law(
+    when=_a_still_round_cloud,
+    source=(
+        "Wolf et al., Accurate masses for dispersion-supported galaxies, MNRAS 406, 1220 (2010), "
+        "doi:10.1111/j.1365-2966.2010.16753.x, arXiv:0908.2995, eqs. (8) and (9)"
+    ),
+)
+def jeans_equation_sets_the_mass(pull, spread, radius, density_fall, spread_fall, anisotropy):
+    """Stars that never collide, in a round, steady cloud with no stream, hold up by their spread.
+
+    Jeans's equation for such a cloud says that the push of the spread of speeds, and of their
+    leaning along or across the radius, balances the pull of the mass inside. Solved for the
+    mass it is `jeans_pull`: the pull G M(r) agrees with r sigma_r^2 (gamma + gamma_sigma -
+    2 beta). The same speeds and slopes allow a range of masses through beta, which a spread
+    along the line of sight alone does not fix.
+    """
+    return agrees(pull, jeans_pull(spread, radius, density_fall, spread_fall, anisotropy))
+
+
 def visible_speed(gas, disk, bulge):
     """The speed that gas and stars alone would give, adding the pulls of the three parts.
 
@@ -1337,4 +1396,69 @@ def sdss_j0037_would_delay_a_source_halfway_to_its_ring_by_weeks():
         and isothermal_time_delay(delay, ring / 2, 3 * ring / 2, *geometry)
         and not isothermal_time_delay(2 * delay, ring / 2, 3 * ring / 2, *geometry)
         and not isothermal_time_delay.applies(delay, 0 * ring, 2 * ring, *geometry)
+    )
+
+
+@theorem
+def an_isothermal_sphere_of_stars_holds_a_flat_curve_at_root_two_times_its_spread():
+    """Stars spread alike at every radius, with a density falling as r^-2 and orbits every way.
+
+    Jeans gives a pull of 2 sigma^2 r, and `circular_speed`, from Newton's orbits alone, turns it
+    into a circle at sqrt(2) sigma at every radius: the flat curve of the isothermal sphere.
+    200 km/s at 10^20 and at 10^21 metres.
+    """
+    spread = quantity("200 km/s")
+    found = []
+    for radius in (quantity("1e20 m"), quantity("1e21 m")):
+        pull = jeans_pull(spread, radius, 2, 0, 0)
+        found.append(
+            agrees(circular_speed(pull, radius) ** 2, 2 * spread**2)
+            and jeans_equation_sets_the_mass(pull, spread, radius, 2, 0, 0)
+        )
+    return all(found)
+
+
+@theorem
+def a_plummer_cluster_holds_the_mass_its_density_says():
+    """A Plummer sphere of mass M and scale a (Plummer 1911), with orbits every way alike.
+
+    Its density goes as (1 + r^2/a^2)^(-5/2), and its spread squared is G M / (6 sqrt(r^2 + a^2)),
+    from its distribution function (Dejonghe, MNRAS 224, 13 (1987)). At r = 3/4 a the slopes are
+    9/5 and 9/25, and Jeans gives G M r^3 / (r^2 + a^2)^(3/2), 27/125 of the whole, which is what
+    the density holds inside that radius. The spread is not independent of Jeans: both come from
+    the same steady model. The numbers make a globular cluster of 230,000 suns: a = 4e16 m, and
+    G M = 3e25 m^3/s^2, so the spread at r = 3e16 m is exactly 10 km/s.
+    """
+    whole, scale, radius = quantity("3e25 m^3 s^-2"), quantity("4e16 m"), quantity("3e16 m")
+    reach = quantity("5e16 m")  # sqrt(r^2 + a^2), a 3-4-5 triangle.
+    spread = quantity("10 km/s")
+    share = exact("3/5")  # r / sqrt(r^2 + a^2), a number without units.
+    density_fall, spread_fall = 5 * share**2, share**2
+    inside = whole * share**3
+    return (
+        reach**2 == radius**2 + scale**2
+        and radius == share * reach
+        and spread**2 == whole / (6 * reach)
+        and jeans_pull(spread, radius, density_fall, spread_fall, 0) == inside
+        and inside == whole * exact("27/125")
+        and jeans_equation_sets_the_mass(inside, spread, radius, density_fall, spread_fall, 0)
+    )
+
+
+@theorem
+def orbits_that_circle_need_more_mass_than_radial_ones():
+    """With the same spread along the radius, beta below 0 needs a heavier pull than beta above.
+
+    Stars on radial orbits (beta = 1/2) push outward less, so less mass holds them, and stars
+    that circle (beta = -1/2) more. A cloud whose slopes and leaning leave no pull, or a beta
+    above 1, are refused.
+    """
+    spread, radius = quantity("10 km/s"), quantity("1e19 m")
+    radial = jeans_pull(spread, radius, 3, 0, exact("1/2"))
+    circling = jeans_pull(spread, radius, 3, 0, exact("-1/2"))
+    return (
+        radial < jeans_pull(spread, radius, 3, 0, 0) < circling
+        and radial == 2 * radius * spread**2
+        and not jeans_equation_sets_the_mass.applies(radial, spread, radius, 1, 0, 1)
+        and not jeans_equation_sets_the_mass.applies(radial, spread, radius, 3, 0, exact("3/2"))
     )

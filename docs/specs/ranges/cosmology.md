@@ -44,6 +44,7 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `settled_cluster_weighs_what_its_galaxies_say` | `galaxies` | The velocity spread and the radius are above zero, and the range of masses is above zero and runs from low up to high. |
 | `tangential_shear` | `galaxies` | The shear and both convergences are plain numbers, and neither convergence is negative. |
 | `jeans_collapse` | `galaxies` | The sound speed, the density, and the wavelength are above zero, and `grows` is true or false. |
+| `jeans_equation_sets_the_mass` | `galaxies` | The pull, the spread and the radius are above zero, beta is at most 1, and the slopes leave a pull above zero: density_fall + spread_fall - 2 beta is above zero. |
 | `first_peak` | `oldest_light` | The angle is above zero, and the shift is a share from 0 to 1, not counting 1. |
 | `hot_gas_dims_the_low_frequencies` | `oldest_light` | The Compton y is above zero, and the electrons are above zero and at most 10 keV, where the series to second order is very accurate. |
 | `a_point_lens_makes_two_images` | `galaxies` | The ring is above zero, the source's offset is not below zero, the image is not on the lens, and both the image and the offset are under a hundredth of a radian, where an angle and its sine agree. |

@@ -397,6 +397,22 @@ def test_the_oort_range_needs_a_disk_that_turns() -> None:
     assert not g.oort_constants_set_the_circular_speed(a, b, speed / 2, radius)
 
 
+def test_jeans_gives_the_mass_of_a_round_cloud_of_stars() -> None:
+    g = use("galaxies")
+    spread, radius = quantity("10 km/s"), quantity("1e19 m")
+    pull = g.jeans_pull(spread, radius, exact(3), exact(0), exact(0))
+    assert pull == quantity("3e27 m^3 s^-2")
+    assert g.jeans_equation_sets_the_mass(pull, spread, radius, 3, 0, 0)
+    assert not g.jeans_equation_sets_the_mass(2 * pull, spread, radius, 3, 0, 0)
+    assert not g.jeans_equation_sets_the_mass.applies(pull, spread, radius, 3, 0, exact("3/2"))
+    assert not g.jeans_equation_sets_the_mass.applies(pull, spread, radius, 1, 1, 1)
+    assert not g.jeans_equation_sets_the_mass.applies(pull, spread, radius, 3, 0, 0.5)
+    with pytest.raises(ChemError, match="exact number"):
+        g.jeans_pull(spread, radius, quantity("3 m"), 0, 0)
+    with pytest.raises(ChemError, match="above zero"):
+        g.jeans_pull(spread, 0 * radius, 3, 0, 0)
+
+
 def test_a_round_mass_needs_a_positive_radius_and_pull() -> None:
     g = use("galaxies")
     with pytest.raises(ChemError, match="the radius must be above zero"):
