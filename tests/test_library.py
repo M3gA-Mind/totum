@@ -1498,6 +1498,36 @@ def test_a_molecule_refuses_electrons_that_do_not_fit(
         orbitals.in_pairs(H, H, exact("1.4"), charge=charge, unpaired=unpaired)
 
 
+def test_koopmans_ionization_is_minus_the_top_level_of_water() -> None:
+    orbitals = use("molecular_orbitals")
+    water = orbitals.water("104.478", orbitals.steps(exact("0.9578") * orbitals.angstrom))
+    top = orbitals.frozen_ionization(water, 5)
+    assert quantity("10.6 eV") < top < quantity("10.7 eV")
+    assert orbitals.koopmans_ionization(water, 5, top)
+    assert not orbitals.koopmans_ionization(water, 5, quantity("12.621 eV"))
+
+
+@pytest.mark.parametrize(("number", "unpaired"), [(2, 0), (0, 0), (1, 2)])
+def test_koopmans_ionization_refuses_empty_orbitals_and_open_shells(
+    number: int, unpaired: int
+) -> None:
+    orbitals = use("molecular_orbitals")
+    if unpaired:
+        length = orbitals.steps(exact("1.2075") * orbitals.angstrom)
+        molecule = orbitals.in_pairs(O, O, length, unpaired=unpaired)
+    else:
+        molecule = orbitals.in_pairs(H, H, exact("1.4"))
+    assert not orbitals.koopmans_ionization.applies(molecule, number, quantity("15 eV"))
+
+
+@pytest.mark.parametrize("number", [0, -1, 3])
+def test_an_orbital_is_counted_from_one(number: int) -> None:
+    orbitals = use("molecular_orbitals")
+    molecule = orbitals.in_pairs(H, H, exact("1.4"))
+    with pytest.raises(ChemError, match="counted from 1 to 2"):
+        orbitals.frozen_ionization(molecule, number)
+
+
 def test_a_molecule_refuses_atoms_without_orbitals() -> None:
     with pytest.raises(ChemError, match="no orbitals here for Fe"):
         use("molecular_orbitals").alone(Fe, 4)
