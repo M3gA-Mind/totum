@@ -157,9 +157,13 @@ def test_colebrook_solves_its_own_equation_and_refuses_laminar_pipes() -> None:
     flow = use("viscous_flow")
     reynolds, rough = exact(50_000), exact("0.002")
     found = flow.colebrook_friction(reynolds, rough)
-    assert abs(flow.colebrook_side(found, reynolds, rough) * sqrt(found) - 1) < exact("1e-9")
+    assert abs(flow.colebrook_side(found, reynolds, rough) * sqrt(found) - 1) < exact("1e-8")
     assert flow.colebrook(found, reynolds, rough)
     assert flow.colebrook_friction(reynolds, exact("0.01")) > found
+    # The bound holds the root: Colebrook's two sides cross between its ends.
+    low, high = found.value - found.error, found.value + found.error
+    assert flow.colebrook_side(low, reynolds, rough) < 1 / sqrt(low)
+    assert flow.colebrook_side(high, reynolds, rough) > 1 / sqrt(high)
     with pytest.raises(ChemError, match="above 4000"):
         flow.colebrook_friction(exact(2000), exact(0))
     with pytest.raises(ChemError, match="no unit"):

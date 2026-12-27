@@ -734,23 +734,33 @@ def colebrook_side(friction, reynolds, roughness):
 
 
 def colebrook_friction(reynolds, roughness):
-    """The Darcy factor f that solves Colebrook's equation, found by putting 1 / sqrt f back in.
+    """The Darcy factor f that solves Colebrook's equation, with a bound that holds the root.
 
-    The slope of the right side in x = 1 / sqrt f is at most 2 / (x ln 10) in size, so while x
-    is above 1 each turn shrinks the miss to under 0.87 of what it was, and the root is within
-    6.7 times the last change. That change is checked to be below 1e-12 of x after 40 turns
-    from x = 8; it is not added to the bound of the answer.
+    Putting x = 1 / sqrt f back into the right side, g(x), 40 times from x = 8 gives a guess y.
+    The root is then bracketed: g falls as x grows, so x - g(x) only rises, and if it is below
+    zero at y - e and above zero at y + e, with e a billionth of y, the root is between them.
+    Both signs are checked with bounded arithmetic, and the answer is the bracket, as f.
     """
     if not (_plain_number(reynolds) and _plain_number(roughness)):
         raise ChemError("the Reynolds number and the roughness are numbers with no unit")
     if not (reynolds > 4000 and roughness >= 0):
         raise ChemError("Colebrook needs a Reynolds number above 4000 and a roughness from 0 up")
-    inverse_root = last = exact(8)
+    guess = exact(8)
     for _ in range(40):
-        last, inverse_root = inverse_root, colebrook_side(1 / inverse_root**2, reynolds, roughness)
-    if not (inverse_root > 1 and abs(inverse_root - last) < inverse_root * exact("1e-12")):
+        guess = colebrook_side(1 / guess**2, reynolds, roughness)
+    middle_ = guess.value
+    reach = middle_ * exact("1e-9")
+
+    def miss(x):
+        return x - colebrook_side(1 / x**2, reynolds, roughness)
+
+    try:
+        bracketed = middle_ > 1 and miss(middle_ - reach) < 0 < miss(middle_ + reach)
+    except ChemError:
+        bracketed = False
+    if not bracketed:
         raise ChemError("Colebrook's equation did not settle for this pipe")
-    return 1 / inverse_root**2
+    return 1 / Quantity.bounded(middle_, pi.dimension, reach) ** 2
 
 
 def _turbulent_and_full(friction, reynolds, roughness):
