@@ -31,6 +31,7 @@ See [the return-map proof](../rounds.md#a-return-map-on-a-section).
 | `hill_occupancy` | `catalysts` | Activity is nonnegative and the free and bound fractions lie in [0, 1]. |
 | `lineweaver_burk` | `catalysts` | Activity and relative rate are positive with their reciprocals, and the fractions lie in [0, 1]. |
 | `eyring` | `barriers` | The barrier is over ten times the thermal energy, so few molecules are at the top. |
+| `rrkm` | `barriers` | The open channels are not below zero and the density of levels is above zero, per joule. |
 | `diffusion_limit` | `barriers` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
 | `no_faster_than_meeting` | `catalysts` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
 

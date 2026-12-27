@@ -420,3 +420,18 @@ def test_an_isotope_ceiling_with_the_heavy_bond_first_is_refused() -> None:
     light, heavy, warm = quantity("2960 cm^-1"), quantity("2170 cm^-1"), quantity("298 K")
     assert b.isotope_ceiling(light, heavy, warm) > 6
     _refused("light bond first", lambda: b.isotope_ceiling(heavy, light, warm))
+
+
+def test_rrkm_needs_open_channels_and_levels_and_whole_quanta() -> None:
+    b = use("barriers")
+    density = quantity("1e20 J^-1")
+    with pytest.raises(ChemError, match="open channels must not be below zero"):
+        b.rrkm_rate(-1, density)
+    with pytest.raises(ChemError, match="density of levels must be a quantity in 1/J"):
+        b.rrkm_rate(1, quantity("1 J"))
+    with pytest.raises(ChemError, match="the modes must be a whole number from 1"):
+        b.oscillator_levels(0, 3)
+    # Two oscillators share 5 quanta in 6 ways; one alone in only 1.
+    assert b.oscillator_levels(2, 5) == 6
+    assert b.oscillator_levels(1, 5) == 1
+    assert not b.rrkm.applies(quantity("1 s^-1"), 1, quantity("0 J^-1"))

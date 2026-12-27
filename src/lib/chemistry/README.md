@@ -5,7 +5,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | Program | What it claims |
 | --- | --- |
 | [`acids`](acids.totum.py) | Acids, bases, and water in dilute solution: ionization of water, weak acids, and buffers. |
-| [`barriers`](barriers.totum.py) | Rates from the top of a barrier: Eyring's equation and its link to Arrhenius, the isotope effect from zero-point energy, steady state and the slowest step in a chain, and the Smoluchowski limit. |
+| [`barriers`](barriers.totum.py) | Rates from the top of a barrier: Eyring's equation and its link to Arrhenius, the isotope effect from zero-point energy, steady state and the slowest step in a chain, and the Smoluchowski limit. A single hot molecule reacts at RRKM's N / (h rho), the open doorways over its levels. |
 | [`bond_angles`](bond_angles.totum.py) | Nuclei that settle into their own shape: water bent, ammonia a pyramid. Compared with the angles that counting electron pairs gives. |
 | [`carbon_acids`](carbon_acids.totum.py) | Which way a proton goes between acids of one solvent, which hydrogen of a molecule leaves, and Hammett's relation from benzoic acids to phenols. |
 | [`carbon_cations`](carbon_cations.totum.py) | Each carbon beside a positive carbon steadies it, which picks the end where H+ adds, orders substitution through a cation against the one-step road, and moves a hydride. |
