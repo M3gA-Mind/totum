@@ -1244,3 +1244,75 @@ def test_a_bound_of_a_number_that_a_motion_defines_in_a_stated_show() -> None:
         "a number that a motion defines has derivatives through order 1, so far: a bound on its "
         "partial derivatives is of order 1 at most"
     )
+
+
+SWING = """
+q, w, u, z, C, k = (unknown(n) for n in ("q", "w", "u", "z", "C", "k"))
+V = field("V", "1", of=[y], order=4)
+swing = tangent([(q, w), (w, -partial(V(q), q))], along=[(q, u), (w, z)], direction=[1, 0])
+SMALL = everywhere([partials_at_most(partial(V(y), y), of=[y], orders=(0, 2), bound=k)], at=[y],
+                   example=[(V, 0)])
+
+
+@theorem
+def the_swing_moves_with_its_start():
+    with given(k > 0):
+        with SMALL:
+            with stated("a swing in a potential with bounded slopes moves little with its start"):
+                return same_for_all([C], of=[k], show=lambda: goes(
+                    swing, [q == 0, w == 0], [ending("near", says(always=[C - u**2 - z**2 >= 0]))]))
+
+
+@theorem
+def trivial():
+    with given(k > 0):
+        return show(k**2 > 0)
+"""
+
+
+def test_a_bound_of_slopes_beside_derivatives_in_the_start_in_same_for_all() -> None:
+    """The c-3f62 form, small: a premise bounds a slope of the field through order 2, beside a
+    tangent whose rates hold the field, inside `same_for_all`: it states (review M2)."""
+    lines = said(written(SWING))["the_swing_moves_with_its_start"]
+    assert lines[4] == (
+        "at every point y: V(y) [jet y=1] and each of its partial derivatives in y through order 2 "
+        "has a value, not above k and not below -k"
+    )
+
+
+def test_a_premise_example_needs_a_proof_of_each_partial() -> None:
+    """One proof short of the example's partials is refused in words (J10, M35)."""
+    data = written(SPRING)
+    [[shown]] = data["statements"][0]["examples_shown"]
+    shown["partials"].pop()
+    assert why(data).endswith(
+        "each partial derivative of the example in the range of a bound needs its proof, and B one "
+        "more past the example's degree"
+    )
+
+
+def test_the_count_of_multi_indices_is_exact() -> None:
+    """What is spent before listing is the count itself (M17)."""
+    from totum.certificates.bounded_partials import _count, _indices
+
+    for n, least, most in ((1, 1, 2), (2, 0, 2), (2, 1, 2), (3, 2, 4), (12, 0, 3)):
+        assert _count(n, least, most) == len(list(_indices(n, least, most)))
+
+
+def test_a_name_is_not_of_a_slot() -> None:
+    data = square_bound()
+    data["statements"][0]["let"] = [["Q", [term(1), term(1, (SLOT, 1))]]]
+    assert why(data).endswith(
+        "the name 'Q' is of a bound on partial derivatives, which no name stands for"
+    )
+
+
+def test_a_bound_is_the_same_bound_whatever_its_slots_are_named() -> None:
+    """A template's slots are keyed by their place, so a statement that names them otherwise may
+    use the bound (M25)."""
+    data = other_bound([term(1, (1, 2))], [term(1, (0, 1))])
+    data["statements"][1]["atoms"][1]["name"] = "xt"
+    assert said(data)["other"][-1] == (
+        "so: x**2 and each of its partial derivatives in x through order 2 has a value, not above "
+        "2 and not below -2"
+    )
