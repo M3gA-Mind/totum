@@ -1020,3 +1020,101 @@ def screening_moves_no_energy_by_more_than_its_bound():
 def a_molecule_with_no_parts_is_not_compared():
     """Water is compared with its parts, and with none the law refuses it."""
     return is_bound.applies(_water, _water.energy + 1) and not is_bound.applies(_water)
+
+
+# The Jahn-Teller theorem: a shape that leaves two electronic states with one energy is no
+# minimum, and the molecule bends away from it.
+_JAHN_TELLER_SOURCE = (
+    "Ribeiro and Yuen-Zhou, Continuous vibronic symmetries in Jahn-Teller models, "
+    "J. Phys.: Condens. Matter (2018), doi:10.1088/1361-648X/aac89e, arXiv:1705.08104, "
+    "equations (1) to (3), after Jahn and Teller, Proc. R. Soc. A 161 (1937) 220"
+)
+_FRACTION = type(exact(1))
+
+
+def _a_pair_that_bends(coupling, stiffness, bend, cosine, sine):
+    """The coupling is not zero, the stiffness is above zero, the bend is not below zero, and the
+    cosine and sine of its direction are exact and lie on the unit circle.
+    """
+    return (
+        coupling != 0
+        and stiffness > 0
+        and bend >= 0
+        and all(
+            not isinstance(x, bool) and isinstance(x, (int, _FRACTION))
+            for x in (coupling, stiffness, bend, cosine, sine)
+        )
+        and cosine**2 + sine**2 == 1
+    )
+
+
+def jahn_teller_levels(coupling, stiffness, bend):
+    """The two energies of an E pair bent by Q along an e mode: K Q² / 2 ∓ |F| Q.
+
+    They are measured from the energy of the symmetric shape, in hartrees, with Q in Bohr radii,
+    F in hartrees per Bohr radius and K in hartrees per square Bohr radius, all exact numbers.
+    F is the linear vibronic coupling and K the stiffness of the e mode.
+    """
+    if not (stiffness > 0 and bend >= 0):
+        raise ChemError("give a stiffness above zero and a bend that is not below zero")
+    spring = stiffness * bend**2 / 2
+    return spring - abs(coupling) * bend, spring + abs(coupling) * bend
+
+
+def jahn_teller_energy(coupling, stiffness):
+    """F² / (2 K): how far the molecule falls below its symmetric shape, at the bend |F| / K."""
+    if not stiffness > 0:
+        raise ChemError("give a stiffness above zero")
+    return coupling**2 / (2 * stiffness)
+
+
+@law(when=_a_pair_that_bends, source=_JAHN_TELLER_SOURCE)
+def jahn_teller(coupling, stiffness, bend, cosine, sine):
+    """A pair of electronic states with one energy splits as the molecule bends, so it bends.
+
+    The coupling is not zero, the stiffness is above zero, the bend is not below zero, and the
+    cosine and sine of its direction are exact and lie on the unit circle. All are exact numbers
+    in hartrees and Bohr radii. In the linear E ⊗ e
+    model, a bend Q in the direction φ adds F Q [[cos φ, sin φ], [sin φ, -cos φ]] to the pair,
+    which has no trace and whose determinant is -F² Q², so its two energies are ±|F| Q whatever φ.
+    With the spring K Q² / 2 the lower one is (K Q - |F|)² / (2 K) - F² / (2 K): never below
+    -F² / (2 K), reached at Q = |F| / K, and below the symmetric shape for every Q between 0
+    and 2 |F| / K. So the symmetric shape is no minimum and the ground state is not degenerate.
+    Refused: F = 0, a mode that does not split the pair, such as any bend of a linear molecule,
+    which the theorem leaves out.
+    """
+    split = (coupling * bend * cosine, coupling * bend * sine)
+    determinant = -(split[0] ** 2) - split[1] ** 2
+    lower, upper = jahn_teller_levels(coupling, stiffness, bend)
+    depth = jahn_teller_energy(coupling, stiffness)
+    spring = stiffness * bend**2 / 2
+    zero = 0
+    return (
+        determinant == -((coupling * bend) ** 2)
+        and lower - spring == -abs(coupling) * bend
+        and upper - spring == abs(coupling) * bend
+        and lower + depth == (stiffness * bend - abs(coupling)) ** 2 / (2 * stiffness)
+        and lower + depth >= zero
+        and (lower < zero) == (zero < bend < 2 * abs(coupling) / stiffness)
+    )
+
+
+@theorem
+def a_bent_pair_falls_by_the_square_of_its_coupling_over_twice_its_stiffness():
+    """F = 1/50 hartree/bohr, K = 1/5 hartree/bohr²: the minimum is at 1/10 bohr, 1/1000 hartree.
+
+    Bending 1/10 bohr in any of three directions reaches the bottom; bending 1/5 bohr comes back
+    to the symmetric energy, and 1/4 bohr goes above it. A pair with no coupling is refused.
+    """
+    coupling, stiffness = exact("1/50"), exact("1/5")
+    bottom = exact("1/10")
+    directions = ((1, 0), (0, -1), (exact("3/5"), exact("4/5")))
+    return (
+        jahn_teller_energy(coupling, stiffness) == exact("1/1000")
+        and jahn_teller_levels(coupling, stiffness, bottom)[0] == -exact("1/1000")
+        and all(jahn_teller(coupling, stiffness, bottom, c, s) for c, s in directions)
+        and jahn_teller(-coupling, stiffness, 2 * bottom, 1, 0)
+        and jahn_teller(coupling, stiffness, exact("5/2") * bottom, 0, 1)
+        and jahn_teller_levels(coupling, stiffness, 2 * bottom)[0] == 0
+        and not jahn_teller.applies(0, stiffness, bottom, 1, 0)
+    )

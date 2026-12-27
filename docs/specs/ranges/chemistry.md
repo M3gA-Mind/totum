@@ -25,6 +25,7 @@ These laws cover how reactions settle and how fast they go, and the shapes, bond
 | `arrhenius` | `kinetics` | The temperatures and the rate constants are above zero, and the rate at the temperature is within 120,000 times of the known one, above or below. |
 | `definite_proportions` | `matter` | The compound has the element, and the two masses are above zero. |
 | `is_bound` | `molecular_orbitals` | There is at least one part. |
+| `jahn_teller` | `molecular_orbitals` | The coupling is not zero, the stiffness is above zero, the bend is not below zero, and the cosine and sine of its direction are exact and lie on the unit circle. |
 | `band_has_no_middle_line` | `molecular_spectra` | Both turn constants are above zero. |
 | `raman_stokes_shift` | `molecular_spectra` | The turn constant is above zero, and J is a whole number from 0 up. |
 | `isotopes_scale_with_mass` | `molecular_spectra` | The swings, the turns, and the reduced masses are all above zero. |
