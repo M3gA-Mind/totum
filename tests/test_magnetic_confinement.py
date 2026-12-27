@@ -32,3 +32,13 @@ def test_greenwald_limit_refuses_a_column_without_current_or_size() -> None:
     assert not law.applies(density, quantity("15 MA"), quantity("0 m"))
     with pytest.raises(ChemError, match="does not cover this case"):
         law(density, quantity("0 MA"), quantity("2 m"))
+
+
+def test_greenwald_helpers_refuse_a_column_without_current() -> None:
+    tokamak = use("magnetic_confinement")
+    density, radius = quantity("1e20 m^-3"), quantity("2 m")
+    for current in (quantity("-1 MA"), quantity("0 MA")):
+        with pytest.raises(ChemError, match="current and a minor radius above zero"):
+            tokamak.below_greenwald(density, current, radius)
+    with pytest.raises(ChemError, match="current and a minor radius above zero"):
+        tokamak.greenwald_density(quantity("15 MA"), quantity("0 m"))

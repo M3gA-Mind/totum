@@ -117,7 +117,10 @@ _per_current_density = quantity("1e20 m^-3") / quantity("1 MA/m^2")
 
 def greenwald_density(current, minor_radius):
     """n_G = I / (pi a^2): the line-averaged density, in 10^20 per m^3 for I in MA and a in m,
-    near which a tokamak's density stops rising and its discharges tend to disrupt."""
+    near which a tokamak's density stops rising and its discharges tend to disrupt. A column with
+    no current, or none of it, has no such limit, and is refused."""
+    if not _a_column_with_current(None, current, minor_radius):
+        raise ChemError("give a current and a minor radius above zero")
     return _per_current_density * current / (pi * minor_radius**2)
 
 
@@ -138,10 +141,11 @@ def _a_column_with_current(limit, current, minor_radius):
 
 @law(
     when=_a_column_with_current,
-    source=(
-        "Greenwald, Plasma Phys. Control. Fusion 44, R27 (2002), "
-        "doi:10.1088/0741-3335/44/8/201, eq. (1.3); Greenwald et al., Nucl. Fusion 28, 2199 "
-        "(1988), doi:10.1088/0029-5515/28/12/009"
+    fitted_on=(
+        "the density limits of a set of tokamaks, round and shaped (among them PBX and diverted "
+        "DIII), compiled by Greenwald et al., Nucl. Fusion 28, 2199 (1988), "
+        "doi:10.1088/0029-5515/28/12/009; the fit as eq. (1.3) and figs. 2 and 3 of Greenwald, "
+        "Plasma Phys. Control. Fusion 44, R27 (2002), doi:10.1088/0741-3335/44/8/201"
     ),
 )
 def greenwald_limit(limit, current, minor_radius):
