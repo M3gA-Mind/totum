@@ -69,7 +69,7 @@ _background = middle(_expansion.background_temperature)
 
 # Neutrinos next to light: 7/8 as fermions, (4/11)^(4/3) as they are cooler, and
 # 3.046 families in effect.
-_neutrino_share = exact("7/8") * exp(exact("4/3") * log(exact("4/11"))) * exact("3.046")
+_neutrino_share = _expansion.neutrino_light_ratio()
 
 
 def _zeta_three():
@@ -484,6 +484,25 @@ def space_holds_411_photons_in_each_cubic_centimetre():
         and photon_density.applies(quantity("3000 K"))
         and not photon_density.applies(-quantity("1 K"))
         and not photon_density.applies(0 * quantity("1 K"))
+    )
+
+
+@theorem
+def counting_relic_neutrinos_gives_about_94_ev_for_each_critical_density():
+    """Each family keeps 3/11 as many relics as there are photons, 112 in a cubic centimetre.
+
+    That is eq. 9 of Lesgourgues and Pastor, for neutrinos that left equilibrium all at once.
+    The critical density for 100 km/s per megaparsec, 10537 eV per cubic centimetre, then takes
+    94.06 eV of neutrino mass to fill, give or take the 0.2% bound that its inputs carry. That
+    is 1.0% above the 93.14 eV that `expansion` uses from their eq. 12, whose footnote says that
+    precise work needs the relics' distorted spectra. Neither number is fitted to the other."""
+    relics = 3 * photon_density(temperature_today) / 11
+    critical = _expansion.critical_density(_h100) * _c**2
+    scale = critical / relics
+    return (
+        111 < relics * quantity("1 cm^3") < 113
+        and agrees(scale, quantity("94.06 eV"))
+        and exact("1.005") < scale / _expansion.neutrino_mass_scale < exact("1.015")
     )
 
 
