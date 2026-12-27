@@ -96,6 +96,9 @@ class Atom:
     jet: Jet | None = None
     follow: Follow | None = None
     """For a number that a motion defines (ADR 119): which definition, unknown and derivative."""
+    bound: Bound | None = None
+    """For the largest size of some partial derivatives (ADR 147): the template they are of, with
+    `members` the formula put in for each of its slots."""
 
 
 _ANALYTIC = ("atan", "erf_integral", "gamma", "gamma_prime")
@@ -111,6 +114,38 @@ _GAMMA_INTEGRALS = ("gamma_integral_re", "gamma_integral_im")
 
 
 _COMPLEX_GAMMA = (*_COMPLEX_COMPONENTS, *_GAMMA_INTEGRALS, "gamma_axis_norm")
+
+
+_BY_MEMBERS = ("least", *_COMPLEX_GAMMA, "jet", "follow", "partials")
+"""The kinds of atom made of their `members`, and not of what they are `of`."""
+
+
+_KINDS_READ = frozenset(
+    (
+        "unknown",
+        "whole",
+        "floor",
+        "root",
+        "inverse",
+        "exp",
+        "log",
+        "pi",
+        "whole_turn",
+        "sin",
+        "cos",
+        "box_root",
+        "integral",
+        "open",
+        *_ANALYTIC,
+        *_BY_MEMBERS,
+    )
+)
+"""Every kind of atom that `atom_reader` reads. A walk over atoms that sends the kinds it does not
+name to a default refuses a kind outside these, rather than read one as what it is of (ADR 147):
+so a kind added later is refused until each walk is taught it."""
+
+
+_UNKNOWN_KIND = "an atom of an unknown kind"
 
 
 _FUNCTION_WORDS = frozenset(
@@ -168,8 +203,27 @@ class Follow:
     by: int | None = None
     by_name: str = ""
     key: tuple[object, ...] = ()
-    """The whole of the definition, as written (`follows._key`), once it is checked. Two such
+    """The whole of the definition, as written (`follow_keys._key`), once it is checked. Two such
     numbers of two statements are one only if their keys, unknowns, `by` and arguments are."""
+
+
+@dataclass(frozen=True)
+class Bound:
+    """What the largest size of some partial derivatives is of (ADR 147): formulas of fresh slots.
+
+    The atom with it is the largest |d^alpha T(zeta)| over each formula T of `formulas` and each
+    multi-index alpha over the slots at the places `of`, with `least <= |alpha| <= most`, where
+    zeta is the atom's `members`, one for each slot. `total` is that the formulas are polynomials
+    in the slots and in jets at polynomials of the slots alone (`bounded_partials`), so that the
+    atom has a value wherever its members have one, as a jet does.
+    """
+
+    slots: tuple[int, ...]
+    of: tuple[int, ...]
+    least: int
+    most: int
+    formulas: tuple[Polynomial, ...]
+    total: bool = False
 
 
 def _jet_dependencies(atom: Atom) -> set[int]:

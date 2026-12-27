@@ -21,7 +21,7 @@ import pytest
 from totum import certificates
 from totum.certificates.atoms import Atom
 from totum.certificates.core import Refused
-from totum.certificates.follows import _carried
+from totum.certificates.follow_keys import _carried
 from totum.checking.checker import Result, check
 from totum.prover.witness.book import Book
 
@@ -1202,7 +1202,7 @@ def test_a_number_that_a_motion_defines_stands_for_none_in_a_run_without_definit
     """A run inside another proof, such as one of `increases`, has no definitions of its own. A
     number put in there says so, and does not fail with an index out of range."""
     from totum.certificates.atoms import Follow
-    from totum.certificates.follows import _same_number
+    from totum.certificates.follow_keys import _same_number
     from totum.certificates.statements import Statement
     from totum.certificates.steps import Run
 

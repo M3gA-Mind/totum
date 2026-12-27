@@ -15,7 +15,7 @@ from dataclasses import replace
 from .atoms import Atom, _atoms_in
 from .core import Claim, Json, Polynomial, _ask
 from .formulas import _has_a_value, _reachable
-from .polynomials import _add, _ask_unknowns, _atom, _polynomial
+from .polynomials import _add, _ask_unknowns, _atom, _number, _polynomial
 from .rules_cases import _check_fixed
 from .rules_motion import _check_lasts
 from .statements import Statement
@@ -52,6 +52,34 @@ def _is_closed_here(atoms: Sequence[Atom], of: Polynomial) -> bool:
     of the claim itself is looked at. The prover's `lasts_for` takes no other claim (ADR 134).
     """
     return all(atoms[atom].kind == "unknown" for atom in _atoms_in(of))
+
+
+def _ask_a_counter(s: Statement, clock: int) -> None:
+    """A `lasts_for` with an event has a counter (ADR 144): an unknown with the rate 0 that each
+    case of the event steps to itself plus 1. The box bounds it, as it bounds every unknown that
+    moves but the clock, so the events come at most so many times before the clock is h, and
+    cannot pile up before then. Nor does the event step the clock, which is the time since the
+    start: a clock that jumps may never be h, and "at that moment" would say nothing."""
+    _ask(
+        len(s.events) == 1 and s.must is not None,
+        "a lasts_for has at most one event, and one that has to happen",
+    )
+    [jump] = s.events
+    _ask(
+        all(clock not in case for case in jump.cases),
+        "a lasts_for with an event does not step its clock: the clock is the time since the start",
+    )
+    counters = [
+        atom
+        for atom, rate in s.rates.items()
+        if rate == {}
+        and all(case.get(atom) == _add(_atom(atom), _number(1)) for case in jump.cases)
+    ]
+    _ask(
+        bool(counters),
+        "a lasts_for with an event counts its events: an unknown with the rate 0 that each case of "
+        "the event makes one more, as in (n, n + 1), so that the box bounds how many come",
+    )
 
 
 def _check_lasts_for(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -141,6 +169,10 @@ def _check_lasts_for(s: Statement, data: Json, before: Sequence[Statement]) -> N
     _allow(run, s.given)
     _shows(run, ">", h)
     # 2. The `lasts` that keeps it in the box while the clock is at most h.
+    # With an event (ADR 144), the `lasts` has it, and so does this statement, by its reading, so
+    # that every reader of a `lasts_for` sees that it follows a motion with jumps.
+    if s.events:
+        _ask_a_counter(s, clock)
     invariant = replace(
         s,
         rule="lasts",
@@ -148,14 +180,18 @@ def _check_lasts_for(s: Statement, data: Json, before: Sequence[Statement]) -> N
         always=[*lasting, *faces],
         throughout=[left],
         goal=[],
-        events=[],
+        events=list(s.events),
         bounds=set(),
     )
     proofs: dict[str, Json] = {"proofs": data["invariant"]}
     if "values" in data:
         proofs["values"] = data["values"]
+    if s.events:
+        proofs["events"] = data["events"]
     _check_lasts(invariant, proofs, before)
     s.bounds |= invariant.bounds
+    # The checker's `when` of the event, which the `lasts` put in the place of the file's.
+    s.events = invariant.events
     # 2a. Each state that meets `start` is in the box. Nothing moves in this proof.
     inside = data["inside"]
     _ask(

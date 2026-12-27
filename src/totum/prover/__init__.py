@@ -58,6 +58,7 @@ from totum.prover.core.arithmetic import _Below as _Below
 from totum.prover.core.arithmetic import _multiply as _multiply
 from totum.prover.core.arithmetic import _power as _power
 from totum.prover.core.arithmetic import _written_out as _written_out
+from totum.prover.core.bounds import partials_at_most as partials_at_most
 from totum.prover.core.cases import _SIZES as _SIZES
 from totum.prover.core.cases import _a_case as _a_case
 from totum.prover.core.cases import _Case as _Case
@@ -184,7 +185,9 @@ from totum.prover.core.waves import integer as integer
 from totum.prover.core.waves import pi_angle as pi_angle
 from totum.prover.core.waves import wave as wave
 from totum.prover.core.waves import whole_turn as whole_turn
+from totum.prover.events import Choice as Choice
 from totum.prover.events import Event as Event
+from totum.prover.events import choose as choose
 from totum.prover.events import event as event
 from totum.prover.finite_sets import _ATTAINED as _ATTAINED
 from totum.prover.finite_sets import greatest as greatest

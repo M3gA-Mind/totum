@@ -22,13 +22,13 @@ from fractions import Fraction
 
 from .atoms import Atom, _atoms_in
 from .core import Claim, Json, Polynomial, _ask, _only, _read_number
-from .follows import _key
+from .follow_keys import _key
 from .formulas import _change, _has_a_value, _reachable, _unknowns
 from .intervals import _exact, _exact_power
 from .polynomials import _add, _atom, _number, _polynomial, _put_atoms
 from .printing import _number_text, _shown_name
 from .rules_cases import _other_side as _not
-from .rules_methods import _claim_keys, _ending_key
+from .rules_methods import _claim_keys, _ending_key, _events_key
 from .shapes import Shape, _Keys
 from .statements import Ending, Moment, Says, Statement
 from .steps import Key
@@ -44,7 +44,8 @@ _FOR_EVER = frozenset(("never", "never_when", "again", "then_never"))
 _COMPARED = frozenset(
     (
         *("rule", "atoms", "given", "start", "throughout", "rates", "fixed", "endings"),
-        *("assumed", "exact", "follows", "everywhere", "in_start", "bounds"),
+        *("assumed", "past", "exact", "follows", "everywhere", "in_start", "bounds", "events"),
+        "must",
     )
 )
 """The fields of a "goes" that its words read, which the side yes is compared by with what is
@@ -54,12 +55,15 @@ and its bounds as the bounds that its proofs took."""
 _NOT_ASKED = frozenset(
     (
         # Read by other rules, or not by "goes": none is set in a "goes" that its reader takes.
-        *("always", "goal", "witness", "at_once", "steps", "initial", "fresh", "events", "must"),
+        *("always", "goal", "witness", "at_once", "steps", "initial", "fresh"),
         *("so_when", "so", "limits", "each", "large", "varies", "grows", "root_at", "time"),
         *("weight", "section", "point_witness", "witness_terms", "refuted", "given_words"),
         *("partial_words", "explicit_words", "matrix_rank", "indexed", "emergence", "handed"),
-        *("by", "first", "moments", "inner", "chosen", "witnessed", "fields_chosen"),
-        *("field_witnessed", "stretch", "answer", "asked", "values"),
+        *("by", "first", "moments", "inner", "under_one_choice", "chosen", "witnessed"),
+        "fields_chosen",
+        *("field_witnessed", "polynomials", "stretch", "answer", "asked", "values"),
+        # Worked out from `follows`, which is compared (ADR 145).
+        "nested",
         # What a proof found, or what is said of the statement and not by it: a side that is open
         # is one that the question rests on, and names print the same words in other letters.
         *("sure", "examples", "open", "lets"),
@@ -126,6 +130,23 @@ def _ask_motion_question(s: Statement) -> None:
         "in a question, a number that a motion defines is in no rate, so far: the answer no needs "
         "a lasts_for, which takes none",
     )
+    # Its side no would need the `ends` of such a definition, which no `lasts_for` can give:
+    # so it could be answered yes and never no (ADR 137, 145, 146). Asked only of the definitions
+    # that hold more than `_OWN`, so a question with none spends what it did.
+    holding = [d for d in asked.follows if d.holds or d.fields]
+    if holding:
+        _spend(_TERM * len(holding))
+        _ask(
+            not any("follow" in d.holds for d in holding),
+            "in a question, a number of a definition whose rates hold another's numbers has no "
+            "side no yet: the answer no needs its ends, which a lasts_for cannot give",
+        )
+        # The same for a definition that holds a field (ADR 146).
+        _ask(
+            not any(d.fields for d in holding),
+            "in a question, a number of a motion that holds a field has no side no yet: the "
+            "answer no needs its ends, which a lasts_for cannot give",
+        )
     for way in asked.endings:
         for part in way.says:
             _ask(part.by is None, "a part of a way with a deadline has no other side yet")
@@ -149,7 +170,9 @@ def _check_whether_it_goes(s: Statement, data: Json, before: Sequence[Statement]
     every moment, assumptions A_i and ways W_j. G says that for every K that meets what is given
     and the printed bounds, every state that meets S, and every motion M from it, cut where a
     claim of what holds at every moment first fails, if M meets each A_i then some W_j is true of
-    it. At most one side can be shown.
+    it. With a past P_l (ADR 141), M is a motion through the state: its past, the motion of the
+    rates times minus one from there, cut the same way, meets each P_l too. At most one side can
+    be shown.
 
     **Yes.** An earlier "goes" that says all that G says, by every field that its words read, with
     bounds that the question prints, and is checked by its rule. So G is true.
@@ -160,7 +183,8 @@ def _check_whether_it_goes(s: Statement, data: Json, before: Sequence[Statement]
     motion from s0, with K = K0 and the same cut, that it goes the way E: the clock is fresh, has
     the rate 1 and is in no other rate, so F speaks of M0 with its clock. So M0 meets E: each A_i
     as written, and for each W_j a part that is false of a motion that goes on as long as H says
-    (`_failing`). So G is false at K0, s0 and M0.
+    (`_failing`). So G is false at K0, s0 and M0. A question with a past has no side no, so far:
+    F and H say nothing of the motion run back.
 
     The question rests on what its sides rest on: they are read through `before`.
     """
@@ -182,6 +206,9 @@ def _check_whether_it_goes(s: Statement, data: Json, before: Sequence[Statement]
         _ask(why is None, why or "")
         s.answer = "answer: yes, all of it is so"
         return
+    # The side no of a motion with a past needs a motion of the rates times minus one from the
+    # point that meets the past, shown to go on long enough: not done (ADR 141).
+    _ask(not asked.past, "a question about motions with a past has no answer no, so far")
     fields = ("side", "point", "clock", "fails", "statement", "lasting", "sure")
     _only(answer, fields, "an answer has a field that is not read")
     point = _point(asked, answer.get("point"))
@@ -221,8 +248,9 @@ def _says_what_is_asked(asked: Statement, other: Statement) -> str | None:
 
     Every field that the words of a "goes" read is compared (`_COMPARED`), by the keys of its
     formulas: what is given, the start, what holds at every moment, the rates, what is fixed, the
-    ways in their order, the assumptions, `exact`, the motions that define numbers, and that it has
-    no premise and no derivative in the start. Each bound that its proofs took is a bound that the
+    ways in their order, the assumptions, what it says of the past (ADR 141, a list of its own),
+    `exact`, the motions that define numbers, and that it has no premise and no derivative in the
+    start. Each bound that its proofs took is a bound that the
     question prints, of an unknown that is the same, bound and all. So it says what is asked, of
     as many motions or more.
     """
@@ -246,7 +274,16 @@ def _says_what_is_asked(asked: Statement, other: Statement) -> str | None:
             Counter(_ending_key(theirs, one)[1:] for one in other.assumed),
             "it assumes something else",
         ),
+        # A list of its own (ADR 141): a part moved from the past to what is assumed from the start
+        # on would have the same key in one list as in the other.
+        (
+            Counter(_ending_key(ours, one)[1:] for one in asked.past),
+            Counter(_ending_key(theirs, one)[1:] for one in other.past),
+            "it says something else of the past",
+        ),
         (_defined(asked), _defined(other), "a motion defines other numbers"),
+        # Its event, the level and each case (ADR 144).
+        (_events_key(asked, ours), _events_key(other, theirs), "it has another event"),
     )
     for here, there, why in pairs:
         if here != there:
@@ -281,7 +318,7 @@ def _ways(keys: _Keys, endings: Sequence[Ending]) -> list[Key]:
 
 
 def _defined(s: Statement) -> Counter[object]:
-    """Each motion that defines numbers, whole (`follows._key`)."""
+    """Each motion that defines numbers, whole (`follow_keys._key`)."""
     _spend(_TERM * len(s.follows))
     return Counter(_key(s.atoms, one) for one in s.follows)
 
@@ -900,8 +937,9 @@ def _check_shown(
     Its rates are those asked and the clock's, the number 1; it is given the pin of each fixed
     unknown, and starts at the pin of each moving one and the clock at 0; what holds at every
     moment, what is fixed, and the motions that define numbers are those asked; it assumes
-    nothing, takes no premise or derivative in the start, and is not `exact`. Its one way is E, by
-    its key less the name. Each bound that its proofs took is one that the point meets.
+    nothing, of its past or from the start on (ADR 141: a past that no motion has would leave F
+    about no motion), takes no premise or derivative in the start, and is not `exact`. Its one
+    way is E, by its key less the name. Each bound that its proofs took is one that the point meets.
     """
     ours, theirs = _Keys(atoms), _Keys(shown.atoms)
     _spend(_TERM * (len(atoms) + len(shown.atoms)))
@@ -923,13 +961,18 @@ def _check_shown(
             "it is cut where something else fails",
         ),
         (_defined(shown), _defined(asked), "a motion defines other numbers"),
+        (_events_key(shown, theirs), _events_key(asked, ours), "it has another event"),
     )
     for there, here, why in checks:
         _ask(there == here, f"the motion from the point is another one: {why}")
     _ask(
-        not shown.assumed and not shown.everywhere and shown.in_start is None and not shown.exact,
-        "the motion from the point assumes nothing, takes no premise or derivatives in the "
-        "start, and is not of fractions alone",
+        not shown.assumed
+        and not shown.past
+        and not shown.everywhere
+        and shown.in_start is None
+        and not shown.exact,
+        "the motion from the point assumes nothing, of its past or from the start on, takes no "
+        "premise or derivatives in the start, and is not of fractions alone",
     )
     _ask(len(shown.endings) == 1, "the motion from the point goes one way, the other side")
     _spend(_TERM * (len(other.says) + len(shown.endings[0].says)))
@@ -983,6 +1026,11 @@ def _check_lasting(
         rates == _moving(asked, ours) and tick in lasting.rates,
         "how long it goes on is told of another motion",
     )
+    # The motion with the event, as asked, and its level below zero at the point (ADR 144).
+    _ask(
+        _events_key(lasting, theirs) == _events_key(asked, ours),
+        "how long it goes on is told of a motion with another event",
+    )
     forever = _for_ever(asked, lasting)
     fixed = _names(asked, asked.fixed)
     if forever is not None:
@@ -1000,7 +1048,8 @@ def _check_lasting(
         if atom.kind in ("unknown", "whole") and atom.name in names
     }
     at[tick] = Fraction(0)
-    for claim in lasting.start[1:]:
+    below = [] if lasting.must is None else [(">", _add({}, lasting.must, -1))]
+    for claim in [*lasting.start[1:], *below]:
         _ask(
             _holds(lasting.atoms, claim, at),
             "the point is not among the starts of how long it goes on",

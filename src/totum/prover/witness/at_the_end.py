@@ -93,7 +93,7 @@ def _end_as_made(step: Any, table: _Table, tables: Tables) -> _Made:
 
 
 def _jet_as_made(name: _Name, table: _Table) -> Polynomial:
-    """The fact of a derivative, as the checker makes it (`follows._jet`)."""
+    """The fact of a derivative, as the checker makes it (`follow_steps._jet`)."""
     applied = name.follow
     assert applied is not None and applied.by is not None
     d, i = applied.definition, applied.by

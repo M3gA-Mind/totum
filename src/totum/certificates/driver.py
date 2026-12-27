@@ -130,7 +130,8 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         or statement.rule == "encloses"
         or bool(statement.explicit_words)
         or statement.section is not None
-        or statement.inner is not None,
+        or statement.inner is not None
+        or bool(statement.under_one_choice),
         "it says nothing",
     )
 
@@ -314,11 +315,14 @@ class _Session:
         self._stage = "rule"
         if statement.open:
             rest = frozenset({number})
-            if statement.inner is not None:
+            if statement.inner is not None or statement.under_one_choice:
                 # What the statement inside takes for true at every point is checked with its
-                # example, as for one that is shown (ADR 121).
+                # example, as for one that is shown (ADR 121). Of several claims under one
+                # choice, each is, with the record of each claim (ADR 140).
                 cited = _Cited(statements)
-                _check_open_same_for_all(statement, one["inner"], cited)
+                _check_open_same_for_all(
+                    statement, one if statement.under_one_choice else one["inner"], cited
+                )
                 rest = rest.union(*(rests[n] for n in cited.read))
             else:
                 # A question about a motion says what it asks (ADR 132), and nothing itself.

@@ -87,17 +87,23 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [one method for every start](docs/specs/methods.md) that says how a motion ends, always stops, and is never wrong: for
   a ball thrown up from a planet, and for two bodies that pull on each other
 - [what each motion does for the rest of its life](docs/specs/goes.md), as one of some ways with no method (`goes`),
-  for the motions that go as assumed, split by a comparison (`either_fixed`) or by the whole life of a claim (`either`)
+  for the motions that go as assumed, split by a comparison (`either_fixed`) or by the whole life of a claim (`either`),
+  also of motions [with a past](docs/specs/goes.md#a-motion-with-a-past), as limits when t goes to minus infinity, which
+  can be stated and asked, and which no proof uses yet
 - [methods that follow the motion](docs/specs/methods.md#a-method-that-follows-the-motion): a method keeps a place for
   the state, `lasts_for` shows that a motion goes on for a time in a closed box where its rates are smooth, and
   `moves_on` follows it there, as a damped spring with a cubic force is followed in steps until it swings past 1
-- [numbers the same for all](docs/specs/language.md#numbers-the-same-for-all) cases (`same_for_all`),
+- [numbers the same for all](docs/specs/language.md#numbers-the-same-for-all) cases (`same_for_all`), with
+  [a field said to be a polynomial, and several claims under one choice](docs/specs/choices.md),
   [derivatives in the start](docs/specs/language.md#derivatives-in-the-start) of a motion (`tangent`), and
   [numbers that a motion defines](docs/specs/every-case/numbers-a-motion-defines.md) (`follow`), in rates, in what a
-  motion says, and in `goes`, `tells` and `same_for_all`
+  motion says, and in `goes`, `tells` and `same_for_all`; a definition's rates may hold numbers of an earlier one, and
+  fields of the statement (ADR 145, 146)
 - [fields in motions](docs/specs/language/claims.md#fields-in-motions), [what holds at every point](docs/specs/language/claims.md#what-holds-at-every-point),
   and [fields that are known to exist](docs/specs/language/claims.md#fields-that-are-known-to-exist), with premises
   around numbers the same for all and in [how a motion goes](docs/specs/goes.md#fields-and-premises)
+- [a bound on every partial derivative of order a to b at once](docs/specs/language/bounds.md), in `show` and
+  `everywhere`, read as the finite conjunction it is
 - [events that have to happen, and clocks that start again](docs/specs/every-case/lasts.md#events-that-have-to-happen-and-clocks-that-start-again),
   [whole numbers in motions](docs/adr/0108-whole-numbers-in-motions.md), and [questions answered by either
   side](docs/specs/language/claims.md#questions) (`whether`)

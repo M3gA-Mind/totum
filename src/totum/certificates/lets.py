@@ -53,8 +53,8 @@ from .polynomials import (
     _times,
     _weight,
 )
-from .statements import Let, Statement
-from .work import _add_numbers, _within
+from .statements import Let, Statement, _inside
+from .work import _TERM, _add_numbers, _spend, _within
 
 _NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
@@ -93,6 +93,10 @@ _LINE_WORDS = frozenset(
         # greatest value over a window. A later line with a new word would refuse a name that a file
         # written before it holds.
         *("claimed", "comes", "fixed", "followed", "greatest", "have", "moments", "none", "while"),
+        # The words of a field that is a polynomial (ADR 139).
+        *("coefficients", "polynomial"),
+        # The words of several claims under one choice (ADR 140).
+        *("claim", "claims"),
     )
 )
 """Every word that the lines of a statement are made of, which a name may not be, so that a name
@@ -226,7 +230,8 @@ def _read_lets(data: Json, s: Statement, explicit: Iterable[str]) -> tuple[Let, 
     # The motions that define numbers print in the same text: those of the statement, those of
     # the one inside "same_for_all" (ADR 126), and those of what a question about a motion asks
     # (ADR 132), whose names are on the statement around.
-    inside = [one for part in (s.inner, s.asked) if part is not None for one in part.follows]
+    # Several claims under one choice share one list of them (ADR 140), which is named once.
+    inside = list({id(one): one for part in _inside(s) for one in part.follows}.values())
     taken |= {one.name for one in (*s.follows, *inside)}
     for atom in atoms:
         _ask("stands" not in atom.name.split(), _STANDS)
@@ -235,6 +240,13 @@ def _read_lets(data: Json, s: Statement, explicit: Iterable[str]) -> tuple[Let, 
         for atom in atoms
         if atom.kind in ("integral", "open") and atom.by is not None
     }
+    bounded = any(atom.bound is not None for atom in atoms)
+    slots = {slot for atom in atoms if atom.bound is not None for slot in atom.bound.slots}
+    if bounded:
+        # The pass that finds a bound and the one over its slots, charged only where there is one:
+        # a program without a bound spends what it spent before W5-J, whose passes over the atoms
+        # here were not charged either (ADR 129, review n1).
+        _spend(2 * _TERM * len(atoms))
     lets: list[Let] = []
     names: set[str] = set()
     formulas: set[frozenset[tuple[tuple[tuple[int, int], ...], Fraction]]] = set()
@@ -264,6 +276,18 @@ def _read_lets(data: Json, s: Statement, explicit: Iterable[str]) -> tuple[Let, 
         with _within(_TOO_MUCH):
             expansion = _expanded(formula, atoms, lets, work)
         _ask_stands_for_enough(atoms, name, expansion)
+        # A bound on partial derivatives is said only as the sentence of its claim, and no name
+        # may cut that sentence or stand for a formula of a template's slots (ADR 147, review F7).
+        # Asked only where the statement has a bound, so a program without one spends what it did
+        # before.
+        _ask(
+            not bounded
+            or (
+                all(atoms[atom].kind != "partials" for atom in _atoms_in(expansion))
+                and not _atoms_in(expansion) & slots
+            ),
+            f"the name {name!r} is of a bound on partial derivatives, which no name stands for",
+        )
         key = frozenset(expansion.items())
         _ask(
             key not in formulas,

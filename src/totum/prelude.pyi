@@ -220,6 +220,7 @@ from totum import check_routh_hurwitz_certificate as check_routh_hurwitz_certifi
 from totum import check_stability_certificate as check_stability_certificate
 from totum import check_state_certificate as check_state_certificate
 from totum import chlorine as chlorine
+from totum import choose as choose
 from totum import claimed_everywhere as claimed_everywhere
 from totum import clockwise as clockwise
 from totum import comes_back as comes_back
@@ -352,6 +353,7 @@ from totum import other_side as other_side
 from totum import oxygen as oxygen
 from totum import ozone as ozone
 from totum import partial as partial
+from totum import partials_at_most as partials_at_most
 from totum import periodic_orbit as periodic_orbit
 from totum import ph as ph
 from totum import phase as phase

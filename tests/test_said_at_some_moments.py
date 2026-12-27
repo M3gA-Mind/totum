@@ -482,9 +482,9 @@ def test_a_when_that_a_choice_may_leave_with_no_value_is_refused(
     """1 / (c^2 + 1) has a value for every c, but only a square is read as written."""
     program = SAME.replace("WHEN", "x - 1 / (c**2 + 1) >= 0")
     assert problem(program) == _CHOSEN_INSIDE
-    from totum.language import theorems
+    from totum.language import choices
 
-    monkeypatch.setattr(theorems, "_losing_a_value", lambda *_: None)
+    monkeypatch.setattr(choices, "_losing_a_value", lambda *_: None)
     data = written(program)
     monkeypatch.undo()
     assert certificates.check(data).problems == [f"it: {_CHOSEN_INSIDE}"]

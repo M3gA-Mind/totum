@@ -15,6 +15,8 @@ Trusts: the standard library, and the other modules of this folder. Nothing of t
 from collections.abc import Callable, Container, Sequence
 
 from .atoms import Atom, _atoms_in
+from .bounded_partials import _example_goals
+from .bounds_shape import _holds_a_bound
 from .core import _FIELDS_IN_MOTION, _KINDS, Claim, Json, Polynomial, _ask, _only
 from .formulas import _change, _reachable, _unknowns_and_wholes
 from .points import _premise_formulas
@@ -115,6 +117,18 @@ def _check_premises(
                     "an event is not written as its fields",
                 )
                 said.append(_polynomial(pair[1], len(atoms)))
+        # The guards of an event that chooses, and what each case makes (ADR 142).
+        choose = event.get("choose", {})
+        _ask(isinstance(choose, dict), "an event is not written as its fields")
+        for pair in choose.get("guards", []) if isinstance(choose.get("guards"), list) else []:
+            _ask(isinstance(pair, list) and len(pair) == 2, "an event is not written as its fields")
+            said.append(_polynomial(pair[1], len(atoms)))
+        for pair in choose.get("steps", []) if isinstance(choose.get("steps"), list) else []:
+            _ask(
+                isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], list),
+                "an event is not written as its fields",
+            )
+            said += [_polynomial(of, len(atoms)) for of in pair[1]]
         # The level of an event that has to happen, which the rule reads as `must` (ADR 117).
         if "first" in event:
             said.append(_polynomial(event["first"], len(atoms)))
@@ -209,8 +223,14 @@ def _ask_shape(s: Statement, premise: Premise) -> None:
         fixed = {m for m in under if atoms[m].kind in ("unknown", "whole")}
         _ask(not fixed & set(premise.at), "a premise with a power of a point is not taken yet")
         _ask(fixed <= s.fixed, "a premise at every point is about what never changes")
+    # A bound on partial derivatives of polynomials in jets is taken too: its members are read
+    # here as any formula of the premise, and its template by `bounded_partials`, with its slots
+    # in the place of the points (ADR 147, review R2-6).
     _ask(
-        all(atoms[n].kind in _CONSTANT or atoms[n].jet is not None for n in inside),
+        all(
+            atoms[n].kind in _CONSTANT or atoms[n].jet is not None or atoms[n].kind == "partials"
+            for n in inside
+        ),
         "a premise at every point is a polynomial in unknowns, whole numbers and fields, with e "
         "to a power or a log of fixed numbers alone",
     )
@@ -315,12 +335,35 @@ def _check_examples(
             )
             where = [(kind, _put_atoms(of, values, keep=True)) for kind, of in premise.where]
             for (kind, of), steps in zip(premise.claims, proofs, strict=True):
-                run = Run(s.atoms, before)
-                run.go(steps)
-                _ask("moving" not in {step[0] for step in steps}, "nothing moves here")
-                _allow(run, [*taken, *where])
-                _shows(run, kind, _put_atoms(of, values, keep=True))
-                s.bounds |= run.bounds
+                if _holds_a_bound(atoms, of):
+                    # A bound is met by each partial of the example in its range (ADR 147).
+                    _ask(
+                        isinstance(steps, dict)
+                        and set(steps) == {"partials"}
+                        and isinstance(steps["partials"], list),
+                        "a bound on partial derivatives at every point needs a proof for each "
+                        "partial derivative of the example in its range",
+                    )
+                    goals = _example_goals(atoms, of, values)
+                    _ask(
+                        len(steps["partials"]) == len(goals),
+                        "each partial derivative of the example in the range of a bound needs "
+                        "its proof, and B one more past the example's degree",
+                    )
+                    met = [
+                        (">=", goal, one)
+                        for goal, one in zip(goals, steps["partials"], strict=True)
+                    ]
+                else:
+                    met = [(kind, _put_atoms(of, values, keep=True), steps)]
+                for goal_kind, goal, one in met:
+                    _ask(isinstance(one, list), "a proof is a list of steps")
+                    run = Run(s.atoms, before)
+                    run.go(one)
+                    _ask("moving" not in {step[0] for step in one}, "nothing moves here")
+                    _allow(run, [*taken, *where])
+                    _shows(run, goal_kind, goal)
+                    s.bounds |= run.bounds
 
 
 def _example_values(

@@ -42,8 +42,8 @@ from .polynomials import (
     _weight,
 )
 from .rules_cases import _check_fixed
-from .statement_reader import _read_given_witness
-from .statements import Statement
+from .statement_reader import _read_given_witness, _read_jump
+from .statements import Jump, Statement
 from .steps import Run
 from .witnesses import _allow, _check_witness, _run, _shows
 from .work import _TERM, _add_numbers, _divide_numbers, _keeping, _pass_work, _spend
@@ -268,37 +268,43 @@ def _check_event(
     So, if each claim of `start` is shown of what the event makes of that state, the next flight
     starts with all of them true, as the first one did. `nature` is what holds at every moment of
     a flight. An event with `first` has to happen: `_check_first` asks more of it.
+
+    An event that chooses (ADR 142) makes the state of the first case whose guard holds just
+    before it, or of the last case if none does. Each guard is a polynomial of what has a value
+    whatever is true, of unknowns that have a rate or are fixed, so that it has a value just before
+    the event, as the limit of the flight: then exactly one case is so there, by the excluded middle
+    on each guard. Each case has its own proofs, from all that holds just before the event and the
+    facts of that case (`Jump.facts`), held to that case's steps. So the event keeps each claim,
+    whichever case is so.
     """
-    n = len(s.atoms)
     _ask(type(data) is dict, "an event is written as its fields")
-    steps = {atom: _polynomial(of, n) for atom, of in data["steps"]}
-    _ask_unknowns(s.atoms, steps)
-    _ask(bool(steps) and steps.keys() <= s.rates.keys(), "only what has a rate jumps at an event")
-    when = [(kind, _polynomial(of, n)) for kind, of in data["when"]]
-    _ask(all(kind in _KINDS for kind, _ in when), "a claim is of no known kind")
+    jump = _read_jump(data, s.atoms)
+    for case in jump.cases:
+        _ask(bool(case) and case.keys() <= s.rates.keys(), "only what has a rate jumps at an event")
+    guards = [of for _, of in jump.guards]
+    _ask(
+        all(_has_a_value(s.atoms, atom, s.values) for guard in guards for atom in _atoms_in(guard)),
+        "a guard of an event is a polynomial of what has a value whatever is true, so far",
+    )
+    _check_fixed(s, *guards)
+    when = list(jump.when)
     if "first" in data:
         # What the checker makes, and not what the file wrote: a term that is zero only where an
         # atom has a value would give that atom one, and nothing prints it.
-        when = _check_first(s, data, before, steps, nature)
+        when = _check_first(s, data, before, jump, nature)
     else:
         _ask(not {"value", "leaves"} & data.keys(), "only an event that has to happen leaves")
-    wholes = _reachable(s.atoms, *steps.values(), *(of for _, of in when))
+    reached = _reachable(s.atoms, *jump.formulas(), *(of for _, of in when))
     _ask(
-        all(s.atoms[atom].kind != "whole" or atom in s.fixed for atom in wholes),
+        all(s.atoms[atom].kind != "whole" or atom in s.fixed for atom in reached),
         "a whole number of a motion is fixed: it never changes",
     )
     _ask(
-        all(
-            s.atoms[atom].jet is None
-            for atom in _reachable(s.atoms, *steps.values(), *(f for _, f in when))
-        ),
+        all(s.atoms[atom].jet is None for atom in reached),
         "a field is not in what an event makes, or in when it happens, yet",
     )
     _ask(
-        all(
-            s.atoms[atom].kind != "follow"
-            for atom in _reachable(s.atoms, *steps.values(), *(f for _, f in when))
-        ),
+        all(s.atoms[atom].kind != "follow" for atom in reached),
         "a number that a motion defines is not in what an event makes, or in when it happens, yet",
     )
     _check_witness(
@@ -309,11 +315,38 @@ def _check_event(
     )
     # The statement was read with its events (`_read_events`), so what was checked here takes the
     # place of what was read: an event with `first` is held to a `when` that the checker makes.
-    s.events[index] = (steps, when)
-    proofs = data["proofs"]
-    _ask(len(proofs) == len(s.start), "each claim needs a proof that the event keeps it")
-    for (kind, goal), proof in zip(s.start, proofs, strict=True):
-        _shown_after(s, proof, before, steps, [*s.given, *nature, *s.start, *when], (kind, goal))
+    s.events[index] = Jump(jump.cases, jump.guards, tuple(when))
+    whole = [*s.given, *nature, *s.start, *when]
+    for number, (case, entry) in enumerate(zip(jump.cases, _case_entries(jump, data), strict=True)):
+        facts = jump.facts(number)
+        _spend(_TERM * len(facts))
+        proofs = entry["proofs"]
+        _ask(
+            isinstance(proofs, list) and len(proofs) == len(s.start),
+            "each claim needs a proof that the event keeps it",
+        )
+        for (kind, goal), proof in zip(s.start, proofs, strict=True):
+            _shown_after(s, proof, before, case, [*whole, *facts], (kind, goal))
+
+
+def _case_entries(jump: Jump, data: Json) -> list[Json]:
+    """The proofs of each case of an event: the event itself if it does not choose, and else one
+    entry of `cases` for each, with no proof outside them (ADR 142)."""
+    if not jump.guards:
+        _ask("cases" not in data, "only an event that chooses has cases")
+        return [data]
+    _ask(
+        not {"proofs", "leaves"} & data.keys(),
+        "an event that chooses has its proofs in its cases",
+    )
+    entries = data.get("cases")
+    _ask(
+        isinstance(entries, list)
+        and len(entries) == len(jump.cases)
+        and all(isinstance(one, dict) for one in entries),
+        "an event that chooses has proofs for each of its cases",
+    )
+    return list(entries)
 
 
 def _shown_after(
@@ -340,7 +373,7 @@ def _check_first(
     s: Statement,
     data: Json,
     before: Sequence[Statement],
-    steps: dict[int, Polynomial],
+    jump: Jump,
     nature: Sequence[Claim],
 ) -> list[Claim]:
     """An event that has to happen: at the first moment at which its level g is not below zero,
@@ -354,7 +387,8 @@ def _check_first(
     3. `when` is g == 0 and change(g) >= 0, made here, and nothing more. The file has to say the
        same, and what is made here, and not what the file wrote, is what the event takes for true.
     4. `leaves`: of what the event makes of the state, g is below zero; or it is not above zero
-       and its change is below zero. Each is shown from all that is true just before.
+       and its change is below zero. Each is shown from all that is true just before, and for an
+       event that chooses, once for each case, with its facts (ADR 142).
 
     It gives the `when` that it made.
 
@@ -373,7 +407,7 @@ def _check_first(
     assert level is not None
     _ask(_polynomial(data["first"], n) == level, "a motion has one event that has to happen")
     _ask(
-        "value" in data and "leaves" in data,
+        "value" in data and all("leaves" in entry for entry in _case_entries(jump, data)),
         "an event that has to happen shows that its level has a value, and what it leaves",
     )
     needed: set[int] = set()
@@ -395,13 +429,15 @@ def _check_first(
         _allow(run, [*s.given, *s.throughout])
         _shows(run, ">=", _times(level, level), valued)
     _check_fixed(s, level, change)
-    leaves = data["leaves"]
     below, falls = _add({}, level, -1), _add({}, change, -1)
     goals = {1: [(">", below)], 2: [(">=", below), (">", falls)]}
-    _ask(type(leaves) is list and len(leaves) in goals, "an event leaves its level below zero")
     whole = [*s.given, *nature, *s.start, *made]
-    for proof, claim in zip(leaves, goals[len(leaves)], strict=True):
-        _shown_after(s, proof, before, steps, whole, claim)
+    for number, (case, entry) in enumerate(zip(jump.cases, _case_entries(jump, data), strict=True)):
+        leaves = entry["leaves"]
+        _ask(type(leaves) is list and len(leaves) in goals, "an event leaves its level below zero")
+        facts = jump.facts(number)
+        for proof, claim in zip(leaves, goals[len(leaves)], strict=True):
+            _shown_after(s, proof, before, case, [*whole, *facts], claim)
     return made
 
 

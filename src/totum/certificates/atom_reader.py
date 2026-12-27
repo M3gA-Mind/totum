@@ -21,12 +21,13 @@ from .atoms import (
     _FUNCTION_WORDS,
     _GAMMA_INTEGRALS,
     Atom,
+    Bound,
     Follow,
     Jet,
     _atoms_in,
 )
 from .box_roots import _check_krawczyk_certificate
-from .core import Json, Polynomial, _ask, _read_number
+from .core import Json, Polynomial, _ask, _only, _read_number
 from .formulas import _at, _change, _unknowns, _vanishes
 from .names import _plain_name
 from .polynomials import (
@@ -79,6 +80,8 @@ def _parts(atom: Atom) -> set[int]:
     ends and the atoms they are for, of its members, its parameter, the open integral that it
     closes, and the coordinates of a jet."""
     formulas = [atom.of, atom.value, atom.antiderivative, atom.factor, *atom.members]
+    if atom.bound is not None:
+        formulas += atom.bound.formulas
     found = {part for one in formulas for part in _atoms_in(one)}
     for ends in (atom.rates, atom.at_from, atom.at_to):
         found.update(ends)
@@ -266,6 +269,8 @@ def _read_atoms(data: Json) -> list[Atom]:
             atoms.append(atom)
         elif "follow" in one:
             atoms.append(_read_follow(one["follow"], atoms))
+        elif "partials" in one:
+            atoms.append(_read_bound(one["partials"], atoms))
         elif "box_root" in one:
             root = _read_box_root(one["box_root"], atoms)
             _ask(root.name not in names, "two atoms have the same name")
@@ -350,6 +355,69 @@ def _read_follow(data: Json, atoms: Sequence[Atom]) -> Atom:
     _ask(definition >= 0 and unknown >= 0 and (by is None or by >= 0), "there is no such place")
     members = tuple(_polynomial(argument, len(atoms)) for argument in arguments)
     return Atom("follow", members=members, follow=Follow(definition, unknown, by))
+
+
+def _read_bound(data: Json, atoms: Sequence[Atom]) -> Atom:
+    """The largest size of some partial derivatives of formulas of fresh slots (ADR 147).
+
+    `{"slots": [...], "of": [...], "orders": [a, b], "formulas": [...], "at": [...]}`: the slots are
+    distinct unknowns before it, `of` names the places of those that are differentiated, and `at`
+    has a formula for each slot. Only the shape is read here; `bounded_partials` asks the rest of
+    the statement.
+    """
+    _only(data, ("slots", "of", "orders", "formulas", "at"), _BOUND_SHAPE)
+    _ask(isinstance(data, dict), _BOUND_SHAPE)
+    slots, of, orders = data.get("slots"), data.get("of"), data.get("orders")
+    formulas, at = data.get("formulas"), data.get("at")
+    n = len(atoms)
+    _ask(
+        isinstance(slots, list)
+        and isinstance(of, list)
+        and isinstance(orders, list)
+        and isinstance(formulas, list)
+        and isinstance(at, list)
+        and all(type(one) is int for one in (*slots, *of, *orders))
+        and len(orders) == 2,
+        _BOUND_SHAPE,
+    )
+    _ask(
+        bool(slots)
+        and len(set(slots)) == len(slots)
+        and all(0 <= one < n and atoms[one].kind == "unknown" for one in slots),
+        "the slots of a bound on partial derivatives are distinct unknowns",
+    )
+    _ask(
+        bool(of) and len(set(of)) == len(of) and all(0 <= one < len(slots) for one in of),
+        "a bound on partial derivatives is in some of its slots, each once",
+    )
+    least, most = orders
+    _ask(0 <= least <= most <= _HIGHEST_ORDER, _BOUND_ORDERS)
+    _ask(bool(formulas) and len(at) == len(slots), _BOUND_SHAPE)
+    read = tuple(_polynomial(one, n) for one in formulas)
+    members = tuple(_polynomial(one, n) for one in at)
+    own = set(slots)
+
+    def plain(formula: Polynomial) -> bool:
+        return _atoms_in(formula) <= own
+
+    total = all(
+        atom in own or (atoms[atom].jet is not None and all(map(plain, atoms[atom].members)))
+        for formula in read
+        for atom in _atoms_in(formula)
+    )
+    bound = Bound(tuple(slots), tuple(of), least, most, read, total)
+    return Atom("partials", members=members, bound=bound)
+
+
+_BOUND_SHAPE = (
+    "a bound on partial derivatives has its slots, the places of those it is in, its orders, its "
+    "formulas, and a formula for each slot"
+)
+
+
+_BOUND_ORDERS = (
+    f"a bound on partial derivatives is of orders a to b, with 0 <= a <= b <= {_HIGHEST_ORDER}"
+)
 
 
 def _read_complex_gamma(kind: str, data: Json, count: int) -> Atom:

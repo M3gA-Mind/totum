@@ -1504,9 +1504,9 @@ def test_refuses_a_chosen_field_in_a_number_that_a_motion_defines(
     """The prover refuses it, and so does the second checker, given the file that the prover
     writes when it does not ask."""
     assert [one.message for one in ran(CHOSEN_FIELD).problems] == [CHOSEN_NUMBER]
-    from totum.language import theorems
+    from totum.language import choices
 
-    monkeypatch.setattr(theorems, "_ask_no_defined_numbers", lambda *_: None)
+    monkeypatch.setattr(choices, "_ask_no_defined_numbers", lambda *_: None)
     data = written(CHOSEN_FIELD)
     monkeypatch.undo()
     problems = certificates.check(data).problems
@@ -2249,9 +2249,9 @@ def test_the_prover_refuses_what_the_second_checker_refuses(
     """An integral of a chosen number in a rate has no value that `_has_a_value` takes: the prover
     asks the second checker's own question of its table, so the two refuse it alike."""
     assert problem(INTEGRAL) == CHOSEN_INSIDE
-    from totum.language import theorems
+    from totum.language import choices
 
-    monkeypatch.setattr(theorems, "_ask_no_defined_numbers", lambda *_: None)
+    monkeypatch.setattr(choices, "_ask_no_defined_numbers", lambda *_: None)
     data = written(INTEGRAL)
     monkeypatch.undo()
     assert certificates.check(data).problems == [

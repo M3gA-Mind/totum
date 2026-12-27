@@ -3,7 +3,7 @@
 Two checks ask what an atom is made of, all the way down. `steps` asks whether an atom here is
 the atom that another statement has there (`_Keys`: what `Placed`, `goes` and `tells` compare),
 and `follows` whether a motion that one statement defines is the one of another, as written
-(`_AsWritten`: what `follows._key` and the steps about such numbers compare).
+(`_AsWritten`: what `follow_keys._key` and the steps about such numbers compare).
 
 The atoms of a statement are a DAG: each is made of earlier ones, and many may share a part.
 Written out as nested tuples, what an atom is grows with the number of ways down to its parts,
@@ -37,7 +37,7 @@ from collections.abc import Callable, Container, Generator, Mapping, Sequence
 from fractions import Fraction
 from itertools import count
 
-from .atoms import _COMPLEX_GAMMA, Atom, _in_order
+from .atoms import _COMPLEX_GAMMA, _KINDS_READ, _UNKNOWN_KIND, Atom, Bound, _in_order
 from .core import Polynomial, _ask
 from .work import _TERM, _add_numbers, _pass_work, _spend, _words
 
@@ -229,8 +229,9 @@ class _Keys(_Walk):
             return parts
         if one.box_root is not None:
             return []
-        if one.kind in _COMPLEX_GAMMA or one.kind == "least":
+        if one.kind in (*_COMPLEX_GAMMA, "least", "partials"):
             return [n for member in one.members for n in _in_order(member)]
+        _ask(one.kind in _KINDS_READ, _UNKNOWN_KIND)
         return [*_in_order(one.of)]
 
     def _made(self, atom: int) -> Shape:
@@ -270,15 +271,44 @@ class _Keys(_Walk):
             found = (one.kind, one.side, one.abel, members)
         elif one.kind == "least":
             found = (one.kind, tuple(formula(member) for member in one.members))
+        elif one.bound is not None:
+            # Its template is keyed with its slots by their place, and jets and numbers that a
+            # motion defines in it as every key has them (ADR 147, review F4).
+            members = tuple(formula(member) for member in one.members)
+            found = (one.kind, _template_key(self.atoms, one.bound), members)
         else:
             found = (one.kind, formula(one.of))
         return _interned(("atom", *found))
 
 
+def _template_key(atoms: Sequence[Atom], bound: Bound) -> Shape:
+    """What a bound on partial derivatives is of, but where: its formulas, keyed with its slots
+    by their place, the places of the slots it is in, its orders, and whether it is of
+    polynomials in jets alone. Two of two statements are one exactly when this is (ADR 147)."""
+    template = _SlotKeys(atoms, bound.slots)
+    formulas = tuple(template.formula(of) for of in bound.formulas)
+    return _interned(("bound", formulas, bound.of, bound.least, bound.most, bound.total))
+
+
+class _SlotKeys(_Keys):
+    """The keys of the formulas of a template, with each slot keyed by its place, so that the
+    template of another statement whose slots have other names has the same key (ADR 147)."""
+
+    def __init__(self, atoms: Sequence[Atom], slots: Sequence[int]) -> None:
+        """The keys of these atoms, with these slots by their place."""
+        super().__init__(atoms)
+        self.places = {slot: place for place, slot in enumerate(slots)}
+
+    def _made(self, atom: int) -> Shape:
+        if atom in self.places:
+            return _interned(("atom", "slot", self.places[atom]))
+        return super()._made(atom)
+
+
 class _AsWritten(_Walk):
     """Each formula of one list as written, with each unknown named by `names`, pi as itself, and
     each other atom by its kind and what it is of: so two formulas of two statements have one
-    shape exactly when they are the same as written (`follows._shape`).
+    shape exactly when they are the same as written (`follow_keys._shape`).
 
     The atoms of a term that have one shape are one factor, with their powers added, and the terms
     of one shape are one, with their numbers added; a term whose number is then 0 is left out. An

@@ -206,6 +206,84 @@ takes none in its rates, as its side no needs a `lasts_for` with them, which tak
 [`test_defined_numbers_in_goes_rates.py`](../../tests/test_defined_numbers_in_goes_rates.py) has the programs and the
 refusals.
 
+## A motion with a past
+
+`before=[...]` says what each motion was before its start, as `assuming` says what it does from the start on. Each
+part speaks of the motion from the start with each rate times minus one: its later moments are the moments before the
+start. So "as t goes to minus infinity, g tends to L" is a part about that motion, beside one that it goes on for ever
+back ([ADR 141](../adr/0141-motions-with-a-past.md)). The system need not be one that runs the same both ways:
+the checker reads the rates as written, with the other sign.
+
+```python
+# x shrinks as e^(-t). Run back from its start, it grows past every size.
+x, c, a, N = unknown("x"), unknown("c"), unknown("a"), unknown("N")
+decay = [(x, -x), (c, 1)]
+back_for_ever = says(once=[-c - N > 0], for_each=[N], sure=True)
+from_far = says(once=[x**2 - N >= 0], always=[x**2 - N >= 0], for_each=[N])
+behind = says(always=[c <= 0])  # c runs back: at every moment before the start, c <= 0
+within = ending("it stays within a", says(always=[a**2 - x**2 >= 0]))
+
+
+@theorem
+def it_shrinks():
+    return lasts(decay, always=[], never_falls=[a**2 - x**2 >= 0])
+
+
+@theorem
+def each_motion_from_far_stays_within_its_start():
+    return goes(
+        decay,
+        [x == a, c == 0],
+        [within],
+        before=[back_for_ever, from_far, behind],
+        by=answers(within, [it_shrinks]),
+    )
+```
+
+The checker prints:
+
+```text
+x changes at the rate -x
+c changes at the rate 1
+a never changes
+at the start: x - a == 0 and c == 0
+for each motion through such a start which, before the start, was as follows, said of the motion from that start with each rate times minus one, so that a later moment of that motion is a moment before the start:
+before: all of this is so
+for each number N the motion gets to a moment, at the start or later, at which: -c - N > 0
+before: all of this is so
+for each number N there is a moment, at the start or later, unless the motion ends first: x**2 - N >= 0
+from that moment on, for that N: x**2 - N >= 0
+before: all of this is so
+from the start on: -c >= 0
+each such motion goes one of these ways, which is then true of it:
+the way 'it stays within a' says that all of this is so
+from the start on: -x**2 + a**2 >= 0
+```
+
+A line after "before:" is read of the motion run back: there "from the start on: -c >= 0" is "at every moment before
+the start, c <= 0", as the clock c runs back too. With `assuming` too, "and which, from the start on, goes as
+follows:" comes before its lines.
+
+- **A limit as t goes to minus infinity.** `says(once=[near], always=[near], for_each=[N])` with
+  `near = (g - L)**2 * (1 + N**2) <= 1` is "for each eps, from some moment back, g is within eps of L". Pair it with
+  `says(once=[-c - N > 0], for_each=[N], sure=True)`, with c a clock of rate 1, so that the motion goes on for ever
+  back: else a past that ends meets every part that only comes "unless the motion ends first". L is a fixed number,
+  or a `some` number of an `ending` in `before`.
+- **No proof uses the past yet.** A way is shown of every motion from the start, whatever its past, by `answers` or a
+  split. The sides of a split, and the side yes of a question, say the same of the past, word for word, each list
+  kept apart from what is assumed from the start on.
+- **Numbers.** A `some` number of the past is its own: no other part, assumption or way names it. A `for_each` may be
+  named again in a part from the start on. Inside `same_for_all`, nothing in the past names a chosen number and
+  nothing that moves, no chosen number is in a moment of the past that is assumed to come, and none is in an atom of
+  it that may have no value: each would leave no past to speak of.
+- **Not yet:** a premise at every point, derivatives in the start, a field or a number that a motion defines in the
+  past; a proof that takes a claim from the past to the start; and the side no of a question about motions with a
+  past.
+
+Before you state one, ask: does each part speak of the motion run back, with `-c` for a clock that runs forward? Does
+`throughout` hold of the whole past that you mean, as it cuts the motion both ways? Does a motion with that past
+exist? Each mistake leaves a claim that says nothing, and the words print it.
+
 ## Why it is so
 
 A way shown by `answers` is shown for all motions at once, by a [`joined`](every-case/joining.md) for each thing that
@@ -268,6 +346,71 @@ these ways". A side yes prints "answer: yes, all of it is so".
   the way, needs the motion to go on until D; every other needs a motion that goes on for ever: a `lasts_for` whose
   time is a fresh unknown h, given only `h > 0`, and in no rate and no claim of its start.
 
+## A motion with an event
+
+`goes` takes one event that has to happen, which may [choose](every-case/lasts.md#events-that-choose)
+([ADR 143](../adr/0143-one-event-in-goes.md)). Its motions jump at the first moment after the start, and after each
+event, at which the level is not below zero:
+
+```python
+x, k, c = unknown("x"), unknown("k"), unknown("c")
+tick = event([(x, 0), (k, k + 1)], first=x - 1 >= 0)
+keeps_up = ending("the count keeps up with the clock", says(always=[k + 2 - c >= 0]))
+
+
+@theorem
+def counting():
+    """The count and the clock: k + 1 + x - c never falls, and x is at most 1 in each flight."""
+    return lasts(
+        [(x, 1), (k, 0), (c, 1)],
+        always=[],
+        never_falls=[k >= 0, k + 1 + x - c >= 0],
+        events=[tick],
+        so=[x <= 1],
+        example=[x == 0, k == 0, c == 0],
+    )
+
+
+@theorem
+def it_keeps_up():
+    return goes(
+        [(x, 1), (k, 0), (c, 1)],
+        [x == 0, k == 0, c == 0],
+        [keeps_up],
+        events=[tick],
+        by=answers(keeps_up, [counting]),
+    )
+```
+
+`counting` is a `lasts` with the same event. The words of `it_keeps_up` say which values count at an event, and that
+a pile of events ends the motion:
+
+```text
+at the first moment after the start at which x - 1 >= 0, and at the first after each event, an event happens, and at no other: x becomes 0, k becomes k + 1
+at the moment of an event, the values are what the event makes
+if events pile up at a moment, or an event is followed at once by another, the motion ends at that moment, and nothing is said of it from that moment on
+```
+
+A way is shown by three kinds of link. A `lasts` with this event, at the start of the way's joined: its level, guards
+and steps, put in, are these. A theorem about what the event does not step, as a `hits` of the clock alone, which may
+wait: what it follows has no jump. And an assumed part with `always`. Each assumption names nothing that the event
+steps: else it would be so of the state that each event makes, while a `lasts` with the event takes it for true just
+before, and a false way could be shown. A way says `always`, `once` (also `for_each`), and `so` with a `when` of what
+has no jump; no deadline, first moment or moments one after another. The level, its change and each guard are
+polynomials of unknowns, as a stated `goes` has no proof that they have a value. `either`, derivatives in the start,
+premises, numbers that a motion defines, and `same_for_all` around it are refused.
+
+### A question about a motion with an event
+
+What a [question](#questions-about-how-a-motion-goes) asks may have an event
+([ADR 144](../adr/0144-questions-with-events.md)). The side yes says the same event. The side no's F has it, and H is
+a `lasts_for` with it, `lasts_for(h, rates, clock=c, box=..., at_end=..., events=[tick])`. One unknown of H counts the
+events: its rate is 0 and each case of the event makes it one more, as k above. The box bounds it, so the events come
+at most so many times before the clock is h, and do not pile up before then. H prints "events pile up at no moment
+before c is h: k becomes k + 1 at each event, and is not above a number until then". The event does not step H's
+clock. "Is the count bounded?" is then answered no by a motion that ticks for ever: F shows "for each K, at some
+moment k - K > 0" by `counting` and a `hits` of the clock.
+
 ## Limits
 
 - Nothing builds on a `goes` but another `goes`: no `joined`, `comes_back`, or `goes_by` takes it, as its ways are true
@@ -284,7 +427,13 @@ these ways". A side yes prints "answer: yes, all of it is so".
 - A field in the rates of a `tangent` needs one order more than its derivatives in the rates of the derivatives
   ([ADR 138](../adr/0138-fields-in-the-rates-of-derivatives-in-the-start.md)); a moved start takes none. An assumption that names a field
   and nothing that moves may leave no field, and then the claim says nothing, which is true.
+- With an event: one, that has to happen; ways with no deadline, first moment or chain; assumptions of `always` that
+  name nothing that it steps; no `either`, no `same_for_all` around it; a `lasts` with it is a link only at the
+  start. So a proof that a count stops after some moment, as a body that leaves for good, cannot yet be written.
 - A question about a motion takes no way with a deadline, or with `so` after a moment; no chain whose first moment is
   by a deadline or says what is so up to it, and no failing place after a moment that is not a first moment;
   no `throughout` with `==` or `!=`; no premise, field or derivative in the start; and no number that a motion defines
   in `given`, `start` or `throughout`, so far.
+- A motion with a past ([above](#a-motion-with-a-past)) gives a proof nothing from its past: no rule carries a claim
+  of the past, or a limit at minus infinity, to the start, and a question about it has no answer no, so far. It has no
+  event: the event comes at the first moment after the start, and the past would need each of its steps undone.

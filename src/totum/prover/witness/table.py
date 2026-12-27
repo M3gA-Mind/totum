@@ -21,12 +21,12 @@ from totum.certificates.atom_reader import (
     _TOO_HIGH_ORDER,
     _depths,
 )
-from totum.certificates.atoms import _COMPLEX_GAMMA, _GAMMA_INTEGRALS, _atoms_in
+from totum.certificates.atoms import _COMPLEX_GAMMA, _GAMMA_INTEGRALS, Bound, _atoms_in
 from totum.certificates.atoms import Follow as FollowAtom
 from totum.certificates.core import _TOO_MANY_DIGITS, _WHAT_A_NUMBER_IS, Refused
 from totum.certificates.folds import _lone_atom
-from totum.certificates.follows import _OWN, _again, _carried
-from totum.certificates.follows import _key as _definition_key
+from totum.certificates.follow_keys import _OWN, _again, _carried
+from totum.certificates.follow_keys import _key as _definition_key
 from totum.certificates.formulas import _reachable, _vanishes, _window_parts
 from totum.certificates.names import _LONGEST_NAME, _TOO_LONG
 from totum.certificates.polynomials import (
@@ -40,6 +40,7 @@ from totum.certificates.polynomials import (
 from totum.certificates.statements import Definition
 from totum.errors import ChemError
 from totum.prover.core.arithmetic import _Below
+from totum.prover.core.bounds import _Bounded
 from totum.prover.core.claims import Claim
 from totum.prover.core.fields import Field
 from totum.prover.core.state import _PLAIN, _Name, _names
@@ -120,6 +121,16 @@ def _given_when(one: Unknown) -> tuple[int, str]:
     return one.named
 
 
+class _Needs(Exception):
+    """Raised by `_Table.name`, while a definition is written, for a number of one that is not
+    written yet: the walk stops, and `_Table.definition` writes that one first (ADR 145)."""
+
+    def __init__(self, definition: Any) -> None:
+        """Ask for this definition to be written first."""
+        super().__init__(definition)
+        self.definition = definition
+
+
 class _Table:
     """The atoms of one statement, and how the formulas of the prover are written in them.
 
@@ -143,6 +154,9 @@ class _Table:
         self.definitions: list[Any] = []
         """The motions that define the numbers of the statement, as `follow` made them."""
         self._follows: list[dict[str, Any]] = []
+        self._writing = False
+        """Whether a definition is being written (`definition`), whose walk stops at one that is
+        not written yet, rather than writing it in a call of its own."""
         self.saying = False
         """Whether what is written now is what the statement says, before any proof (`_say`)."""
         self._named: dict[int, Unknown] = {}
@@ -168,6 +182,8 @@ class _Table:
             return (1, "jet", name.number)
         if name.follow is not None:
             return (1, "follow", name.number)
+        if name.bound is not None:
+            return (1, "partials", name.number)
         if name.complex_rule is not None:
             rule = name.complex_rule
             return (
@@ -244,10 +260,38 @@ class _Table:
         return label
 
     def definition(self, definition: Any) -> int:
-        """The place of a motion that defines numbers, which is written down if it was not."""
-        for index, one in enumerate(self.definitions):
-            if one is definition:
-                return index
+        """The place of a motion that defines numbers, which is written down if it was not.
+
+        A definition's rates, start and `until` may hold numbers of earlier ones, to any depth
+        (ADR 145). Each is written in the order in which a walk that wrote each definition it
+        reaches, where it reaches it, would write them, with a list rather than a call for each
+        level: the walk of one stops where it reaches a number of a definition that is not written
+        (`_Needs`), that one is written, and the walk starts again. What it made before it stopped
+        is in the table, and is found again, not made again, so every atom is made where that walk
+        would make it, and the file is the same whatever the depth."""
+        waiting = [definition]
+        while waiting:
+            one = waiting[-1]
+            if self._written(one) is not None:
+                waiting.pop()
+                continue
+            outer, self._writing = self._writing, True
+            try:
+                self._write_definition(one)
+            except _Needs as needed:
+                waiting.append(needed.definition)
+            finally:
+                self._writing = outer
+        found = self._written(definition)
+        assert found is not None
+        return found
+
+    def _written(self, definition: Any) -> int | None:
+        """The place of a definition that is written, if it is."""
+        return next((n for n, one in enumerate(self.definitions) if one is definition), None)
+
+    def _write_definition(self, definition: Any) -> int:
+        """Write down one motion that defines numbers, which is not yet written."""
         unknowns = [self.name(one) for one in definition.unknowns]
         arguments = [self.name(one) for one in definition.arguments]
         # The checker differentiates the rates of the motion itself and `until`, the time too,
@@ -260,6 +304,18 @@ class _Table:
             changed += list(definition.start.values())
         for one in changed:
             self.for_its_change(self.formula(one))
+        # Imported here: `witness.motions` imports this module.
+        from totum.prover.witness.motions import _next_jets
+
+        # The next derivative of each field in them, along each unknown and argument, which the
+        # checker's walk and the derivatives in `along` ask for (ADR 146).
+        moving: dict[int, Polynomial] = {
+            self.name(one): {} for one in (*definition.unknowns, *definition.arguments)
+        }
+        for one in changed:
+            for atom in sorted(_reachable(self.atoms, self.formula(one))):
+                if self.atoms[atom].jet is not None:
+                    _next_jets(self, atom, moving)
         record = {
             "name": definition.name,
             "unknowns": unknowns,
@@ -325,11 +381,13 @@ class _Table:
         if name.follow is not None:
             if name.number not in self._names:
                 applied = name.follow
+                if self._writing and self._written(applied.definition) is None:
+                    raise _Needs(applied.definition)
                 index = self.definition(applied.definition)
                 args = tuple(self.formula(arg) for arg in applied.arguments)
                 x = applied.definition.unknowns[applied.unknown]
                 # The key that the second checker gives it when it reads the statement
-                # (`follows._key`), so that `_change` here reads the same definition there.
+                # (`follow_keys._key`), so that `_change` here reads the same definition there.
                 written = _definition_of(self._follows[index], len(self.atoms))
                 try:
                     whole: tuple[object, ...] = _definition_key(self.atoms, written)
@@ -343,6 +401,8 @@ class _Table:
                     Atom("follow", label, members=args, follow=place), name
                 )
             return self._names[name.number]
+        if name.bound is not None:
+            return self.bounded(name)
         if name.jet is not None:
             if name.number not in self._names:
                 jet = name.jet
@@ -435,6 +495,31 @@ class _Table:
                     name,
                 )
             self._names[name.number] = atom
+        return self._names[name.number]
+
+    def bounded(self, name: _Name) -> int:
+        """The atom for a bound on partial derivatives (ADR 147): its slots and the atoms of its
+        template first, then its members, then it."""
+        if name.number not in self._names:
+            bounded = name.bound
+            assert isinstance(bounded, _Bounded)
+            slots = tuple(self.name(slot) for slot in bounded.slots)
+            formulas = tuple(self.formula(one) for one in bounded.formulas)
+            members = tuple(self.polynomial(top) for top in bounded.members)
+            own = set(slots)
+            total = all(
+                atom in own
+                or (
+                    self.atoms[atom].jet is not None
+                    and all(_atoms_in(member) <= own for member in self.atoms[atom].members)
+                )
+                for formula in formulas
+                for atom in _atoms_in(formula)
+            )
+            record = Bound(slots, bounded.of, bounded.least, bounded.most, formulas, total)
+            self._names[name.number] = self._new(
+                Atom("partials", members=members, bound=record), name
+            )
         return self._names[name.number]
 
     def least(self, name: _Name) -> int:
@@ -574,8 +659,8 @@ class _Table:
         """A formula there with `put` in, as the checker makes it, its atoms put in the table.
 
         The checker makes each atom again of exactly what it is of there with all of that put in
-        (`follows._carried`), and looks for it in the list. The prover writes a formula in a form
-        of its own: at x1 = 1/b, one over x + x1 is b over b x + 1. So an atom of the checker's
+        (`follow_keys._carried`), and looks for it in the list. The prover writes a formula in a
+        form of its own: at x1 = 1/b, one over x + x1 is b over b x + 1. So an atom of the checker's
         form may be in no formula of the prover's, and is put in here (ADR 134).
         """
         try:
@@ -909,6 +994,19 @@ class _Table:
                 found.append({"box_root": [atom.name, source, atom.coordinate]})
             elif atom.kind == "least":
                 found.append({"least": [_data(member) for member in atom.members]})
+            elif atom.bound is not None:
+                bound = atom.bound
+                found.append(
+                    {
+                        "partials": {
+                            "slots": list(bound.slots),
+                            "of": list(bound.of),
+                            "orders": [bound.least, bound.most],
+                            "formulas": [_data(formula) for formula in bound.formulas],
+                            "at": [_data(member) for member in atom.members],
+                        }
+                    }
+                )
             elif atom.kind == "integral":
                 written: dict[str, Any] = {
                     "of": _data(atom.of),

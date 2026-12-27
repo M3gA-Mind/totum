@@ -15,6 +15,7 @@ from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 
 from totum.checking.evidence import assume, mark_fixed_unknown
 from totum.errors import ChemError
+from totum.prover.core.bounds import _each_partial, _holds_a_bound
 from totum.prover.core.cases import _a_case, _Case, _consistent_jets, _in_bounds, _is_met, _spoken
 from totum.prover.core.claims import Claim, choices_of_a_claim
 from totum.prover.core.domains import _is_defined
@@ -331,6 +332,12 @@ def _instance_counterexample(
     if defined and not _met_by_theorems(defined, case):
         return True, f"the example {_spoken(case)}, as no theorem of `meets` shows it there"
     goals = [claim for claim in goals if not _defines(claim)]
+    # A bound on partial derivatives is the conjunction of its partials there (ADR 147).
+    goals = [
+        one
+        for claim in goals
+        for one in (_each_partial(claim) if _holds_a_bound(claim) else [claim])
+    ]
     for claim in goals:
         for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
             if (

@@ -269,7 +269,7 @@ class Book:
             }
             for premise in shown.everywhere
         ]
-        shown_by: list[list[list[Step]]] = []
+        shown_by: list[list[list[Step] | dict[str, list[list[Step]]]]] = []
         # What is claimed at every point of `same_for_all` is shown with the witness put in, or is
         # still to be shown in a stated one: it has no example proofs (ADR 121).
         held = [p for p in shown.everywhere if not p.claimed]
@@ -280,7 +280,16 @@ class Book:
                 continue
             where, proofs = next(proved)
             whole = _one_of([*given, *where])
-            shown_by.append([_Writer(self, table, whole).end(proof) for proof in proofs])
+            # A bound on partial derivatives has a proof for each partial of the example in its
+            # range, in the second checker's order (ADR 147).
+            shown_by.append(
+                [
+                    {"partials": [_Writer(self, table, whole).end(one) for one in proof]}
+                    if isinstance(proof, list)
+                    else _Writer(self, table, whole).end(proof)
+                    for proof in proofs
+                ]
+            )
         # That each premise has a value wherever it holds, from what is given but `without`, as
         # the example proofs, and its `where` (ADR 122, 123). One claimed of what `same_for_all`
         # chooses has it from what is given of the lists alone, which `_write_same_for_all` writes.
@@ -369,7 +378,7 @@ class Book:
                 # question about a motion in what it asks, which is read by the rule `goes`
                 # (ADR 132): the rules of the two around them read no definitions of their own.
                 inside = (
-                    statement.get("inner")
+                    _first_claim(statement)
                     if shown.rule == "same_for_all"
                     else statement.get("asked")
                     if shown.rule == "whether"
@@ -566,11 +575,27 @@ def _let_data(table: _Table, moved: set[int]) -> list[Any]:
     return [[name, _data(formula)] for name, formula in table.lets]
 
 
+def _first_claim(statement: dict[str, Any]) -> dict[str, Any]:
+    """The statement inside a written `same_for_all`, or the first of its claims, which holds the
+    definitions of all of them (ADR 140): they are written once, and read once."""
+    inside = statement["inner"]
+    found: dict[str, Any] = inside[0]["inner"] if isinstance(inside, list) else inside
+    return found
+
+
+def _insides(statement: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each statement inside a written `same_for_all`: one, or one for each claim (ADR 140)."""
+    inside = statement.get("inner")
+    if inside is None:
+        return []
+    return [one["inner"] for one in inside] if isinstance(inside, list) else [inside]
+
+
 def _moved_numbers(statement: dict[str, Any]) -> set[int]:
     """The atoms that the derivatives in the start of a written statement move wherever they are
-    (ADR 125), in it or in the statement inside it, which the words bind."""
+    (ADR 125), in it or in the statements inside it, which the words bind."""
     found: set[int] = set()
-    for one in (statement, statement.get("inner") or {}):
+    for one in (statement, *_insides(statement)):
         found |= {
             move["unknown"]
             for move in one.get("in_start", {}).get("moves", [])
@@ -587,12 +612,13 @@ def _fill_places(statement: dict[str, Any], size: int) -> None:
     placed += [
         one
         for jump in statement.get("events", [])
-        for one in [*jump["proofs"], *jump.get("leaves", [])]
+        for entry in jump.get("cases", [jump])
+        for one in [*entry.get("proofs", []), *entry.get("leaves", [])]
     ]
     for proof in placed:
         proof["into"] += [None] * (size - len(proof["into"]))
-    if "inner" in statement:
-        _fill_places(statement["inner"], size)
+    for inside in _insides(statement):
+        _fill_places(inside, size)
 
 
 def _say(table: _Table, shown: Shown) -> None:
@@ -605,6 +631,11 @@ def _say(table: _Table, shown: Shown) -> None:
     if shown.asked is not None:
         # A question about a motion says what it asks, and nothing itself (ADR 132).
         _say(table, shown.asked)
+        return
+    if shown.under_one_choice:
+        # Several claims under one choice (ADR 140): each, in order, in the one table.
+        for part in shown.under_one_choice:
+            _say(table, part)
         return
     if shown.inner is not None:
         witnessed = {id(claim) for _, claim in shown.choice}
@@ -643,7 +674,7 @@ def _say(table: _Table, shown: Shown) -> None:
             table.name(_names[number])
             table.formula(formula)
     for jump in shown.events:
-        for formula in jump.steps.values():
+        for formula in jump.formulas():
             table.formula(formula)
         if jump.level is not None:
             table.formula(jump.level)
@@ -653,7 +684,7 @@ def _say(table: _Table, shown: Shown) -> None:
     said = [*shown.given, *shown.each, *shown.large, *(one for j in shown.events for one in j.when)]
     said += [*shown.throughout, *shown.start, *shown.goal, *shown.always, *shown.so_when]
     said += [claim for moment in shown.moments for claim in moment.claims()]
-    for one in (*shown.endings, *shown.assuming):
+    for one in (*shown.endings, *shown.assuming, *shown.past):
         said += [claim for part in one.parts for claim in part.claims()]
     said += [claim for premise in shown.everywhere for claim in (*premise.where, *premise.claims)]
     for claim in said if shown.on is None else [*said, shown.on]:

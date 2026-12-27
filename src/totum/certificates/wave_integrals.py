@@ -206,7 +206,9 @@ def _written_with(one: Atom) -> set[int]:
     walk that has to see everything misses nothing, and a kind added later is read too.
     """
     found: set[int] = set()
-    for formula in (one.of, one.value, one.antiderivative, one.factor, *one.members):
+    # A bound's template too (ADR 147), as `atom_reader._parts` reads it.
+    template = one.bound.formulas if one.bound is not None else ()
+    for formula in (one.of, one.value, one.antiderivative, one.factor, *one.members, *template):
         found |= _atoms_in(formula)
     for ends in (one.rates, one.at_from, one.at_to):
         found |= set(ends) | {atom for f in ends.values() for atom in _atoms_in(f)}

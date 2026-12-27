@@ -61,8 +61,11 @@ It may choose a field too, with a witness that is a polynomial in the field's co
 field U, made of k alone besides (q), with which at every point y: U'(y) == k y, and ...". Inside `show`,
 `claimed_everywhere(claims, at=[...], show=...)` says what is claimed of it at every point, which is shown with the
 witness put in. See [the claims page](language/claims.md#fields-that-are-known-to-exist) and
-[ADR 121](../adr/0121-fields-known-to-exist.md). A `with everywhere` block may stand around numbers alone too, as in
-"there is C, made of k alone, such that for every push F with |F| <= eps ...", if no premise names a number
+[ADR 121](../adr/0121-fields-known-to-exist.md). `polynomial=[U]` says that U is a polynomial with fractions for
+its coefficients, in the words too ([what is chosen](choices.md#a-field-that-is-a-polynomial)). `show` may give a
+list of claims, each so with the one choice ([several claims](choices.md#several-claims-under-one-choice)). A
+`with everywhere` block may stand around numbers alone too, as in "there is C, made of k alone, such that for
+every push F with |F| <= eps ...", if no premise names a number
 ([ADR 122](../adr/0122-premises-around-numbers-and-in-goes.md)).
 
 `let(name, formula)` names a formula for the printed words: `r stands for sqrt(x**2 + y**2)`, then `r` wherever that
@@ -208,7 +211,9 @@ neighborhood. A premise about one point supplies only the jet at that point.
 A field may be in the rates and claims of `lasts`, `happens`, `hits`, `eventually`, `joined`,
 `tells`, and `goes`, and `with everywhere(...)` takes for true what holds of it at every point: see
 [fields in motions](language/claims.md#fields-in-motions) and
-[what holds at every point](language/claims.md#what-holds-at-every-point).
+[what holds at every point](language/claims.md#what-holds-at-every-point). One claim
+`partials_at_most(f, of=[...], orders=(a, b), bound=B)` bounds every partial derivative of order `a` to `b` at
+once: see [a bound on every partial](language/bounds.md).
 
 ## First-order parts
 
@@ -305,7 +310,9 @@ of those derivatives for the words. Such numbers may be in the rates of a motion
 polynomials in plain unknowns, moving or fixed), in what it says, as `H - top.end(y)(p, w) >= 0` that lasts, and in
 `goes`, `tells` and `same_for_all`, with `example` and `meets=[...]` for a start; the start and the time may have roots
 of the arguments, built with `where=[...]`. So may rates that divide, as `lambda: [(x, 1 / x), (s, 1)], where=[x > 0]`:
-a wrong `where` is not refused, and `max(x, -x)` is then x. See
+a wrong `where` is not refused, and `max(x, -x)` is then x. A definition's rates may hold numbers of an earlier
+definition, by value at plain unknowns (ADR [145](../adr/0145-definitions-whose-rates-hold-another-definitions-numbers.md)),
+and fields of the statement (ADR [146](../adr/0146-fields-inside-a-definition.md)). See
 [numbers that a motion defines](every-case/numbers-a-motion-defines.md), and ADRs
 [119](../adr/0119-numbers-a-motion-defines.md), [120](../adr/0120-numbers-a-motion-defines-in-rates.md),
 [126](../adr/0126-numbers-a-motion-defines-in-claims.md), [134](../adr/0134-definitions-whose-rates-divide.md),
@@ -472,7 +479,8 @@ Each page below is a part of this reference. Start with the one that matches wha
   record fields in motions, what holds at every point, and its derivatives.
 - [Limits of proofs for every case](language/proof-limits.md): where proofs for every case stop, of motions,
   matrices and methods, of moments one after another, of claims at the moments of `when`, of questions about how a
-  motion goes, of a moment that is assumed to come, of definitions whose rates divide, and of bounds on pi.
+  motion goes, of motions with a past, of a moment that is assumed to come, of definitions whose rates divide, and of
+  bounds on pi.
 
 - [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
 - [Finite Markov processes](markov.md) describes exact finite transition matrices, two-state relaxation, and checked escape bounds.

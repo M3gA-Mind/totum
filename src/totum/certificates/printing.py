@@ -20,9 +20,11 @@ Trusts: the standard library, and the other modules of this folder. Nothing of t
 from collections.abc import Generator, Iterable, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import replace
 from fractions import Fraction
 
 from .atoms import _ANALYTIC, _COMPLEX_GAMMA, Atom, _atoms_in
+from .bounds_shape import _bound_split
 from .core import Claim, Monomial, Polynomial, _ask
 from .folds import _WORK, _fold, _lone_atom, _named, _put_names, _Work
 from .lets import (
@@ -32,7 +34,7 @@ from .lets import (
     _PRINT_TOO_MUCH,
     _WORDS_TOO_LONG,
 )
-from .polynomials import _atom
+from .polynomials import _atom, _number, _times
 from .statements import Let
 from .work import _TERM, _pass_work, _spend, _TooMuchWork, _within
 
@@ -312,6 +314,10 @@ def _atom_in_words(atoms: Sequence[Atom], atom: int, naming: _Names | None) -> _
     if one.kind == "least":
         members = yield from _listed(one.members)
         return _text(("least(", *_between(members), ")"))
+    if one.kind == "partials":
+        # Only in a refusal or in evidence: a claim says it as a sentence (`_bound_in_words`).
+        members = yield from _listed(one.members)
+        return _text(("(partial derivatives at (", *_between(members), "))"))
     if one.kind in _COMPLEX_GAMMA:
         args = yield from _listed(one.members)
         mode = ", abel=True" if one.abel else ""
@@ -529,10 +535,114 @@ def _claims_in_words(
     has made (`_Print.made`), as the words do not keep them."""
     printing = _print_of(atoms)
     texts: dict[str, None] = {}
+    bounds: set[tuple[int, frozenset[tuple[Monomial, Fraction]]]] = set()
     for kind, of in found:
+        split = _bound_split(atoms, of) if kind == ">=" else None
+        if split is not None:
+            # A bound on partial derivatives is said as the conjunction that it is (ADR 147). One
+            # said again is not printed again: its words are the same, and the print would count
+            # them twice, with the cap checked as they are made.
+            key = (split[0], frozenset(split[1].items()))
+            if key not in bounds:
+                bounds.add(key)
+                texts[_bound_in_words(atoms, *split, naming)] = None
+            continue
         formula = _formula_in_words(atoms, of, naming)
         text = f"{formula} {kind} 0"
         if text in texts and printing is not None:
             printing.made -= len(formula)
         texts[text] = None
     return " and ".join(texts)
+
+
+def _bound_in_words(
+    atoms: Sequence[Atom], number: int, most: Polynomial, naming: _Names | None
+) -> str:
+    """`B - P >= 0` as a sentence: each partial derivative of the formulas of P in its slots, in
+    the orders it bounds, has a value, not above B and not below -B (ADR 147).
+
+    Where the members are distinct unknowns, as a program writes them, each slot is printed as
+    its member, so the formulas read as formulas of the statement's unknowns. Else the slots are
+    printed by their own names, with where they are: "at (z1, z2) = (2 * y, x)". Names (ADR 124)
+    are used in B and the members, and never across the bound or in its template.
+    """
+    one = atoms[number]
+    bound = one.bound
+    assert bound is not None
+    lone = [_lone_unknown(atoms, member) for member in one.members]
+    plain = all(n is not None for n in lone) and len(set(lone)) == len(lone)
+    shown: Sequence[Atom] = atoms
+    where = ""
+    if plain:
+        renamed = list(atoms)
+        for slot, member in zip(bound.slots, lone, strict=True):
+            assert member is not None
+            renamed[slot] = replace(atoms[slot], name=atoms[member].name)
+        shown = renamed
+    else:
+        slots = ", ".join(atoms[slot].name for slot in bound.slots)
+        members = ", ".join(_formula_in_words(atoms, member, naming) for member in one.members)
+        where = f", at ({slots}) = ({members})"
+    formulas = _template_in_words(atoms, shown, bound.formulas)
+    axes = [shown[bound.slots[place]].name for place in bound.of]
+    axis = axes[0] if len(axes) == 1 else f"({', '.join(axes)})"
+    listed = (
+        formulas[0] if len(formulas) == 1 else ", ".join(formulas[:-1]) + " and " + formulas[-1]
+    )
+    if bound.most == 0:
+        # Order 0 alone: the formulas themselves, and no derivative (review B3).
+        said = listed if len(formulas) == 1 else f"each of {listed}"
+    elif bound.least == 0:
+        if len(formulas) == 1:
+            said = f"{listed} and each of its partial derivatives in {axis}"
+        else:
+            # One "and": the formulas in a list, then their derivatives (review n2).
+            said = f"each of {', '.join(formulas)} and their partial derivatives in {axis}"
+        said += f" through order {bound.most}"
+    else:
+        orders = (
+            f"of order {bound.most}"
+            if bound.least == bound.most
+            else f"of order {bound.least} to {bound.most}"
+        )
+        said = f"each partial derivative of {listed} in {axis} {orders}"
+    above = _formula_in_words(atoms, most, naming)
+    below = _formula_in_words(atoms, _times(_number(-1), most), naming)
+    return f"{said}{where} has a value, not above {above} and not below {below}"
+
+
+def _template_in_words(
+    atoms: Sequence[Atom], shown: Sequence[Atom], formulas: Sequence[Polynomial]
+) -> list[str]:
+    """The words of a bound's formulas, in `shown`: the statement's atoms, or a copy with each slot
+    named as its member. A copy is printed in one print of its own, which starts from what the
+    statement's print has made and gives it back what it made: so the formulas share the words of
+    their atoms and the statement's cap, which refuses them before more than the cap and one
+    formula are made, and their sum is asked before they are joined (a text is refused before it
+    is joined)."""
+    outer = _print_of(atoms)
+    own = None if shown is atoms else _Print(shown)
+    if own is not None:
+        own.made = outer.made if outer is not None else 0
+        token = _PRINTING.set(own)
+    try:
+        found = [_formula_in_words(shown, formula) for formula in formulas]
+    finally:
+        if own is not None:
+            _PRINTING.reset(token)
+            if outer is not None:
+                outer.made = own.made
+    if sum(map(len, found)) > _MOST_WORDS:
+        raise _TooMuchWork(_WORDS_TOO_LONG)
+    return found
+
+
+def _lone_unknown(atoms: Sequence[Atom], formula: Polynomial) -> int | None:
+    """The unknown that a formula is exactly, with the number 1 and the power 1, or None."""
+    if len(formula) != 1:
+        return None
+    [(monomial, number)] = formula.items()
+    if number != 1 or len(monomial) != 1 or monomial[0][1] != 1:
+        return None
+    atom = monomial[0][0]
+    return atom if atoms[atom].kind == "unknown" else None

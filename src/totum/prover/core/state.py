@@ -104,6 +104,8 @@ class _Name:
     jet: _Jet | None = None
     follow: _Applied | None = None
     """For a number that a motion defines: which one, at which arguments (ADR 119)."""
+    bound: object | None = None
+    """For a bound on partial derivatives (ADR 147): its template and members, a `_Bounded`."""
 
 
 _names: list[_Name] = []

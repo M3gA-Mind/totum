@@ -96,6 +96,12 @@ proof.
   with no change and be left so. Nothing is said after events pile up, and `joined` does not take such a `lasts`. Its
   level takes no field, and a whole number in it is fixed. Inside `same_for_all`, a `when` of `so` names something
   that moves.
+- A [`goes` with an event](../goes.md#a-motion-with-an-event) has one, that has to happen, and assumes nothing of
+  what it steps; a `lasts_for` with one counts it. It has no past: `before=` with `events=` is refused, as the event
+  comes at the first moment after the start and the past would need each of its steps undone. See
+  [ADR 143](../../adr/0143-one-event-in-goes.md) and [ADR 144](../../adr/0144-questions-with-events.md).
+- A step that [chooses](../every-case/lasts.md#events-that-choose) (`choose`) has at most eight guards, the same in
+  every `choose` of its event, each a polynomial of plain unknowns with a rate or fixed, with `>=`, `<=`, `>` or `<`.
 - [`settles_at`](../every-case/in-the-end.md#approach-a-named-equilibrium) takes autonomous
   polynomial rates with a closed bound on each moving coordinate. It checks the first Lyapunov
   derivative and up to four more derivatives. It gives no arrival time and takes no events or
@@ -149,7 +155,8 @@ proof.
 The limits of proofs for every case, of motions, matrices, methods and the numbers that a motion defines, are on
 [a page of their own](proof-limits.md), with those of moments one after another, of claims at the moments of `when`,
 of questions about how a motion goes, of a moment that is assumed to come, of definitions whose rates divide, and of
-bounds on pi.
+bounds on pi. Those of a bound on every partial derivative at once (`partials_at_most`) are on
+[its page](bounds.md#where-it-stops): only in `show` and `everywhere`, an upper bound alone, and no prover step yet.
 
 ## Integrals
 
@@ -287,6 +294,9 @@ every other rule. A question about a motion has its own limits, in
   that stays so.
 - A list holds plain unknowns and whole numbers that do not move, and no number: write out what an earlier number is
   made of. A number is a plain unknown, never a whole number.
+- Several claims under one choice are 2 to 32, of one rule, all with `exact` or none, with one list of what is given
+  of the lists, and the motions that define numbers written once
+  ([ADR 140](../../adr/0140-several-claims-under-one-choice.md)).
 - What is claimed of the numbers, and the bound of a number, is shown from what is given of the lists alone, with
   each number as a plain factor. What is taken for true at every moment, at first, or at an event, and names a
   number, has to name something that moves, and so does the comparison of `first`.
@@ -314,7 +324,8 @@ every other rule. A question about a motion has its own limits, in
   its coordinates and its list: a division, a root, a jet, or another function is refused, even of the list alone, and
   so is a region on which the witness alone has a value. It may have whole powers of exact numbers above zero made of
   whole numbers of its list, as `2 ** -N`, and not `c ** N`, `2 ** (N / 2)` or `q ** N`
-  ([ADR 123](../../adr/0123-whole-numbers-in-premises.md)). A list holds no number or field. It is chosen
+  ([ADR 123](../../adr/0123-whole-numbers-in-premises.md)); one said to be a polynomial has none of them
+  ([ADR 139](../../adr/0139-a-chosen-field-said-to-be-a-polynomial.md)). A list holds no number or field. It is chosen
   only for a motion of `lasts`, `happens`, `hits`, `eventually`, `joined`, `tells`, or `goes`. What is
   claimed of it names nothing outside the lists and its points, with a chosen number as a plain factor; a premise
   that names it and something else is refused. A field that exists by an argument, as a fixed point or an invariant curve, cannot be said.

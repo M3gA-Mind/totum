@@ -17,6 +17,7 @@ from types import CodeType
 from totum.certificates.endings import _SURE_IN_A_WAY
 from totum.checking.evidence import assume, keep_shown, stating, use_theorem
 from totum.errors import ChemError
+from totum.motions.goes_events import _event_of_goes, _same_events
 from totum.motions.joins import (
     Assumed,
     _by_the_deadline,
@@ -59,7 +60,7 @@ from totum.prover import (
 from totum.prover.core.placement import Help
 from totum.prover.core.premises import _taken_here
 from totum.prover.core.unknowns import _wholes_in
-from totum.prover.motion import InStartShown
+from totum.prover.motion import InStartShown, Jump
 from totum.prover.motions.follows import meeting
 from totum.prover.motions.tangents import _as_checked, _in_the_start
 
@@ -205,6 +206,8 @@ class _Ways(_Going):
 
     throughout: list[Claim] = field(default_factory=list)
     assumed: list[Ending] = field(default_factory=list)
+    event: Jump | None = None
+    """The event of the motion, if it has one (ADR 143): each link follows the motion with it."""
 
     def _part(
         self,
@@ -270,6 +273,7 @@ class _Ways(_Going):
                         when=part.when,
                         helps=helps,
                         caller=self.caller,
+                        event=self.event,
                     )
             except ChemError as error:
                 raise ChemError(f"{what}: {error}") from error
@@ -354,6 +358,8 @@ def goes(
     exact: bool = False,
     example: Sequence[object] = (),
     meets: Sequence[object] = (),
+    before: Sequence[object] = (),
+    events: Sequence[object] = (),
 ) -> bool:
     """Show that each motion from a start goes one of some ways, for the rest of its life.
 
@@ -391,6 +397,17 @@ def goes(
 
     Inside `stated` it has no `by`: it says only what is so, and shows nothing.
 
+    **A past** (ADR 141). `before` holds what each motion that this speaks of was before its start,
+    as `assuming` holds what it does from the start on: each a `says`, or an `ending` for one with
+    `some` numbers. Each part speaks of the motion from the start with each rate times minus one,
+    so its later moments are the moments before the start: `says(once=[-t - N > 0],
+    for_each=[N], sure=True)`, with t a clock of rate 1, says that the motion goes on for ever
+    back. No proof takes anything from the past yet, so a way is shown of every motion from the
+    start, and a split's sides say the same of the past, word for word. A number of the past is
+    its own, as one of an assumption is. A motion with a past takes no premise at every point and
+    no derivatives in the start, its past names no field and no number that a motion defines, so
+    far, and a question about it has no answer no yet.
+
     **Numbers that a motion defines** may be in `start`, `throughout`, and what the ways and
     assumptions say (ADR 126), and in the rates, by their value, at arguments that are polynomials
     in plain unknowns, moving or fixed (ADR 137). Not in a way's `by` or `first`, nor in a number
@@ -398,6 +415,12 @@ def goes(
     gives each of their proofs what `ends` says at the state, and a `lasts` with such a rate takes
     `ends` in its `using`. `example` names the start, and `meets` the theorems that show its claims
     there, as for `lasts`.
+
+    **An event** (ADR 143): `events=[event(steps, first=g >= 0)]`, one that has to happen, which
+    may `choose`. Each motion then jumps at the first moment after the start, and after each event,
+    at which g >= 0, and its life ends where the events pile up or one does not leave its level.
+    A way is shown by a `lasts` with the same event, from the start, and by theorems about what
+    the event does not step; what it assumes names nothing that the event steps.
     """
     caller = sys._getframe(1).f_code
     open_why = stating()
@@ -418,17 +441,33 @@ def goes(
     if any(part.sure for one in endings for part in one.parts):
         raise ChemError(_SURE_IN_A_WAY)
     assumed = [_assumption(one) for one in _listed(assuming, "assuming", "assumptions")]
+    past = [_assumption(one, "before") for one in _listed(before, "before", "parts of the past")]
+    _ask_its_past(past, tangent)
+    jump = _event_of_goes(events, changing, nature, assumed, endings, tangent, begun)
+    if past and jump is not None:
+        # As `certificates/endings._ask_its_past` refuses it (ADR 141, 143).
+        raise ChemError(_NO_EVENT_WITH_A_PAST)
     if not isinstance(exact, bool):
         raise ChemError(f"`exact` is True or False, and not {exact!r}")
     numbers = {n for one in endings for part in one.parts for n in part.for_each}
     named = {n for one in endings for n in one.some}
     _ask_for_one_part_each(changing, {}, numbers, named)
-    own = _assumed_numbers(assumed, changing, numbers | named)
+    # A number of the past is its own, as one of an assumption is (ADR 141).
+    own = _assumed_numbers([*assumed, *past], changing, numbers | named)
     _ask_unbounded([*numbers, *named, *own])
     not_exact = {*changing, *numbers, *named, *own}
     _choices_hold("goes", not_exact, nature)
     fixed = [claim for claim in _now.given if not _mentions(claim.of, not_exact)]
-    still = _fixed_numbers(changing, [*begun, *nature], [*endings, *assumed], fixed, not_exact)
+    # What the event's level, steps and guards name is spoken of too (ADR 143): an unknown that
+    # only they name has no rate, so it is fixed, as the second checker asks of the event.
+    told = (
+        []
+        if jump is None
+        else [*jump.formulas(), *([jump.level] if jump.level is not None else [])]
+    )
+    still = _fixed_numbers(
+        changing, [*begun, *nature], [*endings, *assumed, *past], fixed, not_exact, told
+    )
     what = "all claims of `start` and `throughout`"
     with meeting(meets, caller):
         _ask_for_a_start(
@@ -436,7 +475,16 @@ def goes(
         )
     names = [_names[number] for number in sorted(still)]
     here = _Here(
-        changing, tuple(fixed), tuple(begun), tuple(nature), endings, assumed, exact, tangent
+        changing,
+        tuple(fixed),
+        tuple(begun),
+        tuple(nature),
+        endings,
+        assumed,
+        exact,
+        tangent,
+        past,
+        jump,
     )
     if open_why:
         if by is not None:
@@ -468,11 +516,21 @@ def goes(
                 waits,
                 throughout=nature,
                 assumed=assumed,
+                event=jump,
             )
+            if jump is not None:
+                # The level is below zero at the start, which the statement assumes (ADR 117).
+                assert jump.level is not None
+                going.begun = [*begun, Claim(-jump.level, ">")]
             record = going._answered(by, fixed)
         elif isinstance(by, EitherFixed):
             record = _split_fixed(by, here, still, caller)
         elif isinstance(by, Either):
+            if jump is not None:
+                raise ChemError(
+                    "a motion with an event is not split by the whole life of a claim, so far: "
+                    "its sides would need an argument across the jumps"
+                )
             record = _split(by, here, still, not_exact, caller)
         else:
             raise ChemError(
@@ -498,6 +556,8 @@ class _Here:
     assumed: list[Ending]
     exact: bool
     tangent: InStartShown | None = None
+    past: list[Ending] = field(default_factory=list)
+    event: Jump | None = None
 
     def shown(self, still: set[int], method: object = None, open: str = "") -> Shown:
         """What is kept of it, with its proof or what is still to be shown."""
@@ -510,10 +570,12 @@ class _Here:
             throughout=self.throughout,
             endings=tuple(self.endings),
             assuming=tuple(self.assumed),
+            past=tuple(self.past),
             exact=self.exact,
             method=method,
             open=open,
             in_start=self.tangent,
+            events=() if self.event is None else (self.event,),
         )
 
 
@@ -528,20 +590,55 @@ def _ask_unbounded(numbers: Sequence[int]) -> None:
             )
 
 
-def _assumption(one: object) -> Ending:
+_NO_EVENT_WITH_A_PAST = (
+    "a motion with a past has no event, so far: its event comes at the first moment after the "
+    "start, and the past would need each of its steps undone"
+)
+"""Why `before` and `events` are not said together (ADR 143): the event is the first moment after
+the start at which its level is reached, and nothing says what the motion run back does there."""
+
+
+def _ask_its_past(past: Sequence[Ending], tangent: InStartShown | None) -> None:
+    """What a motion with a past does not take, so far, as `certificates/endings._ask_its_past`
+    refuses it (ADR 141): a premise at every point, derivatives in the start, and a field or a
+    number that a motion defines in what is said of the past."""
+    if not past:
+        return
+    if _now.everywhere:
+        raise ChemError(
+            "a motion with a past takes no premise at every point, so far: leave out `before`, or "
+            "the `everywhere` block"
+        )
+    if tangent is not None:
+        raise ChemError("a motion with a past has no derivatives in the start, so far")
+    claims = [claim for one in past for part in one.parts for claim in part.claims()]
+    if any(claim.of.has_field for claim in claims):
+        raise ChemError("what was before the start names no field, so far")
+    if any(_names_a_defined_number(claim) for claim in claims):
+        raise ChemError("a number that a motion defines is not in `before`, so far")
+
+
+def _names_a_defined_number(claim: Claim) -> bool:
+    from totum.prover.core.unknowns import _all_names_in, _parts_of
+
+    return any(name.follow is not None for name in _all_names_in(*_parts_of(claim.of)))
+
+
+def _assumption(one: object, word: str = "assuming") -> Ending:
     """What is assumed, as an ending without a name. It has no `by` and no `first`, yet: `_assume`
     would need an argument of its own for a moment that it waits for by a deadline, or the first.
     Nor moments one after another (ADR 130), whose `always` is so from the last of them on: a link
     that takes an assumption knows only its `once` and its `always`, so it would take that `always`
     from the start on. The second checker refuses each, in this order (`endings._read_assumed`)."""
     parts = one.parts if isinstance(one, Ending) else (one,) if isinstance(one, Says) else ()
+    what = "what was before the start" if word == "before" else "an assumption"
     if any(part.by is not None or part.first is not None for part in parts):
-        raise ChemError("an assumption has no `by` and no `first`, so far")
+        raise ChemError(f"{what} has no `by` and no `first`, so far")
     if any(part.moments for part in parts):
-        raise ChemError("an assumption has no moments one after another, so far")
+        raise ChemError(f"{what} has no moments one after another, so far")
     if any(part.so for part in parts):
         raise ChemError(
-            "an assumption says nothing only at the moments of `when`, so far: what a way takes "
+            f"{what} says nothing only at the moments of `when`, so far: what a way takes "
             "for true of it is so at every moment from one on"
         )
     if isinstance(one, Says):
@@ -549,7 +646,7 @@ def _assumption(one: object) -> Ending:
     if isinstance(one, Ending):
         return Ending("", one.parts, one.some)
     raise ChemError(
-        f"`assuming` takes what `says` makes, or an `ending` for some numbers, and not {one!r}"
+        f"`{word}` takes what `says` makes, or an `ending` for some numbers, and not {one!r}"
     )
 
 
@@ -582,9 +679,11 @@ def _fixed_numbers(
     endings: Sequence[Ending],
     fixed: Sequence[Claim],
     not_fixed: set[int],
+    told: Sequence[Unknown] = (),
 ) -> set[int]:
-    """What never changes: every unknown that is spoken of and has no other part."""
-    spoken = [*changing.values(), *(claim.of for claim in (*claims, *fixed))]
+    """What never changes: every unknown that is spoken of and has no other part. `told` holds
+    other formulas that the statement speaks of: those of its event."""
+    spoken = [*changing.values(), *(claim.of for claim in (*claims, *fixed)), *told]
     spoken += [c.of for one in endings for part in one.parts for c in part.claims()]
     found = {one.number for one in _unknowns_in(spoken)} - not_fixed
     for number in sorted(found):
@@ -632,6 +731,12 @@ def _side(
             f"theorem '{name}' is about another motion: a side has the same rates, `start`, and "
             "`throughout`"
         )
+    # And the same event, as `certificates/` asks by `_moves_alike` (ADR 143).
+    if not _same_events(shown.events, () if here.event is None else (here.event,)):
+        raise ChemError(
+            f"theorem '{name}' is about a motion with another event: a side has the same event as "
+            "here, its level, its guards and the steps of each case"
+        )
     for claim in shown.given:
         if not any(_is_one_claim(claim, other) for other in (*here.given, *taken)):
             raise ChemError(f"theorem '{name}' is given '{claim}', which is not given here")
@@ -640,6 +745,12 @@ def _side(
             raise ChemError(f"theorem '{name}' may go {one!r}, which is not among `ways` here")
     if not _same_endings(list(shown.assuming), list(assumed)):
         raise ChemError(f"theorem '{name}' assumes something else than this side")
+    # Each list with its own (ADR 141): a part of the past is not one from the start on.
+    if not _same_endings(list(shown.past), list(here.past)):
+        raise ChemError(
+            f"theorem '{name}' says something else of the past than this: a side has the same "
+            "`before`"
+        )
     if shown.exact and not here.exact:
         raise ChemError(f"theorem '{name}' speaks only of fractions, so say `exact=True` here too")
     # A side is true of the fields that meet its premises: each is taken here, as for `goes_by`.

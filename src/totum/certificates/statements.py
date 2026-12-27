@@ -1,7 +1,7 @@
 """What a statement is once it is read: its atoms, claims, endings, and the statements it rests on.
 
-These are the dataclasses `Statement`, `Ending`, `Says`, `Emergence`, `Move`, `InStart` and
-`Let`, and `_Cited`, which notes each earlier statement that a proof reads, so that a theorem
+These are the dataclasses `Statement`, `Ending`, `Says`, `Jump`, `Emergence`, `Move`, `InStart`
+and `Let`, and `_Cited`, which notes each earlier statement that a proof reads, so that a theorem
 knows what it rests on. They carry data and check nothing themselves.
 
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
@@ -15,6 +15,7 @@ from typing import Any
 
 from .atoms import Atom
 from .core import Claim, Polynomial, _ask
+from .polynomials import _add
 
 
 @dataclass
@@ -107,6 +108,12 @@ class Definition:
     until: Polynomial
     timed: bool = False
     tangents: tuple[tuple[int, int, int], ...] = ()
+    holds: frozenset[str] = frozenset()
+    """What its rates hold beside `follows._OWN`, once it is checked: "follow" if they
+    hold numbers of an earlier definition (ADR 145). It is no part of the key."""
+    fields: frozenset[str] = frozenset()
+    """The names of the fields whose derivatives its rates, `until` or start hold, once it
+    is checked (ADR 146). It is no part of the key, which names each jet by its field."""
 
     def __post_init__(self) -> None:
         """Note the place of each unknown, the first if one is there twice, so that its rate and
@@ -196,6 +203,50 @@ class Let:
     expansion: Polynomial
 
 
+@dataclass(frozen=True)
+class Jump:
+    """One event of a motion: what each of its cases makes of the unknowns, and what is so before.
+
+    `cases` holds the whole step of each case, with the steps that every case shares, so that a
+    reader that asks what an event makes of an unknown finds it in each case, and one that still
+    reads an event as a pair of steps and `when` fails at once. An event that does not choose has
+    one case. One that chooses (ADR 142) has one more case than `guards`: case i is so where guard
+    i is, and no guard before it, and the last where none is. Each guard is a claim with `>=` or `>`
+    about the state just before the event. `when` is what holds just before it.
+    """
+
+    cases: tuple[dict[int, Polynomial], ...]
+    guards: tuple[Claim, ...] = ()
+    when: tuple[Claim, ...] = ()
+
+    def moved(self) -> set[int]:
+        """Each unknown that some case of the event steps."""
+        return {atom for case in self.cases for atom in case}
+
+    def formulas(self) -> list[Polynomial]:
+        """Every formula of the event: each step of each case, each guard, and `when`."""
+        found = [of for case in self.cases for of in case.values()]
+        return [*found, *(of for _, of in (*self.guards, *self.when))]
+
+    def facts(self, number: int) -> list[Claim]:
+        """What is true just before the event in case `number`, beside `when`: its guard, and the
+        other side of each guard before it (`rules_cases._other_side`, which a guard has, as it
+        has a value)."""
+        before = [_not(claim) for claim in self.guards[:number]]
+        return [*before, *([self.guards[number]] if number < len(self.guards) else [])]
+
+    def shared(self) -> dict[int, Polynomial]:
+        """The steps that every case has alike."""
+        first, *rest = self.cases
+        return {atom: of for atom, of in first.items() if all(one.get(atom) == of for one in rest)}
+
+
+def _not(claim: Claim) -> Claim:
+    """The other side of a guard, a claim with `>=` or `>` (`rules_cases._other_side`)."""
+    kind, of = claim
+    return (">=" if kind == ">" else ">", _add({}, of, -1))
+
+
 @dataclass
 class Ending:
     """One of the answers that a method may give in "tells", and what it then says.
@@ -273,7 +324,9 @@ class Statement:
       in the file, and not in the words. `_check_tells` argues why its proof is enough.
     - "goes": for each motion that obeys `rates` and begins as `start` says, cut where a claim of
       `throughout` first fails, in which the unknowns in `fixed` never change, and that goes as
-      each of `assumed` says, one of `endings`, its ways, is true. An ending is true of a motion if
+      each of `assumed` says, one of `endings`, its ways, is true. With `past`, it speaks of each
+      motion through the start whose past, the motion of the rates times minus one from there, cut
+      as this one is, goes as each of `past` says (ADR 141). An ending is true of a motion if
       there are numbers for its `some` with which all of its `says` are. With `exact`, it is said
       only where each unknown in `fixed` is a fraction. `_check_goes` argues why its proof is
       enough. Nothing builds on it but another "goes": it is no link of any other rule.
@@ -326,8 +379,9 @@ class Statement:
     """For "repeats": the claims proved at the initial state."""
     fresh: set[int] = field(default_factory=set)
     """For "repeats": the unknowns that are other numbers at each step."""
-    events: list[tuple[dict[int, Polynomial], list[Claim]]] = field(default_factory=list)
-    """For "lasts": what each event makes of the unknowns, and what is true just before it."""
+    events: list[Jump] = field(default_factory=list)
+    """For "lasts": what each case of each event makes of the unknowns, and what is true just
+    before it (`Jump`)."""
     must: Polynomial | None = None
     """For "lasts": the level of its one event that has to happen (`first` in the file), which is
     below zero at the start. The event happens at the first moment at which the level is not below
@@ -359,6 +413,11 @@ class Statement:
     assumed: list[Ending] = field(default_factory=list)
     """For "goes": what each motion that it speaks of is assumed to do, each without a name. For the
     "joined" that shows a part of one of its ways: the same, which an `assumed` link may take."""
+    past: list[Ending] = field(default_factory=list)
+    """For "goes": what each motion that it speaks of was before its start, each without a name, as
+    parts of the motion from that start with each rate times minus one (ADR 141). The file calls it
+    `before`. No proof reads it: no link takes it, and nothing builds on it but the readers that
+    compare it, each list with its own."""
     exact: bool = False
     """For "goes": that it speaks only of fractions for the unknowns in `fixed`."""
     open: str = ""
@@ -415,7 +474,14 @@ class Statement:
     unknown of a block is a derivative at h = 0 of its tracked unknown at the same time after a
     start moved as the moves say, with all else as it was. `_check_in_start` argues why."""
     inner: Statement | None = None
-    """For "same_for_all": the statement that is so with the numbers, with the same atoms."""
+    """For "same_for_all": the statement that is so with the numbers, with the same atoms. None
+    for several claims under one choice, which are in `under_one_choice`."""
+    under_one_choice: list[Statement] = field(default_factory=list)
+    """For "same_for_all" with several claims under one choice (ADR 140): one statement of
+    "same_for_all" for each claim, with that claim as its `inner`, its own `witnessed` and
+    `field_witnessed`, and the `chosen`, `fields_chosen` and `polynomials` of this one, which it
+    shares. Each is checked as a statement of one claim is, and this one has no `inner`: so what
+    reads only `inner` reads nothing here, and refuses."""
     chosen: dict[int, list[int]] = field(default_factory=dict)
     """For "same_for_all": each number, in order, with the unknowns that it is made of."""
     witnessed: list[int] = field(default_factory=list)
@@ -427,6 +493,10 @@ class Statement:
     field_witnessed: list[int] = field(default_factory=list)
     """For "same_for_all": where in the `everywhere` of `inner` the witness of each field is, once
     that is checked. A stated one has none."""
+    polynomials: set[str] = field(default_factory=set)
+    """For "same_for_all": the fields of `fields_chosen`, by name, that it says are polynomials
+    with fractions for their coefficients (ADR 139). The words of each say so, and its witness has
+    no whole power of an exact number in it."""
     everywhere: list[Premise] = field(default_factory=list)
     """What is taken for true at every point, of the fields of the statement (ADR 113)."""
     examples: dict[str, Polynomial] = field(default_factory=dict)
@@ -444,6 +514,9 @@ class Statement:
     """The motions that define the numbers that its claims, or its rates, speak of: for "numbers"
     (ADR 119), for the rates of lasts, happens, hits, eventually and joined (ADR 120) and of goes
     (ADR 137), and for what a motion says (ADR 126)."""
+    nested: frozenset[int] = frozenset()
+    """The unknowns and arguments of the definitions whose rates hold numbers of another:
+    the numbers in those rates are at them, and no step may be (ADR 145)."""
     lets: tuple[Let, ...] = ()
     """The names that its words print for formulas, in order (ADR 124). Nothing but `in_words`
     reads them, so the statement is the same, to every rule, as the one without them. For
@@ -473,6 +546,14 @@ class Emergence:
     orders: dict[int, int]
     boxes: dict[int, tuple[Fraction, Fraction]]
     remainders: dict[int, int]
+
+
+def _inside(s: Statement) -> list[Statement]:
+    """The statements inside one, whose words it prints: the one inside "same_for_all", or each of
+    its claims under one choice (ADR 140), and what a question about a motion asks (ADR 132).
+    Every walk of what a statement says inside goes through this, so none reads one claim alone."""
+    found = [view.inner for view in s.under_one_choice if view.inner is not None]
+    return [*found, *(one for one in (s.inner, s.asked) if one is not None)]
 
 
 def _pi_twice(tables: Iterable[Sequence[Atom]]) -> bool:

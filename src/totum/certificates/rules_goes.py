@@ -43,26 +43,34 @@ def _check_goes(s: Statement, data: Json, before: Sequence[Statement]) -> None:
        motion, there before any number of `for_each` is chosen. Each thing that it says is shown by
        a `joined` from the start, with what is given, what holds at every moment, and that each
        number is the formula chosen for it, as `_check_tells` shows an answer. That joined may also
-       take an assumption for true (`_check_joined`).
+       take an assumption for true (`_check_joined`), and nothing of the past (ADR 141): so the
+       way is true of every motion from the start that meets the assumptions, whatever its past.
     2. `either_fixed`: a comparison of the fixed numbers, which has a value wherever what is given
        is true. Where it is true, an earlier "goes" with it among what is given shows it, and where
        it is not, another with the other side. Each has the same rates, start, and claims at every
-       moment, and the same assumptions, and only ways that are among those here.
+       moment, the same assumptions and the same past (ADR 141), each list matched word for word
+       and apart from the other, and only ways that are among those here.
     3. `either`: the motions are split by the whole life of one claim, in one of the forms of
        `_sides`. Each side is an earlier "goes" as in 2, with all of what is given here, these
-       assumptions, and one more, which is the side.
+       assumptions, and one more, which is the side, and the same past.
 
     A bound that a side used is a bound here too, of the same unknown.
     """
     by = data["by"]
     _ask(isinstance(by, dict), "nothing shows how it goes")
     if "way" in by:
+        # Not the numbers of the past (ADR 141): no link gives one a fact, and a way's number
+        # made of one would join the past to the future, which nothing does yet.
         known = s.fixed | {atom for one in s.assumed for atom in one.some}
         method = _Method(s, before, known, [], {})
         method._say(by, s.given, "way", s.throughout, s.assumed)
     elif "either_fixed" in by:
         _check_either_fixed(s, by, before)
     elif "either" in by:
+        # Its sides would need an argument of their own across the jumps (ADR 143).
+        _ask(
+            not s.events, "a motion with an event is not split by the whole life of a claim, so far"
+        )
         _check_either(s, by, before)
     else:
         _ask(False, "it shows one way, or splits the motions in two")
@@ -164,8 +172,11 @@ def _sides(s: Statement, by: Json, claim: Claim) -> tuple[Ending, Ending]:
     form, number, clock, after = by["form"], by["number"], by["clock"], by["after"]
     _ask(form in _FORMS, "a split is of no known form")
     moving, fixed = s.rates.keys(), s.fixed
-    taken = {atom for one in [*s.endings, *s.assumed] for atom in one.some}
-    taken |= {atom for one in [*s.endings, *s.assumed] for part in one.says for atom in part.each}
+    # And of the past (ADR 141): its numbers are its own, as `_ask_how_it_goes` asks of a file,
+    # and a split here does not lean on that.
+    ends = [*s.endings, *s.assumed, *s.past]
+    taken = {atom for one in ends for atom in one.some}
+    taken |= {atom for one in ends for part in one.says for atom in part.each}
     # Nor a point of a premise at every point (ADR 122), which a side would speak of as a number
     # that there is, or that is any.
     taken |= {point for premise in s.everywhere for point in premise.at}
@@ -226,14 +237,23 @@ def _assumed_keys(s: Statement, keys: _Keys) -> list[Key]:
     return [_ending_key(keys, one) for one in s.assumed]
 
 
+def _past_keys(s: Statement, keys: _Keys) -> Counter[Key]:
+    """What a "goes" says of the past (ADR 141), by the keys of its parts, in any order. It is a
+    list of its own, kept apart from what is assumed from the start on: a part of the past and one
+    of the future with the same text have the same key, and a side that moved one from a list to
+    the other would speak of other motions."""
+    return Counter(_ending_key(keys, one) for one in s.past)
+
+
 def _side(
     s: Statement, before: Sequence[Statement], number: Json, taken: list[Claim], ours: _Keys
 ) -> tuple[Statement, _Keys]:
     """An earlier "goes" about this motion, which may take `taken` for given beside what is here.
 
-    Its rates and start are these, and so is what holds at every moment, by the names in them. What
-    it is given is given here, or `taken`. Each of its ways is one here, word for word, and so is
-    each premise at every point that it takes for true. It speaks only of fractions for what is
+    Its rates and start are these, and so is what holds at every moment, by the names in them, and
+    what it says of the past, as a list of its own. What it is given is given here, or `taken`.
+    Each of its ways is one here, word for word, and so is each premise at every point that it
+    takes for true. It speaks only of fractions for what is
     fixed if this does. A bound that it used is a bound here, of an unknown of the same name, and
     is used here then. `ours` holds the keys of the atoms here, and the side comes with the keys
     of its own.
@@ -249,6 +269,12 @@ def _side(
     )
     given = set(_claim_keys(ours, [*s.given, *taken]))
     _ask(set(_claim_keys(theirs, other.given)) <= given, "a side is given something else")
+    # The same past, word for word (ADR 141). A side that says more of the past speaks of fewer
+    # motions than this, and is no proof of it. One that says less, or nothing, would be sound,
+    # and is refused too, as each list of assumptions is matched exactly: so the match is loosened
+    # only with every reader that compares one.
+    _spend(_TERM * (len(s.past) + len(other.past)))
+    _ask(_past_keys(other, theirs) == _past_keys(s, ours), "a side says something else of the past")
     _ask(not other.exact or s.exact, "a side speaks only of fractions")
     here = [_ending_key(ours, way) for way in s.endings]
     _spend(_TERM * len(here) * len(other.endings))

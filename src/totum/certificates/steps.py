@@ -28,10 +28,13 @@ from .atoms import (
     _COMPLEX_GAMMA,
     _GAMMA,
     _GAMMA_INTEGRALS,
+    _KINDS_READ,
+    _UNKNOWN_KIND,
     Atom,
     _atoms_in,
     _jet_dependencies,
 )
+from .bounded_partials import _BOUND_STEPS
 from .core import (
     _KINDS,
     _OPPOSITE,
@@ -43,7 +46,7 @@ from .core import (
     _ask,
     _read_number,
 )
-from .follows import _at_end, _ends, _jet
+from .follow_steps import _at_end, _ends, _jet
 from .formulas import (
     _VALUED,
     _at,
@@ -151,6 +154,9 @@ class Run:
         """What the statement takes for true at every point, for `at_point` and `differentiated`."""
         self.definitions: Sequence[Definition] = ()
         """The motions of the statement that define numbers, for `ends`, `at_end` and `jet`."""
+        self.nested: frozenset[int] = frozenset()
+        """The unknowns and arguments of its definitions whose rates hold another's numbers, at
+        which no step is (`follow_steps._ask_not_inside`, ADR 145)."""
 
     @property
     def facts(self) -> list[Claim]:
@@ -174,14 +180,21 @@ class Run:
         waiting = [
             n
             for n, atom in enumerate(self.atoms)
-            if atom.kind in ("sin", "cos", "atan", "erf_integral", "jet") and n not in self.exist
+            if (
+                atom.kind in ("sin", "cos", "atan", "erf_integral", "jet")
+                or (atom.bound is not None and atom.bound.total)
+            )
+            and n not in self.exist
         ]
         while waiting:
             _spend(_TERM * len(waiting))
             left = []
             for n in waiting:
                 one = self.atoms[n]
-                parts = _jet_dependencies(one) if one.kind == "jet" else _atoms_in(one.of)
+                # A jet, and a bound of polynomials in jets, have a value where their arguments
+                # have one (ADR 147).
+                by_members = one.kind == "jet" or one.bound is not None
+                parts = _jet_dependencies(one) if by_members else _atoms_in(one.of)
                 if parts <= self.exist:
                     self.exist.add(n)
                 else:
@@ -208,6 +221,10 @@ class Run:
             if isinstance(word, str) and word in _FOLLOWS:
                 # A step about numbers that a motion defines (ADR 119): see `follows.py`.
                 _FOLLOWS[word](self, step)
+                continue
+            if isinstance(word, str) and word in _BOUND_STEPS:
+                # A step about a bound on partial derivatives (ADR 147): `bounded_partials.py`.
+                _BOUND_STEPS[word](self, step)
                 continue
             act = getattr(self, f"_{word}", None)
             _ask(isinstance(word, str) and word in _STEPS and act is not None, f"unknown: {word!r}")
@@ -289,10 +306,11 @@ class Run:
             elif one.kind == "integral":
                 # What it is in the state is its value, not how that value was checked.
                 waiting.append((iter(_atoms_in(one.value) - self.exist), False))
-            elif one.kind in ("least", *_COMPLEX_GAMMA, "jet", "follow"):
+            elif one.kind in ("least", *_COMPLEX_GAMMA, "jet", "follow", "partials"):
                 parts = {a for member in one.members for a in _atoms_in(member)}
                 waiting.append((iter(parts - self.exist), False))
             else:
+                _ask(one.kind in _KINDS_READ, _UNKNOWN_KIND)
                 waiting.append((iter(_atoms_in(one.of) - self.exist), False))
 
     def _moving(self) -> None:
@@ -1150,7 +1168,10 @@ class Run:
         put = placed.put(shown)
         # A claim there has a value wherever what it is given holds, and so has each number that a
         # motion defines in it (ADR 119): its proof there showed that.
-        self.exist |= {atom for atom in _atoms_in(put) if self.atoms[atom].kind == "follow"}
+        # So has each bound on partial derivatives in it (ADR 147, review R2-2).
+        self.exist |= {
+            atom for atom in _atoms_in(put) if self.atoms[atom].kind in ("follow", "partials")
+        }
         self._waves_follow()
         self.facts.append((kind, put))
 

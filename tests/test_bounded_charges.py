@@ -44,7 +44,7 @@ from totum.certificates.atoms import Atom, _atoms_in, _in_order
 from totum.certificates.core import Polynomial, Refused
 from totum.certificates.driver import _Session
 from totum.certificates.finite_states import _reaching
-from totum.certificates.follows import _again, _carried
+from totum.certificates.follow_keys import _again, _carried
 from totum.certificates.formulas import _TOO_MANY_TIMES
 from totum.certificates.intervals import (
     _MOST_BITS,

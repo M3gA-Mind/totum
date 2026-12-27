@@ -237,6 +237,48 @@ from both sides, as `==` would not say from which side the level comes. If event
 that comes to rest do, nothing is said from that moment on. `joined` takes no such `lasts`: it follows the motion
 without the event.
 
+## Events that choose
+
+An event may make one formula for an unknown where a guard is true just before it, and another where it is not.
+`choose` says so ([ADR 142](../../adr/0142-events-that-choose.md)):
+
+```python totum
+x, s, k, c, p = unknown("x"), unknown("s"), unknown("k"), unknown("c"), unknown("p")
+
+# At each tick, s is set to 1 if p is not below zero, and to 0 if it is.
+tick = event(
+    [(x, 0), (k, k + 1), (s, choose([(p >= 0, 1)], otherwise=0))],
+    first=x - 1 >= 0,
+    example=[x == 1, s == 1, k == 0, c == 1, p == 1],
+)
+
+
+@theorem
+def the_side_follows_the_sign():
+    """After each tick, s is 1 where p >= 0 and 0 where p < 0, and k keeps up with the clock."""
+    return lasts(
+        [(x, 1), (s, 0), (k, 0), (c, 1)],
+        always=[k + 1 > 0],
+        never_falls=[k >= 0, k + 1 + x - c >= 0, p * (2 * s - 1) >= 0],
+        events=[tick],
+        example=[x == 0, s == 1, k == 0, c == 0, p == 1],
+    )
+```
+
+It prints, among its lines:
+
+```text
+at the first moment after the start at which x - 1 >= 0, and at the first after each event, an event happens, and at no other: x becomes 0, k becomes k + 1, and what else it makes, as each case below says
+the event's case 1, if p >= 0 just before it: s becomes 1
+the event's case 2, if no case before it is so: s becomes 0
+```
+
+`lasts` shows that the event keeps each claim once for each case. A case takes its guard, and the other side of each
+guard before it: case 2 takes `-p > 0`, which is what keeps `p (2 s - 1) >= 0` when s becomes 0. Every `choose` of one
+event has the same guards in the same order, at most eight. A guard is one comparison with `>=`, `<=`, `>` or `<`, a
+polynomial of unknowns that have a rate or are fixed, so that it has a value just before the event. `==` and `!=` are
+refused, as is a guard with a root or a division.
+
 ## What follows at some moments
 
 With `when`, what is in `so` is said only at the moments at which all of `when` is true, and it is shown from that

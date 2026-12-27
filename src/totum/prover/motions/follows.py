@@ -283,8 +283,9 @@ def _built_where(claims: Sequence[Claim]) -> Iterator[None]:
 
 def _own(name: _Name) -> bool:
     """Whether a name is of a kind that a definition is made of, as the second checker takes it
-    (`follows._OWN`): an unknown, pi, a wave, a root, one over something, e, a log, atan or erf.
-    Gamma has poles, and no number that a motion defines is in another definition."""
+    (`follow_keys._OWN`): an unknown, pi, a wave, a root, one over something, e, a log, atan or erf.
+    Gamma has poles. A number of another definition may be in the rates and `until` alone
+    (ADR 145), as `follow` asks."""
     return (
         _smooth(name)
         and name.follow is None
@@ -297,7 +298,8 @@ def _of_the_arguments(value: Unknown, arguments: Sequence[_Name]) -> bool:
     checker takes there (`_OWN`): roots, one over, waves, e, logs, atan and erf (ADR 126)."""
     own = {one.number for one in arguments}
     for one in _all_names_in(*_parts_of(value)):
-        if not _own(one):
+        # A field's derivative is asked of by the second checker (ADR 146).
+        if not _own(one) and one.jet is None:
             return False
         if _is_ordinary_name(one) and one.number not in own:
             return False
@@ -471,7 +473,9 @@ def follow(
     allowed = set(own)
     for formula in (*base.values(), level):
         for one in _all_names_in(*_parts_of(formula)):
-            if not _own(one):
+            # A number of another definition is asked of by the second checker's rules, in
+            # its words, when the definition is written (ADR 145).
+            if not _own(one) and one.follow is None and one.jet is None:
                 raise ChemError(
                     "a motion that defines numbers has rates made of sums, products, roots, one "
                     "over, waves, e, logs, atan and erf"
@@ -514,8 +518,10 @@ def follow(
         chain[axis.number] = Unknown(constant(1), {}, _PLAIN)
         for x, w in named:
             with _built_where(claims):
-                rates_of[w.number] = base[x.number].change(chain)
-                begins[w.number] = begins[x.number].change({axis.number: chain[axis.number]})
+                rates_of[w.number] = base[x.number].change(chain, _field_partial=True)
+                begins[w.number] = begins[x.number].change(
+                    {axis.number: chain[axis.number]}, _field_partial=True
+                )
             tangents.append((x.number, index, w.number))
     for_words = _names_of(names, {*rates_of, *(one.number for one in arguments)})
     crossing = None

@@ -7,7 +7,7 @@ it.
 """
 
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 
 from totum.certificates.stretches import _NO_VALUE
@@ -30,10 +30,12 @@ from totum.prover.core.unknowns import (
     _all_names_in,
     _formula,
     _is_plain,
+    _is_plain_zero,
     _mentions,
     _parts_of,
 )
-from totum.prover.motion import Shown, Stretch, _about_motion
+from totum.prover.events import Event
+from totum.prover.motion import Jump, Shown, Stretch, _about_motion
 from totum.prover.motions.lasting import _lasts
 from totum.prover.motions.system import _rates, _said_of_fixed, _taken_as_fixed
 from totum.prover.proofs import Proof
@@ -67,6 +69,7 @@ def lasts_for(
     never_falls: Sequence[object] = (),
     using: Sequence[object] = (),
     example: Sequence[object] = (),
+    events: Sequence[object] = (),
 ) -> bool:
     """Show that a motion goes on for a time, and what is so when that time is over.
 
@@ -87,8 +90,15 @@ def lasts_for(
     `until`, so it does not end before. Every unknown in the rates that does not move is fixed.
     `until` has to be above zero.
     It says nothing of a later moment, and assumes nothing at every moment.
+
+    **With an event** (ADR 144): `events=[event(steps, first=g >= 0)]`, one that has to happen, as
+    the motion of a question with that event jumps. One unknown with the rate 0 counts the events:
+    each case of the event makes it one more, as in `(n, n + 1)`. The box bounds it, so the events
+    come at most so many times before the clock is `until`, and do not pile up before then.
     """
     caller = sys._getframe(1).f_code
+    # Gone through here and again by `lasts`, so taken once (a one-shot iterator gives them once).
+    events = _listed(events, "events", "events")
     changing = _rates(rates)
     name = _new_number(clock, "clock")
     if name.number not in changing or not _is_one(changing[name.number]):
@@ -115,6 +125,7 @@ def lasts_for(
                 f"the rates of `lasts_for` are made of unknowns, roots, one over, e, logs, and "
                 f"waves only, and not of {one.text}"
             )
+    _ask_clock_not_stepped(events, name.number)
     ends = _box(box, changing, name.number)
     faces = [
         face
@@ -129,7 +140,17 @@ def lasts_for(
     fixed = [claim for claim in _now.given if not _mentions(claim.of, changing)]
     earlier, said = len(shown_here()), assumed_here()
     try:
-        _lasts(caller, rates, always, never_falls, [left], using=using, example=example, so=faces)
+        _lasts(
+            caller,
+            rates,
+            always,
+            never_falls,
+            [left],
+            using=using,
+            example=example,
+            so=faces,
+            events=events,
+        )
         (invariant,) = shown_here()[earlier:]
         assert isinstance(invariant, Shown)
     finally:
@@ -179,6 +200,12 @@ def lasts_for(
     names = still + [_names[number] for number in sorted(invariant.fixed)]
     assume([f"at the start: '{claim}'" for claim in start], caller)
     assume(_said_of_fixed(names), caller)
+    if invariant.events:
+        # As `certificates/stretches._ask_a_counter` asks first (ADR 144): one event that may
+        # happen does not bound how many come.
+        if len(invariant.events) != 1 or invariant.events[0].level is None:
+            raise ChemError("a lasts_for has at most one event, and one that has to happen")
+        _ask_a_counter(invariant.events[0], changing)
     shown = _about_motion(
         "lasts_for",
         changing,
@@ -187,6 +214,8 @@ def lasts_for(
         start=start,
         goal=tuple(proof.claim for proof in ends_with),
         proofs=ends_with,
+        # The event, so that every reader sees that it follows a motion with jumps (ADR 144).
+        events=invariant.events,
     )
     keep_shown(
         replace(
@@ -243,3 +272,33 @@ def _above_zero_in(changing: dict[int, Unknown]) -> list[Claim]:
         elif name.log is not None and name.arg is not None:
             found.append(Claim(name.arg, ">"))
     return found
+
+
+_STEPPED_CLOCK = (
+    "a lasts_for with an event does not step its clock: the clock is the time since the start, "
+    "and one that jumps may never get to `until`"
+)
+
+
+def _ask_clock_not_stepped(events: Sequence[object], clock: int) -> None:
+    """Refuse an event that steps the clock, as `certificates/` does: the clock is the time since
+    the start, and one that jumps may never get to `until`."""
+    for one in events:
+        if isinstance(one, Event) and clock in {*one.steps, *one.chosen}:
+            raise ChemError(_STEPPED_CLOCK)
+
+
+def _ask_a_counter(jump: Jump, changing: Mapping[int, Unknown]) -> None:
+    """Refuse a `lasts_for` with an event that has no counter, as `certificates/` does: an
+    unknown with the rate 0 that each case of the event makes one more."""
+    cases = [jump.steps] if not jump.cases else [one.steps for one in jump.cases]
+    for number, rate in changing.items():
+        if _is_plain_zero(rate) and all(
+            number in steps and _is_plain_zero(steps[number] - _itself(_names[number]) - 1)
+            for steps in cases
+        ):
+            return
+    raise ChemError(
+        "a lasts_for with an event counts its events: give an unknown the rate 0, and make it one "
+        "more at each event, as in (n, n + 1), so that the box bounds how many come"
+    )

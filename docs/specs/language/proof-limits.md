@@ -28,6 +28,12 @@ a rate, not in the direction of a derivative in the start, not where something h
 built with `where=` where they have a value; its rates and `until` are smooth, and only first derivatives in an argument
 are given. `ends` takes a `lasts_for` as what shows that the motion goes on, and not `reaches` or a `joined` with `by`.
 A motion that starts on its level (`leaving`) is not taken.
+A definition may hold numbers of an earlier one in its rates and `until`, by value at plain unknowns
+([ADR 145](../../adr/0145-definitions-whose-rates-hold-another-definitions-numbers.md)); such an outer has no `ends`
+yet, `at_end` and `jet` carry no inner number, no step is at its own unknowns, and no question holds it.
+A definition may hold a field of the statement in its rates, `until` and start
+([ADR 146](../../adr/0146-fields-inside-a-definition.md)), not one that `same_for_all` chooses; it has no `ends` yet,
+and no fact carries a derivative of the field.
 
 [`tangent`](../every-case/joining.md#derivatives-in-the-start) gives derivatives in the start up to
 order 12, along directions and in numbers that never change and are moved wherever they are, at a
@@ -153,7 +159,9 @@ claim that it cannot show, with a case if it finds one.
 - `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
   See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
 - [`goes`](../goes.md#limits) is no link of any rule but another `goes`. A number of one of its ways is a formula, never
-  where something settles. An assumed `always` is never refuted by a moment that is sure to come.
+  where something settles. An assumed `always` is never refuted by a moment that is sure to come. What it says
+  [before the start](../goes.md#a-motion-with-a-past) gives a proof nothing yet: no rule carries a claim of the past,
+  or a limit at minus infinity, to the start ([ADR 141](../../adr/0141-motions-with-a-past.md)).
 - [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic
   length and polynomial terms. The ranges start at zero and can include the next index. Arbitrary
   intervals, nested folds and symbolic extrema are outside this rule.
@@ -199,7 +207,8 @@ at which all of `when` is ([ADR 131](../../adr/0131-claims-at-the-moments-at-whi
 
 - It is not in an answer from later, in what `goes` assumes, with `first`, or after moments one after another.
 - `when` holds no number that a motion defines. `abs` says the same only for a strict `when`.
-- No event in `goes` ties the moments of one motion together, as the time since the last or a count of them.
+- An [event in `goes`](../goes.md#a-motion-with-an-event) ties the moments of one motion together, as a count of
+  them; a `lasts` with it is a link only at the start of a way's joined, and nothing assumed names what it steps.
 
 ## Questions about how a motion goes
 
@@ -213,12 +222,16 @@ a `goes` from it that goes the other side, and a `lasts_for`
 - What holds at every moment is of `>` and `>=` alone. What is asked takes no premise, field or derivative in the
   start, and no number that a motion defines in what is given, at first, at every moment or in its rates: the side
   no needs a `lasts_for` with those rates, which takes none. In a way or an assumption one is taken.
+- A question about motions with a past has no answer no yet: it would need a motion of the rates times minus one
+  from the point that meets the past, shown to go on long enough ([ADR 141](../../adr/0141-motions-with-a-past.md)).
 - The other side of a chain that fails at what is so from its last moment on has one moment more than the chain, and
   a statement holds at most 16 moments. So a way of 16 moments that fails so has no answer no.
 - A first moment of the other side is of a polynomial of unknowns, and with `==` not above zero at the point; a formula
   of `each` takes away no atom of a claim that may have no value.
 - Numbers the same for all around what is asked are not done, nor a failing part that depends on the value of a way's
   numbers, nor a horizon from anything but `lasts_for`.
+- With an event, H is a `lasts_for` with it and a counter in its box; the forms of the other side that need a first
+  moment or moments one after another have no side no, as a way with an event has none.
 - A question is no fact that another proof may use. The prover's `fails_at` refuses a point that gives a whole unknown
   its value, which the checker takes.
 

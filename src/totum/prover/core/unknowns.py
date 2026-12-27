@@ -558,6 +558,11 @@ class Unknown(OwnArithmetic):
                     continue
             elif name.follow is not None:
                 rate = _follow_change(name, rates, formal, _field_partial)
+            elif name.bound is not None:
+                raise ChemError(
+                    "a bound on partial derivatives has no rate: it is claimed in `show` or taken "
+                    "for true by `everywhere` alone"
+                )
             elif name.trig is not None:
                 rate = _wave_change(name, rates, formal=formal, field_partial=_field_partial)
             elif name.square is not None:
@@ -737,6 +742,7 @@ def _is_unknown(name: _Name) -> bool:
         and name.box_root is None
         and name.jet is None
         and name.follow is None
+        and name.bound is None
     )
 
 
@@ -872,6 +878,9 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                     waiting.extend(part for arg in name.jet.arguments for part in _parts_of(arg))
                 elif name.follow is not None:
                     waiting.extend(part for arg in name.follow.arguments for part in _parts_of(arg))
+                elif name.bound is not None:
+                    # Its members, and not its template, whose slots are its own (ADR 147).
+                    waiting.extend(name.bound.members)  # type: ignore[attr-defined]
                 else:
                     inside = (name.square, name.inverse, name.exp, name.log, name.analytic_of)
                     waiting += [a for a in inside if a is not None]
@@ -1131,6 +1140,16 @@ def _is_plain_zero(value: Unknown) -> bool:
     )
 
 
+def _the_same(one: Unknown, other: Unknown) -> bool:
+    """Whether two formulas are one: of one unit, or one of them a 0 without a unit, and their
+    difference nothing. That difference keeps the unit, so it is a 0 of that unit, which
+    `_is_plain_zero` does not take; formulas of two units are not one, and are not subtracted."""
+    if one.dimension != other.dimension and not (_is_plain_zero(one) or _is_plain_zero(other)):
+        return False
+    difference = one - other
+    return not difference._has_partial and not difference.top and not difference.below
+
+
 def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
     """Every unknown in some formulas, also inside a root or below a line, or in a root or a log
     that one was made of."""
@@ -1204,6 +1223,7 @@ def _is_ordinary_name(name: _Name) -> bool:
         and name.box_root is None
         and name.jet is None
         and name.follow is None
+        and name.bound is None
     )
 
 

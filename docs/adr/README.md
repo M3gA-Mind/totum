@@ -80,3 +80,21 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 137](0137-numbers-a-motion-defines-in-the-rates-of-goes.md) lets a number that a motion defines be in the rates of `goes`, by its value at polynomials in plain unknowns, moving or fixed, as averaged motions need, and has a question about a motion take none in its rates.
 
 [ADR 138](0138-fields-in-the-rates-of-derivatives-in-the-start.md) lets the rates of a motion with derivatives in the start hold fields, each of one order more than its derivatives in the rates of the derivatives where the start moves its arguments (at least j + K at a clock it does not move), and holds a field with all else when a number is moved.
+
+[ADR 139](0139-a-chosen-field-said-to-be-a-polynomial.md) lets `same_for_all` say that a field it chooses is a polynomial with fractions for its coefficients, with `polynomial=[...]`, and then takes only such a witness for it.
+
+[ADR 140](0140-several-claims-under-one-choice.md) lets the `show` of `same_for_all` give a list of claims, so that one choice of numbers and fields serves each of them, checks each as one claim and asks that all give one formula, one witness and one list of what is given of the lists.
+
+[ADR 141](0141-motions-with-a-past.md) lets `goes` say what each motion was before its start, as parts of the motion with each rate times minus one, so a limit as t goes to minus infinity can be stated; splits and the side yes of a question compare it, each list of assumptions apart, and no proof reads it yet.
+
+[ADR 142](0142-events-that-choose.md) lets the step of an unknown at an event choose, by guards, among formulas, each case shown with its own proofs, and makes each event of a statement a `Jump` with the whole steps of each case.
+
+[ADR 143](0143-one-event-in-goes.md) lets `goes` have one event that has to happen, whose ways are shown by a `lasts` with that event at the start, by links that carry nothing that the event steps, and by assumptions that name nothing that it steps.
+
+[ADR 144](0144-questions-with-events.md) lets a question about a motion have an event, answered no with a `lasts_for` that has the event and a counter that its box bounds, and has every reader of a `lasts_for` with an event refuse it but the question.
+
+[ADR 145](0145-definitions-whose-rates-hold-another-definitions-numbers.md) lets a definition's rates and `until` hold numbers of an earlier definition by their value at plain unknowns, each C^1 where it has a value, and refuses a step at an outer's own unknowns and a question with such a definition.
+
+[ADR 146](0146-fields-inside-a-definition.md) lets a field of the statement be in a definition's rates, `until` and start, each derivative of one order less than the field, never a field that `same_for_all` chooses, and keeps every fact free of a value of the field.
+
+[ADR 147](0147-a-bound-on-every-partial-at-once.md) lets one claim bound every partial derivative of order a to b at once, as an atom held only in `B - P >= 0`, read only as the finite conjunction it is, and teaches every walk over atoms to refuse a kind it does not know.

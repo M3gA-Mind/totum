@@ -9,7 +9,7 @@ atom by its role. The text is made here and not copied from the file.
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
-from collections.abc import Callable, Container, Iterable, Sequence
+from collections.abc import Callable, Container, Iterable, Sequence, Set
 from dataclasses import replace
 
 from .atoms import Atom
@@ -26,7 +26,7 @@ from .printing import (
     _Print,
     _shown_name,
 )
-from .statements import Definition, Ending, Moment, Premise, Says, Statement
+from .statements import Definition, Ending, Moment, Premise, Says, Statement, _inside
 from .work import _TERM, _spend, _TooMuchWork, bounded
 
 
@@ -164,6 +164,18 @@ def _unused_letter(s: Statement, naming: _Names | None = None) -> str:
     return "h" * count
 
 
+def _held_by(s: Statement, name: str) -> bool:
+    """Whether a motion that defines numbers holds the field of this name (ADR 146).
+
+    Its motion reads the field at every point it passes, so in a claim about numbers too the
+    field is a function, defined at every point, and not free numbers at points."""
+    holding = [d for d in s.follows if d.fields]
+    if not holding:
+        return False
+    _spend(_TERM * len(holding))
+    return any(name in d.fields for d in holding)
+
+
 def _definitions_in_words(
     s: Statement, naming: _Names | None = None, hosts: bool = True
 ) -> list[str]:
@@ -285,16 +297,26 @@ def _block_in_words(
     return lines
 
 
+_PILE_IN_GOES = (
+    "if events pile up at a moment, or an event is followed at once by another, the motion ends at "
+    "that moment, and nothing is said of it from that moment on"
+)
+"""The end of the life of a motion of "goes" with an event (ADR 143). A `lasts` shows that its
+event leaves its level, and prints the shorter line of ADR 117."""
+
+
 def _said(s: Statement) -> list[Polynomial]:
     """Every formula that the words of a statement may name, but for those of a method's proof."""
     said = [*s.rates.values(), *s.limits.values(), *([s.weight] if s.weight is not None else [])]
     said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
     said += [of for _, of in [*s.each, *s.large]]
-    said += [of for steps, when in s.events for of in [*steps.values(), *(f for _, f in when)]]
+    said += [of for jump in s.events for of in jump.formulas()]
     said += [of for _, of in s.so_when]
     said += [of for pair in s.steps.values() for of in pair]
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
     said += [of for one in s.assumed for part in one.says for _, of in [*part.goal, *part.always]]
+    # And what "goes" says of the past (ADR 141), which says no moment, as an assumption does.
+    said += [of for one in s.past for part in one.says for _, of in [*part.goal, *part.always]]
     # The words of a part that says something at the moments of its `when` name these.
     said += [of for one in s.endings for part in one.says for _, of in [*part.so, *part.when]]
     # The words of a part with a deadline, or with a first moment, name these.
@@ -514,26 +536,8 @@ def _same_for_all_words(
     bounds = [claim for atom in listed for claim in _witness_bound_claims(atoms[atom], _atom(atom))]
     if lists or bounds:
         lines.append(f"given: {claims([*lists, *bounds])}")
-    groups = [sorted(members) for members in s.chosen.values()]
-    made = [
-        f"made of {names(members)} alone" if members else "the same for all of this"
-        for members in groups
-    ]
     numbers = list(s.chosen)
-    if not s.fields_chosen and len(numbers) == 1:
-        chosen = f"there is a number {names(numbers)}, {made[0]}"
-    elif not s.fields_chosen and all(group == groups[0] for group in groups):
-        chosen = f"there are numbers {names(numbers)}, {made[0]}"
-    elif not s.fields_chosen:
-        each = [f"{atoms[number].name}, {one}" for number, one in zip(numbers, made, strict=True)]
-        chosen = "there are numbers " + ", and ".join(each)
-    else:
-        each = [
-            f"a number {atoms[number].name}, {one}"
-            for number, one in zip(numbers, made, strict=True)
-        ]
-        each += [_field_in_words(inner, name, members) for name, members in s.fields_chosen.items()]
-        chosen = ("there is " if len(each) == 1 else "there are ") + ", and ".join(each)
+    chosen = _chosen_in_words(s, inner)
     said = [
         *(
             claim
@@ -552,13 +556,136 @@ def _same_for_all_words(
     return lines + _words(rest_of, {*listed, *numbers}, first, fields, naming, frees, True)
 
 
-def _field_in_words(inner: Statement, name: str, members: Sequence[int]) -> str:
-    """A field that "same_for_all" says there is: its coordinates, its order, and its list."""
+def _chosen_in_words(s: Statement, inner: Statement) -> str:
+    """The start of the line of what "same_for_all" chooses: "there is a number C, made of k
+    alone", or "there are ...", with its fields, without what is claimed of them."""
+    atoms = inner.atoms
+
+    def names(found: Iterable[int]) -> str:
+        return ", ".join(atoms[atom].name for atom in found)
+
+    groups = [sorted(members) for members in s.chosen.values()]
+    made = [
+        f"made of {names(members)} alone" if members else "the same for all of this"
+        for members in groups
+    ]
+    numbers = list(s.chosen)
+    if not s.fields_chosen and len(numbers) == 1:
+        return f"there is a number {names(numbers)}, {made[0]}"
+    if not s.fields_chosen and all(group == groups[0] for group in groups):
+        return f"there are numbers {names(numbers)}, {made[0]}"
+    if not s.fields_chosen:
+        each = [f"{atoms[number].name}, {one}" for number, one in zip(numbers, made, strict=True)]
+        return "there are numbers " + ", and ".join(each)
+    each = [
+        f"a number {atoms[number].name}, {one}" for number, one in zip(numbers, made, strict=True)
+    ]
+    each += [
+        _field_in_words(inner, name, members, s.polynomials)
+        for name, members in s.fields_chosen.items()
+    ]
+    return ("there is " if len(each) == 1 else "there are ") + ", and ".join(each)
+
+
+def _claims_under_one_choice_words(
+    s: Statement, naming: _Names | None = None, frees: _Frees | None = None
+) -> list[str]:
+    """What several claims under one choice say (ADR 140): what is said once for all of them,
+    then each claim, after a line "claim 1 of 2:".
+
+    Once, above the claims: the whole numbers, the motions that define numbers, which the claims
+    share, what the lists hold and what is given of them, which is one list for all (the checker
+    asks it), the line of what is chosen with what is claimed of it in all the claims, each
+    printed once, and the declaration of each field that is not chosen. Then each claim says the
+    rest of what it says, as the statement inside one claim does after its line of what is chosen.
+    The words above read the rule, `exact` and the motion of the first claim, which the checker
+    asks to be the same in all of them.
+    """
+    views = s.under_one_choice
+    first = views[0]
+    inner = first.inner
+    assert inner is not None
+    atoms = inner.atoms
+    frees = frees if frees is not None else _Frees(atoms)
+
+    def claims(found: Sequence[Claim]) -> str:
+        return _claims_in_words(atoms, found, naming)
+
+    def names(found: Iterable[int]) -> str:
+        return ", ".join(atoms[atom].name for atom in found)
+
+    lists, _, _ = _numbers_givens(first, frees)
+    listed = sorted(_all_listed(first))
+    lines = _wholes_in_words(atoms)
+    lines += _definitions_in_words(inner, naming, hosts=False)
+    if listed and inner.rates:
+        if inner.rule == "tells" or inner.exact:
+            lines.append(
+                f"{names(listed)} "
+                + (
+                    "is an exact number, a fraction such as 3/7, and never changes"
+                    if len(listed) == 1
+                    else "are exact numbers, fractions such as 3/7, and never change"
+                )
+            )
+        else:
+            lines.append(f"{names(listed)} never change" + ("s" if len(listed) == 1 else ""))
+    bounds = [claim for atom in listed for claim in _witness_bound_claims(atoms[atom], _atom(atom))]
+    if lists or bounds:
+        lines.append(f"given: {claims([*lists, *bounds])}")
+    numbers = list(s.chosen)
+    bounded = [
+        claim for number in numbers for claim in _witness_bound_claims(atoms[number], _atom(number))
+    ]
+    parts = [claims(bounded)] if bounded else []
+    rests = []
+    for view in views:
+        part = view.inner
+        assert part is not None
+        _, claimed, rest = _numbers_givens(view, frees)
+        held, others = _premises_split(view, frees)
+        parts += [claims([one]) for one in claimed]
+        parts += [_premise_in_words(atoms, part.everywhere[index], naming) for index in held]
+        rests.append(replace(part, given=rest, everywhere=[part.everywhere[n] for n in others]))
+    # What two claims claim alike is printed once: by its words, which are what is claimed.
+    once = list(dict.fromkeys(parts))
+    _spend(_TERM * len(parts))
+    which = "".join(f"{part}, and " for part in once)
+    lines.append(
+        f"{_chosen_in_words(s, inner)}, with which {which}each of these {len(views)} claims is so"
+    )
+    declared = {one.name: one.jet for one in atoms if one.jet is not None}
+    for name, jet in declared.items():
+        if name in s.fields_chosen:
+            continue
+        coordinates = ", ".join(atoms[axis].name for axis, _ in jet.coordinates)
+        # As one claim says it (`_words`): also where a shared definition reads it (ADR 146).
+        everywhere = ", defined at every point" if inner.rates or _held_by(inner, name) else ""
+        lines.append(
+            f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
+        )
+    for number, claim in enumerate(rests, start=1):
+        lines.append(f"claim {number} of {len(views)}:")
+        lines += _words(claim, {*listed, *numbers}, True, set(declared), naming, frees, True)
+    return lines
+
+
+def _field_in_words(
+    inner: Statement, name: str, members: Sequence[int], polynomials: Set[str] = frozenset()
+) -> str:
+    """A field that "same_for_all" says there is: its coordinates, its order, and its list. One
+    said to be a polynomial is said so, with its coordinates and list, and no order (ADR 139): a
+    polynomial has a value and every derivative at every point."""
     atoms = inner.atoms
     _spend(_TERM * len(atoms))
     jet = next(one.jet for one in atoms if one.jet is not None and one.name == name)
     coordinates = ", ".join(atoms[axis].name for axis, _ in jet.coordinates)
     listed = ", ".join(atoms[member].name for member in sorted(members))
+    if name in polynomials:
+        # ADR 139: the list is in brackets as the coordinates are, so that the ", and " which
+        # joins the items of "there are" is never inside one of them.
+        of = f"({coordinates}) and ({listed})" if members else f"({coordinates})"
+        return f"a polynomial {_shown_name(name)} of {of}, with fractions for its coefficients"
     made = (
         f"made of {listed} alone besides ({coordinates})"
         if members
@@ -619,11 +746,15 @@ def _in_words(s: Statement) -> list[str]:
     """The lines of `in_words`, made in its print."""
     frees = _Frees(s.atoms)
     if not s.lets:
+        if s.under_one_choice:
+            return _claims_under_one_choice_words(s, frees=frees)
         if s.inner is not None:
             return _same_for_all_words(s, frees=frees)
         return _words(s, set(), frees=frees)
     naming = _Names(len(s.atoms), s.lets, _ask_names_bind_nothing(s, frees))
-    if s.inner is not None:
+    if s.under_one_choice:
+        said = _claims_under_one_choice_words(s, naming, frees)
+    elif s.inner is not None:
         said = _same_for_all_words(s, naming, frees)
     else:
         said = _words(s, set(), naming=naming, frees=frees)
@@ -638,7 +769,8 @@ def _names_header(s: Statement) -> list[str]:
     as the unknowns in it do. Without this line, a reader who took a name for one number fixed
     where its line is would read "at every moment: room > 0" as a claim about one number.
     """
-    about = s.inner if s.inner is not None else s.asked if s.asked is not None else s
+    # Several claims under one choice are of one rule, all with a motion or none (ADR 140).
+    about = next(iter(_inside(s)), s)
     if about.rule == "no_closed_orbit":
         return ["each name stands for its formula at each place"]
     if about.rates:
@@ -672,9 +804,10 @@ def _bound(s: Statement) -> tuple[set[int], list[Definition]]:
     found: set[int] = set()
     definitions: list[Definition] = []
     # What a question about a motion asks binds what it binds (ADR 132).
-    inside = [one for one in (s.inner, s.asked) if one is not None]
+    # And each claim under one choice (ADR 140), whose views bind the numbers too.
+    inside = [*s.under_one_choice, *_inside(s)]
     for one in (s, *inside):
-        for ending in (*one.endings, *one.assumed):
+        for ending in (*one.endings, *one.assumed, *one.past):
             found |= ending.some
             for part in ending.says:
                 found |= part.each
@@ -685,7 +818,7 @@ def _bound(s: Statement) -> tuple[set[int], list[Definition]]:
             found.add(one.root_at)
         found |= one.witness_terms.keys()
         found |= one.fresh | one.varies | ({one.grows} if one.grows is not None else set())
-        definitions += one.follows
+        definitions += [d for d in one.follows if not any(d is other for other in definitions)]
         if one.indexed is not None:
             position, members, _ = one.indexed
             found |= {position, *members}
@@ -885,7 +1018,8 @@ def _words(
             continue
         coordinates = ", ".join(s.atoms[axis].name for axis, _ in jet.coordinates)
         # In a motion it is at every point that the motion goes through, and so it says so.
-        everywhere = ", defined at every point" if s.rates else ""
+        # So it is where a motion that defines numbers reads it (ADR 146).
+        everywhere = ", defined at every point" if s.rates or _held_by(s, name) else ""
         lines.append(
             f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
         )
@@ -958,24 +1092,68 @@ def _words(
         )
     if s.fresh:
         lines.append(f"each step has another {names(s.fresh)}")
-    for steps, when in s.events:
-        made = [
-            f"{s.atoms[atom].name} becomes {_formula_in_words(s.atoms, of, naming)}"
-            for atom, of in sorted(steps.items())
-        ]
+    for jump in s.events:
+
+        def made(steps: dict[int, Polynomial]) -> str:
+            return ", ".join(
+                f"{s.atoms[atom].name} becomes {_formula_in_words(s.atoms, of, naming)}"
+                for atom, of in sorted(steps.items())
+            )
+
+        # An event that chooses says the steps that its cases share, then each case (ADR 142).
+        shared = jump.shared() if jump.guards else jump.cases[0]
+        jumps_to = made(shared)
+        if jump.guards:
+            if shared:
+                jumps_to = f"{jumps_to}, and what else it makes, as each case below says"
+            else:
+                jumps_to = "what each case below says"
         if s.must is not None:
             # It has to happen, and `when` is what is then true, by the rule.
             lines.append(
                 f"at the first moment after the start at which {claims([('>=', s.must)])}, and at"
-                f" the first after each event, an event happens, and at no other: {', '.join(made)}"
+                f" the first after each event, an event happens, and at no other: {jumps_to}"
             )
+        else:
+            before = f", if {claims(list(jump.when))} just before it" if jump.when else ""
+            lines.append(f"at each event{before}: {jumps_to}")
+        for number, case in enumerate(jump.cases):
+            if not jump.guards:
+                break
+            own = {atom: of for atom, of in case.items() if atom not in shared}
+            if number == 0:
+                which = f"if {claims([jump.guards[0]])} just before it"
+            elif number < len(jump.guards):
+                guard = claims([jump.guards[number]])
+                which = f"if no case before it is so, and {guard} just before it"
+            else:
+                which = "if no case before it is so"
+            lines.append(f"the event's case {number + 1}, {which}: {made(own)}")
+        if s.must is not None and s.rule == "lasts_for" and s.stretch is not None:
+            # It shows that they do not, by a count that its box bounds (ADR 144).
+            tick, until = s.stretch
+            counted = [
+                s.atoms[atom].name
+                for atom, rate in sorted(s.rates.items())
+                if rate == {}
+                and all(case.get(atom) == _add(_atom(atom), _number(1)) for case in jump.cases)
+            ]
+            lines.append(
+                f"events pile up at no moment before {s.atoms[tick].name} is "
+                f"{_formula_in_words(s.atoms, until, naming)}: "
+                + ", ".join(f"{one} becomes {one} + 1" for one in counted)
+                + " at each event, and is not above a number until then"
+            )
+        elif s.must is not None and s.rule != "goes":
             lines.append("if events pile up at a moment, nothing is said from that moment on")
-            continue
-        before = f", if {claims(when)} just before it" if when else ""
-        lines.append(f"at each event{before}: {', '.join(made)}")
+        elif s.must is not None:
+            # What a "goes" says of its motions depends on which state counts at an event, and a
+            # way that waits has to see that a pile ends the motion (ADR 143, the review's M-1).
+            lines.append("at the moment of an event, the values are what the event makes")
+            lines.append(_PILE_IN_GOES)
     # A bound is taken for true as what is given is, so it is said also where no proof used it. Two
     # proofs of one statement then read the same. One on the start of what moves says nothing later.
-    moves = s.rates.keys() | s.steps.keys() | {atom for steps, _ in s.events for atom in steps}
+    moves = s.rates.keys() | s.steps.keys() | {atom for jump in s.events for atom in jump.moved()}
     held = {atom for atom in named - moves if s.atoms[atom].above is not None}
     above = [
         (">", _add(_atom(atom), _number(s.atoms[atom].above or 0), -1))
@@ -1069,7 +1247,11 @@ def _words(
             else "at every moment",
             s.throughout,
         ),
-        ("at first", [*s.start, *([(">", _add({}, s.must, -1))] if s.must is not None else [])]),
+        (
+            # A motion with a past does not begin at its start (ADR 141).
+            "at the start" if s.past else "at first",
+            [*s.start, *([(">", _add({}, s.must, -1))] if s.must is not None else [])],
+        ),
         (goal, s.goal),
         (
             f"so, at every moment up to {time}" if encloses else words.get(s.rule, "so"),
@@ -1180,7 +1362,23 @@ def _words(
         for ending in s.endings:
             told(f"the answer '{ending.name}' says that ", ending)
     if s.rule == "goes":
-        if s.assumed:
+        if s.past:
+            # The motion of the rates times minus one from the start is the motion run back: its
+            # later moments are the moments before the start (ADR 141). Each word is one that no
+            # name may be already, so no program that names a formula is refused for it.
+            lines.append(
+                "for each motion through such a start which, before the start, was as follows, "
+                "said of the motion from that start with each rate times minus one, so that a "
+                "later moment of that motion is a moment before the start:"
+            )
+            for one in s.past:
+                told("before: ", one)
+            if s.assumed:
+                lines.append("and which, from the start on, goes as follows:")
+                for one in s.assumed:
+                    told("assumed: ", one)
+            lines.append("each such motion goes one of these ways, which is then true of it:")
+        elif s.assumed:
             lines.append("for each motion from such a start that goes as follows:")
             for one in s.assumed:
                 told("assumed: ", one)

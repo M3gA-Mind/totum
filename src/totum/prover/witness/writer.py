@@ -148,12 +148,20 @@ class _Writer:
             self.add("complex_gamma_value", atom, reasons)
             self.exist.add(atom)
             return True
-        if one.kind in ("sin", "cos", "atan", "erf_integral", "jet"):
-            parts = _jet_dependencies(one) if one.kind == "jet" else _atoms_in(one.of)
+        if one.kind in ("sin", "cos", "atan", "erf_integral", "jet") or (
+            one.bound is not None and one.bound.total
+        ):
+            # A bound of polynomials in jets has a value where its members have one, as a jet
+            # has (ADR 147).
+            by_members = one.kind == "jet" or one.bound is not None
+            parts = _jet_dependencies(one) if by_members else _atoms_in(one.of)
             if not all(self.make_exist(part, given) for part in sorted(parts)):
                 return False
             self.exist.add(atom)
             return True
+        if one.kind == "partials":
+            # Any other has a value only by a step that gives it one, as `all_partials`.
+            return False
         if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
             return False
         if one.kind == "exp":
@@ -225,7 +233,7 @@ class _Writer:
                 one = self.table.atoms[atom]
                 if one.kind == "integral":
                     waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
-                elif one.kind in (*_COMPLEX_GAMMA, "jet", "follow"):
+                elif one.kind in (*_COMPLEX_GAMMA, "jet", "follow", "partials"):
                     waiting += [part for arg in one.members for part in _atoms_in(arg)]
                 else:
                     waiting += _atoms_in(one.of)

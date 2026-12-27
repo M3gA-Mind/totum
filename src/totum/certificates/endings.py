@@ -163,30 +163,44 @@ def _read_endings(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
     return endings
 
 
-def _read_assumed(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
-    """What "goes" assumes of each motion that it speaks of. An assumption has no name."""
+def _read_assumed(data: Json, atoms: Sequence[Atom], what: str = "an assumption") -> list[Ending]:
+    """What "goes" assumes of each motion that it speaks of. An assumption has no name. `what`
+    names such a part in the refusals: "what was before the start" for a part of the past
+    (ADR 141), which is read the same way."""
     _ask(isinstance(data, list), "the assumptions are not a list")
     assumed = []
     for one in data:
-        _only(one, ("some", "says"), "an assumption has a field that is not read")
+        _only(one, ("some", "says"), f"{what} has a field that is not read")
         some, says = _read_says(one, atoms)
         # `_assume` has no argument for a moment by a deadline, or for the first one, yet.
         _ask(
             all(part.by is None and part.first is None for part in says),
-            "an assumption has no deadline and no first moment, so far",
+            f"{what} has no deadline and no first moment, so far",
         )
         _ask(
             all(not part.moments for part in says),
-            "an assumption has no moments one after another, so far",
+            f"{what} has no moments one after another, so far",
         )
         # A link that takes an assumption for true gives its proofs what is so at every moment
         # from one on, and a claim said only at some moments is no such fact.
         _ask(
             all(not part.so for part in says),
-            "an assumption says nothing only at the moments of `when`, so far",
+            f"{what} says nothing only at the moments of `when`, so far",
         )
         assumed.append(Ending("", some, says))
     return assumed
+
+
+def _read_past(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
+    """What "goes" says of the past of each motion that it speaks of (ADR 141), as the file's
+    `before` writes it: parts of the motion from the start with each rate times minus one, each
+    read as an assumption is, with the same refusals. Absent when it says nothing, so a file has
+    one way to write a motion with no past."""
+    _ask(
+        isinstance(data, list) and bool(data),
+        "nothing is said of what was before the start: leave `before` out",
+    )
+    return _read_assumed(data, atoms, "what was before the start")
 
 
 def _ask_what_it_tells(s: Statement) -> None:
@@ -253,6 +267,11 @@ def _ask_how_it_goes(s: Statement) -> None:
     - No number of an assumption is a number of a way, so no way speaks of one: what a way says is
       the same for each motion that meets the assumptions. Two assumptions have no `some` number in
       common, as each is there for its own assumption, and may be another number for another.
+    - What is said of the past (ADR 141) counts as more assumptions here, for these numbers alone:
+      a `some` of the past is a number of no other part, nor a `for_each` of one, and no way
+      speaks of a number of the past. A `for_each` may be named again in a part of the past and
+      one from the start on, as each part binds its own. Every reader that compares a past keeps
+      it in a list of its own (`_ask_its_past`).
     """
     moving, fixed = s.rates.keys(), s.fixed
     _ask(bool(moving), "nothing moves")
@@ -267,8 +286,8 @@ def _ask_how_it_goes(s: Statement) -> None:
     _ask(told <= fixed | moving, "the start, or what holds at every moment, has a free unknown")
     way_some = {atom for way in s.endings for atom in way.some}
     way_each = {atom for way in s.endings for part in way.says for atom in part.each}
-    own_some = [atom for one in s.assumed for atom in one.some]
-    own_each = {atom for one in s.assumed for part in one.says for atom in part.each}
+    own_some = [atom for one in [*s.assumed, *s.past] for atom in one.some]
+    own_each = {atom for one in [*s.assumed, *s.past] for part in one.says for atom in part.each}
     numbers = way_some | way_each | set(own_some) | own_each
     _ask(not numbers & (fixed | moving), "an ending chooses a number that is not free")
     _ask(not way_some & way_each, "one unknown is both some number and any number")
@@ -285,7 +304,7 @@ def _ask_how_it_goes(s: Statement) -> None:
         and all(s.atoms[n].range is None for n in numbers),
         "a number of an ending has a bound",
     )
-    for one in [*s.endings, *s.assumed]:
+    for one in [*s.endings, *s.assumed, *s.past]:
         _ask(bool(one.says), "an ending says nothing")
         spoken: set[int] = set()
         for part in one.says:
@@ -300,6 +319,34 @@ def _ask_how_it_goes(s: Statement) -> None:
             _ask(part.each <= inside, "an ending chooses a number that it does not speak of")
             spoken |= inside
         _ask(one.some <= spoken, "an ending chooses a number that it does not speak of")
+    if s.past:
+        _ask_its_past(s)
+
+
+def _ask_its_past(s: Statement) -> None:
+    """What a "goes" with a past does not take, so far (ADR 141).
+
+    No premise at every point, and no derivative in the start, which is read into `in_start`
+    from `tangent` as from `in_start`: so this asks the statement, not the file. No event (ADR
+    143), whose steps the past would have to undo. And no field in
+    what is said of the past. Each reader of those would have to read the past too, and no text
+    needs them. A number that a motion defines in the past is refused where ADR 126 asks it
+    (`follows._without_held` leaves the past in), and in the rates as there.
+    """
+    _ask(not s.everywhere, "a motion with a past takes no premise at every point, so far")
+    _ask(s.in_start is None, "a motion with a past has no derivatives in the start, so far")
+    # The event is the first moment after the start at which its level is reached (ADR 143), and
+    # no reader of the past says what the motion run back does there.
+    _ask(
+        not s.events,
+        "a motion with a past has no event, so far: its event comes at the first moment after the "
+        "start, and the past would need each of its steps undone",
+    )
+    said = [of for one in s.past for part in one.says for _, of in _part_claims(part)]
+    _ask(
+        all(s.atoms[atom].jet is None for atom in _reachable(s.atoms, *said)),
+        "what was before the start names no field, so far",
+    )
 
 
 def _part_claims(part: Says) -> list[Claim]:

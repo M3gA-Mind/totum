@@ -9,7 +9,8 @@ that the language gives a program, including those defined elsewhere (`totum.pro
 | --- | --- |
 | `chemistry` | `molecule`, `ion`, `formula`, `reaction`, `balance`, `mass`, `describe`, ... |
 | `values` | `exact`, `pulled_back` |
-| `theorems` | `theorem`, `Theorem`, `sorry`, `stated`, `let`, `same_for_all`, ... |
+| `theorems` | `theorem`, `Theorem`, `sorry`, `stated`, `let`, ... |
+| `choices` | `same_for_all`, `claimed_everywhere` |
 | `biology` | `show_gene_reaction` |
 | `programs` | `main`, `Main` |
 | `laws` | `law`, `Law`, `in_range` |
@@ -61,15 +62,15 @@ from totum.language.chemistry import molecule as molecule
 from totum.language.chemistry import reaction as reaction
 from totum.language.chemistry import same_bonds as same_bonds
 from totum.language.chemistry import simulate as simulate
+from totum.language.choices import claimed_everywhere as claimed_everywhere
+from totum.language.choices import same_for_all as same_for_all
 from totum.language.laws import Law as Law
 from totum.language.laws import in_range as in_range
 from totum.language.laws import law as law
 from totum.language.programs import Main as Main
 from totum.language.programs import main as main
 from totum.language.theorems import Theorem as Theorem
-from totum.language.theorems import claimed_everywhere as claimed_everywhere
 from totum.language.theorems import let as let
-from totum.language.theorems import same_for_all as same_for_all
 from totum.language.theorems import sorry as sorry
 from totum.language.theorems import stated as stated
 from totum.language.theorems import theorem as theorem
@@ -123,6 +124,7 @@ from totum.numbers.tables import read_nist_levels as read_nist_levels
 from totum.prover import Field as Field
 from totum.prover import Motion as Motion
 from totum.prover import at_end as at_end
+from totum.prover import choose as choose
 from totum.prover import ends as ends
 from totum.prover import everywhere as everywhere
 from totum.prover import field as field
@@ -133,6 +135,7 @@ from totum.prover import integral as integral
 from totum.prover import integral_substitution as integral_substitution
 from totum.prover import least as least
 from totum.prover import motion as motion
+from totum.prover import partials_at_most as partials_at_most
 from totum.prover import show as show
 from totum.prover import tangent as tangent
 from totum.prover import whether as whether

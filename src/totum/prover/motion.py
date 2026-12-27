@@ -182,6 +182,9 @@ class Shown:
     record of `goes.py`."""
     assuming: tuple[Any, ...] = ()
     """For "goes": what it assumes of each motion, each an `Ending` of `methods.py`, unnamed."""
+    past: tuple[Any, ...] = ()
+    """For "goes": what it says of the past of each motion, each an `Ending` of `methods.py`,
+    unnamed: parts of the motion from the start with each rate times minus one (ADR 141)."""
     exact: bool = False
     """For "goes": that it speaks only of fractions for what is fixed."""
     open: str = ""
@@ -203,7 +206,11 @@ class Shown:
     """For "joined", "tells" and "goes" of a `tangent`: the derivatives in the start (ADR 125)."""
     inner: Shown | None = None
     """For `same_for_all`: the statement that its `show` made, with each formula given. Nothing
-    builds on it, and its own fields say nothing: what it says is in this one."""
+    builds on it, and its own fields say nothing: what it says is in this one. None where `show`
+    said several claims, which are in `under_one_choice`."""
+    under_one_choice: tuple[Shown, ...] = ()
+    """For `same_for_all` whose `show` said several claims (ADR 140): one whole one-claim
+    `same_for_all` for each, in order, with the one choice. This one has no `inner` then."""
     chosen: tuple[tuple[int, tuple[int, ...]], ...] = ()
     """For `same_for_all`: each number, in order, with the unknowns of its list."""
     choice: tuple[tuple[Unknown, Claim], ...] = ()
@@ -213,6 +220,9 @@ class Shown:
     fields_chosen: tuple[tuple[Field, tuple[int, ...]], ...] = ()
     """For `same_for_all`: each field that it says there is, in order, with the unknowns of its
     list, beside its coordinates (ADR 121)."""
+    polynomial_fields: frozenset[int] = frozenset()
+    """For `same_for_all`: the ids of the `Field` objects of `fields_chosen` that it says are
+    polynomials (ADR 139). They live as long as this does, as `fields_chosen` holds them."""
     field_choice: tuple[tuple[Unknown, Premise], ...] = ()
     """For `same_for_all` that is shown: the witness of each field, in the order of
     `fields_chosen`, with the premise `F(y) == W(y)` at every point that `inner` takes for true."""
@@ -255,10 +265,10 @@ class Shown:
         if self.rule not in FIELDS_IN_MOTION and (self.rates is not None or self.rule == "repeats"):
             said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
             said += [claim for at in self.moments for claim in at.claims()]
-            # The ways of `goes`, and what it assumes, are what it says too.
+            # The ways of `goes`, and what it assumes and says of the past, are what it says too.
             said += [
                 claim
-                for one in (*self.endings, *self.assuming)
+                for one in (*self.endings, *self.assuming, *self.past)
                 for part in one.parts
                 for claim in part.claims()
             ]
@@ -291,7 +301,7 @@ class Shown:
 
         parts = [
             claim
-            for one in (*self.endings, *self.assuming)
+            for one in (*self.endings, *self.assuming, *self.past)
             for part in one.parts
             for claim in part.claims()
         ]
@@ -336,9 +346,7 @@ class Shown:
             )
         rest = _refused_here(self)
         jumps = [
-            one
-            for jump in self.events
-            for one in (*jump.steps.values(), *(c.of for c in jump.when))
+            one for jump in self.events for one in (*jump.formulas(), *(c.of for c in jump.when))
         ]
         # And the `when` of a part of an ending or a way, as that of `lasts`.
         whens = [c.of for ending in self.endings for part in ending.parts for c in part.when]
@@ -393,13 +401,11 @@ class Shown:
         said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
         formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
         formulas += [
-            one
-            for jump in self.events
-            for one in (*jump.steps.values(), *(c.of for c in jump.when))
+            one for jump in self.events for one in (*jump.formulas(), *(c.of for c in jump.when))
         ]
         # And the ways of `tells` and `goes`, and what `goes` assumes (ADR 122), as
         # `certificates/` reads them: their numbers are another for each motion.
-        ways = (*self.endings, *self.assuming)
+        ways = (*self.endings, *self.assuming, *self.past)
         formulas += [claim.of for one in ways for part in one.parts for claim in part.claims()]
         numbers = {n for one in ways for n in one.some}
         numbers |= {n for one in ways for part in one.parts for n in part.for_each}
@@ -591,6 +597,19 @@ class Jump:
     """For such an event: that g is below zero just after it. Each claim is of the state before
     the event, and its proof is of the claim about what the event makes of that state: g below
     zero, or g not above zero and its change below zero."""
+    guards: tuple[Claim, ...] = ()
+    """For an event that chooses (ADR 142): its guards. Its proofs are then in `cases`."""
+    chosen: Mapping[int, tuple[Unknown, ...]] = field(default_factory=dict)
+    """For an event that chooses: for each unknown that it chooses for, its formula in each case."""
+    cases: tuple[Jump, ...] = ()
+    """For an event that chooses: the event in each case, with its whole steps and its proofs."""
+    facts: tuple[Claim, ...] = ()
+    """For one case of an event that chooses: what its proofs took for true beside `when`."""
+
+    def formulas(self) -> list[Unknown]:
+        """What it makes of the unknowns in every case, and its guards."""
+        found = [*self.steps.values(), *(one for values in self.chosen.values() for one in values)]
+        return [*found, *(guard.of for guard in self.guards)]
 
 
 @dataclass(frozen=True, eq=False)

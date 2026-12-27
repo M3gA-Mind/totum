@@ -128,6 +128,32 @@ by `answers` with `joined` theorems; a `lasts` that takes `ends(...)` is one lin
 way can also follow from what is assumed alone ([ADR 137](../../adr/0137-numbers-a-motion-defines-in-the-rates-of-goes.md)). The motion obeys its rates only where
 they have a value: where the number has none, it ends, and what a way says is so up to then.
 
+## In the rates of another definition
+
+A definition's rates and `until` may hold a number of a definition written before it, by its value, at arguments made
+of plain unknowns alone: `drift = follow("drift", [(p, 0), (w, 0), (z, top.end(s)(p, w)), (c, 1)], ...)` gathers the
+time to the top of a free throw from (p, w). The inner block prints first, and the outer's line says `z changes at the
+rate top.s(p, w)`. "The motion goes on until that moment" then says that the inner number has a value along the way.
+Each such number is C^1 wherever it has a value, so the outer is a definition like any other. Refused, each in its own
+words: a number of a definition listed after, or of itself; a derivative, or the value of a derivative of the inner's
+motion, by value (that needs order 2); arguments with a root, pi or another such number; an inner number in `until`
+that is not in the rates. With `along`, the outer's derivatives hold the inner's first derivatives, so the inner needs
+its own `along` in each argument that moves. Nothing gives such an outer a value yet: its `ends` would need a
+`lasts_for` with such a rate, and `at_end` and `jet` carry no inner number. No step is at the outer's own unknowns, and
+a question holds no such definition. See [ADR 145](../../adr/0145-definitions-whose-rates-hold-another-definitions-numbers.md).
+
+## Fields inside a definition
+
+A field of the statement may be in a definition's rates, `until` and start: `(m, F(x))` gathers any push F over one
+turn of an orbit, and `start=[(x, G(x1)), ...]` throws a ball from any ground G. Each derivative of the field there is
+of one order less than the field is declared through. The definition is then one of ADR 119's for each F of the
+declaration, and a claim about its numbers is for every F that meets the premises. The field's line says "defined at
+every point", also in a claim about numbers. Refused: a field that `same_for_all` chooses (a choice could leave the
+definition with no value), a field declared over the definition's own unknowns, a field in the time of `at_time`, and
+a question with such a definition. No fact ties a value of the field to such a number: `ends` would need a
+`lasts_for` with a field, and `at_end`, `jet` and a cited `given` carry no derivative of a field. See
+[ADR 146](../../adr/0146-fields-inside-a-definition.md).
+
 ## Rates that divide
 
 A rate may divide by the unknowns, or take a root of them. Give the rates as a function of no arguments, with what is
@@ -246,5 +272,5 @@ formulas of the motion's unknowns, their derivatives and the arguments. See
 ## Not done
 
 `leaving` for a motion that starts on its level, a number of the motion's own future that keeps its value without
-derivatives, derivatives of higher order, fields inside a definition, `reaches` or `by` as what shows that the
-motion goes on, and these numbers in what holds at every point.
+derivatives, derivatives of higher order, `reaches` or `by` as what shows that the motion goes on, these numbers in
+what holds at every point, and `ends` of a definition whose rates hold another's numbers or a field.

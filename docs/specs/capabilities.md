@@ -63,7 +63,7 @@ These names are available to every program:
 
 `arrival`, `arrow`, `asks`, `at_end`, `balance`, `balanced`, `bond`, `by_parts`, `change`.
 
-`charge`, `claimed_everywhere`, `clockwise`, `comes_back`, `conserved`, `cos`, `count`, `counted_geometric_sum`, `cross`.
+`charge`, `choose`, `claimed_everywhere`, `clockwise`, `comes_back`, `conserved`, `cos`, `count`, `counted_geometric_sum`, `cross`.
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `emerges`, `encloses`.
 
@@ -75,7 +75,7 @@ These names are available to every program:
 
 `law`, `least`, `let`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 
-`measured`, `measured_unknown`, `mechanism`, `medium`, `molecule`, `moment`, `motion`, `moves_on`, `no_closed_orbit`, `norm_squared`, `other_side`, `partial`, `phase`, `pulled_back`.
+`measured`, `measured_unknown`, `mechanism`, `medium`, `molecule`, `moment`, `motion`, `moves_on`, `no_closed_orbit`, `norm_squared`, `other_side`, `partial`, `partials_at_most`, `phase`, `pulled_back`.
 
 `pi`, `pi_angle`, `power_series_tail`.
 

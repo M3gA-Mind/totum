@@ -198,7 +198,9 @@ names of one motion, each dividing a rate of 513 terms, are refused with the wor
   names their parts apart.
 - Names of the arguments in which a definition is differentiated, and names of a definition and anything else.
 - A better fold: it is greedy, and divides by one name at a time, so a name may spoil the form of another formula.
-- Names inside nested definitions; names in the rules that refuse names and in a law's words.
+- Names in the rules that refuse names and in a law's words. (Names inside nested definitions: since
+  [ADR 145](0145-definitions-whose-rates-hold-another-definitions-numbers.md), a name over an inner number and the
+  outer's unknowns prints in the outer's block, as the scope rule reads what a name reaches.)
 
 ## Consequences
 
