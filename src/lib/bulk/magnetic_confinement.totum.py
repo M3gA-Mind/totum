@@ -166,9 +166,9 @@ def a_round_column_meets_the_hugill_limit():
 
 @theorem
 def iter_runs_just_below_its_density_limit():
-    """ITER's 15 MA in a column 2.0 m across has n_G of 1.19e20 per m^3. Its reference burn is
-    designed near n/n_G of 0.9 (Greenwald 2002, of ITER-FEAT), which is about 1.07e20 per m^3: below the limit,
-    but not by much."""
+    """ITER's 15 MA in a column of minor radius 2.0 m has n_G of 1.19e20 per m^3. Its design
+    (ITER-FEAT, in Greenwald 2002) runs near n/n_G of 0.9, about 1.07e20 per m^3: below the
+    limit, but not by much."""
     a, i = _iter[0], _iter[3]
     n_g = greenwald_density(i, a)
     n = exact("0.9") * n_g
