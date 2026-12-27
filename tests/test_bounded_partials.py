@@ -1611,3 +1611,67 @@ def test_two_bounds_alike_but_for_their_unit_are_two_bounds() -> None:
         """
     )
     assert result.ok, [problem.message for problem in result.problems]
+
+
+# --- What printing a bound may make (review of PR 989). ---
+
+
+def ladder_bound(depth: int, formulas: int, claims: int, *, plain: bool) -> Data:
+    """An open claim of show, `3 - P >= 0` said `claims` times, with P a bound of order 0 of
+    `formulas` copies of one root of a ladder: each root is of 1 + r + r**2 for the root r below
+    it, so its words are twice as long as those of the one below, and a file of a few hundred
+    bytes says millions of characters. Its member is y, or 2 y if not `plain`."""
+    atoms: list[Any] = [{"name": "y_slot"}, {"root": [term(1), term(1, (0, 2))]}]
+    for _ in range(depth):
+        below = len(atoms) - 1
+        atoms.append({"root": [term(1), term(1, (below, 1)), term(1, (below, 2))]})
+    top = len(atoms) - 1
+    atoms.append({"name": "y"})
+    member = [term(1 if plain else 2, (top + 1, 1))]
+    bound = {"slots": [0], "of": [0], "orders": [0, 0], "at": [member]}
+    bound["formulas"] = [[term(1, (top, 1))] for _ in range(formulas)]
+    atoms.append({"partials": bound})
+    claim = [">=", [term(3), term(-1, (top + 2, 1))]]
+    statement = {
+        "rule": "numbers",
+        "open": "a long bound",
+        "given": [],
+        "always": [claim] * claims,
+        "start": [],
+        "throughout": [],
+        "goal": [],
+        "witness": [],
+        "atoms": atoms,
+    }
+    theorems = [{"name": "long", "file": "", "shows": [0]}]
+    return add_normalized_construction(
+        {"format": 2, "theorems": theorems, "statements": [statement]}
+    )
+
+
+def test_a_bound_said_again_is_printed_once() -> None:
+    """The words say a bound claimed twice once, so its words are not made twice: three copies
+    of a bound of 9 million characters print, as one does, within the cap of 16 million."""
+    words = said(ladder_bound(18, 1, 3, plain=False))["long"]
+    assert sum(line.count("has a value, not above 3") for line in words) == 1
+
+
+def test_the_formulas_of_a_bound_share_the_cap_of_its_statement(monkeypatch: Any) -> None:
+    """Printed by their members, the formulas of a bound are printed in a list of atoms of their
+    own: they share one print, and so the statement's cap, which refuses the words before it makes
+    more of them than the cap and one formula, and before it joins them (`printing._text`)."""
+    from totum.certificates import printing
+
+    made: list[int] = []
+    real = printing._formula_in_words
+
+    def counted(*args: Any, **kwargs: Any) -> str:
+        words = real(*args, **kwargs)
+        made.append(len(words))
+        return words
+
+    monkeypatch.setattr(printing, "_formula_in_words", counted)
+    assert why(ladder_bound(18, 10, 1, plain=True)).endswith(
+        "the words of this statement would be longer than 16,000,000 characters"
+    )
+    assert len([size for size in made if size > 10**6]) <= 3
