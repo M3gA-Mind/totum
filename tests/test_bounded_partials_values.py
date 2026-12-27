@@ -812,11 +812,11 @@ def test_multi_indices_are_listed_without_a_call_for_each_slot() -> None:
     from totum.certificates.bounded_partials import _indices as checked
     from totum.prover.core.bounds import _indices as proved
 
-    for listed in (list(checked(5000, 0, 0)), proved(5000, 0, 0)):
+    for listed in (list(checked(5000, 0, 0)), list(proved(5000, 0, 0))):
         assert listed == [(0,) * 5000]
     assert (
         list(checked(3, 0, 2))
-        == proved(3, 0, 2)
+        == list(proved(3, 0, 2))
         == [
             (0, 0, 0),
             (1, 0, 0),
@@ -830,4 +830,20 @@ def test_multi_indices_are_listed_without_a_call_for_each_slot() -> None:
             (0, 0, 2),
         ]
     )
-    assert list(checked(1, 1, 3)) == proved(1, 1, 3) == [(1,), (2,), (3,)]
+    assert list(checked(1, 1, 3)) == list(proved(1, 1, 3)) == [(1,), (2,), (3,)]
+
+
+def test_multi_indices_are_given_one_at_a_time() -> None:
+    """Of order 1 over n slots there are n + 1 multi-indices of n counts each, so a bound wide
+    enough that their count passes the prover's caps still holds n**2 counts in all: both
+    enumerations give them one at a time, so the first partial is checked before the rest are
+    made, and none holds them all (review of PR 989)."""
+    import inspect
+
+    from totum.certificates.bounded_partials import _indices as checked
+    from totum.prover.core.bounds import _indices as proved
+
+    for listing in (checked, proved):
+        indices = listing(5_000, 1, 1)
+        assert inspect.isgenerator(indices)
+        assert next(indices) == (1, *([0] * 4_999))

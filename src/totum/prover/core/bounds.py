@@ -12,7 +12,7 @@ a claim of `show`, and a claim of `everywhere`, whose example meets each partial
 in the range (`_instances_of`). Nothing here proves such a claim.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from math import comb
@@ -275,23 +275,21 @@ def _each_partial(claim: Claim) -> list[Claim]:
     return found
 
 
-def _indices(n: int, least: int, most: int) -> list[tuple[int, ...]]:
+def _indices(n: int, least: int, most: int) -> Iterator[tuple[int, ...]]:
     """Each multi-index over n slots of an order from `least` to `most`, in the second checker's
-    order (`bounded_partials._indices`): by order, then with the first slot's count highest."""
-    found: list[tuple[int, ...]] = []
+    order (`bounded_partials._indices`): by order, then with the first slot's count highest. One
+    at a time: a wide bound has few indices for its caps, but each holds a count for every slot."""
     for order in range(least, most + 1):
-        found += _of_order(n, order)
-    return found
+        yield from _of_order(n, order)
 
 
-def _of_order(n: int, order: int) -> list[tuple[int, ...]]:
+def _of_order(n: int, order: int) -> Iterator[tuple[int, ...]]:
     """Each multi-index over n slots of exactly this order, in `bounded_partials._of_order`'s
-    order, with no call for each slot."""
+    order, with no call for each slot, one at a time."""
     counts = [order, *([0] * (n - 1))]
-    found = [tuple(counts)]
+    yield tuple(counts)
     while (last := next((i for i in range(n - 2, -1, -1) if counts[i] > 0), None)) is not None:
         after = sum(counts[last + 1 :]) + 1
         counts[last] -= 1
         counts[last + 1 :] = [after, *([0] * (n - last - 2))]
-        found.append(tuple(counts))
-    return found
+        yield tuple(counts)
