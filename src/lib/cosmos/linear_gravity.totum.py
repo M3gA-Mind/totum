@@ -47,6 +47,14 @@ For a symmetric stress tensor, the program checks the pointwise mass, dipole and
 balances. Integrating them gives the source-moment relations for a conserved source that
 vanishes at the boundary of a fixed spatial box throughout the time interval.
 
+A black hole that does not spin does not stretch: its tidal Love numbers are zero
+(Binnington and Poisson, Phys. Rev. D 80, 084018, 2009). The applied static tide of degree l,
+r^l (1 - 2M/r) F(2 - l, -l; -2l; 2M/r), is a polynomial in r and M. For l = 2 to 6 it solves
+the static field equation outside the hole (Damour and Nagar, Phys. Rev. D 80, 084035, eq. 35)
+for every r and M, so it has no part that falls off as r^-(l+1). Hinderer's k_2 of that tide,
+from `neutron_stars.love_number`, is zero. The law is refused for a spinning hole, which the
+source does not treat.
+
 What they do not prove:
 
 - That the contraction theorem is about `Curvature`. It is about the factored construction.
@@ -65,6 +73,9 @@ What they do not prove:
   one closed-form ripple.
 - The integration of the source-moment balances over a box. Totum checks the pointwise
   identities, and has no rule for integrating arbitrary fields with derivative premises.
+- That the other solutions of the static field equation, the response that a Love number
+  measures, grow as a logarithm at the horizon. That is taken from Binnington and Poisson, as
+  are the magnetic Love numbers. The tide is checked for degrees 2 to 6, not every degree.
 """
 
 _gravity = use("einstein_equations")
@@ -1093,3 +1104,122 @@ def a_plus_wave_stretches_and_squeezes_a_ring():
         for i in axes
     )
     return spatial_metric and tidal_equation and at_rest and show(strain[0] == -strain[1])
+
+
+# How much a black hole that does not spin stretches in a static tidal field: not at all.
+_BINNINGTON_POISSON = (
+    "Binnington and Poisson, Relativistic theory of tidal Love numbers, Phys. Rev. D 80, 084018"
+    " (2009), doi:10.1103/PhysRevD.80.084018, arXiv:0906.1366, Sec. I, eqs. 1.6 to 1.8; Damour"
+    " and Nagar, Relativistic tidal properties of neutron stars, Phys. Rev. D 80, 084035 (2009),"
+    " doi:10.1103/PhysRevD.80.084035, arXiv:0906.0096, eq. 35"
+)
+
+
+def _whole_degree(degree):
+    """Refuse a multipole degree that is not a whole number from 2 up."""
+    if not isinstance(degree, int) or isinstance(degree, bool) or degree < 2:
+        raise ChemError("the degree l of a tidal field must be a whole number from 2 up")
+
+
+def hole_tide(degree, r, mass):
+    """The applied tide of degree l around a still hole of mass M, at areal radius r.
+
+    This is r^l f F(2 - l, -l; -2l; 2M/r), with f = 1 - 2M/r, in units with G = c = 1. It is
+    Binnington and Poisson's A_1 (eq. 1.7a) times the r^l of the tidal potential (eq. 1.8). The
+    hypergeometric series ends after l - 1 terms, so the tide is a polynomial of degree l in r
+    and M. It is finite at the horizon r = 2M, where it is zero, and it has no term that falls
+    off as r^-(l+1), the part that a Love number measures.
+    """
+    _whole_degree(degree)
+    total = 0
+    coefficient = exact(1)
+    for n in range(degree - 1):
+        total = total + coefficient * (2 * mass) ** n * r ** (degree - 1 - n) * (r - 2 * mass)
+        coefficient = coefficient * (2 - degree + n) * (n - degree) / ((n - 2 * degree) * (n + 1))
+    return total
+
+
+def static_tide_residual(tide, r, mass, degree):
+    """What is left of the static, even-parity field equation outside a still mass.
+
+    Damour and Nagar's eq. 35 in x = r/M - 1, (x^2 - 1) H'' + 2 x H' - (l (l + 1) + 4 / (x^2 -
+    1)) H = 0, multiplied by r^2 (r - 2M)^2 / M^2 so that no denominator is left:
+    r^2 (r - 2M)^2 H'' + 2 r (r - M)(r - 2M) H' - (l (l + 1) r (r - 2M) + 4 M^2) H, with
+    derivatives in r. A tide solves the equation where this is zero.
+    """
+    _whole_degree(degree)
+    return (
+        r**2 * (r - 2 * mass) ** 2 * partial(partial(tide, r), r)
+        + 2 * r * (r - mass) * (r - 2 * mass) * partial(tide, r)
+        - (degree * (degree + 1) * r * (r - 2 * mass) + 4 * mass**2) * tide
+    )
+
+
+def hole_tide_slope(compactness):
+    """y = r H'/H of the degree-2 hole tide H = r (r - 2M), at compactness C = M/r.
+
+    It is 2 (1 - C) / (1 - 2C), for 0 < C < 1/2, outside the horizon."""
+    if not 0 < compactness < exact("1/2"):
+        raise ChemError("the compactness must be above zero and below a half, outside the horizon")
+    return 2 * (1 - compactness) / (1 - 2 * compactness)
+
+
+def _a_still_hole(love, spin, degree):
+    """The hole does not spin, and the degree is a whole number from 2.
+
+    Binnington and Poisson treat a hole that does not spin. A spinning hole is outside this
+    source, so the law is refused for it."""
+    return spin == 0 and isinstance(degree, int) and not isinstance(degree, bool) and degree >= 2
+
+
+@law(when=_a_still_hole, source=_BINNINGTON_POISSON)
+def vanishing_love_numbers(love, spin, degree):
+    """A black hole that does not spin has tidal Love numbers of zero.
+
+    That holds for the electric and the magnetic Love numbers at every degree l from 2. Around
+    a body, the static tide is the sum of the applied part r^l A_1 and the response
+    k (R/r)^(l+1) B_1. Each B_n grows as a logarithm at r = 2M, so a horizon that stays smooth
+    leaves no room for a response, and k = 0 (Binnington and Poisson, Sec. I)."""
+    return love == 0
+
+
+@theorem
+def the_tide_of_a_still_hole_solves_the_field_equation_outside_it():
+    """For l = 2 to 6, Binnington and Poisson's applied tide solves Damour and Nagar's equation.
+
+    The tide is a polynomial in r and M for each of these degrees, so it has no term in
+    r^-(l+1). That holds for every r and M, with no sample points. For l = 2 it is
+    r (r - 2M), and for l = 3 it is r (r - 2M)(r - M). Both are zero at the horizon."""
+    r, mass = unknown("r"), unknown("M")
+    return (
+        all(
+            show(static_tide_residual(hole_tide(degree, r, mass), r, mass, degree) == 0)
+            for degree in range(2, 7)
+        )
+        and show(hole_tide(2, r, mass) == r * (r - 2 * mass))
+        and show(hole_tide(3, r, mass) == r * (r - 2 * mass) * (r - mass))
+    )
+
+
+@theorem
+def hinderers_love_number_vanishes_for_the_tide_of_a_hole():
+    """Hinderer's k_2, fed the slope of the hole's tide, is zero.
+
+    `neutron_stars.love_number` matches a star's inner field to the two outer solutions, and
+    gives k_2 from y = R H'(R)/H(R) at its surface. With the slope y = 2 (1 - C) / (1 - 2C) of
+    the tide r (r - 2M) it gives zero at C = 1/10, 1/5, 1/3 and 9/20, and the law accepts that.
+    A star's slope gives a Love number above zero, as the GW170817 theorem there finds. The law
+    holds at any degree for a hole that does not spin, and is refused for a spin of a half
+    and for a degree of 1."""
+    stars = use("neutron_stars")
+    law = vanishing_love_numbers
+    loves = [
+        stars.love_number(c, hole_tide_slope(c))
+        for c in (exact("1/10"), exact("1/5"), exact("1/3"), exact("9/20"))
+    ]
+    return (
+        all(law(love, 0, 2) for love in loves)
+        and law.applies(0, 0, 5)
+        and not law.applies(0, exact("1/2"), 2)
+        and not law.applies(0, 0, 1)
+    )
