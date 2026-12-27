@@ -215,8 +215,8 @@ _EXTREME_TIMED = (
 )
 
 _EXTREME_PLAIN = (
-    "a least or greatest over a window is of a motion whose rates hold no number of another motion "
-    "and no field, so far"
+    "a least or greatest over a window is of a motion whose rates, start and end hold no number of "
+    "another motion and no field, so far"
 )
 
 _EXTREME_NAME = (

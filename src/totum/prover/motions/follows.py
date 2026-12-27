@@ -469,7 +469,7 @@ def follow(
     the clock is the time, while the motion goes on, and `greatest=` the greatest (ADR 148):
     `low.bound("m")(u, t)` is the greatest number that f is not below there. It need not be
     reached, so it has no rate as its arguments move, and it is only in what `show` claims.
-    `over(...)` and `inside(...)` in `using` of `show` give it a value and its facts.
+    `over_window(...)` and `in_window(...)` in `using` of `show` give it a value and its facts.
     """
     # The second checker reads the length of a name first, and asks the rest of it of the
     # definition: `_ask_definition` does that below, in its words.

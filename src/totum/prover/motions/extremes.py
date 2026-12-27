@@ -120,10 +120,16 @@ def _ask_about(d: Follow, shown: Shown, word: str, window: bool) -> None:
         raise ChemError(f"what `{word}` cites takes something for true at every moment")
     if shown.everywhere or shown.limits or shown.at_once:
         raise ChemError(f"what `{word}` cites takes something for true at every moment")
-    if shown.events or shown.so_when:
+    if window and (shown.events or shown.so_when):
         raise ChemError(
             "`over_window` cites a lasts about the motion, with no events, no `when`, and no "
             "derivatives in its start"
+        )
+    if not window and shown.events:
+        # In the second checker's words (`extremes._INSIDE_NO_EVENTS`), with the word of a program.
+        raise ChemError(
+            "`in_window` cites a lasts_for of a motion without events, as the motion of a "
+            "definition has none"
         )
     args = {one.number for one in d.arguments}
     if not shown.fixed <= args:

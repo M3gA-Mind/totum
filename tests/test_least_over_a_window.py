@@ -28,6 +28,8 @@ from totum.certificates.bounded_partials import _same_follow
 from totum.certificates.core import Refused
 from totum.certificates.formulas import _ask_held_still, _change
 from totum.certificates.polynomials import _atom, _number
+from totum.certificates.shapes import _Keys
+from totum.certificates.work import recording
 from totum.checking.checker import Result, check
 from totum.errors import ChemError
 from totum.prover.witness.book import Book
@@ -405,8 +407,10 @@ def test_a_claim_shown_of_the_number_is_used_at_other_numbers() -> None:
     )
 
 
-def test_a_strict_claim_over_the_window_gives_no_strict_bound() -> None:
-    """B7: the least of numbers above c may be c, so `over` gives `>=` whatever the claim is."""
+def test_the_prover_gets_no_strict_bound_from_a_strict_claim() -> None:
+    """B7 in the prover: `over_window` gives `>=` whatever the claim is, so a strict bound is not
+    shown, here where it happens to be true (m = a e^-t). The second checker's side is
+    `test_a_strict_claim_over_a_window_that_runs_off_gives_no_strict_fact`."""
     program = """
     x, s, x1, t1, a, t = (unknown(n) for n in ("x", "s", "x1", "t1", "a", "t"))
     fall = follow("fall", [(x, -x), (s, 1)], of=[x1, t1], start=[(x, x1), (s, 0)], clock=s,
@@ -814,11 +818,15 @@ def test_a_least_whose_arguments_move_has_no_rate() -> None:
 
 
 def test_a_definition_without_least_spends_nothing_more(monkeypatch: pytest.MonkeyPatch) -> None:
-    """ADR 129: a file with no least or greatest never enters the new checks, so its work is as
-    before (the end-to-end compare holds the counts of 167 programs to the base)."""
+    """ADR 129: a file with no least or greatest never enters the new checks, and its work is
+    what it was before them: 285,444 units for the ball of ADR 119, as the checker of 341aef0e2
+    counts them too (the end-to-end compare holds the counts of 167 programs to the base)."""
     from test_numbers_a_motion_defines import BALL as FLIGHT
 
     data = written(FLIGHT)
+    with recording() as spent:
+        assert not certificates.check(data).problems
+    assert sum(one.units for one in spent) == 285_444
 
     def never(*_: object) -> None:
         raise AssertionError("entered")
@@ -981,7 +989,11 @@ def test_a_claim_that_is_not_there_is_refused(word: str) -> None:
     assert forged(written(BALL), "its_lowest_point", change) == "it says no such thing"
 
 
-def test_a_cited_lasts_for_with_another_clock_is_refused() -> None:
+def test_names_that_swap_the_clock_with_another_unknown_are_refused() -> None:
+    """The clock and the other unknowns are matched by their rates as written, before the clock
+    of the lasts_for is compared: a clock has the rate 1 and is in no other rate, so the compare of
+    the clock itself (and of its start at 0) is a guard behind `_cited`, as in `ends`."""
+
     def change(st: Data, data: Data) -> None:
         [inside] = steps(st, "inside")
         inside[5] = names_in(data, "where_it_is_at_the_end", ["z", "c", "w", "u2", "t2"])
@@ -1069,4 +1081,302 @@ def test_the_other_side_has_a_value_before_the_step() -> None:
 
     assert forged(written(ROOTED), "its_least_is_not_far_below", change) == (
         "it uses what may have no value"
+    )
+
+
+# --- What the code review found (W5-Q1-code-review.md). ---
+
+
+TICKS = """
+x, k, z, c, h2, h = (unknown(n) for n in ("x", "k", "z", "c", "h2", "h"))
+d = follow(
+    "d", [(x, 1), (k, 0), (z, 0), (c, 1)], of=[h2],
+    start=[(x, 0), (k, 0), (z, 0), (c, 0)], clock=c, at_time=h2, least={"m": z},
+)
+tick = event(
+    [(x, 0), (k, k + 1), (z, z - 1)], first=x - 1 >= 0,
+    example=[x == 1, k == 0, z == 0, c == 1, h2 == 3],
+)
+
+
+@theorem
+def it_stays():
+    return lasts(d.motion, always=[], never_falls=[z >= 0, -z >= 0])
+
+
+@theorem
+def it_ticks():
+    \"\"\"With the event, z falls by one at x = 1: of the motion with jumps, which the definition's
+    is not.\"\"\"
+    with given(h2 - 3 >= 0):
+        return lasts_for(
+            h2, d.motion, clock=c,
+            box=[(x, 0, 1), (k, 0, h2), (z, -h2, 0)],
+            at_end=[1 - h2 - z >= 0],
+            never_falls=[x >= 0, k >= 0, x + k - c >= 0, c - x - k >= 0, c >= 0]
+            + [z + k >= 0, -z - k >= 0],
+            events=[tick],
+        )
+
+
+@theorem
+def false_claim():
+    \"\"\"False: z stays 0 on the definition's motion, so d.m(h) is 0.\"\"\"
+    with given(h - 3 >= 0):
+        return show(
+            d.bound("m")(h) + 2 <= 0,
+            using=[
+                over_window(d, "m", at=[h], by=it_stays),
+                in_window(d, "m", at=[h], by=it_ticks),
+            ],
+        )
+"""
+
+
+LIFTED = """
+x, k, z, c, h2, h = (unknown(n) for n in ("x", "k", "z", "c", "h2", "h"))
+d = follow(
+    "d", [(x, 1), (k, 0), (z, -1), (c, 1)], of=[h2],
+    start=[(x, 0), (k, 0), (z, 0), (c, 0)], clock=c, at_time=h2, least={"m": z},
+)
+tick = event(
+    [(x, 0), (k, k + 1), (z, z + 1)], first=x - 1 >= 0,
+    example=[x == 1, k == 0, z == -1, c == 1, h2 == 3],
+)
+
+
+@theorem
+def it_is_lifted():
+    return lasts(
+        d.motion, throughout=[h2 - c >= 0], always=[], never_falls=[z + x >= 0, -z - x >= 0],
+        events=[tick], so=[x <= 1, z + 1 >= 0],
+    )
+
+
+@theorem
+def false_claim():
+    \"\"\"False: with no event z falls at the rate 1, so d.m(h) is -h.\"\"\"
+    with given(h - 3 >= 0):
+        return show(d.bound("m")(h) + 1 >= 0, using=[over_window(d, "m", at=[h], by=it_is_lifted)])
+"""
+
+
+def written_with_events(program: str, monkeypatch: pytest.MonkeyPatch) -> Data:
+    """A file that the prover refuses, written with its refusal of events taken away: so that the
+    second checker is shown to refuse it on its own."""
+    import dataclasses
+
+    from totum.prover.motions import extremes as prover
+
+    asked = prover._ask_about
+
+    def lax(d: Any, shown: Any, word: str, window: bool) -> None:
+        asked(d, dataclasses.replace(shown, events=()), word, window)
+
+    monkeypatch.setattr(prover, "_ask_about", lax)
+    return written_now(program)
+
+
+def test_inside_refuses_a_lasts_for_with_an_event(monkeypatch: pytest.MonkeyPatch) -> None:
+    """B1 of the code review: the end of a lasts_for with an event is of the motion after its
+    jumps, and the definition's motion has none."""
+    data = written_with_events(TICKS, monkeypatch)
+    problems = certificates.check(data).problems
+    assert problems == [
+        "false_claim: `inside` cites a lasts_for of a motion without events, as the motion of a "
+        "definition has none"
+    ]
+
+
+def test_over_refuses_a_lasts_with_an_event(monkeypatch: pytest.MonkeyPatch) -> None:
+    data = written_with_events(LIFTED, monkeypatch)
+    # The lasts holds the argument fixed, as `over` asks of what it cites.
+    lifted = statement(data, "it_is_lifted")
+    lifted["fixed"] = [n for n, one in enumerate(lifted["atoms"]) if one.get("name") == "h2"]
+    assert certificates.check(data).problems == [
+        "false_claim: `over` cites a lasts about the motion, with no events, no `when`, and no "
+        "derivatives in its start"
+    ]
+
+
+def test_the_prover_refuses_events_in_the_words_of_each_step() -> None:
+    assert problem(TICKS) == (
+        "`in_window` cites a lasts_for of a motion without events, as the motion of a definition "
+        "has none"
+    )
+    assert problem(LIFTED) == (
+        "`over_window` cites a lasts about the motion, with no events, no `when`, and no "
+        "derivatives in its start"
+    )
+
+
+STRICT = """
+w, s, w1, h1, a, h = (unknown(n) for n in ("w", "s", "w1", "h1", "a", "h"))
+grow = follow(
+    "grow", [(w, w**2), (s, 1)], of=[w1, h1], start=[(w, w1), (s, 0)], clock=s, at_time=h1,
+    least={"low": exp(-w)},
+)
+
+
+@theorem
+def it_stays_above_zero():
+    return lasts(grow.motion, always=[exp(-w) > 0])
+
+
+@theorem
+def its_least_is_not_below_zero():
+    with given(h >= 0):
+        return show(
+            grow.bound("low")(a, h) >= 0,
+            using=[over_window(grow, "low", at=[a, h], by=it_stays_above_zero)],
+        )
+"""
+
+
+def test_a_strict_claim_over_a_window_that_runs_off_gives_no_strict_fact() -> None:
+    """B7, through the second checker, at a claim that is false: w runs off at 1/a, and e^-w goes
+    to 0 there, so grow.low(1, 2) is 0. A file that says it is above 0 is refused."""
+
+    def change(st: Data, _: Data) -> None:
+        st["always"][0][0] = ">"
+        for step in st["proofs"][0][-3:]:
+            if step[0] == "sum":
+                step[1] = ">"
+
+    assert forged(written(STRICT), "its_least_is_not_below_zero", change) == (
+        "the parts may add up to zero, or to more than that"
+    )
+
+
+TWO = (
+    BALL.replace('least={"m": z},', 'least={"m": z},\n    greatest={"top": z},').replace(
+        'm = low.bound("m")(u, t)', 'top = low.bound("top")(u, t)\nm = low.bound("m")(u, t)'
+    )
+    + """
+
+@theorem
+def it_stays_below_its_top():
+    return lasts(low.motion, always=[], never_falls=kept, so=[u2**2 / 2 - z >= 0])
+
+
+@theorem
+def its_top_is_not_below_its_bottom():
+    \"\"\"The greatest is written first, so that its atom comes before the least's.\"\"\"
+    with given(u >= 0, t - 2 * u >= 0, t > 0):
+        return show(
+            top - m >= 0,
+            using=[whole, over_window(low, "top", at=[u, t], by=it_stays_below_its_top)],
+        )
+"""
+)
+
+
+def test_each_step_finds_its_own_least_or_greatest() -> None:
+    """`over` of the least gives its facts to the least's atom, not to the greatest's, which the
+    file lists first (the code review's M11)."""
+    data = written(TWO)
+    st = statement(data, "its_top_is_not_below_its_bottom")
+    places = [one["follow"][4] for one in st["atoms"] if len(one.get("follow", [])) == 5]
+    assert places == [1, 0]
+    assert (
+        said(data)["its_top_is_not_below_its_bottom"][-1] == "so: low.top(u, t) - low.m(u, t) >= 0"
+    )
+
+
+def test_a_formula_of_a_least_is_not_one_of_a_greatest() -> None:
+    """The code review's M15: `Placed` compares an atom that holds such a number by `_Keys`, so e
+    to a least there stands only for e to the same least here, not for e to a greatest of the
+    same definition, name and arguments. A bare atom is keyed by `_same_number` too."""
+    key = ("definition",)
+    atoms = [
+        Atom("unknown", "u"),
+        Atom(
+            "follow",
+            "low.m",
+            members=(_atom(0),),
+            follow=Follow(0, None, key=key, extreme=0, extreme_key=("m", True)),
+        ),
+        Atom(
+            "follow",
+            "low.m",
+            members=(_atom(0),),
+            follow=Follow(0, None, key=key, extreme=1, extreme_key=("m", False)),
+        ),
+        Atom("exp", of=_atom(1)),
+        Atom("exp", of=_atom(2)),
+    ]
+    keys = _Keys(atoms)
+    assert keys.formula(_atom(3)) != keys.formula(_atom(4))
+    assert keys.formula(_atom(3)) == _Keys(atoms).formula(_atom(3))
+
+
+STILL = """
+z, s, z1, t1, a, t = (unknown(n) for n in ("z", "s", "z1", "t1", "a", "t"))
+still = follow(
+    "still", [(z, 0), (s, 1)], of=[z1, t1], start=[(z, z1), (s, 0)], clock=s, at_time=t1,
+    least={"m": z},
+)
+
+
+@theorem
+def it_stays():
+    return lasts(
+        still.motion, always=[], never_falls=[z - z1 >= 0, z1 - z >= 0], so=[z - z1 - 1 != 0]
+    )
+
+
+@theorem
+def its_least():
+    with given(t >= 0):
+        return show(
+            still.bound("m")(a, t) - a >= 0,
+            using=[over_window(still, "m", at=[a, t], by=it_stays)],
+        )
+"""
+
+
+def test_over_refuses_a_claim_with_no_side() -> None:
+    """z - z1 - 1 != 0 holds at every moment of a motion that stays at z1, and says nothing of
+    which side z is on: with it, `over` would give m >= a + 1, where m is a."""
+
+    def change(st: Data, _: Data) -> None:
+        steps(st, "over")[0][8] = 2
+
+    assert forged(written(STILL), "its_least", change) == "`over` takes a claim with >=, > or =="
+
+
+ROOT = """
+x, s, x1, t1, a, t = (unknown(n) for n in ("x", "s", "x1", "t1", "a", "t"))
+rooted = follow(
+    "rooted", [(x, 0), (s, 1)], of=[x1, t1], start=lambda: [(x, sqrt(x1)), (s, 0)], clock=s,
+    at_time=t1, least={"m": x}, where=[x1 > 0],
+)
+
+
+@theorem
+def it_stays_at_its_root():
+    with given(x1 > 0):
+        return lasts(rooted.motion, always=[], never_falls=[x - sqrt(x1) >= 0])
+
+
+@theorem
+def its_least_is_its_root():
+    with given(a > 0, t >= 0):
+        return show(
+            rooted.bound("m")(a, t) - sqrt(a) >= 0,
+            using=[over_window(rooted, "m", at=[a, t], by=it_stays_at_its_root)],
+        )
+"""
+
+
+def test_over_asks_that_the_start_has_a_value() -> None:
+    """`values` of `over`, as of `ends` (ADR 126): the start sqrt(x1) needs x1 > 0 at A."""
+
+    def change(st: Data, _: Data) -> None:
+        [over] = steps(st, "over")
+        over[10] = [over[9]]
+
+    assert forged(written(ROOT), "its_least_is_its_root", change) == (
+        "the start or the time may have no value at these arguments: show that each root and log "
+        "there is of what is above zero, and each one over something of what is not zero"
     )

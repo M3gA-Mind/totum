@@ -34,6 +34,11 @@ if TYPE_CHECKING:
     from .steps import Run
 
 
+_INSIDE_NO_EVENTS = (
+    "`inside` cites a lasts_for of a motion without events, as the motion of a definition has none"
+)
+
+
 def _rates_needed(atoms: Sequence[Atom], d: Definition) -> list[int]:
     """Each root, log and one over something of the rates of the motion itself, at any depth,
     inner ones first: what `rates` of `over` speaks of, as `values` of `ends` speaks of those of
@@ -232,9 +237,11 @@ def _inside(run: Run, step: Sequence[Json]) -> None:
     already (`over`). This gives the fact on its other side: `sigma (c(A) - m) >= 0`, or `> 0` when
     the claim is strict, with sigma 1 for a least and -1 for a greatest.
 
-    `cited` is a shown `lasts_for` about the motion as written (`_cited`), whose clock is the
-    definition's: the motion goes on at least until its clock is its time h, and then each claim
-    of its `at_end` holds. `which` names one, Q, of the kind `>=`, `>` or `==`, and c = f + sigma Q
+    `cited` is a shown `lasts_for` about the motion as written (`_cited`), with no event, whose
+    clock is the definition's: the motion goes on at least until its clock is its time h, and then
+    each claim of its `at_end` holds. A `lasts_for` with an event (ADR 144) follows the motion with
+    its jumps, and its `at_end` is of the state after them, which the definition's motion never
+    reaches. `which` names one, Q, of the kind `>=`, `>` or `==`, and c = f + sigma Q
     must be made of the arguments alone. Shown here, at A: what it is given (`given`), each claim
     of its start but the clock at s(A) (`start`), and `late`, that h is not past the time.
 
@@ -261,6 +268,9 @@ def _inside(run: Run, step: Sequence[Json]) -> None:
         other.rule == "lasts_for" and other.stretch is not None,
         "`inside` cites a lasts_for, that the motion goes on for a time",
     )
+    # A lasts_for with an event (ADR 144) follows the motion with its jumps, and what it says at its
+    # end is of the state after them; the definition's motion has none (the code review's B1).
+    _ask(not other.events and other.must is None, _INSIDE_NO_EVENTS)
     assert other.stretch is not None
     clock, time = other.stretch
     _ask(clock == which_map.get(d.clock), "the clock of what `inside` cites is the clock")
