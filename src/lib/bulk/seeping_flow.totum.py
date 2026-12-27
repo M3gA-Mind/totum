@@ -807,3 +807,130 @@ def the_dipole_alone_is_only_the_flow_far_away():
         and not law.applies(u, p, eta, 5 * cell, exact(0), cell)
         and not law.applies(u, quantity("1 pN"), eta, 10 * cell, exact(0), cell)
     )
+
+
+# A thin fluid pushing a thick one between two plates: its front breaks into fingers.
+_FINGERS = (
+    "Saffman and Taylor, The penetration of a fluid into a porous medium or Hele-Shaw cell"
+    " containing a more viscous liquid, Proc. R. Soc. A 245, 312 (1958),"
+    " doi:10.1098/rspa.1958.0085, with the surface tension of Chuoke, van Meurs and van der Poel,"
+    " Trans. AIME 216, 188 (1959), as written in Pouplard and Tsai, arXiv:2205.08008 (2022),"
+    " eqs. 2 and 3, with no taper and Newtonian fluids"
+)
+
+
+def finger_growth(speed, pushing, pushed, gap, tension, wavenumber):
+    """How fast a ripple of the front grows: k / (mu1 + mu2) ((mu2 - mu1) U - b^2 g k^2 / 12).
+
+    The fluid of viscosity `pushing` (mu1) drives the one of viscosity `pushed` (mu2) at the
+    speed U between plates a `gap` b apart, and `tension` g is that of the surface between them.
+    A ripple of `wavenumber` k grows as e^(s t), and below zero s means it dies away.
+    """
+    _need(speed, "m/s", "the speed")
+    _need(pushing, "Pa s", "the viscosity of the pushing fluid")
+    _need(pushed, "Pa s", "the viscosity of the pushed fluid")
+    _need(gap, "m", "the gap")
+    _need(tension, "N/m", "the surface tension")
+    _need(wavenumber, "m^-1", "the wavenumber")
+    drive = (pushed - pushing) * speed
+    held = gap**2 / 12 * tension * wavenumber**2
+    return wavenumber / (pushing + pushed) * (drive - held)
+
+
+def _a_front_between_plates(growth, speed, pushing, pushed, gap, tension, wavenumber):
+    """The speed, both viscosities, the gap, the surface tension and the wavenumber are above
+    zero, and the growth is a rate in 1/s."""
+    if not _fits(
+        (speed, "m/s"),
+        (pushing, "Pa s"),
+        (pushed, "Pa s"),
+        (gap, "m"),
+        (tension, "N/m"),
+        (wavenumber, "m^-1"),
+    ):
+        return False
+    return isinstance(growth, _QUANTITY) and growth.dimension == quantity("1 s^-1").dimension
+
+
+@law(when=_a_front_between_plates, source=_FINGERS)
+def saffman_taylor(growth, speed, pushing, pushed, gap, tension, wavenumber):
+    """A ripple of a front grows at s = k / (mu1 + mu2) ((mu2 - mu1) U - b^2 g k^2 / 12).
+
+    The speed, both viscosities, the gap, the surface tension and the wavenumber are above
+    zero, and the growth is a rate in 1/s. Darcy's law with the permeability b^2 / 12 of two
+    plates gives each fluid its pressure; a front pushed at U carries ripples whose pressure
+    pushes them out when the thinner fluid leads, and the surface tension pulls them flat. So
+    the front breaks only when mu1 < mu2, and then only into ripples longer than
+    2 pi / k_c, with k_c^2 = 12 (mu2 - mu1) U / (b^2 g). The fastest have k_c / sqrt 3. It is
+    linear in the ripple, for a flat front, with no gravity, and leaves out the film the
+    pushed fluid leaves on the plates.
+    """
+    return agrees(growth, finger_growth(speed, pushing, pushed, gap, tension, wavenumber))
+
+
+# Water pushing an oil a hundred times thicker between plates 1 mm apart, at 0.1 mm/s: round
+# numbers for a cell in a laboratory, not a measured one.
+_WATER = quantity("1 mPa s")
+_OIL = quantity("100 mPa s")
+_PLATES = quantity("1 mm")
+_SKIN = quantity("33 mN/m")
+_PUSH = quantity("0.1 mm/s")
+
+
+def _ripple(k, pushing=_WATER, pushed=_OIL):
+    return finger_growth(_PUSH, pushing, pushed, _PLATES, _SKIN, quantity(f"{k} m^-1"))
+
+
+@theorem
+def water_breaks_into_oil_in_ripples_longer_than_ten_centimetres():
+    """Here k_c^2 = 12 * 0.099 Pa s * 0.1 mm/s / (1 mm^2 * 33 mN/m) = 3600 per square metre.
+
+    So ripples with k = 60 per metre, 10.5 cm long, neither grow nor die, longer ones grow and
+    shorter ones die. The law holds at each.
+    """
+    rate = quantity("1 s^-1")
+    k_c = quantity("60 m^-1")
+    return (
+        k_c**2 == 12 * (_OIL - _WATER) * _PUSH / (_PLATES**2 * _SKIN)
+        and _ripple(60) == 0 * rate
+        and _ripple(30) > 0 * rate
+        and _ripple(120) < 0 * rate
+        and all(
+            saffman_taylor(_ripple(k), _PUSH, _WATER, _OIL, _PLATES, _SKIN, quantity(f"{k} m^-1"))
+            for k in (30, 60, 120)
+        )
+    )
+
+
+@theorem
+def the_fastest_ripple_is_the_cutoff_over_root_three():
+    """k_c / sqrt 3 = 34.64 per metre: ripples of 34 and 35 outgrow those of 33 and 36.
+
+    The fastest grows about e-fold in 7.4 minutes.
+    """
+    fast, slow = (_ripple(34), _ripple(35)), (_ripple(33), _ripple(36))
+    minutes = 1 / (_ripple(35) * quantity("1 min"))
+    return (
+        min(fast) > max(slow)
+        and exact("34") ** 2 < exact(3600) / 3 < exact("35") ** 2
+        and exact("7.3") < minutes < exact("7.5")
+    )
+
+
+@theorem
+def oil_pushing_water_keeps_a_flat_front():
+    """With the thicker fluid behind, every ripple dies, so the front stays flat."""
+    rate = quantity("1 s^-1")
+    return all(_ripple(k, _OIL, _WATER) < 0 * rate for k in (1, 10, 34, 60, 1000))
+
+
+@theorem
+def senseless_fronts_are_outside_saffman_and_taylor():
+    """A front with no gap, no tension, or a growth that is not a rate is refused."""
+    k, rate = quantity("30 m^-1"), quantity("1 s^-1")
+    return (
+        not saffman_taylor.applies(rate, _PUSH, _WATER, _OIL, 0 * _PLATES, _SKIN, k)
+        and not saffman_taylor.applies(rate, _PUSH, _WATER, _OIL, _PLATES, 0 * _SKIN, k)
+        and not saffman_taylor.applies(_PUSH, _PUSH, _WATER, _OIL, _PLATES, _SKIN, k)
+        and not saffman_taylor.applies(rate, _PUSH, _WATER, _OIL, _PLATES, _SKIN, True)
+    )
