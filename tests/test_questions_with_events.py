@@ -362,3 +362,59 @@ def test_a_question_that_needs_for_ever_is_not_answered_by_a_finite_time() -> No
         "the other side needs a motion that goes on for ever: show how long it goes on with a "
         "time of its own, given above zero"
     )
+
+
+# --- What lasts_for takes of its events (review of PR 989). ---
+
+LASTING = """
+x, k, c, h = unknown("x"), unknown("k"), unknown("c"), unknown("h")
+tick = event([(x, 0), (k, k + 1)], first=x - 1 >= 0, example=[x == 1, k == 0, c == 1, h == 2])
+
+
+@theorem
+def it_goes_on_for_ever():
+    with given(h > 0):
+        return lasts_for(
+            h,
+            [(x, 1), (k, 0), (c, 1)],
+            clock=c,
+            box=[(x, 0, 1), (k, 0, h)],
+            at_end=[c >= h],
+            never_falls=[x >= 0, k >= 0, x + k - c >= 0, c - x - k >= 0, c >= 0],
+            events=EVENTS,
+        )
+"""
+
+
+def test_a_lasts_for_takes_its_events_from_what_gives_them_once() -> None:
+    """Its events are gone through to see that none steps the clock, and again as lasts takes
+    them: a one-shot iterator gives each pass the same events, as a list does."""
+    listed = said(written(LASTING.replace("EVENTS", "[tick]")))["it_goes_on_for_ever"]
+    once = said(written(LASTING.replace("EVENTS", "iter([tick])")))["it_goes_on_for_ever"]
+    assert once == listed
+
+
+ONLY_IF = """
+n, c, h = unknown("n"), unknown("c"), unknown("h")
+bump = event([(n, n + 1)], when=[n <= 0])
+
+
+@theorem
+def it_goes_on():
+    with given(h > 0):
+        return lasts_for(
+            h,
+            [(n, 0), (c, 1)],
+            clock=c,
+            box=[(n, 0, 1)],
+            at_end=[c >= h],
+            never_falls=[n >= 0, 1 - n >= 0, c >= 0],
+            events=[bump],
+        )
+"""
+
+
+def test_a_lasts_for_takes_only_an_event_that_has_to_happen() -> None:
+    """One that may happen keeps 0 <= n <= 1 by its `when`, but counts nothing that bounds how
+    many come: the prover refuses it in the second checker's words."""
+    assert problem(ONLY_IF) == "a lasts_for has at most one event, and one that has to happen"

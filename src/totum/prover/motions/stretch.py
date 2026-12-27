@@ -97,6 +97,8 @@ def lasts_for(
     come at most so many times before the clock is `until`, and do not pile up before then.
     """
     caller = sys._getframe(1).f_code
+    # Gone through here and again by `lasts`, so taken once (a one-shot iterator gives them once).
+    events = _listed(events, "events", "events")
     changing = _rates(rates)
     name = _new_number(clock, "clock")
     if name.number not in changing or not _is_one(changing[name.number]):
@@ -199,6 +201,10 @@ def lasts_for(
     assume([f"at the start: '{claim}'" for claim in start], caller)
     assume(_said_of_fixed(names), caller)
     if invariant.events:
+        # As `certificates/stretches._ask_a_counter` asks first (ADR 144): one event that may
+        # happen does not bound how many come.
+        if len(invariant.events) != 1 or invariant.events[0].level is None:
+            raise ChemError("a lasts_for has at most one event, and one that has to happen")
         _ask_a_counter(invariant.events[0], changing)
     shown = _about_motion(
         "lasts_for",
