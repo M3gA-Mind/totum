@@ -2057,3 +2057,12 @@ source(
     "of apsides to go round",
     url="https://eclipse.gsfc.nasa.gov/SEhelp/moonorbit.html",
 )
+
+source(
+    "casares-charles-1994",
+    "Casares and Charles, Optical studies of V404 Cyg, the X-ray transient GS 2023+338 - IV. The "
+    "rotation speed of the companion star, Mon. Not. R. Astron. Soc. 271, L5 (1994), table 2: the "
+    "period, the speed of the companion and the mass function",
+    year=1994,
+    doi="10.1093/mnras/271.1.L5",
+)
