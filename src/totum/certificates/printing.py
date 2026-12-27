@@ -587,9 +587,11 @@ def _bound_in_words(
         # Order 0 alone: the formulas themselves, and no derivative (review B3).
         said = listed if len(formulas) == 1 else f"each of {listed}"
     elif bound.least == 0:
-        whose = "its" if len(formulas) == 1 else "their"
-        each = "" if len(formulas) == 1 else "each of "
-        said = f"{each}{listed} and each of {whose} partial derivatives in {axis}"
+        if len(formulas) == 1:
+            said = f"{listed} and each of its partial derivatives in {axis}"
+        else:
+            # One "and": the formulas in a list, then their derivatives (review n2).
+            said = f"each of {', '.join(formulas)} and their partial derivatives in {axis}"
         said += f" through order {bound.most}"
     else:
         orders = (

@@ -1,0 +1,435 @@
+"""What a bound on partial derivatives gives a value to, and what it asks (ADR 147).
+
+`partial` reads a fact `B - P >= 0`. That P has a value says that each formula of its template
+has one at the members, and that each partial derivative through its order is a number there.
+It does not say that the formula `_change` writes for a derivative has a value: the slope of
+sqrt(x**4) is 2 x, a number at 0, but `_change` writes it 2 x**3 / sqrt(x**4), and one over the
+root has no value at 0. So `partial` gives a value to each formula's own atoms at the members and
+to its jets, and asks the rest of what the derivative is made of to have one, as ADR 94 asks it
+(review X1). These tests hold that, a template's slots in no other bound's members (X2), and the
+count of an example's partials spent before they are listed (M32).
+"""
+
+from collections.abc import Callable
+from fractions import Fraction
+from typing import Any
+
+import pytest
+from test_bounded_partials import (
+    SQUARE,
+    file_of,
+    jet_atom,
+    number,
+    numbers,
+    said,
+    term,
+    why,
+    written,
+)
+
+from totum import certificates
+from totum.certificates import bounded_partials, steps, work
+from totum.certificates.atoms import Atom, Bound, Follow, Jet
+from totum.certificates.bounded_partials import _partial
+from totum.certificates.core import Polynomial, Refused
+
+Data = dict[str, Any]
+
+NEEDS = (
+    "a partial derivative of a bound is made of what may have no value at its members: show "
+    "first that each one over a root or a log in it, and each derivative of a number that a "
+    "motion defines, has one"
+)
+
+
+def mono(atom: int, power: int = 1, value: Fraction | int = 1) -> Polynomial:
+    return {((atom, power),): Fraction(value)}
+
+
+def poly(*terms: tuple[Fraction | int, tuple[tuple[int, int], ...]]) -> Polynomial:
+    return {tuple(factors): Fraction(value) for value, factors in terms}
+
+
+# --- The review's x1, by hand: a stated bound that is true, used where a root is zero. ---
+
+
+def stated_sqrt_x4() -> Data:
+    """S1, stated: 1 - x**2 >= 0, so the slope of sqrt(x**4), which is 2 x, is at most 2."""
+    return {
+        "rule": "numbers",
+        "open": "the slope of sqrt(x**4) is small near 0",
+        "given": [[">=", [term(1), term(-1, (0, 2))]]],
+        "always": [[">=", [term(2), term(-1, (3, 1))]]],
+        "start": [],
+        "throughout": [],
+        "goal": [],
+        "witness": [[0, "-1"]],
+        "atoms": [
+            {"name": "x"},
+            {"name": "x_slot"},
+            {"root": [term(1, (1, 4))]},
+            {
+                "partials": {
+                    "slots": [1],
+                    "of": [0],
+                    "orders": [1, 1],
+                    "formulas": [[term(1, (2, 1))]],
+                    "at": [[term(1, (0, 1))]],
+                }
+            },
+        ],
+        "_name": "sq",
+    }
+
+
+X1_ATOMS = [
+    {"name": "a"},
+    {"name": "a_slot"},
+    {"root": [term(1, (1, 4))]},
+    {"inverse": [term(1, (2, 1))]},
+    {
+        "partials": {
+            "slots": [1],
+            "of": [0],
+            "orders": [1, 1],
+            "formulas": [[term(1, (2, 1))]],
+            "at": [[term(1, (0, 1))]],
+        }
+    },
+    {"root": [term(1, (0, 4))]},
+    {"inverse": [term(1, (5, 1))]},
+]
+USE = ["use", 0, 0, [[term(1, (0, 1))], None, None, [term(1, (4, 1))]], [1], []]
+
+
+def test_partial_asks_one_over_a_root_that_the_derivative_writes() -> None:
+    """The review's x1: at a = 0, `partial` would give 1 / sqrt(a**4) a value, and -1 >= 0
+    follows. It asks that value, and refuses."""
+    given = [["==", [term(1, (0, 1))]]]
+    proof = [
+        ["given", "==", given[0][1], True],
+        ["sum", ">=", [term(1), term(-1, (0, 2))], [["1", [], []], ["-1", [0, 0], []]]],
+        USE,
+        ["partial", 2, 0, [1]],
+        ["sum", ">=", [term(-1)], [["-1", [0, 0, 0, 0], [[term(1, (6, 1))]]]]],
+    ]
+    s2 = numbers("zero_is_one", X1_ATOMS, given, [">=", [term(-1)]], proof, witness=[[0, "0"]])
+    assert why(file_of(stated_sqrt_x4(), s2)).endswith(NEEDS)
+
+
+def test_partial_takes_one_over_a_root_where_it_is_shown_to_have_a_value() -> None:
+    """The positive twin: with sqrt(a**4) > 0, `exists` gives 1 / sqrt(a**4) its value, and
+    `partial` gives the slope 2 a**3 / sqrt(a**4) at least -2."""
+    given = [[">=", [term(1), term(-1, (0, 2))]], [">", [term(1, (5, 1))]]]
+    slope = [term(2), term(2, (0, 3), (6, 1))]
+    proof = [
+        ["given", ">=", given[0][1], True],
+        ["given", ">", given[1][1], True],
+        ["exists", 6, 1],
+        [*USE[:4], [0], []],
+        ["partial", 3, 0, [1]],
+    ]
+    s2 = numbers("slope_at_a", X1_ATOMS, given, [">=", slope], proof, witness=[[0, "1/2"]])
+    lines = certificates.check(file_of(stated_sqrt_x4(), s2))
+    assert not lines.problems, lines.problems
+
+
+# --- Other holes of the symbolic derivative, each at a partial step by itself. ---
+
+
+def run_with(atoms: list[Atom], bound: int, most: int = 2) -> steps.Run:
+    """A run in which the bound has a value and `most - P >= 0` is the fact 0."""
+    run = steps.Run(atoms, [])
+    run._let_exist({bound})
+    run.facts.append((">=", {(): Fraction(most), ((bound, 1),): Fraction(-1)}))
+    return run
+
+
+def bound_of(formula: Polynomial, member: Polynomial, most: int = 1) -> Atom:
+    return Atom("partials", members=(member,), bound=Bound((1,), (0,), 1, most, (formula,), False))
+
+
+X, S = mono(0), mono(1)
+
+
+def case_root_of_a_fourth_power() -> tuple[list[Atom], set[int]]:
+    """sqrt(s**4) at x: its slope writes 1 / sqrt(x**4)."""
+    atoms = [
+        Atom("unknown", "x"),
+        Atom("unknown", "s"),
+        Atom("root", of=mono(1, 4)),
+        Atom("inverse", of=mono(2)),
+        Atom("root", of=mono(0, 4)),
+        Atom("inverse", of=mono(4)),
+    ]
+    return [*atoms, bound_of(mono(2), X)], {5}
+
+
+def case_a_power_below_one() -> tuple[list[Atom], set[int]]:
+    """s * sqrt(s), x**(3/2), at x: its slope (3/2) sqrt(x) is a number at 0, but is written
+    with 1 / sqrt(x)."""
+    atoms = [
+        Atom("unknown", "x"),
+        Atom("unknown", "s"),
+        Atom("root", of=S),
+        Atom("inverse", of=mono(2)),
+        Atom("root", of=X),
+        Atom("inverse", of=mono(4)),
+    ]
+    return [*atoms, bound_of(poly((1, ((1, 1), (2, 1)))), X)], {5}
+
+
+def case_nested_roots() -> tuple[list[Atom], set[int]]:
+    """sqrt(sqrt(s**8)), x**2, at x: its slope writes one over each root."""
+    atoms = [
+        Atom("unknown", "x"),
+        Atom("unknown", "s"),
+        Atom("root", of=mono(1, 8)),
+        Atom("root", of=mono(2)),
+        Atom("inverse", of=mono(3)),
+        Atom("inverse", of=mono(2)),
+        Atom("root", of=mono(0, 8)),
+        Atom("root", of=mono(6)),
+        Atom("inverse", of=mono(7)),
+        Atom("inverse", of=mono(6)),
+    ]
+    return [*atoms, bound_of(mono(3), X)], {8, 9}
+
+
+def case_one_over_a_root() -> tuple[list[Atom], set[int]]:
+    """1 / (1 + sqrt(s**4)), 1 / (1 + x**2), at x: one over is its own atom and has a value; its
+    slope writes one over the root, which may have none."""
+
+    def one_plus(root: int) -> Polynomial:
+        return poly((1, ()), (1, ((root, 1),)))
+
+    atoms = [
+        Atom("unknown", "x"),
+        Atom("unknown", "s"),
+        Atom("root", of=mono(1, 4)),
+        Atom("inverse", of=mono(2)),
+        Atom("inverse", of=one_plus(2)),
+        Atom("root", of=mono(0, 4)),
+        Atom("inverse", of=mono(5)),
+        Atom("inverse", of=one_plus(5)),
+    ]
+    return [*atoms, bound_of(mono(4), X)], {6}
+
+
+def case_a_log() -> tuple[list[Atom], set[int]]:
+    """log(s) at x: its slope is 1 / x, asked though log(x) has a value."""
+    atoms = [
+        Atom("unknown", "x"),
+        Atom("unknown", "s"),
+        Atom("log", of=S),
+        Atom("inverse", of=S),
+        Atom("log", of=X),
+        Atom("inverse", of=X),
+    ]
+    return [*atoms, bound_of(mono(2), X)], {5}
+
+
+def case_erf() -> tuple[list[Atom], set[int]]:
+    """erf(s) at x: its slope is written with e to -x**2, which has a value only by `exp`."""
+    atoms = [
+        Atom("unknown", "x"),
+        Atom("unknown", "s"),
+        Atom("erf_integral", of=S),
+        Atom("exp", of=mono(1, 2, -1)),
+        Atom("erf_integral", of=X),
+        Atom("exp", of=mono(0, 2, -1)),
+    ]
+    return [*atoms, bound_of(mono(2), X)], {5}
+
+
+def case_a_defined_number() -> tuple[list[Atom], set[int]]:
+    """A number that a motion defines, at s, then at x: its slope is its derivative in its
+    argument, which has a value only as a step gives it one."""
+    key = ("a definition", ((0, 0, 1),))
+
+    def at(member: Polynomial, by: int | None = None) -> Atom:
+        follow = Follow(0, 0, by, "w" if by == 0 else "", key)
+        return Atom("follow", "top.y", members=(member,), follow=follow)
+
+    atoms = [Atom("unknown", "x"), Atom("unknown", "s"), at(S), at(S, 0), at(X), at(X, 0)]
+    return [*atoms, bound_of(mono(2), X)], {5}
+
+
+CASES: list[Callable[[], tuple[list[Atom], set[int]]]] = [
+    case_root_of_a_fourth_power,
+    case_a_power_below_one,
+    case_nested_roots,
+    case_one_over_a_root,
+    case_a_log,
+    case_erf,
+    case_a_defined_number,
+]
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda case: case.__name__[5:])
+def test_partial_asks_what_the_derivative_writes_and_the_formula_is_not(case: Any) -> None:
+    """Each is refused while what the slope writes beside the formula's own atoms has no value,
+    and taken once it has one: one at a time, so each of two is asked."""
+    atoms, asked = case()
+    bound = len(atoms) - 1
+    for given in range(len(asked)):
+        run = run_with(atoms, bound)
+        run.exist |= set(sorted(asked)[:given])
+        with pytest.raises(Refused, match=NEEDS):
+            _partial(run, ["partial", 0, 0, [1]])
+    run = run_with(atoms, bound)
+    run.exist |= asked
+    _partial(run, ["partial", 0, 0, [1]])
+    assert len(run.facts) == 3
+
+
+def test_partial_gives_the_formula_and_its_jets_their_value() -> None:
+    """What P having a value says: sin(F(x)) + log(x) has a value at x, so log(x) has one, and
+    so have F(x) and F'(x) of a field of order 4, and the partner of each wave. One over x is
+    asked, as the slope writes it."""
+    plain = (0,) * 7
+
+    def jet(index: int) -> Jet:
+        return Jet(((0, plain),), plain, 4, (index,), plain)
+
+    atoms = [
+        Atom("unknown", "x"),
+        Atom("unknown", "s"),
+        Atom("jet", "F", members=(S,), jet=jet(0)),
+        Atom("jet", "F", members=(S,), jet=jet(1)),
+        Atom("sin", of=mono(2)),
+        Atom("cos", of=mono(2)),
+        Atom("jet", "F", members=(X,), jet=jet(0)),
+        Atom("jet", "F", members=(X,), jet=jet(1)),
+        Atom("sin", of=mono(6)),
+        Atom("cos", of=mono(6)),
+        Atom("log", of=S),
+        Atom("inverse", of=S),
+        Atom("log", of=X),
+        Atom("inverse", of=X),
+    ]
+    atoms.append(bound_of(poly((1, ((4, 1),)), (1, ((10, 1),))), X))
+    run = run_with(atoms, len(atoms) - 1)
+    assert 12 not in run.exist
+    run.exist.add(13)
+    _partial(run, ["partial", 0, 0, [1]])
+    assert {6, 7, 8, 9, 12} <= run.exist
+
+
+# --- The review's m11: a slot of one bound is a member of another. ---
+
+
+def test_a_slot_is_in_no_members_of_another_bound() -> None:
+    """With the slot zs of one bound the member of another, the walk of the members' formulas
+    meets a slot: refused as a slot that is not fresh (review X2, M11)."""
+
+    def jet(at: int) -> Data:
+        return jet_atom([term(1, (at, 1))], 0)
+
+    def two(slots: list[int], formula: int) -> Data:
+        at = [[term(1, (0, 1))], [term(1, (1, 1))]]
+        formulas = [[term(1, (formula, 1))]]
+        return {
+            "partials": {
+                "slots": slots,
+                "of": [0],
+                "orders": [1, 1],
+                "formulas": formulas,
+                "at": at,
+            }
+        }
+
+    s1_atoms = [{"name": "y"}, {"name": "c"}, {"name": "ys"}, {"name": "cs"}, jet(3), jet(1)]
+    s1 = numbers(
+        "s1",
+        [*s1_atoms, two([2, 3], 4)],
+        [],
+        [">=", [term(1), term(-1, (6, 1))]],
+        [["sum", ">=", [term(1)], [["1", [], []]]], ["all_partials", 6, number(1)]],
+    )
+    order_zero = {
+        "partials": {
+            "slots": [1],
+            "of": [0],
+            "orders": [0, 0],
+            "formulas": [[term(1, (2, 1))]],
+            "at": [[term(1, (0, 1))]],
+        }
+    }
+    s2_atoms = [{"name": "y"}, {"name": "zs"}, jet(1), order_zero, jet(0)]
+    s2_atoms += [{"name": "ys2"}, {"name": "cs2"}, jet(6), two([5, 6], 7)]
+    g2 = [[term(1), term(-1, (4, 1))], [term(1), term(1, (4, 1))]]
+    into = [[term(1, (0, 1))], [term(1, (1, 1))], None, None, None, [term(1, (2, 1))]]
+    proof = [
+        ["given", ">=", g2[0], False],
+        ["given", ">=", g2[1], False],
+        ["use", 0, 0, [*into, [term(1, (8, 1))]], [], []],
+        ["partial", 2, 0, [1]],
+        ["all_partials", 3, number(1)],
+    ]
+    s2 = numbers(
+        "s2",
+        s2_atoms,
+        [[">=", one] for one in g2],
+        [">=", [term(1), term(-1, (3, 1))]],
+        proof,
+        witness=[[0, "0"], [4, "0"]],
+    )
+    assert why(file_of(s1, s2)).endswith(
+        "the slots of a bound on partial derivatives are unknowns of it alone, in no other part of "
+        "the statement, with no bound of their own"
+    )
+
+
+# --- An example's count, spent before its partials are listed (M32). ---
+
+
+def test_an_example_spends_the_count_of_its_partials_before_it_lists_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Each listing of an example's partials comes right after the count of them is spent."""
+    data = written(SQUARE)
+    events: list[tuple[str, object]] = []
+    spend, indices = work._spend, bounded_partials._indices
+
+    def spent(amount: int) -> None:
+        events.append(("spend", amount))
+        spend(amount)
+
+    def listed(n: int, least: int, most: int) -> Any:
+        events.append(("list", work._TERM * bounded_partials._count(n, least, most)))
+        return indices(n, least, most)
+
+    monkeypatch.setattr(bounded_partials, "_spend", spent)
+    monkeypatch.setattr(bounded_partials, "_indices", listed)
+    lines = certificates.check(data)
+    assert not lines.problems, lines.problems
+    places = [n for n, (kind, _) in enumerate(events) if kind == "list"]
+    assert places
+    for place in places:
+        assert events[place - 1] == ("spend", events[place][1])
+
+
+def test_two_formulas_from_order_zero_read_with_one_and() -> None:
+    """Two formulas from order 0: "each of F(y), y * F(y) and their partial derivatives", with
+    one "and" (review n2)."""
+    lines = said(
+        written(
+            """
+            SMALL = everywhere(
+                [partials_at_most([F(y), y * F(y)], of=[y], orders=(0, 1), bound=1)],
+                at=[y],
+                example=[(F, 0)],
+            )
+
+            @theorem
+            def two():
+                with SMALL:
+                    return lasts([(x, v), (v, -x + F(x))], always=[x**2 + v**2 + 1 > 0])
+            """
+        )
+    )["two"]
+    assert lines[1] == (
+        "at every point y: each of F(y), y * F(y) and their partial derivatives in y through "
+        "order 1 has a value, not above 1 and not below -1"
+    )

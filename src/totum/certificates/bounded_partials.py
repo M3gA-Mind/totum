@@ -12,7 +12,9 @@ gives the two steps that read and show such a claim:
   that takes none.
 - `["partial", fact, k, alpha]` gives from a fact `B' - P >= 0` the conjunct at alpha of the k-th
   formula: `B' - D >= 0` and `B' + D >= 0`, with D worked out by `_change` and put in at the
-  members by looking each atom up (`_at_members`). Nothing of D is read from the file.
+  members by looking each atom up (`_at_members`). Nothing of D is read from the file. It gives
+  the formula's own atoms at the members a value, and asks the rest of what D is written with to
+  have one.
 - `["all_partials", P, B]` gives `B - P >= 0` once each conjunct is a fact; their count is spent
   first, worked out by the binomial in exact whole numbers.
 - `_example_goals` lists what an example has to meet of such a claim in a premise (ADR 113).
@@ -81,6 +83,12 @@ _AT_EVERY_POINT = (
     "fields at polynomials of its slots, so far"
 )
 
+_NEEDS = (
+    "a partial derivative of a bound is made of what may have no value at its members: show "
+    "first that each one over a root or a log in it, and each derivative of a number that a "
+    "motion defines, has one"
+)
+
 _ONE_ORDER = (
     "a number that a motion defines has derivatives through order 1, so far: a bound on its "
     "partial derivatives is of order 1 at most"
@@ -104,8 +112,9 @@ def _check_bounds(s: Statement) -> None:
     2. It is only in a claim of `show` (`always` of "numbers"), or of what holds at every point of
        a motion, and there only as `B - P >= 0`, with B free of any.
     3. Its slots are unknowns of it alone: in no other part of the statement, no point, nothing
-       fixed and nothing that moves, no unknown of a definition, with no bound, and in no other
-       template unless the templates are one. The template's unknowns are its slots.
+       fixed and nothing that moves, no unknown of a definition, with no bound, in no bound's
+       members, and in no other template unless the templates are one. The template's unknowns are
+       its slots.
     4. Of what its template is made. In a claim of `show` (class C): sums, products, roots, one
        over, waves, e, logs, atan, erf, jets and numbers that a motion defines, with each jet at
        an argument that holds a slot of `of` within its field's order by b more, and such a number
@@ -143,7 +152,7 @@ def _check_bounds(s: Statement) -> None:
 
 
 def _ask_fresh(s: Statement, bounds: Sequence[int]) -> None:
-    """3 of `_check_bounds`: the slots of each template are its own."""
+    """3 of `_check_bounds`: the slots of each template are its own, and in no bound's members."""
     atoms = s.atoms
     owner: dict[int, Bound] = {}
     for number in bounds:
@@ -159,7 +168,10 @@ def _ask_fresh(s: Statement, bounds: Sequence[int]) -> None:
     )
     defined = [*(rate for d in s.follows for rate in d.rates), *(d.until for d in s.follows)]
     defined += [at for d in s.follows for at in d.start]
-    reached = _reachable(atoms, *_said(s), *defined)
+    # The members of every bound too: a walk of what is said stops at a bound, and a slot of one
+    # in another's members would be left in a partial put in there (review X2).
+    members = [member for number in bounds for member in atoms[number].members]
+    reached = _reachable(atoms, *_said(s), *defined, *members)
     others = reached | s.fixed | s.rates.keys() | s.limits.keys()
     others |= {point for premise in s.everywhere for point in premise.at}
     others |= {one for d in s.follows for one in (*d.unknowns, *d.arguments)}
@@ -257,6 +269,15 @@ def _domain_at(run: Run, number: int, k: int, needed: set[int]) -> set[int]:
     bound = run.atoms[number].bound
     assert bound is not None
     found = _atoms_in(_at_members(run, number, bound.formulas[k]))
+    return found | _needed_at(run, number, needed)
+
+
+def _needed_at(run: Run, number: int, needed: set[int]) -> set[int]:
+    """The atoms of a template that `_change` needed on the way to a derivative, each put in at
+    the members of the bound: one over what a log or a root is of, the other wave, e to -x**2 for
+    erf, the next jet, a derivative of a number that a motion defines, and each atom of each
+    derivative on the way (`formulas._change`)."""
+    found: set[int] = set()
     for atom in sorted(needed):
         found |= _atoms_in(_at_members(run, number, _atom(atom)))
     return found
@@ -386,8 +407,16 @@ def _partial(run: Run, step: Sequence[Json]) -> None:
 
     The fact is `B' - P >= 0`, P once with the number -1, and P has a value in the run: an upper
     bound on P is a true one however it was found. It gives `B' - D >= 0` and `B' + D >= 0`, with
-    D the partial derivative at alpha of the k-th formula, at the members. Where P has a value
-    its members are where every partial through its order has one, so the atoms of D have one.
+    D the partial derivative at alpha of the k-th formula, at the members.
+
+    That P has a value says that the formula has one at the members, and that each of its partial
+    derivatives through the order is a number there: so the formula's own atoms there are given a
+    value, and with them its jets and waves. It does not say that the formula `_change` writes for
+    a derivative has one. The slope of sqrt(x**4) is 2 x, a number at 0, but it is written
+    2 x**3 / sqrt(x**4), and one over the root has none there. So the rest of what D and each
+    derivative on the way to it are made of, one over a root or a log, e to -x**2 for erf, a
+    derivative of a number that a motion defines, is asked to have a value already, as ADR 94's
+    partial asks it (review X1). Where all of it has one, D is the partial derivative.
     """
     _ask(len(step) == 4, "a partial step names a fact, a formula and a multi-index")
     _, fact, k, alpha = step
@@ -404,8 +433,12 @@ def _partial(run: Run, step: Sequence[Json]) -> None:
     index = _index(bound, alpha)
     derivative, needed = _derivative(run.atoms, bound, k, index)
     found = _at_members(run, number, derivative)
-    # P has a value, so its members are where each formula and each partial has one (Omega_T).
-    run._let_exist(_atoms_in(found) | _domain_at(run, number, k, needed))
+    own = _atoms_in(_at_members(run, number, bound.formulas[k]))
+    wanted = _needed_at(run, number, needed)
+    # P has a value: so has the formula at the members, and each jet there within its order. Not
+    # so what else the derivative is written with, which is asked (review X1).
+    run._let_exist(own | {atom for atom in wanted if run.atoms[atom].kind == "jet"})
+    _ask(_atoms_in(found) | wanted <= run.exist, _NEEDS)
     run.facts.append((">=", _add(rest, found, -1)))
     run.facts.append((">=", _add(rest, found)))
 
