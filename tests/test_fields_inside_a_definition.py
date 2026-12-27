@@ -227,6 +227,66 @@ def pinned():
     assert problem(program + pinned) == CHOSEN
 
 
+PINNING = (
+    TURN.replace(
+        'turn = follow(\n    "turn", [(x, u), (u, -x), (m, F(x)), (s, 1)], of=[x1, u1],\n'
+        "    start=[(x, x1), (u, u1), (m, 0), (s, 0)], clock=s, at_time=2 * pi_angle,\n)",
+        'turn = follow(\n    "turn", [(x, u), (u, -x), (m, 0), (s, 1)], of=[x1, u1],\n'
+        "    start=[(x, x1), (u, u1), (m, 0), (s, 0)], clock=s, until=F(x) + s - 1 >= 0,\n)",
+    )
+    + 'zz = unknown("zz")\n'
+)
+
+AS_A_POLYNOMIAL = """
+
+@theorem
+def pinned():
+    with stated("there is a polynomial F with which zz never moves"):
+        return same_for_all(
+            [F], of=[], polynomial=[F],
+            show=lambda: claimed_everywhere([F(q) ** 2 <= 1], at=[q], show=lambda: goes(
+                [(a, 0), (b, 0), (zz, turn.end(s)(a, b))], [b > 0, zz == 0],
+                [ending("e", says(always=[zz == 0]))], example=[a == 1, b == 1, zz == 0])),
+        )
+"""
+"""W5-F1's mark on the chosen field: it is chosen all the same."""
+
+IN_THE_SECOND_CLAIM = """
+
+@theorem
+def pinned():
+    with stated("there is F with which zz never moves, and F is small"):
+        return same_for_all(
+            [F], of=[],
+            show=lambda: [
+                claimed_everywhere([F(q) ** 2 <= 1], at=[q], show=lambda: goes(
+                    [(a, 0), (b, 0)], [b > 0],
+                    [ending("e", says(always=[F(a) ** 2 <= 1]))], example=[a == 1, b == 1])),
+                claimed_everywhere([F(q) ** 2 <= 1], at=[q], show=lambda: goes(
+                    [(a, 0), (b, 0), (zz, turn.end(s)(a, b))], [b > 0, zz == 0],
+                    [ending("e", says(always=[zz == 0]))], example=[a == 1, b == 1, zz == 0])),
+            ],
+        )
+"""
+"""W5-S: the definition is in the second claim alone, and the first holds it (ADR 140)."""
+
+
+@pytest.mark.parametrize("pinned", [AS_A_POLYNOMIAL, IN_THE_SECOND_CLAIM])
+def test_a_chosen_field_is_in_no_definition_with_the_other_pieces(
+    pinned: str, monkeypatch: Any
+) -> None:
+    """A field said to be a polynomial, or chosen for several claims, is still chosen: the prover
+    refuses it in a definition, and so does the second checker of the file it would write."""
+    from totum.errors import ChemError
+    from totum.language import choices
+
+    assert problem(PINNING + pinned) == CHOSEN
+    monkeypatch.setattr(choices, "_ask_no_chosen_field_inside", lambda *args: None)
+    with pytest.raises(ChemError) as refusal:
+        written(PINNING + pinned)
+    assert str(refusal.value) == CHOSEN
+
+
 def test_a_field_is_not_declared_over_a_definition_own_unknown() -> None:
     """`field F of (x)` and then `x changes at the rate ...`: one name bound twice."""
     over_x = TURN.replace(

@@ -753,3 +753,105 @@ def test_a_shown_statement_of_two_claims_prints_the_open_ones_text() -> None:
         "claim 2 of 2:",
         "so: C - 1 > 0",
     ]
+
+
+# --- With the other pieces of wave 5. ---
+
+PASTS = """
+x, c, k, C, N = unknown("x"), unknown("c"), unknown("k"), unknown("C"), unknown("N")
+tick = [(x, k), (c, 1)]
+near = ending("it is near", says(always=[x <= C]))
+far = ending("it is not far below", says(always=[x >= -C]))
+PAST = says(once=[-c - N > 0], for_each=[N], sure=True)
+
+
+@theorem
+def it():
+    with given(k > 0, C > 0), stated("one number, for every such motion"):
+        return same_for_all([C], of=[k], show=lambda: [
+            goes(tick, [x == 0, c == 0], [near], throughout=[x <= 1], before=[PAST]),
+            goes(tick, [x == 0, c == 0], [far], throughout=[x <= 1]),
+        ])
+"""
+"""Two claims under one choice, the first with a past (ADR 141): each claim is checked as a claim
+of its own, so the past is the first one's alone."""
+
+NESTED = """
+y, v, s = unknown("y"), unknown("v"), unknown("s")
+y1, v1 = unknown("y1"), unknown("v1")
+top = follow(
+    "top", [(y, v), (v, -1), (s, 1)], of=[y1, v1], start=[(y, y1), (v, v1), (s, 0)], clock=s,
+    until=-v >= 0,
+)
+p, w, z, c, p1, w1 = (unknown(n) for n in ("p", "w", "z", "c", "p1", "w1"))
+a, b, C = unknown("a"), unknown("b"), unknown("C")
+drift = follow(
+    "drift", [(p, 0), (w, 0), (z, top.end(s)(p, w)), (c, 1)], of=[p1, w1],
+    start=[(p, p1), (w, w1), (z, 0), (c, 0)], clock=c, at_time=1,
+)
+
+
+@theorem
+def the_gathered_time():
+    with given(C > 0), stated("one number, for both sides"):
+        return same_for_all([C], of=[], show=lambda: [
+            goes([(a, 0), (b, 0)], [b > 0],
+                 [ending("below", says(always=[drift.end(z)(a, b) - top.end(s)(a, b) <= C]))],
+                 example=[a == 1, b == 1, C == 1]),
+            goes([(a, 0), (b, 0)], [b > 0],
+                 [ending("above", says(always=[top.end(s)(a, b) - drift.end(z)(a, b) <= C]))],
+                 example=[a == 1, b == 1, C == 1]),
+        ])
+"""
+"""Two claims under one choice, each with a number of a definition whose rates hold another's
+(ADR 145). The second takes the keys that the first worked out (`_check_definitions(keyed=True)`),
+inner and outer."""
+
+WITH_EVENTS = """
+x, k, c, C = unknown("x"), unknown("k"), unknown("c"), unknown("C")
+tick = event([(x, 0), (k, k + 1)], first=x - 1 >= 0)
+rates = [(x, 1), (k, 0), (c, 1)]
+keeps_up = ending("the count keeps up", says(always=[k + C - c >= 0]))
+stays = ending("the count is not below zero", says(always=[k + C >= 0]))
+
+
+@theorem
+def it():
+    with given(C > 0), stated("asked"):
+        return same_for_all([C], of=[], show=lambda: [
+            goes(rates, [x == 0, k == 0, c == 0], [keeps_up], events=[tick]),
+            goes(rates, [x == 0, k == 0, c == 0], [stays], events=[tick]),
+        ])
+"""
+
+
+def test_a_claim_under_one_choice_may_have_a_past_of_its_own() -> None:
+    lines = said(written(PASTS))["it"]
+    header = next(n for n, line in enumerate(lines) if line.startswith("for each motion through"))
+    second = lines.index("claim 2 of 2:")
+    assert lines.index("claim 1 of 2:") < header < second
+    assert not any(line.startswith("for each motion through") for line in lines[second:])
+    assert not any(line.startswith("before:") for line in lines[second:])
+
+
+def test_claims_under_one_choice_share_a_definition_that_holds_another() -> None:
+    lines = said(written(NESTED))["the_gathered_time"]
+    # Each definition prints once, above the claims, with the inner first.
+    tops = [n for n, line in enumerate(lines) if line.startswith("motion top of")]
+    drifts = [n for n, line in enumerate(lines) if line.startswith("motion drift of")]
+    assert len(tops) == len(drifts) == 1 and tops[0] < drifts[0] < lines.index("claim 1 of 2:")
+    assert lines[lines.index("claim 2 of 2:") - 1] == (
+        "from the start on: C - drift.z(a, b) + top.s(a, b) >= 0"
+    )
+    assert lines[-1] == "from the start on: C + drift.z(a, b) - top.s(a, b) >= 0"
+
+
+def test_no_claim_under_one_choice_is_a_goes_with_an_event(monkeypatch: Any) -> None:
+    """Each claim is held to what one claim is: a choice could make the level of a number alone
+    (ADR 143), so the prover and the second checker refuse it of any claim of the list."""
+    from totum.language import choices
+
+    refusal = "numbers the same for all are not around a `goes` with an event, so far"
+    assert refused(WITH_EVENTS) == refusal
+    monkeypatch.setattr(choices, "_ask_no_event_inside", lambda inner: None)
+    assert why(written(WITH_EVENTS)) == "it: " + refusal

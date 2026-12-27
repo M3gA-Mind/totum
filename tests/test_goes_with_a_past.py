@@ -696,6 +696,38 @@ def test_a_motion_with_a_past_has_no_event() -> None:
     assert why(data) == NO_EVENT
 
 
+CHOSEN_POLYNOMIAL = """
+x, c, N, q, y, k = (unknown(n) for n in ("x", "c", "N", "q", "y", "k"))
+U = field("U", "1", of=[q], order=2)
+back = says(once=[-c - N > 0], for_each=[N], sure=True)
+
+
+@theorem
+def it():
+    with given(k > 0), stated("asked"):
+        return same_for_all(
+            [U], of=[k], polynomial=[U],
+            show=lambda: claimed_everywhere(
+                [partial(U(y), y) - k * y == 0], at=[y],
+                show=lambda: goes([(x, -partial(U(x), x)), (c, 1)], [x == 1, c == 0],
+                                  [ending("small", says(always=[1 - x**2 >= 0]))],
+                                  before=[back]),
+            ),
+        )
+"""
+"""W5-F1: a field that same_for_all chooses, said to be a polynomial, in the rates of a motion with
+a past. What is claimed of it is a premise at every point of the statement inside."""
+
+
+def test_a_motion_with_a_past_takes_no_premise_of_a_chosen_field(monkeypatch: Any) -> None:
+    from totum.motions import goes
+
+    message = "a motion with a past takes no premise at every point, so far"
+    assert refused(CHOSEN_POLYNOMIAL).startswith(message + ": leave out `before`")
+    monkeypatch.setattr(goes, "_ask_its_past", lambda *args: None)
+    assert refused(CHOSEN_POLYNOMIAL) == message
+
+
 def test_what_was_before_the_start_names_no_field() -> None:
     program = (
         dedent("""
