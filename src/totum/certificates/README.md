@@ -64,7 +64,7 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | Module | Lines | What it is |
 | --- | --- | --- |
 | `core.py` | 160 | Types of a formula (`Polynomial`, `Claim`, `Interval`), the file format, `Refused`, `_ask`, the reader of every number (`_read_number`), and how deep a statement may nest (ADR 127) |
-| `work.py` | 870 | The unit of work and the budgets (ADR 129): one for each statement and each law, sized by its bytes, one for a file with `most_work`, a fresh one for a public call, `unbounded()` for the prover's own calls, what a statement may keep, the size of a statement, and a record of what each spent |
+| `work.py` | 883 | The unit of work and the budgets (ADR 129): one for each statement and each law, sized by its bytes, one for a file with `most_work`, a fresh one for a public call, `unbounded()` for the prover's own calls, what a statement may keep, the size of a statement, and a record of what each spent |
 | `names.py` | 124 | Plain names for theorems and unknowns, of at most 1,000 characters; refuses hidden and mixed-alphabet text |
 | `stream.py` | 362 | Reading plain or gzip JSON as a stream, spooling motion steps with their size, to as many levels as a statement may nest, past a statement nested deeper; what gzip may unpack to; `read` |
 | `atoms.py` | 233 | `Atom` and `Jet`: what an atom is, as data |
@@ -82,11 +82,11 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `box_roots.py` | 189 | The Krawczyk test that a box holds one root, for `box_root` atoms |
 | `atom_reader.py` | 1,025 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed, or nested deeper than 4,096 atoms, or of a field above order 32 |
 | `statements.py` | 589 | `Statement`, `Premise`, `Ending`, `Says`, `Jump`, `Moment`, `Emergence`, `Move`, `InStart`, `Let`, and `_Cited` (what a proof reads) |
-| `tangents.py` | 581 | Derivatives in the start of any order (ADR 116, ADR 125): that each block of a `joined`, `tells` or `goes` is the derivative of its unknown in the start, moved along directions or in numbers |
+| `tangents.py` | 618 | Derivatives in the start of any order (ADR 116, ADR 125): that each block of a `joined`, `tells` or `goes` is the derivative of its unknown in the start, moved along directions or in numbers |
 | `follow_keys.py` | 303 | What such a number is, as written: the key of a definition, shapes, what such an atom of another statement stands for here, and one formula of a table made again in another (`_carried`) |
 | `follows.py` | 768 | Numbers that a motion defines: reading and checking definitions, and which parts of a statement may hold such a number |
 | `follow_steps.py` | 502 | The steps `ends`, `at_end` and `jet`, which give such numbers a value and facts |
-| `bounded_partials.py` | 588 | A bound on every partial derivative of order a to b at once (ADR 147): where such an atom may be, its template, the steps `partial` and `all_partials`, and what an example meets of it |
+| `bounded_partials.py` | 590 | A bound on every partial derivative of order a to b at once (ADR 147): where such an atom may be, its template, the steps `partial` and `all_partials`, and what an example meets of it |
 | `bounds_shape.py` | 39 | the one shape of a claim that holds such a bound, `B - P >= 0` |
 | `steps.py` | 1,324 | The steps of a proof: `Run`, which goes through them; the largest part to trust |
 | `points.py` | 228 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
@@ -118,7 +118,7 @@ A rule is one kind of statement. Its function is `_check_<rule>`, and `driver.py
 | `questions.py` | 140 | `whether`: a question about numbers, and the earlier statement that shows its side |
 | `motion_questions.py` | 1,150 | `whether` about a motion: what it asks, a side yes that says it all, and a side no of a point, the motion from it that goes the other side, which is formed here, and how long it goes on (ADR 132) |
 | `rules_methods.py` | 798 | `tells`, with a method that follows the motion (`move_on`) |
-| `stretches.py` | 256 | `lasts_for` |
+| `stretches.py` | 256 | `lasts_for`, with an event and its counter (ADR 144) |
 | `rules_goes.py` | 302 | `goes` |
 | `events_in_goes.py` | 183 | the one event of a `goes`, and the links of its ways (ADR 143) |
 | `same_for_all.py` | 767 | `same_for_all`, which checks the statement inside it by that one's rule, from the table |

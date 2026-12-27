@@ -97,8 +97,9 @@ proof.
   level takes no field, and a whole number in it is fixed. Inside `same_for_all`, a `when` of `so` names something
   that moves.
 - A [`goes` with an event](../goes.md#a-motion-with-an-event) has one, that has to happen, and assumes nothing of
-  what it steps; a `lasts_for` with one counts it. See [ADR 143](../../adr/0143-one-event-in-goes.md) and
-  [ADR 144](../../adr/0144-questions-with-events.md).
+  what it steps; a `lasts_for` with one counts it. It has no past: `before=` with `events=` is refused, as the event
+  comes at the first moment after the start and the past would need each of its steps undone. See
+  [ADR 143](../../adr/0143-one-event-in-goes.md) and [ADR 144](../../adr/0144-questions-with-events.md).
 - A step that [chooses](../every-case/lasts.md#events-that-choose) (`choose`) has at most eight guards, the same in
   every `choose` of its event, each a polynomial of plain unknowns with a rate or fixed, with `>=`, `<=`, `>` or `<`.
 - [`settles_at`](../every-case/in-the-end.md#approach-a-named-equilibrium) takes autonomous
