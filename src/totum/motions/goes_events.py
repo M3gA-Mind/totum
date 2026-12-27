@@ -18,9 +18,9 @@ from totum.prover.core.unknowns import (
     Unknown,
     _all_names_in,
     _is_ordinary_name,
-    _is_plain_zero,
     _mentions,
     _parts_of,
+    _the_same,
 )
 from totum.prover.events import _events
 from totum.prover.motion import InStartShown, Jump
@@ -120,19 +120,17 @@ def _same_events(one: Sequence[Jump], other: Sequence[Jump]) -> bool:
         return False
     for a, b in zip(one, other, strict=True):
         if (a.level is None) != (b.level is None) or (
-            a.level is not None and b.level is not None and not _is_plain_zero(a.level - b.level)
+            a.level is not None and b.level is not None and not _the_same(a.level, b.level)
         ):
             return False
         if len(a.guards) != len(b.guards) or not all(
-            x.kind == y.kind and _is_plain_zero(x.of - y.of)
+            x.kind == y.kind and _the_same(x.of, y.of)
             for x, y in zip(a.guards, b.guards, strict=True)
         ):
             return False
         for number in range(len(a.guards) + 1):
             mine, theirs = _steps_of(a, number), _steps_of(b, number)
-            if mine.keys() != theirs.keys() or not all(
-                _is_plain_zero(mine[n] - theirs[n]) for n in mine
-            ):
+            if mine.keys() != theirs.keys() or not all(_the_same(mine[n], theirs[n]) for n in mine):
                 return False
     return True
 

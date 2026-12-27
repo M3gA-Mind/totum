@@ -523,3 +523,22 @@ def test_an_event_takes_its_steps_from_what_gives_them_once() -> None:
     once = event(iter(pairs), first=x - 1 >= 0)
     assert (dict(once.steps), dict(once.chosen)) == (dict(listed.steps), dict(listed.chosen))
     assert once.guards == listed.guards and len(once.guards) == 1
+
+
+def test_every_choose_of_an_event_may_share_a_guard_of_a_unit() -> None:
+    """Two guards p >= 0 with p in metres are one: their difference is a zero in metres. A guard of
+    another unit is another guard, and is refused as one, not by a sum of two units."""
+    p, s, t, k = unknown("p", "m"), unknown("s"), unknown("t"), unknown("k")
+    shared = event(
+        [(s, choose([(p >= 0 * p, 1)], otherwise=0)), (t, choose([(p >= 0 * p, 2)], otherwise=0))],
+        first=s - 1 >= 0,
+    )
+    assert len(shared.guards) == 1 and len(shared.chosen) == 2
+    with pytest.raises(ChemError, match="every `choose` of one event has the same guards"):
+        event(
+            [
+                (s, choose([(p >= 0 * p, 1)], otherwise=0)),
+                (t, choose([(k >= 0, 2)], otherwise=0)),
+            ],
+            first=s - 1 >= 0,
+        )

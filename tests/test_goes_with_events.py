@@ -675,3 +675,60 @@ def it():
     [told] = data["statements"]
     [a] = [n for n, one in enumerate(told["atoms"]) if one.get("name") == "a"]
     assert told["fixed"] == [a]
+
+
+# --- Events of a unit (review of PR 989). ---
+
+SPLIT_IN_METRES = """
+h, k, a = unknown("h", "m"), unknown("k"), unknown("a")
+tick = event([(h, 0 * h), (k, k + 1)], first=h - quantity("1 m") >= 0)
+rates = [(h, quantity("1 m")), (k, 0)]
+way = ending("never below", says(always=[k >= 0]))
+
+
+@theorem
+def when_up():
+    with given(a > 0), stated("one side"):
+        return goes(rates, [h == 0 * h, k == 0, a**2 >= 0], [way], events=[tick])
+
+
+@theorem
+def when_down():
+    with given(a <= 0), stated("the other"):
+        return goes(rates, [h == 0 * h, k == 0, a**2 >= 0], [way], events=[tick])
+
+
+@theorem
+def it():
+    return goes(rates, [h == 0 * h, k == 0, a**2 >= 0], [way], events=[tick],
+                by=either_fixed(a > 0, when_up, when_down))
+"""
+
+LINK_IN_METRES = """
+h, k, c = unknown("h", "m"), unknown("k"), unknown("c")
+tick = event([(h, 0 * h), (k, k + 1)], first=h - quantity("1 m") >= 0)
+rates = [(h, quantity("1 m")), (k, 0)]
+way = ending("never below", says(always=[k >= 0]))
+
+
+@theorem
+def counting():
+    return lasts(rates, always=[], never_falls=[k >= 0], events=[tick],
+                 example=[h == 0 * h, k == 0])
+
+
+@theorem
+def it():
+    return goes(rates, [h == 0 * h, k == 0], [way], events=[tick], by=answers(way, [counting]))
+"""
+
+
+def test_the_sides_of_a_split_have_the_same_event_of_a_unit() -> None:
+    """A level in metres less the same level is a zero in metres: the sides' event is this one."""
+    data = written(SPLIT_IN_METRES)
+    assert not certificates.check(data).problems
+
+
+def test_a_link_has_the_same_event_of_a_unit() -> None:
+    data = written(LINK_IN_METRES)
+    assert said(data)["it"][-1] == "from the start on: k >= 0"

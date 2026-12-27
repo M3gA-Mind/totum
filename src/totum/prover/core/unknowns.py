@@ -1140,6 +1140,16 @@ def _is_plain_zero(value: Unknown) -> bool:
     )
 
 
+def _the_same(one: Unknown, other: Unknown) -> bool:
+    """Whether two formulas are one: of one unit, or one of them a 0 without a unit, and their
+    difference nothing. That difference keeps the unit, so it is a 0 of that unit, which
+    `_is_plain_zero` does not take; formulas of two units are not one, and are not subtracted."""
+    if one.dimension != other.dimension and not (_is_plain_zero(one) or _is_plain_zero(other)):
+        return False
+    difference = one - other
+    return not difference._has_partial and not difference.top and not difference.below
+
+
 def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
     """Every unknown in some formulas, also inside a root or below a line, or in a root or a log
     that one was made of."""

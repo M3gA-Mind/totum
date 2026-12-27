@@ -18,7 +18,13 @@ from totum.prover.core.given import (
 from totum.prover.core.placement import _pairs
 from totum.prover.core.state import _names, _now
 from totum.prover.core.substitution import _replaced
-from totum.prover.core.unknowns import Unknown, _all_names_in, _is_ordinary_name, _is_plain_zero
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _is_ordinary_name,
+    _is_plain_zero,
+    _the_same,
+)
 from totum.prover.motion import (
     Jump,
 )
@@ -199,7 +205,7 @@ def _chooses(pair: object) -> bool:
 def _same_guards(one: Sequence[Claim], other: Sequence[Claim]) -> bool:
     """Whether two lists of guards are the same claims, in the same order."""
     return len(one) == len(other) and all(
-        a.kind == b.kind and _is_plain_zero(a.of - b.of) for a, b in zip(one, other, strict=True)
+        a.kind == b.kind and _the_same(a.of, b.of) for a, b in zip(one, other, strict=True)
     )
 
 

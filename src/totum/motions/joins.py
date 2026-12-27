@@ -74,7 +74,7 @@ from totum.prover import (
 )
 from totum.prover.core.placement import Help, _builds_on_none
 from totum.prover.core.premises import _taken_here
-from totum.prover.core.unknowns import _all_names_in, _parts_of
+from totum.prover.core.unknowns import _all_names_in, _parts_of, _the_same
 from totum.prover.motions.follows import meeting
 from totum.prover.motions.lasting import _refuse_moving_integrals
 from totum.prover.motions.tangents import _as_checked
@@ -1289,10 +1289,10 @@ def _ask_event_link(told: _Told, event: Jump, placed: Placed, shown: Shown) -> N
             f"theorem '{name}' follows the motion with its event, and is taken only at the start, "
             "where the level of the event is below zero"
         )
-    if not _is_plain_zero(_replaced(jump.level, placed.by) - event.level):
+    if not _the_same(_replaced(jump.level, placed.by), event.level):
         raise ChemError(f"theorem '{name}' has another event than this motion: another level")
     if len(jump.guards) != len(event.guards) or not all(
-        one.kind == other.kind and _is_plain_zero(_replaced(one.of, placed.by) - other.of)
+        one.kind == other.kind and _the_same(_replaced(one.of, placed.by), other.of)
         for one, other in zip(jump.guards, event.guards, strict=True)
     ):
         raise ChemError(f"theorem '{name}' has another event than this motion: other guards")
@@ -1315,8 +1315,8 @@ def _ask_event_link(told: _Told, event: Jump, placed: Placed, shown: Shown) -> N
                 "unknown that jumps alone"
             )
         for there, here in zip(theirs, ours, strict=True):
-            if number not in there or not _is_plain_zero(
-                _replaced(there[number], placed.by) - here[lone.number]
+            if number not in there or not _the_same(
+                _replaced(there[number], placed.by), here[lone.number]
             ):
                 raise ChemError(
                     f"theorem '{name}' has another event than this motion: it does not step "
