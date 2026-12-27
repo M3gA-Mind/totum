@@ -33,7 +33,7 @@ A definition may hold numbers of an earlier one in its rates and `until`, by val
 yet, `at_end` and `jet` carry no inner number, no step is at its own unknowns, and no question holds it.
 A definition may hold a field of the statement in its rates, `until` and start
 ([ADR 146](../../adr/0146-fields-inside-a-definition.md)), not one that `same_for_all` chooses; it has no `ends` yet,
-and no fact carries a derivative of the field.
+no fact carries a derivative of the field, and where such a statement is used the field stands only for itself.
 
 [`tangent`](../every-case/joining.md#derivatives-in-the-start) gives derivatives in the start up to
 order 12, along directions and in numbers that never change and are moved wherever they are, at a

@@ -236,7 +236,9 @@ A jet may be in the rates and claims of `lasts`, `happens`, `hits`, `eventually`
 ([ADR 112](../../adr/0112-fields-in-motions.md), [ADR 122](../../adr/0122-premises-around-numbers-and-in-goes.md)). Each jet in the rates has one order more than its index, so that
 there is one motion from each start. Its change along the motion is the chain rule, with the change of each argument.
 Where such a statement is used with formulas put in, a jet stands only for the jet of the same field at the arguments
-with the formulas in.
+with the formulas in. So does a jet in a statement about numbers, if a bound there is of its field
+([ADR 147](../../adr/0147-a-bound-on-every-partial-at-once.md)) or a definition there holds it
+([ADR 146](../../adr/0146-fields-inside-a-definition.md)).
 
 A statement of `lasts`, `happens`, `hits`, `eventually`, `joined`, `tells`, or `goes` may have `everywhere`, and so
 may the statement inside `same_for_all`, but not the one around it: a list of

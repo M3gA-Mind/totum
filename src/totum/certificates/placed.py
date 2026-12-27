@@ -23,7 +23,7 @@ from .formulas import _reachable, _wave_by_laws
 from .points import _ask_inherited
 from .polynomials import _add, _atom, _number, _polynomial, _power, _times, _weight, _whole_valued
 from .shapes import _Keys, _template_key
-from .statements import Premise, Statement
+from .statements import Premise, Statement, _inside
 from .wave_integrals import _wave_angle_atoms
 from .work import _TERM, _Kept, _spend, bounded
 
@@ -105,6 +105,22 @@ def _total_integral(atom: Atom) -> bool:
     return not atom.between and not atom.opaque and atom.against is None
 
 
+def _held_fields(s: Statement) -> set[str]:
+    """The names of the fields that a definition of a statement holds, or of one inside it.
+
+    A statement inside `same_for_all`, or each of its claims under one choice, reads its
+    definitions where the one around it reads none (`statements._inside`): they are asked here too,
+    so that no rule that places a statement misses one. A statement with no such definition spends
+    nothing more (ADR 129); one with them, a term for each field held.
+    """
+    found = {
+        name for one in (s, *_inside(s)) for definition in one.follows for name in definition.fields
+    }
+    if found:
+        _spend(_TERM * len(found))
+    return found
+
+
 class Placed:
     """Another statement, with formulas in for its unknowns.
 
@@ -129,6 +145,10 @@ class Placed:
 
     A complex Gamma atom or integral is also only itself, and at the same arguments: each of its
     arguments, with the formulas put in, is the argument of the atom that stands for it.
+
+    A field's jet stands only for the same jet, at the arguments put in, in a statement about a
+    motion, and in one about numbers when a bound there is of the field (ADR 147) or a definition
+    there holds it (ADR 146). Else, in a claim about numbers, it stands for any formula.
     """
 
     @bounded
@@ -156,6 +176,11 @@ class Placed:
             for n in _reachable(other.atoms, *one.bound.formulas)
             if other.atoms[n].jet is not None
         }
+        # The fields that a definition there holds (ADR 146, found later). Its numbers are of the
+        # function, so a claim may tie a jet of one to them, and an open claim may: `same.m(a) -
+        # F(a) >= 0` and its reverse, for a definition that gathers F over one unit of time, are
+        # true of every F. So a jet of such a field stands only for the same jet here too.
+        bounded |= _held_fields(other)
         for there, (atom, entry) in enumerate(zip(other.atoms, into, strict=True)):
             if entry is None:
                 self.by.append(None)
@@ -314,7 +339,10 @@ class Placed:
         jet at the state is not any number: put another formula in for it, and the motion that
         the statement spoke of is not this one. An event that makes x of x + 1 makes F(x) of
         F(x + 1), and nothing else. A claim about numbers says nothing of other points, and its
-        jets may stand for any formula, as its proof holds for every value of each.
+        jets may stand for any formula, as its proof holds for every value of each: unless a bound
+        there is of the field (ADR 147), or a definition there holds it (ADR 146). That
+        definition's motion reads F at every point it passes, and an open claim may tie F(a) to
+        its numbers, and be true.
         """
         lone = _lone_atom(value)
         here = None if lone is None else self.run.atoms[lone]

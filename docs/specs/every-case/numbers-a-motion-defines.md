@@ -151,8 +151,9 @@ declaration, and a claim about its numbers is for every F that meets the premise
 every point", also in a claim about numbers. Refused: a field that `same_for_all` chooses (a choice could leave the
 definition with no value), a field declared over the definition's own unknowns, a field in the time of `at_time`, and
 a question with such a definition. No fact ties a value of the field to such a number: `ends` would need a
-`lasts_for` with a field, and `at_end`, `jet` and a cited `given` carry no derivative of a field. See
-[ADR 146](../../adr/0146-fields-inside-a-definition.md).
+`lasts_for` with a field, and `at_end`, `jet` and a cited `given` carry no derivative of a field. An open claim may
+tie them, and be true, so where a statement with such a definition is used, a derivative of the field stands only for
+the same derivative at the arguments put in. See [ADR 146](../../adr/0146-fields-inside-a-definition.md).
 
 ## Rates that divide
 
