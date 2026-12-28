@@ -492,3 +492,141 @@ def in_the_end_the_day_is_as_long_as_the_month():
         and agrees(slope / nearby, 0, within=exact("0.0001"))
         and nearby < 0 * nearby
     )
+
+
+_EGGLETON = (
+    "Eggleton, Approximations to the radii of Roche lobes, Astrophys. J. 268, 368 (1983), "
+    "doi:10.1086/160960, equation 2: r_L = 0.49 q^(2/3) / (0.6 q^(2/3) + ln(1 + q^(1/3))), "
+    "0 < q < infinity, to better than 1% of the integrated lobe volumes"
+)
+
+
+def _third_power_of(ratio, power):
+    """q^(power / 3), for a mass ratio q above zero."""
+    return exp(power * log(ratio) / 3)
+
+
+_LENGTH, _DENSITY = quantity("1 m"), quantity("1 kg/m^3")
+
+# Eggleton's fit is good to 1%: the lobe it gives, with that much either way.
+_FIT = 1 + exact("0.01") * Quantity.bounded(exact(0), (0,) * 7, exact(1))
+
+
+def _of_kind(x, unit):
+    """Whether x is a quantity of the same dimension as unit."""
+    return isinstance(x, Quantity) and x.dimension == unit.dimension
+
+
+def _plain_ratio(ratio):
+    """Refuse a mass ratio that is not a plain number."""
+    if isinstance(ratio, bool) or not isinstance(ratio, int | type(exact(1))):
+        raise ChemError(f"the mass ratio must be a plain number, not {ratio!r}")
+
+
+def _mass_ratio(ratio):
+    """Refuse a mass ratio that is not a plain number above zero."""
+    _plain_ratio(ratio)
+    if not ratio > 0:
+        raise ChemError(f"the mass ratio must be above zero, not {ratio!r}")
+
+
+def roche_lobe_share(ratio):
+    """r_L / a = 0.49 q^(2/3) / (0.6 q^(2/3) + ln(1 + q^(1/3))): the radius of the sphere with
+    the volume of a star's Roche lobe, as a share of the distance a between the two stars. `ratio`
+    q is the mass of this star over the mass of the other."""
+    _mass_ratio(ratio)
+    two_thirds = _third_power_of(ratio, 2)
+    return (
+        exact("0.49")
+        * two_thirds
+        / (exact("0.6") * two_thirds + log(1 + _third_power_of(ratio, 1)))
+    )
+
+
+def filling_period(density, ratio):
+    """The period of a pair whose star just fills its Roche lobe at mean density rho: Kepler's
+    law with M = 4/3 pi rho (r_L a)^3 gives P = sqrt(3 pi / (G rho) q / (1 + q)) r_L^(-3/2), so
+    P rho^(1/2) depends on q alone (Eggleton 1983, equation 3)."""
+    if not (_of_kind(density, _DENSITY) and density > 0 * density):
+        raise ChemError(f"a star needs a mass per volume above zero, not {density!r}")
+    share = roche_lobe_share(ratio)
+    return sqrt(3 * pi / (_gravity * density) * ratio / (1 + ratio)) / sqrt(share**3)
+
+
+def _lobe_range(radius, separation, ratio):
+    """The mass ratio is a number above zero, the radius and the distance are lengths, the radius
+    is not below zero, and the stars are a distance above zero apart: two points of mass on a
+    circular orbit, each turning with it."""
+    _plain_ratio(ratio)
+    return (
+        ratio > 0
+        and _of_kind(radius, _LENGTH)
+        and _of_kind(separation, _LENGTH)
+        and 0 * separation < separation
+        and 0 * radius <= radius
+    )
+
+
+@law(when=_lobe_range, source=_EGGLETON)
+def roche_lobe(radius, separation, ratio):
+    """A star in a close pair can swell only to its Roche lobe, whose volume is that of a sphere
+    of radius r_L a, with r_L = 0.49 q^(2/3) / (0.6 q^(2/3) + ln(1 + q^(1/3))).
+
+    `radius` is the radius of the sphere, `separation` a the distance between the two stars, and
+    `ratio` q the mass of this star over the mass of the other. Approximate: a fit, to better
+    than 1%, to lobe volumes found for two points of mass on a circular orbit, each turning with
+    it; past its lobe, the star's gas flows to the other star.
+    """
+    return agrees(radius / separation, roche_lobe_share(ratio) * _FIT)
+
+
+@theorem
+def eggletons_fit_keeps_within_one_percent_of_his_integrated_lobes():
+    """Eggleton's table 1, from his integrations of the lobe volumes: 0.7817 for q = 1000, 0.5803
+    for 10, 0.3799 for 1, 0.2054 for 0.1, and 0.0482 for 0.001. The fit is within 1% of each, so
+    the law takes his lobe for equal stars as well as its own, and not one half the distance."""
+    table = [
+        (1000, exact("0.7817")),
+        (10, exact("0.5803")),
+        (1, exact("0.3799")),
+        (exact("0.1"), exact("0.2054")),
+        (exact("0.001"), exact("0.0482")),
+    ]
+    apart = quantity("1 au")
+    return (
+        all(abs(roche_lobe_share(q) / r - 1) < exact("0.01") for q, r in table)
+        and roche_lobe(exact("0.3799") * apart, apart, 1)
+        and roche_lobe(roche_lobe_share(1) * apart, apart, 1)
+        and not roche_lobe(exact("0.5") * apart, apart, 1)
+    )
+
+
+@theorem
+def a_star_that_fills_its_lobe_has_a_period_set_by_its_density():
+    """Kepler's law gives P rho^(1/2) = 0.1375 days (g/cm^3)^(1/2) (q / (1 + q))^(1/2)
+    r_L^(-3/2), Eggleton's equation 3, and for 0.01 <= q <= 1, as in cataclysmic binaries, it is
+    within 0.41 to 0.45 days (g/cm^3)^(1/2), near the 0.43 of the paper."""
+    gram_per_cc = quantity("1 g/cm^3")
+    unit = quantity("1 day") ** 2 * gram_per_cc
+    constant = 3 * pi / (_gravity * gram_per_cc) / quantity("1 day") ** 2
+    steps = [exact("0.01"), exact("0.03"), exact("0.1"), exact("0.3"), 1]
+    squares = [filling_period(gram_per_cc, q) ** 2 * gram_per_cc for q in steps]
+    return abs(constant - exact("0.1375") ** 2) < exact("0.00005") and all(
+        exact("0.41") ** 2 * unit < v < exact("0.45") ** 2 * unit for v in squares
+    )
+
+
+@theorem
+def the_lobe_needs_a_mass_ratio_above_zero():
+    """A case on each side of the range: for equal stars the lobe is 0.379 of the distance, and
+    a ratio of zero, a pair with no distance between them, or a distance in seconds is outside
+    it."""
+    apart = quantity("1 au")
+    share = roche_lobe_share(1)
+    return (
+        exact("0.378") < share < exact("0.380")
+        and roche_lobe.applies(share * apart, apart, 1)
+        and not roche_lobe.applies(share * apart, 0 * apart, 1)
+        and not roche_lobe.applies(share * apart, apart, 0)
+        and not roche_lobe.applies(share * quantity("1 s"), quantity("1 s"), 1)
+    )

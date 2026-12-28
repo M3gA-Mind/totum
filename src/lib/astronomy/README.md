@@ -31,7 +31,7 @@ Planets and their moons, here and at other stars, and the fields that shield pla
 | [`solar_wind`](solar_wind.totum.py) | The solar wind: its field falls as 1 / R^2 and is wound into Parker's spiral, about 45 degrees at the Earth for a 400 km/s wind; the same wind holds back a coronal mass ejection, which reaches the Earth in about two and a half days, and sweeps galactic cosmic rays aside, hiding the slow ones. |
 | [`star_winds`](star_winds.totum.py) | Winds that a hot star's light drives through its lines: Castor, Abbott and Klein's velocity law, and an O5 star of 60 suns that blows at about 1500 km/s, 1.53 times its escape speed. |
 | [`three_body_secular`](three_body_secular.totum.py) | A wide third body, averaged over many orbits, trades a tilted inner orbit's tilt for its stretch: the Lidov-Kozai cycle, what it keeps, how far it stretches an orbit that starts round, and the 39.2 degrees of tilt it needs to run. The averaged quadrupole 1 - 6 e^2 - 3 j^2 + 15 e_N^2, a quarter of which is the mean of (r / a)^2 P_2 over one orbit about an axis, held against the pointwise tide over one orbit and two; its slopes and the motions they give for a far body held still and for one on a circle, with the published rates. |
-| [`tides`](tides.totum.py) | Tides: the sea, comets and moons that break up, places of balance, and days that grow longer. |
+| [`tides`](tides.totum.py) | Tides: the sea, comets and moons that break up, places of balance, days that grow longer, and the Roche lobe that a star in a close pair can swell to. |
 
 Gravity itself, black holes, and the universe as a whole are in [`cosmos`](../cosmos/README.md).
 
