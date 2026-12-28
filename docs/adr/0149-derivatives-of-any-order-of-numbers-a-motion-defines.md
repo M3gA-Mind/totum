@@ -162,9 +162,13 @@ and the same units as before.
   [ADR 151](0151-orders-of-definitions-that-hold-fields-or-others-numbers.md), which narrows step 6. A least over a
   window is still refused.
 - Derivatives of the numbers of a tangent unknown, of any order above 0; a derivative of a number in a bound's template.
-- The prover writes no stated `show` whose bound holds a number that a motion defines, of any order: it checks the
-  partials at the example, where such a number has no value. Such a goal is written as a file by hand, as ADR 147's
-  tests write one, or the claim is said in a way of a stated `goes`.
+- The prover writes no stated `show` whose bound of order 2 or more holds a number that a motion defines: it takes a
+  bound apart into its partials one order at a time. Such a goal is written as a file by hand, as ADR 147's tests
+  write one, or the claim is said in a way of a stated `goes`. Of order 1 it writes one of a definition that holds a
+  field or another's numbers, with no instance ([ADR
+  151](0151-orders-of-definitions-that-hold-fields-or-others-numbers.md), [ADR
+  152](0152-examples-that-name-a-fields-value.md)), but under a premise at every point the instance is asked all the
+  same. Of any other such number it checks the partials at the example, where the number has no value.
 
 ## Consequences
 

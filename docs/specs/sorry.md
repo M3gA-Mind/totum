@@ -119,7 +119,8 @@ nothing open.
 - A stated `show` whose claim speaks of a number that a motion defines needs no checked instance where no theorem of
   `meets` can serve: of a definition that holds a field or another definition's number, or beside a derivative of a
   field. A false claim of that kind is then not caught at an example. Of a plain definition it needs one, with
-  `meets`, as before. An example, if one is given, is checked as `meets` says.
+  `meets`, as before, and so does every such claim under a premise at every point (`everywhere`). An example, if one
+  is given, is checked as `meets` says.
 
 ## The command
 

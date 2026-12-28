@@ -79,7 +79,9 @@ At the arguments A, with s(A) the start there, there is one motion from s(A) (it
 value), on its whole life [0, tau). The window is each moment t of it with t not past the time T(A) of `at_time`.
 `low.bound("m")(A)` is the greatest number that the formula is not below at any moment of the window: its
 greatest lower bound. A greatest is the least upper bound. It need not be reached: a window that ends where the motion
-runs off, as w' = w^2 does at 1/w1, is open at that end, and the number still has a value.
+runs off, as w' = w^2 does at 1/w1, is open at that end. There a least has a value only if the formula has a lower
+bound over the window, and a greatest only if it has an upper one, as the words say: "z is not below some number at
+all those moments".
 
 - The formula is made of the unknowns of the motion itself (the clock too, but not its derivatives in `along`) and
   the arguments, of the kinds that its rates are made of, each in its rates or with a value whatever is true.
@@ -100,7 +102,7 @@ greatest). A strict P still gives `>=`: the least of numbers above c may be c.
 
 `in_window(d, "m", at=A, by=thm)`, after it, cites a `lasts_for` with no event whose clock is the definition's, with a claim Q at its
 end of which f + Q (f - Q for a greatest) is a formula c of the arguments, and its time not past T(A). It gives
-c(A) - m >= 0, or > 0 if Q is strict.
+c(A) - m >= 0 for a least and m - c(A) >= 0 for a greatest, or > 0 if Q is strict.
 
 ## Not done
 

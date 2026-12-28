@@ -86,8 +86,12 @@ takes neither step in its search yet: a claim that needs one is stated, or prove
   one whose definition holds no number of another definition and no field. Of order 2 or more it is a number of the
   motion itself, not of a tangent, and never a derivative of a number; but of a motion of order K that holds a field
   or another's numbers a tangent's number is bounded through K - 1, as its line says ([ADR
-  151](../../adr/0151-orders-of-definitions-that-hold-fields-or-others-numbers.md)). The prover writes no such stated goal yet: it checks
-  each partial at the example, which a number that a motion defines has no value for.
+  151](../../adr/0151-orders-of-definitions-that-hold-fields-or-others-numbers.md)). The prover writes a stated
+  goal through order 1 of a number of a definition that holds a field or another's numbers, as no instance is asked
+  of one ([ADR 152](../../adr/0152-examples-that-name-a-fields-value.md)), but under a premise at every point its
+  instance is asked all the same. It writes no stated goal of order 2 or more of a number that a motion defines, as
+  it takes a bound apart one order at a time: such a goal is a file written by hand. Of any other such number it
+  checks each partial at the example, which the number has no value for.
 - With orders `(0, 0)` it is the formula alone, printed so: "f has a value, not above B and not below -B".
 - `use` of a claim about numbers that holds a bound puts each jet of a field that the bound is of in for the same
   jet only, at the arguments put in: the bound speaks of the field itself.

@@ -493,8 +493,10 @@ def follow(
     the clock changes with a; then `end(x, by=a)` is a derivative. The unknowns and arguments are
     the motion's own: a claim speaks of its numbers at other formulas. With `order=K`, 2 to 12,
     `end(x, by=[a, a])` is a derivative of order 2 through K (ADR 149): it needs no `along`, and
-    no step gives it a value yet, so a claim of one is stated. Such a motion holds no field and no
-    number of another.
+    no step gives it a value yet, so a claim of one is stated. Such a motion may hold a field, and
+    numbers of another motion, under the order rules of ADR 151: a derivative F^(i) of a field of
+    order r has |i| + K <= r (|i| + K - 1 <= r if it is only in a tangent), and a number of
+    another motion is of one of order K or more.
 
     The start and the time may have roots, one over something, waves, e, logs, atan and erf of the
     arguments (ADR 126), such as the speed `sqrt(2 * e1)` at the bottom of a swing of energy e1.

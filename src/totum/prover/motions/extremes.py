@@ -323,7 +323,7 @@ def in_window(definition: object, name: object, *, at: Sequence[object], by: obj
     `by` is a theorem `lasts_for(h, definition.motion, clock=s, ...)` whose `at_end` says
     c - f >= 0 (for a least, or f - c >= 0 for a greatest), or with > or ==, where c is made of the
     arguments. What it is given and its start have to follow here, and h is not past the time.
-    Then c - m >= 0, or > 0 if the claim is strict.
+    Then c - m >= 0 for a least, and m - c >= 0 for a greatest, or > 0 if the claim is strict.
     """
     d, place = _place(definition, name, "in_window")
     return InWindow(d, place, at, by)
