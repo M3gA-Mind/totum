@@ -82,9 +82,11 @@ takes neither step in its search yet: a claim that needs one is stated, or prove
   ending of `tells`, or what `claimed_everywhere` claims of a chosen field. Each is refused by name.
 - It is an upper bound on the size of each partial alone: no lower or strict bound, and no other norm.
 - At every point, no root, division, `exp` or `log` of the points in its formulas.
-- A number that a motion defines is bounded through order 1 at most, or K of a motion of order K, and only one whose
-  definition holds no number of another definition and no field. Of order 2 or more it is a number of the motion
-  itself, not of a tangent, and never a derivative of a number. The prover writes no such stated goal yet: it checks
+- A number that a motion defines is bounded through order 1 at most, or K of a motion of order K. Of order 1 only
+  one whose definition holds no number of another definition and no field. Of order 2 or more it is a number of the
+  motion itself, not of a tangent, and never a derivative of a number; but of a motion of order K that holds a field
+  or another's numbers a tangent's number is bounded through K - 1, as its line says ([ADR
+  151](../../adr/0151-orders-of-definitions-that-hold-fields-or-others-numbers.md)). The prover writes no such stated goal yet: it checks
   each partial at the example, which a number that a motion defines has no value for.
 - With orders `(0, 0)` it is the formula alone, printed so: "f has a value, not above B and not below -B".
 - `use` of a claim about numbers that holds a bound puts each jet of a field that the bound is of in for the same

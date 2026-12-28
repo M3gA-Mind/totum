@@ -156,7 +156,9 @@ and the same units as before.
 - Any fact about a derivative of order 2 or more: an exact route (blocks of order k in a definition, the end moment
   differentiated k times) or a Gronwall rule for jets. A goal that holds one is open, with no route to a proof yet.
 - The chain rule for any derivative of a number, at any order; such derivatives in a rate.
-- Order 2 or more of a motion that holds a field or another definition's numbers (W6-K2), and of a least over a window.
+- Order 2 or more of a motion that holds a field or another definition's numbers: done later by
+  [ADR 151](0151-orders-of-definitions-that-hold-fields-or-others-numbers.md), which narrows step 6. A least over a
+  window is still refused.
 - Derivatives of the numbers of a tangent unknown, of any order above 0; a derivative of a number in a bound's template.
 - The prover writes no stated `show` whose bound holds a number that a motion defines, of any order: it checks the
   partials at the example, where such a number has no value. Such a goal is written as a file by hand, as ADR 147's

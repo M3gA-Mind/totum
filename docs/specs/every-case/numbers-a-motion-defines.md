@@ -129,11 +129,18 @@ these are the ordinary partial derivatives there ([ADR 149](../../adr/0149-deriv
 
 They are said, not shown: no step gives one a value yet, so a claim about one is open, as a stated goal. They need no
 tangents, are in no rate, in nothing given, and have no change where their arguments move; the step `jet` gives first
-derivatives alone, which still need their tangents. A motion of order 2 or more holds no field and no number of
-another motion, and is made of sums, products, roots, one over, waves, e, logs, atan and erf alone. A bound on its
-partial derivatives ([ADR 147](../../adr/0147-a-bound-on-every-partial-at-once.md)) may be of order up to K, of the
-number itself. An order above 12, or a derivative past the motion's order, is refused: "a derivative of order 4 of a
-number of a motion of order 3: declare order=4".
+derivatives alone, which still need their tangents. A motion of order 2 or more is made of sums, products, roots, one
+over, waves, e, logs, atan and erf, and of what it holds of others: a derivative F^(i) of a field of order r with
+|i| + K <= r ("in a motion that defines numbers through order 4, field F is needed through order 5 here: declare it
+so"), one only in a tangent's rate or start with |i| + K - 1 <= r, and a number of another motion of order K or more
+("... holds numbers of motions of order 3 or more: declare top with order=3"). Of such a motion the line says that a
+tangent's number is one order short: "drift.p, drift.w, drift.z, drift.c have derivatives in their arguments through
+order 3 wherever they have a value, and drift.dz only through order 2" ([ADR
+151](../../adr/0151-orders-of-definitions-that-hold-fields-or-others-numbers.md)). A bound on partial derivatives
+([ADR 147](../../adr/0147-a-bound-on-every-partial-at-once.md)) may be of order up to K, of the number itself; of a
+tangent's number of order 1 at most, or K - 1 of a motion that holds a field or another's numbers. An order above 12,
+or a derivative past the motion's order, is refused: "a derivative of order 4 of a number of a motion of order 3:
+declare order=4".
 
 ## In the rates of another motion
 
