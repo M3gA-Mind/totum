@@ -26,3 +26,4 @@ the unique wall curvature normalized to unit velocity at infinity.
 | `kolmogorov_scales` | `turbulent_flow` | The viscosity and the dissipation are above zero. |
 | `critical_balance` | `turbulent_flow` | An Alfvénic cascade in the inertial limit, turning over no faster than the field carries it. |
 | `iroshnikov_kraichnan_increment` | `turbulent_flow` | An Alfvénically slowed cascade taken to stay isotropic, in the inertial limit. |
+| `mixing_length` | `turbulent_flow` | The flow is turbulent and sheared one way, as near a wall above its viscous sublayer; the density and the mixing length are above zero, the stress is in Pa and the shear in 1/s. |
