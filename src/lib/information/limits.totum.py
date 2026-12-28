@@ -121,8 +121,8 @@ def _entropy_sum(*terms):
     return sum(bounded)
 
 
-def _is_qubit_ensemble_and_measurement(ensemble, ways):
-    """A nonempty ensemble of exact qubit density matrices and a complete qubit measurement."""
+def _qubit_letters(ensemble):
+    """A nonempty list of exact qubit states, each with an exact chance; the chances sum to one."""
     return (
         isinstance(ensemble, list | tuple)
         and bool(ensemble)
@@ -134,6 +134,13 @@ def _is_qubit_ensemble_and_measurement(ensemble, ways):
             for part in ensemble
         )
         and sum(chance for chance, _ in ensemble) == 1
+    )
+
+
+def _is_qubit_ensemble_and_measurement(ensemble, ways):
+    """A nonempty ensemble of exact qubit density matrices and a complete qubit measurement."""
+    return (
+        _qubit_letters(ensemble)
         and isinstance(ways, list | tuple)
         and bool(ways)
         and all(
@@ -197,6 +204,52 @@ def holevo_bound(ensemble, ways):
     when the entropy enclosures cannot decide it.
     """
     return _holevo_gap(ensemble, ways) >= 0
+
+
+_HOLEVO_CAPACITY = (
+    "Holevo, The capacity of the quantum channel with general signal states, IEEE Trans. "
+    "Inf. Theory 44 (1998) 269, doi:10.1109/18.651037, arXiv:quant-ph/9611023, Theorem, "
+    "equation (5)"
+)
+
+
+def _holevo_information(ensemble):
+    """H(sum_i p_i S_i) - sum_i p_i H(S_i) in bits, cancelling a letter equal to the mean."""
+    first, *rest = (rho * chance for chance, rho in ensemble)
+    for part in rest:
+        first += part
+    weights = {first.rows: (1, first)}
+    for chance, rho in ensemble:
+        if chance != 0:
+            weight, _ = weights.get(rho.rows, (0, rho))
+            weights[rho.rows] = weight - chance, rho
+    return _entropy_sum(*((w, _spectrum(rho)) for w, rho in weights.values() if w != 0))
+
+
+def holevo_information(ensemble):
+    """The Holevo quantity H(sum_i p_i S_i) - sum_i p_i H(S_i) of qubit letters, in bits."""
+    if not _qubit_letters(ensemble):
+        raise ChemError(
+            "give a nonempty list of (chance, exact qubit state) pairs whose chances sum to one"
+        )
+    return _holevo_information(ensemble)
+
+
+@law(when=_qubit_letters, source=_HOLEVO_CAPACITY)
+def holevo_schumacher_westmoreland(ensemble):
+    """Letters sent with chances p_i carry H(sum_i p_i S_i) - sum_i p_i H(S_i) bits a use.
+
+    A nonempty list of exact qubit states, each with an exact chance; the chances sum to one.
+    Holevo's theorem (equation (5)) gives the capacity of a channel that sends letter i as the
+    state S_i as C = max_p [H(sum_i p_i S_i) - sum_i p_i H(S_i)], over all priors p, with codes
+    on long words of letters and any joint measurement at the receiver. Hausladen, Jozsa,
+    Schumacher, Westmoreland and Wootters proved it for pure letters. So the Holevo quantity of
+    every prior is a rate that can be reached, and none is above the capacity. Mixing letters
+    cannot lower the entropy, and no qubit state has more than one bit of it, so every such rate
+    lies from 0 to 1 bit, and a prior that reaches 1 bit gives the capacity. The check works
+    that out for the given prior; it does not search for the best one.
+    """
+    return 0 <= _holevo_information(ensemble) <= 1
 
 
 def _is_three_qubits(rho):
@@ -598,6 +651,26 @@ def two_distinguishable_states_can_send_one_bit():
         and holevo_gap(alphabet, ways) == 0
         and holevo_gap(alphabet, [_m.identity(2)]) > 0
         and not holevo_bound.applies(alphabet, ways[:1])
+    )
+
+
+@theorem
+def two_orthogonal_qubit_letters_reach_a_capacity_of_one_bit():
+    """|0> and |1>, sent half the time each, carry 1 bit a use: the most a qubit can carry.
+
+    The same state sent for both letters carries nothing, and |0> with |+> carries a rate
+    strictly between: their mean has eigenvalues (2 ± sqrt(2)) / 4.
+    """
+    up, down = _m.diagonal(1, 0), _m.diagonal(0, 1)
+    plus = _m.Matrix([[_HALF, _HALF], [_HALF, _HALF]])
+    leaning = [(_HALF, up), (_HALF, plus)]
+    return (
+        holevo_schumacher_westmoreland([(_HALF, up), (_HALF, down)])
+        and holevo_information([(_HALF, up), (_HALF, down)]) == 1
+        and holevo_information([(_HALF, plus), (_HALF, plus)]) == 0
+        and holevo_schumacher_westmoreland(leaning)
+        and 0 < holevo_information(leaning) < 1
+        and not holevo_schumacher_westmoreland.applies([(_HALF, up)])
     )
 
 
