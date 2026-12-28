@@ -11,6 +11,7 @@ One file per area. Tests are deterministic and offline.
 | `test_bonding.py` | Drawing molecules with bonds, and telling them apart. |
 | `test_checker.py` | Checking programs: problems found, examples, `@main`, exactness rewriting. |
 | `test_chemistry.py` | Building molecules, mixtures, and reactions out of variables. |
+| `test_coarsening.py` | Domains after a quench: a round one losing area at a steady rate, faster collapse in more dimensions, and what the programs refuse. |
 | `test_error_bounds.py` | How quantities that are not exact combine, compare, and print. |
 | `test_experiments.py` | What the raw sums in the experiments must get right beyond the cases that the programs show. |
 | `test_events.py` | Motion with events, such as a ball that bounces: what lasts through flights and jumps, and what is refused. |

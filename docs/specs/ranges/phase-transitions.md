@@ -34,6 +34,8 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. The L
 | `ordered_zero_field` | `landau_order` | Positive quartic coefficient, zero field, and nonzero order. |
 | `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
+| `allen_cahn_collapse` | `landau_order` | The radius and the mobility are above zero, the space has 2 or more whole dimensions, and the time is from zero up to before the domain is gone. The wall is thin beside the radius, and the phases on its two sides are equally stable. |
+| `coarsening_power` | `landau_order` | The order is a scalar that is either conserved or not, and the power is above zero. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
 | `a_mott_lobe_reaches_down_to_this_coupling` | `lattice_bosons` | The filling is a whole number of at least one atom a well and the coupling is above 1, which every lobe tip is. |
 | `the_lobe_edge_is_where_order_costs_nothing` | `lattice_bosons` | The filling is whole and at least one, the coupling is above 1, and the chemical potential is strictly between the two energies at which a well would change its count, U(g-1) and U g. |
