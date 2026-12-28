@@ -344,9 +344,15 @@ def _read_follow(data: Json, atoms: Sequence[Atom]) -> Atom:
     argument, of 2 or more in all, for a derivative of a higher order (ADR 149), held as a tuple.
     A least or greatest over a window is `[definition, null, arguments, null, extreme]` (ADR 148):
     it has no unknown at the end and no derivative, and a file with either is refused, so that no
-    reader takes it for an end number.
+    reader takes it for an end number. A fifth part after an unknown is refused in a number's
+    words, which say that only a least has one (review N1).
     """
     if isinstance(data, list) and len(data) == 5:
+        _ask(
+            type(data[1]) is not int,
+            _NUMBER_WRITTEN + ": a fifth part is only the place of a least or greatest over a "
+            "window, which has no unknown",
+        )
         _ask(
             type(data[0]) is int
             and data[1] is None
@@ -370,8 +376,7 @@ def _read_follow(data: Json, atoms: Sequence[Atom]) -> Atom:
         and type(data[1]) is int
         and isinstance(data[2], list)
         and (data[3] is None or type(data[3]) is int or isinstance(data[3], list)),
-        "a number that a motion defines names its motion, its unknown, its arguments, and the "
-        "argument of its derivative, a list of counts, or null",
+        _NUMBER_WRITTEN,
     )
     definition, unknown, arguments, by = data
     if isinstance(by, list):
@@ -386,6 +391,13 @@ def _read_follow(data: Json, atoms: Sequence[Atom]) -> Atom:
     )
     members = tuple(_polynomial(argument, len(atoms)) for argument in arguments)
     return Atom("follow", members=members, follow=Follow(definition, unknown, by))
+
+
+_NUMBER_WRITTEN = (
+    "a number that a motion defines names its motion, its unknown, its arguments, and the "
+    "argument of its derivative, a list of counts, or null"
+)
+"""How a number that a motion defines is written (ADR 119, ADR 149)."""
 
 
 _COUNTS = (

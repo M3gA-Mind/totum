@@ -388,15 +388,16 @@ def test_the_second_checker_reads_the_inner_order_from_its_definition(
 def test_a_number_carries_no_order_of_its_own(drifting: Data) -> None:
     """A9: the file names no order at a number, which is read as its definition's. A fifth part
     is the place of a least or greatest over a window (ADR 148), which has no unknown: so a number
-    with one is refused in its words, and with a sixth in a number's."""
+    with an unknown and one is refused in a number's words that say so (review N1), and with a
+    sixth in a number's."""
     data = copy.deepcopy(drifting)
     statement = statement_of(data, "the_gathered_time")
     number = next(one for one in statement["atoms"] if "follow" in one)
     number["follow"].append(5)
     assert refusal(data) == (
-        "a least or greatest over a window names its motion, null, its arguments, null, and its "
-        "place among the motion's least and greatest numbers: it has no unknown at the end and no "
-        "derivative"
+        "a number that a motion defines names its motion, its unknown, its arguments, and the "
+        "argument of its derivative, a list of counts, or null: a fifth part is only the place of "
+        "a least or greatest over a window, which has no unknown"
     )
     number["follow"].append(5)
     assert refusal(data) == (

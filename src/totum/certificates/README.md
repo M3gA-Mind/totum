@@ -80,7 +80,7 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `formulas.py` | 1,295 | When two formulas are the same (`_vanishes`), their change along a motion (`_change`), their value at an end (`_at`), and what atoms are made of, each worked out with no call in a call and its work spent (ADR 129) |
 | `wave_integrals.py` | 234 | Waves split where they change sign, and the end of a wave |
 | `box_roots.py` | 189 | The Krawczyk test that a box holds one root, for `box_root` atoms |
-| `atom_reader.py` | 1,064 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed, or nested deeper than 4,096 atoms, or of a field above order 32 |
+| `atom_reader.py` | 1,076 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed, or nested deeper than 4,096 atoms, or of a field above order 32 |
 | `statements.py` | 614 | `Statement`, `Premise`, `Ending`, `Says`, `Jump`, `Moment`, `Emergence`, `Move`, `InStart`, `Let`, and `_Cited` (what a proof reads) |
 | `tangents.py` | 618 | Derivatives in the start of any order (ADR 116, ADR 125): that each block of a `joined`, `tells` or `goes` is the derivative of its unknown in the start, moved along directions or in numbers |
 | `follow_keys.py` | 313 | What such a number is, as written: the key of a definition, shapes, what such an atom of another statement stands for here, and one formula of a table made again in another (`_carried`) |

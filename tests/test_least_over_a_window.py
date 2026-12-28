@@ -653,7 +653,8 @@ def test_a_formula_not_of_the_motion_is_refused() -> None:
 
 
 def test_a_five_part_atom_with_an_unknown_or_a_derivative_is_refused() -> None:
-    """B13 and B21: a least has no unknown at the end and no `by`."""
+    """B13 and B21: a least has no unknown at the end and no `by`. A fifth part after an unknown is
+    refused in a number's words, which say that only a least has one (review N1)."""
 
     def unknown(st: Data, _: Data) -> None:
         for one in st["atoms"]:
@@ -671,7 +672,11 @@ def test_a_five_part_atom_with_an_unknown_or_a_derivative_is_refused() -> None:
         "no derivative"
     )
     data = written(BALL)
-    assert forged(data, "its_lowest_point", unknown) == message
+    assert forged(data, "its_lowest_point", unknown) == (
+        "a number that a motion defines names its motion, its unknown, its arguments, and the "
+        "argument of its derivative, a list of counts, or null: a fifth part is only the place of "
+        "a least or greatest over a window, which has no unknown"
+    )
     assert forged(data, "its_lowest_point", by) == message
 
 
