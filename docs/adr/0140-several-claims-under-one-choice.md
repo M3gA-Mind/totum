@@ -117,6 +117,11 @@ claim that does not name C is true whatever C is, so it is true of the C chosen.
 given `C == f` at its own place, checks the proofs that it has a value with that formula, and puts the formula into
 its own exact witness, where all of its givens must hold. The prover asks the same.
 
+A claim about a motion that does not speak of a number, or of what one is made of, still lists it among what its
+motion fixes, as 2 asks of each claim. In a proof the formula given in each claim speaks of them. Inside `stated` there
+is no formula, so the prover adds them to what the motion fixes. The words print only what a claim names, so they are
+the same.
+
 **Why the motions are read once.** Reading a motion renames and keys every number it defines in the table. Were each
 claim to hold its own, a later claim's motion would make the numbers of an earlier one another motion's, while the
 earlier block still printed the first: "x changes at the rate -x + fall.s(k, 1)" under "motion top of ...". That is
