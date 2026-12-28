@@ -34,3 +34,4 @@ description: Where the checked nuclear binding, decay, fission, capture, and sto
 | `droplet_neutron_skin` | `nuclear_matter` | The nucleus has from 40 to 238 nucleons and no fewer neutrons than protons, and its symmetry energy is above zero and below that of matter. |
 | `nucleons_are_kept` | `nuclear_reactions` | Every particle on each side is a nucleus, with a mass number and protons. |
 | `the_compound_nucleus_forgets_how_it_was_made` | `nuclear_reactions` | The wavenumber and the spin weight are above zero, each transmission coefficient is from 0 to 1 with at least one above zero, and the entrance and exit are among the channels. |
+| `bethe_level_density` | `nuclear_reactions` | An excitation above zero and a parameter above zero per MeV, with a E* at least 25, an entropy of 10 or more: hot enough that levels crowd, and above the shell effects of the lowest levels. |

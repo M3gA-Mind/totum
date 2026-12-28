@@ -2,6 +2,7 @@
 
 # Other programs of the library that this one builds on.
 _binding = use("binding")
+_calculus = use("calculus")
 _constants = use("constants")
 _counting = use("counting")
 
@@ -373,4 +374,99 @@ def with_one_open_channel_every_capture_comes_back_out():
         law(elastic, _k, 1, [1], 0, 0)
         and not law(elastic / 2, _k, 1, [1], 0, 0)
         and not law.applies(elastic, _k, 1, [exact("1.2")], 0, 0)
+    )
+
+
+# How many levels the compound nucleus has to choose among. A nucleus heated to an excitation
+# E* is a Fermi gas: with single-particle levels evenly spaced near the Fermi energy, its entropy
+# is S = 2 sqrt(a E*) = 2 a T, with E* = a T^2, and the density of its levels is
+# rho = e^S / (sqrt 48 E*) (Bethe), where a = pi^2 g / 6 is the level-density parameter,
+# about A / 8 per MeV.
+_CHARITY = (
+    "Charity and Sobotka, Continuum corrections to the level density, Phys. Rev. C 71, 024310 "
+    "(2005), doi:10.1103/PhysRevC.71.024310, arXiv:nucl-th/0405041, section II, the Bethe "
+    "or Fermi-gas expression"
+)
+
+
+def _gas(excitation, parameter):
+    """Refuse an excitation that is not an energy above zero, or a parameter not one over one."""
+
+    def kind(value, unit):
+        return isinstance(value, Quantity) and value.dimension == quantity(unit).dimension
+
+    if not (kind(excitation, "1 MeV") and excitation > quantity("0 MeV")):
+        raise ChemError(f"the excitation must be an energy above zero: it is {excitation!r}")
+    if not (kind(parameter, "1 MeV^-1") and parameter > quantity("0 MeV^-1")):
+        raise ChemError(f"the level-density parameter must be above zero per MeV: {parameter!r}")
+
+
+def nuclear_entropy(excitation, parameter):
+    """S = 2 sqrt(a E*): the entropy of a nucleus heated to E*, a Fermi gas."""
+    _gas(excitation, parameter)
+    return 2 * sqrt(parameter * excitation)
+
+
+def nuclear_temperature(excitation, parameter):
+    """T = sqrt(E* / a): the temperature of the heated nucleus, so that E* = a T^2."""
+    _gas(excitation, parameter)
+    return sqrt(excitation / parameter)
+
+
+def level_density(excitation, parameter):
+    """rho = e^(2 sqrt(a E*)) / (sqrt 48 E*): levels per unit of energy at an excitation E*."""
+    return exp(nuclear_entropy(excitation, parameter)) / (sqrt(48) * excitation)
+
+
+def _a_hot_fermi_gas(density, excitation, parameter):
+    """An excitation above zero and a parameter above zero per MeV, with a E* at least 25, an
+    entropy of 10 or more: hot enough that levels crowd, and above the shell effects of the
+    lowest levels."""
+    try:
+        _gas(excitation, parameter)
+    except ChemError:
+        return False
+    return parameter * excitation >= 25
+
+
+@law(when=_a_hot_fermi_gas, source=_CHARITY)
+def bethe_level_density(density, excitation, parameter):
+    """The levels of a heated nucleus crowd as e^(2 sqrt(a E*)) / (sqrt 48 E*).
+
+    Approximate: it takes the single-particle levels as evenly spaced within a few T of the
+    Fermi energy, counts levels of every spin together, and leaves out pairing and the shell
+    corrections that move a at low excitation, and the shrinking of a at high excitation.
+    """
+    return agrees(density, level_density(excitation, parameter))
+
+
+@theorem
+def the_slope_of_the_entropy_is_one_over_the_temperature():
+    """dS/dE* = sqrt(a / E*) = 1 / T, and S = 2 a T: the Fermi gas is a heated body. (The source
+    writes S = a T^2, which has the units of an energy; E* = a T^2 is meant.)"""
+    a, energy = quantity("12 MeV^-1"), quantity("8 MeV")
+    # The entropy 2 sqrt(a E*) as a series in E* around 8, in MeV.
+    slope = _calculus.slope(lambda e: 2 * _calculus.root(12 * e), 8)
+    t = nuclear_temperature(energy, a)
+    return (
+        agrees(slope / quantity("1 MeV"), 1 / t)
+        and agrees(nuclear_entropy(energy, a), 2 * a * t)
+        and agrees(energy, a * t**2)
+    )
+
+
+@theorem
+def levels_near_the_neutron_binding_are_electronvolts_apart():
+    """For A = 100, a = 12.5 per MeV, at the 8 MeV a captured neutron brings: S = 20, and the
+    levels are 1 / rho, about 0.11 eV apart, the spacing of slow-neutron resonances. At 4 MeV
+    they are over a hundred times sparser, and below a E* of 25 the law does not apply."""
+    a = quantity("12.5 MeV^-1")
+    high, low = quantity("8 MeV"), quantity("4 MeV")
+    spacing = 1 / level_density(high, a)
+    return (
+        agrees(nuclear_entropy(high, a), 20)
+        and quantity("0.1 eV") < spacing < quantity("0.12 eV")
+        and level_density(high, a) > 100 * level_density(low, a)
+        and bethe_level_density(level_density(high, a), high, a)
+        and not bethe_level_density.applies(level_density(low, a), quantity("1 MeV"), a)
     )
