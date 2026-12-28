@@ -28,6 +28,7 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `steady_layers` | `heat_flow` | There is a face on each side of every layer, and each layer has a thickness and a conductivity above zero. |
 | `heat_equation` | `heat_flow` | The temperature is a function of place and time, and the diffusivity is above zero. |
 | `vortex_lines_do_not_end` | `ideal_flow` | The vorticity is a function of x, y, and z, and the point is three numbers (x, y, z). |
+| `global_string_loop_decays` | `ideal_flow` | Plain numbers: a length cut above zero, a time since that is not below zero and leaves the loop a length above zero, R / delta above 1 and a radiation factor above zero. |
 | `chain_correlation` | `lined_up_spins` | The temperature is above zero, and the distance is a whole number, 0 or more. |
 | `critical_point` | `lined_up_spins` | The temperature is above zero. |
 | `kosterlitz_thouless_point` | `lined_up_spins` | The stiffness and the temperature are above zero. |
