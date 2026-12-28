@@ -5,7 +5,9 @@ same rate, and the hop is made only if that site is empty. On a line the particl
 each other, so a tagged one is hemmed in by its neighbours: it spreads not as t^(1/2), as a lone
 walker does, but as t^(1/4). Late, the mean square of how far it has gone is
 2 (1 - rho) / rho * sqrt(r t / pi) sites squared, with rho the share of the sites that are full
-and r the rate of a hop to each side (Arratia, 1983).
+and r the rate of a hop to each side (Arratia, 1983). The line starts in equilibrium, each site
+full at random with chance rho, and the mean is over those starts as well as over the hops. A line
+filled in a set pattern, such as every other site, is not covered.
 """
 
 use("sources")
@@ -30,6 +32,10 @@ def _a_share(density):
 def tracer_spread(density, rate, time):
     """The mean square distance, in sites squared, that a tagged particle has gone:
     2 (1 - rho) / rho * sqrt(r t / pi).
+
+    This is the leading term late on, from a start in equilibrium, not a formula for every time:
+    early it can come out above the lone walker's 2 r t. The law takes it only once rho^2 r t is at
+    least 100, a cutoff chosen here.
     """
     _a_share(density)
     if not (rate > 0 * rate and time > 0 * time):
@@ -44,7 +50,8 @@ def free_spread(rate, time):
 
 def _late_on_a_line(spread, density, rate, time):
     """The share of full sites is above 0 and below 1, the rate is above zero, and it is late:
-    rho^2 r t is at least 100, so that the particle has met its neighbours many times.
+    rho^2 r t is at least 100, so that the particle has met its neighbours many times. The line
+    starts in equilibrium, each site full at random with chance rho.
     """
     if not (0 < density < 1 and rate > 0 * rate and time > 0 * time):
         return False
@@ -56,7 +63,8 @@ def single_file_spread(spread, density, rate, time):
     """On a line, a tagged particle among others that it cannot pass spreads as t^(1/2) in mean
     square, not t: <X^2> = 2 (1 - rho) / rho * sqrt(r t / pi).
 
-    Approximate: the leading term late on.
+    Approximate: the leading term late on, from a start in equilibrium, with the mean taken over
+    the random starts as well as the hops.
     """
     return agrees(spread, tracer_spread(density, rate, time))
 

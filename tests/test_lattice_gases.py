@@ -26,7 +26,7 @@ def test_the_tracer_spread_refuses_what_has_no_meaning() -> None:
     gas = use("lattice_gases")
     rate, time = quantity("1 s^-1"), quantity("1e4 s")
     for density in (0, 1, exact("3/2")):
-        with pytest.raises(ChemError):
+        with pytest.raises(ChemError, match="share of full sites must be above 0 and below 1"):
             gas.tracer_spread(density, rate, time)
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="rate and the time must be above zero"):
         gas.tracer_spread(exact("1/2"), rate, 0 * time)
