@@ -7,6 +7,8 @@ where the speed of sound, the gap between two kinds of atoms, the heat capacity 
 springs; sums over their waves and a bond that is not symmetric are held against the formulas.
 """
 
+from math import isqrt
+
 from totum.numbers.units import middle
 
 use("sources")
@@ -1254,4 +1256,127 @@ def the_two_branches_solve_the_dynamical_matrix_and_leave_a_gap():
         and not two_atom_branches.applies(
             acoustic, _light_atom, _heavy_atom, near, 0 * far, _cell, edge
         )
+    )
+
+
+# Breathers: one atom swinging hard on a chain of atoms that each sit in a well.
+
+_BREATHERS = (
+    "MacKay and Aubry, Nonlinearity 7 (1994) 1623, doi:10.1088/0951-7715/7/6/006, as stated in "
+    "Flach and Willis, Discrete breathers, Phys. Rep. 295 (1998) 181, "
+    "doi:10.1016/S0370-1573(97)00068-9, arXiv:patt-sol/9704004, equations (2.3), (3.1) and "
+    "section V.A"
+)
+_rate_squared, _second = quantity("1 s^-2"), quantity("1 s")
+
+
+def _a_positive(value, unit):
+    """Whether a value is a quantity of the kind of `unit`, above zero. It never raises."""
+    try:
+        return (
+            isinstance(value, Quantity) and value.dimension == unit.dimension and value > 0 * unit
+        )
+    except ChemError:
+        return False  # The bounds cannot tell whether it is above zero.
+
+
+def phonon_band(on_site, coupling):
+    """The lowest and highest squared frequency of a plane wave on the chain, v2 and v2 + 4 phi2.
+
+    Each atom of unit mass sits in a well of curvature v2 and is tied to each neighbour by a
+    spring phi2, H = sum of u'^2 / 2 + V(u_l) + Phi(u_l - u_(l-1)). A plane wave of wavenumber q
+    then has the squared frequency w_q^2 = v2 + 2 phi2 (1 - cos q).
+    """
+    _need("s^-2", on_site=on_site, coupling=coupling)
+    return on_site, on_site + 4 * coupling
+
+
+def _first_harmonic(frequency, bound, strict=False):
+    """The least whole k from 1 with (k w)^2 at or above `bound`, or above it if `strict`.
+
+    It starts from the estimate sqrt(bound) / w and steps only to settle the last one or two.
+    """
+
+    def reaches(k):
+        square = (k * frequency) ** 2
+        return square > bound if strict else square >= bound
+
+    estimate = middle(bound / frequency**2)
+    estimate = estimate.value if isinstance(estimate, Quantity) else estimate
+    k = max(1, isqrt(max(0, int(estimate))))
+    while not reaches(k):
+        k += 1
+    while k > 1 and reaches(k - 1):
+        k -= 1
+    return k
+
+
+def resonant_harmonics(on_site, coupling, frequency):
+    """The whole numbers k whose harmonic k w lands in the phonon band; none, for a breather."""
+    low, high = phonon_band(on_site, coupling)
+    _need("s^-1", frequency=frequency)
+    return list(range(_first_harmonic(frequency, low), _first_harmonic(frequency, high, True)))
+
+
+def _resonates(on_site, coupling, frequency):
+    """Whether some harmonic k w lands in the band, found without listing them all."""
+    low, high = phonon_band(on_site, coupling)
+    return (_first_harmonic(frequency, low) * frequency) ** 2 <= high
+
+
+def _a_breather(on_site, coupling, frequency, cosine):
+    """v2, phi2 and the frequency are above zero, the cosine is from -1 to 1, and no harmonic
+    k w lies in the phonon band."""
+    try:
+        return (
+            _a_positive(on_site, _rate_squared)
+            and _a_positive(coupling, _rate_squared)
+            and _a_positive(frequency, 1 / _second)
+            and isinstance(cosine, int | type(exact(1)))
+            and not isinstance(cosine, bool)
+            and -1 <= cosine <= 1
+            and not _resonates(on_site, coupling, frequency)
+        )
+    except ChemError:
+        return False  # The bounds cannot settle where a harmonic falls.
+
+
+@law(when=_a_breather, source=_BREATHERS)
+def breather_harmonics_miss_every_phonon(on_site, coupling, frequency, cosine):
+    """No harmonic k w of a breather equals the frequency of any plane wave on the chain.
+
+    v2, phi2 and the frequency are above zero, the cosine is from -1 to 1, and no harmonic k w
+    lies in the phonon band. With the atoms uncoupled (phi2 = 0) any one of them can swing alone
+    at w; MacKay and Aubry continue that swing to a coupling above zero, as a breather that
+    stays in place and dies away exponentially with distance, as long as no harmonic resonates
+    with the band, k w != sqrt(v2), and the well is not purely harmonic. The check takes the
+    plane wave with cos q = the cosine, works out w_q^2 = v2 + 2 phi2 (1 - cos q), and finds it
+    in the band and different from every (k w)^2. Refused: a frequency with a harmonic inside
+    the band, such as w = sqrt(v2) itself, whose swing leaks away as plane waves.
+    """
+    low, high = phonon_band(on_site, coupling)
+    wave = on_site + 2 * coupling * (1 - cosine)
+    # Only the first harmonic at or above the bottom of the band could meet the wave: those
+    # below it are below the band, and any later one is higher still.
+    k = _first_harmonic(frequency, low)
+    return low <= wave <= high and (k * frequency) ** 2 != wave
+
+
+@theorem
+def a_breather_below_the_band_or_between_its_harmonics_does_not_leak():
+    """v2 = 4 s^-2 and phi2 = 1 s^-2 give the band of squared frequencies from 4 to 8 s^-2.
+
+    A breather at 3/2 s^-1 has its first harmonic below the band and its second, 3 s^-1, above
+    it, so it does not leak. One at 2 s^-1 sits on the bottom of the band, and one at 1 s^-1
+    puts its second harmonic there: both are refused.
+    """
+    v2, phi2, s = 4 * _rate_squared, _rate_squared, 1 / _second
+    return (
+        phonon_band(v2, phi2) == (v2, 8 * _rate_squared)
+        and resonant_harmonics(v2, phi2, exact("3/2") * s) == []
+        and breather_harmonics_miss_every_phonon(v2, phi2, exact("3/2") * s, exact("-1/3"))
+        and breather_harmonics_miss_every_phonon(v2, phi2, exact("3/2") * s, 1)
+        and resonant_harmonics(v2, phi2, 2 * s) == [1]
+        and resonant_harmonics(v2, phi2, s) == [2]
+        and not breather_harmonics_miss_every_phonon.applies(v2, phi2, s, 0)
     )
