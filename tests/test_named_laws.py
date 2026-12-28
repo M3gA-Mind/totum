@@ -207,6 +207,20 @@ def test_sand_of_twice_the_grain_lets_four_times_the_water_through() -> None:
     assert fine == quantity("1 mm^2") * exact("0.064") / exact("64.8")
 
 
+def test_water_fingers_into_oil_and_oil_pushes_water_flat() -> None:
+    sand = use("seeping_flow")
+    push, gap, skin = quantity("0.1 mm/s"), quantity("1 mm"), quantity("33 mN/m")
+    water, oil = quantity("1 mPa s"), quantity("100 mPa s")
+    k = quantity("30 m^-1")
+    growth = sand.finger_growth(push, water, oil, gap, skin, k)
+    # 30 / 0.101 * (0.099 * 1e-4 - 1e-6 / 12 * 0.033 * 900), worked out by hand
+    assert growth == quantity("1 s^-1") * exact("30") / exact("0.101") * exact("0.000007425")
+    assert sand.saffman_taylor(growth, push, water, oil, gap, skin, k)
+    assert sand.finger_growth(push, oil, water, gap, skin, k) < 0 * growth
+    with pytest.raises(ChemError, match="the gap must be above zero"):
+        sand.finger_growth(push, water, oil, 0 * gap, skin, k)
+
+
 def test_a_lone_whirl_in_still_fluid_stays_where_it_is() -> None:
     flow = use("ideal_flow")
     here = (quantity("1 m"), quantity("2 m"))
