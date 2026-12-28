@@ -25,7 +25,12 @@ def test_equal_spins_fill_one_wider_sphere() -> None:
 
 def test_the_count_refuses_what_has_no_meaning() -> None:
     gas = use("electron_gas")
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="must be above zero"):
         gas.fermi_wavenumber(quantity("0 m^-3"))
-    with pytest.raises(ChemError):
+    with pytest.raises(ChemError, match="one or two spheres"):
         gas.fermi_wavenumber(quantity("1e28 m^-3"), 3)
+    density = quantity("1e28 m^-3")
+    k = gas.fermi_wavenumber(density)
+    for case in ((0 * density, k), (density, 0 * k), (density, k, 3)):
+        with pytest.raises(ChemError, match="does not cover this case"):
+            gas.luttinger_volume(*case)

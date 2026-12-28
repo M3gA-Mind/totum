@@ -546,7 +546,8 @@ def fermi_wavenumber(density, spins=2):
 
 def _a_round_fermi_surface(density, wavenumber, spins=2):
     """The density and the wave number are above zero, and the electrons fill one sphere for each
-    of one or two kinds of spin.
+    of one or two kinds of spin; with two kinds, half the electrons have each spin, so the two
+    spheres are the same size.
     """
     return density > quantity("0 m^-3") and wavenumber > quantity("0 m^-1") and spins in (1, 2)
 
@@ -569,13 +570,15 @@ def _gas_at(spacing):
 
 
 @theorem
-def pushing_electrons_leave_the_sphere_of_filled_waves_where_it_was():
-    """At spacings of 1, 4 and 10 Bohr radii the electrons dodge each other, with a correlation
-    energy below zero, and still the sphere of radius (9 pi / 4)^(1/3) / spacing holds them all.
+def the_free_electron_sphere_counts_the_gas_at_every_spacing():
+    """At spacings of 1, 4 and 10 Bohr radii the sphere of radius (9 pi / 4)^(1/3) / spacing holds
+    every electron, and it is the sphere `fermi_wavenumber` gives.
+
+    This checks only that the free-electron count agrees with itself; that the interaction leaves
+    the sphere where it is rests on the cited sources, not on this check.
     """
     return all(
-        correlation(spacing) < 0
-        and luttinger_volume(_gas_at(spacing), _HIGHEST / (spacing * _hydrogen.bohr_radius))
+        luttinger_volume(_gas_at(spacing), _HIGHEST / (spacing * _hydrogen.bohr_radius))
         and agrees(fermi_wavenumber(_gas_at(spacing)) * spacing * _hydrogen.bohr_radius, _HIGHEST)
         for spacing in (1, 4, 10)
     )
