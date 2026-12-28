@@ -88,3 +88,17 @@ def test_ionospheric_conductivities_split_by_collisions_and_refuse_a_plasma_with
         sky.pedersen_conductivity(field, electrons, [])
     with pytest.raises(ChemError, match="the density must be a quantity in m\\^-3"):
         sky.pedersen_conductivity(field, (exact(1), e_rate), ions)
+
+
+def test_spitzer_resistivity_falls_as_the_plasma_heats_and_ignores_its_density() -> None:
+    plasma = use("plasma")
+    ev = quantity("1 eV") / use("constants").boltzmann
+    cool, hot = plasma.spitzer_resistivity(ev, 10), plasma.spitzer_resistivity(4 * ev, 10)
+    assert agrees(cool, 8 * hot)
+    assert plasma.spitzer(cool, ev, 10, 1)
+    assert not plasma.spitzer(2 * cool, ev, 10, 1)
+    thin = plasma.coulomb_logarithm(quantity("1e16 m^-3"), ev)
+    thick = plasma.coulomb_logarithm(quantity("1e20 m^-3"), ev)
+    assert thick < thin
+    with pytest.raises(ChemError, match="temperature must be"):
+        plasma.spitzer_resistivity(quantity("1 eV"), 10)
