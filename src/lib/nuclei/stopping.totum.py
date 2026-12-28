@@ -1,4 +1,5 @@
-"""Electronic stopping of protons in liquid water.
+"""Electronic stopping of protons in liquid water, and how much of a recoiling nucleus's energy
+goes into ionization.
 
 Multiply the mass stopping power by the water density to get the mean energy lost per length.
 """
@@ -144,4 +145,119 @@ def the_water_window_refuses_both_ends_outside_the_data():
         )
         and not bethe_bloch.applies(4757 * _KEV, _MASS_STOPPING)
         and not bethe_bloch.applies(15244 * _KEV, _MASS_STOPPING)
+    )
+
+
+# A nucleus knocked by a neutron, or by a neutrino or a dark matter particle, slows down in its
+# own crystal partly by kicking other nuclei, which leaves no charge behind, and partly by
+# exciting electrons. Only the second share, the quenching factor q, shows up as ionization:
+# a recoil of E_nr is read as E_ee = q E_nr. Lindhard's theory gives q = k g / (1 + k g), with
+# g(eps) = 3 eps^0.15 + 0.7 eps^0.6 + eps of the reduced energy eps = 11.5 Z^(-7/3) E_nr / keV,
+# and the electronic loss k = 0.133 Z^(2/3) A^(-1/2), 0.157 for germanium.
+_LINDHARD = (
+    "Lindhard, Nielsen, Scharff and Thomsen, Mat. Fys. Medd. Dan. Vid. Selsk. 33, 10 (1963), "
+    "in the form of Scholz et al., Measurement of the low-energy quenching factor in germanium "
+    "using an 88Y/Be photoneutron source, Phys. Rev. D 94, 122003 (2016), "
+    "doi:10.1103/PhysRevD.94.122003, arXiv:1608.03588, eqs. 1-3, and of Bonhomme et al., Eur. "
+    "Phys. J. C 82, 815 (2022), doi:10.1140/epjc/s10052-022-10768-1, arXiv:2202.03754, eq. 1"
+)
+
+
+def _nucleus(atomic_number):
+    """Refuse an atomic number that is not a whole number of 1 or more."""
+    if isinstance(atomic_number, bool) or not isinstance(atomic_number, int) or atomic_number < 1:
+        raise ChemError(f"the atomic number must be a whole number of 1 or more: {atomic_number!r}")
+
+
+def _power(x, y):
+    """x to a power that is not whole, through the logarithm."""
+    return exp(y * log(x))
+
+
+def lindhard_k(atomic_number, mass_number):
+    """k = 0.133 Z^(2/3) A^(-1/2): Lindhard's electronic loss for a nucleus in its own element.
+    (Scholz et al. print A^(-1/3), but their 0.157 for germanium is A^(-1/2).)"""
+    _nucleus(atomic_number)
+    return exact("0.133") * _power(atomic_number, exact("2/3")) / sqrt(mass_number)
+
+
+def reduced_recoil_energy(recoil, atomic_number):
+    """eps = 11.5 Z^(-7/3) E_nr / keV: the recoil energy in Lindhard's units."""
+    _nucleus(atomic_number)
+    if not (isinstance(recoil, Quantity) and recoil.dimension == _KEV.dimension):
+        raise ChemError(f"the recoil must be an energy: it is {recoil!r}")
+    return exact("11.5") * _power(atomic_number, exact("-7/3")) * (recoil / _KEV)
+
+
+def lindhard_quenching(recoil, atomic_number, k):
+    """q = k g(eps) / (1 + k g(eps)): the share of a recoil's energy read as ionization."""
+    eps = reduced_recoil_energy(recoil, atomic_number)
+    g = 3 * _power(eps, exact("0.15")) + exact("0.7") * _power(eps, exact("0.6")) + eps
+    return k * g / (1 + k * g)
+
+
+def _a_recoil_lindhard_covers(quenching, recoil, atomic_number, k):
+    """A recoil from 0.6 to 100 keV, a whole atomic number of 1 or more, and k above zero."""
+    if isinstance(atomic_number, bool) or not isinstance(atomic_number, int) or atomic_number < 1:
+        return False
+    if not (isinstance(recoil, Quantity) and recoil.dimension == _KEV.dimension):
+        return False
+    return 6 * _KEV / 10 <= recoil <= 100 * _KEV and k > 0
+
+
+@law(when=_a_recoil_lindhard_covers, source=_LINDHARD)
+def lindhard_quenching_factor(quenching, recoil, atomic_number, k):
+    """A recoiling nucleus is read as k g(eps) / (1 + k g(eps)) of its energy in ionization.
+
+    Approximate: Lindhard's theory, for a nucleus slowing in a crystal of its own element. Below
+    about a keV the data scatter about it and depend on temperature and field (Bonhomme et al.
+    against measurements at 50 mK); the binding of atoms in the crystal, which cuts off the
+    lowest recoils, is left out.
+    """
+    return agrees(quenching, lindhard_quenching(recoil, atomic_number, k))
+
+
+_RECOILS = "bonhomme-2022-germanium"
+
+# Recoils in keV and quenching factors from table 5, the statistical and systematic errors
+# added in quadrature and rounded up. The authors fit k = 0.162 to these points; Lindhard's own
+# k for germanium, set before them, is what is held against them here.
+_QUENCHED = [
+    (energy * _KEV, measured(f"{quenching}({error})", _RECOILS), exact(f"0.{error:03}"))
+    for energy, quenching, error in (
+        (exact("0.97"), "0.181", 17),
+        (exact("1.17"), "0.192", 25),
+        (exact("1.54"), "0.190", 14),
+        (exact("1.58"), "0.193", 13),
+        (exact("1.92"), "0.182", 8),
+        (exact("1.99"), "0.187", 8),
+    )
+]
+
+
+@theorem
+def lindhard_holds_for_germanium_recoils_of_one_to_two_kev():
+    """With Lindhard's own k, 0.157 for germanium (Z = 32, A = 72.63), each of six measured
+    quenching factors from 0.97 to 1.99 keV lies within one of its errors: the theory gives 0.171
+    to 0.188, the data 0.181 to 0.193, and the largest miss, 0.017 at 1.17 keV, is under its
+    error of 0.025."""
+    k = lindhard_k(32, exact("72.63"))
+    misses = [
+        abs(lindhard_quenching(recoil, 32, k) - middle(observed)) / error
+        for recoil, observed, error in _QUENCHED
+    ]
+    return exact("0.157") < k < exact("0.158") and all(miss < 1 for miss in misses)
+
+
+@theorem
+def a_faster_recoil_gives_more_of_its_energy_to_electrons():
+    """q rises with the recoil, from 0.17 at 1 keV to 0.26 at 20 keV in germanium, and stays
+    below 1; the law holds at 20 keV, and does not reach below 0.6 keV."""
+    k = lindhard_k(32, exact("72.63"))
+    low, high = lindhard_quenching(_KEV, 32, k), lindhard_quenching(20 * _KEV, 32, k)
+    return (
+        exact("0.17") < low < high < 1
+        and exact("0.25") < high < exact("0.27")
+        and lindhard_quenching_factor(high, 20 * _KEV, 32, k)
+        and not lindhard_quenching_factor.applies(low, _KEV / 2, 32, k)
     )

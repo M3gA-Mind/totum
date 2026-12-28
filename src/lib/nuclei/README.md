@@ -16,7 +16,7 @@ Nuclei: which kinds exist, what binds them, and how they decay, split, and fuse,
 | [`nuclear_reactions`](nuclear_reactions.totum.py) | Nuclei that meet: fusion in stars, fission in reactors, and neutrons slowing down; nucleons are kept; a compound nucleus leaves by each channel in proportion to its transmission (Hauser–Feshbach), among levels that crowd as e^(2 sqrt(a E*)) (Bethe). |
 | [`nuclides`](nuclides.totum.py) | A table of the 3340 nuclides known in 2020, with mass, half-life, spin, and decays. |
 | [`shell_model`](shell_model.totum.py) | Protons and neutrons in shells: the magic numbers, and how one nucleon outside a shell sets spin and parity. Between shells, deformed nuclei turn as one body, in bands that follow J(J + 1). |
-| [`stopping`](stopping.totum.py) | Electronic Bethe–Bloch stopping for protons in liquid water, compared with measured energy loss. |
+| [`stopping`](stopping.totum.py) | Electronic Bethe–Bloch stopping for protons in liquid water, compared with measured energy loss; the Lindhard share of a nuclear recoil read as ionization, held against germanium recoils of 1 to 2 keV. |
 
 ## How to check
 

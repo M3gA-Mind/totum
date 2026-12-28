@@ -23,6 +23,7 @@ description: Where the checked nuclear binding, decay, fission, capture, and sto
 | `absorption_pole` | `fission` | Positive rate coefficient, pole denominator and threshold normalization. |
 | `inverse_speed_capture` | `fission` | Positive rate and normalization. The pole denominator is within 1% of its threshold value. |
 | `bethe_bloch` | `stopping` | Protons in liquid water with kinetic energies from 4758 to 15243 keV, inclusive. |
+| `lindhard_quenching_factor` | `stopping` | A recoil from 0.6 to 100 keV, a whole atomic number of 1 or more, and k above zero. |
 | `mass_formula_surface` | `binding` | The nucleus has at least 40 protons and neutrons. |
 | `mass_formula_coulomb` | `binding` | The nucleus has at least one proton. |
 | `split_is_complete` | `fission` | The nuclei have protons and mass numbers, and the loose neutrons are a whole number, not below zero. |
