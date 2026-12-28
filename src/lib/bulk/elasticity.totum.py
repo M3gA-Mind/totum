@@ -1035,3 +1035,145 @@ def a_contact_as_wide_as_the_ball_is_refused():
     return law.applies(quantity("0.0001 m"), quantity("10 N"), r, modulus) and not law.applies(
         r, quantity("10 N"), r, modulus
     )
+
+
+# Beams that ring: the bending wave of a slender beam, and its tones.
+_RINGING_BEAM = (
+    "Zhan and Gu, A fundamental numerical and theoretical study for the vibrational properties"
+    " of nanowires, J. Appl. Phys. 111, 124303 (2012), doi:10.1063/1.4729485, arXiv:1209.3091,"
+    " eqs. 5 and 6"
+)
+_ringing_calculus = use("calculus")
+
+# The first roots of cos b cosh b = -1 (one end clamped, one free) and of cos b cosh b = 1 (both
+# ends clamped), to six figures; the theorems below bracket each to 1e-4.
+cantilever_roots = (exact("1.87510"), exact("4.69409"))
+clamped_roots = (exact("4.73004"),)
+
+
+def beam_frequency(young, second_moment, density, area, length, root):
+    """f = b^2 / (2 pi L^2) sqrt(E I / (rho A)): a tone of a beam, for a root b (eq. 6)."""
+    for name, value, unit in (
+        ("Young's modulus", young, "Pa"),
+        ("second moment", second_moment, "m^4"),
+        ("density", density, "kg/m^3"),
+        ("area", area, "m^2"),
+        ("length", length, "m"),
+    ):
+        if value.dimension != quantity(f"1 {unit}").dimension or not value.value > 0:
+            raise ChemError(f"the {name} must be a quantity in {unit} above zero")
+    if not root > 0:
+        raise ChemError("the root must be above zero")
+    return root**2 / (2 * pi * length**2) * sqrt(young * second_moment / (density * area))
+
+
+def _slender_ringing_beam(frequency, young, second_moment, density, area, length, root):
+    """The beam's quantities are above zero, and its radius of gyration is at most L / 10.
+
+    The radius of gyration is sqrt(I / A). Past a tenth of the length, shear and the turning of
+    the cross sections (Timoshenko) lower the tones by more than a few percent.
+    """
+    try:
+        beam_frequency(young, second_moment, density, area, length, root)
+    except ChemError, AttributeError:
+        return False
+    return second_moment / area <= (length / 10) ** 2
+
+
+@law(when=_slender_ringing_beam, source=_RINGING_BEAM)
+def beam_vibration(frequency, young, second_moment, density, area, length, root):
+    """A slender beam rings at f = b^2 / (2 pi L^2) sqrt(E I / (rho A)).
+
+    Its sideways bending obeys E I w'''' + rho A w_tt = 0 (eq. 5). A clamped end holds w = w' = 0
+    and a free end w'' = w''' = 0. The roots b of cos b cosh b = -1 for a cantilever and of
+    cos b cosh b = 1 for a beam clamped at both ends (`cantilever_roots`, `clamped_roots`) give
+    its tones. They are not harmonics: a cantilever's second tone is 6.27 times its first.
+    """
+    tone = beam_frequency(young, second_moment, density, area, length, root)
+    return agrees(frequency, tone)
+
+
+@theorem
+def the_tables_roots_solve_the_end_conditions():
+    """cos b cosh b + 1 changes sign between 1.8751 and 1.8752 and between 4.6940 and 4.6941,
+    and cos b cosh b - 1 between 4.7300 and 4.7301. So each tabled root is right to 1e-4."""
+
+    def held(b, sign):
+        return cos(b) * cosh(b) + sign
+
+    return (
+        held(exact("1.8751"), 1) > 0 > held(exact("1.8752"), 1)
+        and held(exact("4.6940"), 1) < 0 < held(exact("4.6941"), 1)
+        and held(exact("4.7300"), -1) < 0 < held(exact("4.7301"), -1)
+    )
+
+
+def _cantilever_mode(b):
+    """The cantilever's shape in units of its length: cosh bx - cos bx - s (sinh bx - sin bx)."""
+    s = (cosh(b) + cos(b)) / (sinh(b) + sin(b))
+    ex = _ringing_calculus.exponential
+
+    def shape(x):
+        bx = b * x
+        up, down = ex(bx), ex(-bx)
+        return (
+            (up + down) / 2
+            - _ringing_calculus.cosine(bx)
+            - s * ((up - down) / 2 - _ringing_calculus.sine(bx))
+        )
+
+    return shape
+
+
+@theorem
+def a_cantilevers_first_shape_bends_as_the_beam_equation_asks():
+    """With b = 1.87510 the cantilever's shape W has W'''' = b^4 W at x = 1/2, which is eq. 5 for
+    a tone. It is clamped at x = 0 (W = W' = 0) and free at x = 1, where W'' and W''' are
+    below 1e-4 of their size at the clamp."""
+    b = cantilever_roots[0]
+    shape = _cantilever_mode(b)
+    (x,) = _ringing_calculus.variables(exact("1/2"), order=4)
+    w = shape(x)
+    fourth = _ringing_calculus.derivative(w, 0, 0, 0, 0).value
+    (end,) = _ringing_calculus.variables(exact(1), order=3)
+    tip = shape(end)
+    bend = _ringing_calculus.derivative(tip, 0, 0).value
+    shear = _ringing_calculus.derivative(tip, 0, 0, 0).value
+    (start,) = _ringing_calculus.variables(exact(0), order=2)
+    root = shape(start)
+    clamp_bend = _ringing_calculus.derivative(root, 0, 0).value
+    tiny = exact("1e-4") * clamp_bend
+    return (
+        agrees(fourth, b**4 * w.value)
+        and agrees(root.value, 0)
+        and agrees(_ringing_calculus.derivative(root, 0).value, 0)
+        and abs(bend) < tiny
+        and abs(shear) < tiny * b
+    )
+
+
+@theorem
+def a_steel_strip_30_cm_long_rings_at_9_hertz_and_its_overtone_is_not_a_harmonic():
+    """A steel strip 300 mm long, 25 mm wide and 1 mm thick, clamped at one end, with
+    E = 200 GPa and rho = 7850 kg/m^3: I = b h^3 / 12, A = b h, and its first tone is 9.06 Hz.
+    The second is 56.8 Hz, 6.27 times higher, not twice. Clamped at both ends the first tone is
+    6.36 times the cantilever's. A strip only twice as long as it is thick is refused."""
+    young, density = quantity("200 GPa"), quantity("7850 kg/m^3")
+    width, thick, length = quantity("25 mm"), quantity("1 mm"), quantity("300 mm")
+    second, area = width * thick**3 / 12, width * thick
+    first, second_tone = (
+        beam_frequency(young, second, density, area, length, b) for b in cantilever_roots
+    )
+    both = beam_frequency(young, second, density, area, length, clamped_roots[0])
+    stubby = quantity("5 mm")
+    return (
+        quantity("9.05 Hz") < first < quantity("9.07 Hz")
+        and quantity("56.7 Hz") < second_tone < quantity("56.9 Hz")
+        and exact("6.26") < second_tone / first < exact("6.28")
+        and exact("6.35") < both / first < exact("6.37")
+        and beam_vibration(first, young, second, density, area, length, cantilever_roots[0])
+        and not beam_vibration(both, young, second, density, area, length, cantilever_roots[0])
+        and not beam_vibration.applies(
+            first, young, width * stubby**3 / 12, density, width * stubby, quantity("10 mm"), 1
+        )
+    )

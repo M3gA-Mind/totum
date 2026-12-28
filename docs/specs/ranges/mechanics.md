@@ -32,6 +32,7 @@ See [the range catalog](../ranges.md) for the two bounded path searches.
 | `hooke` | `elasticity` | The strain has magnitude below one thousandth. |
 | `beam_bending` | `elasticity` | Positive modulus, area moment and outer distance, with strain magnitude below 1/1000. |
 | `euler_buckling` | `elasticity` | Young's modulus, the second area moment, and the effective column length are positive. |
+| `beam_vibration` | `elasticity` | The beam's quantities are above zero, and its radius of gyration is at most L / 10. |
 | `_torsion_with_polar_moment` | `elasticity` | Positive radius, shear modulus and polar area moment, and surface strain below 2/1000. |
 | `round_rod_torsion` | `elasticity` | The radius and shear modulus are positive and the surface shear strain is below 2/1000. |
 | `p_wave_speed` | `elasticity` | Speed, bulk modulus, shear modulus, and density are positive. |
