@@ -1,5 +1,5 @@
 """Semiconductors: carriers in silicon, germanium, and gallium arsenide, the p-n junction as a
-diode and as a capacitor, and the field-effect transistor.
+diode and as a capacitor, the field-effect transistor, and the Schottky barrier of a metal on one.
 
 `bands` fills the bands of silicon with heat and finds the built-in step of a junction. This
 program does the same for three crystals, holds the depletion layer against the full
@@ -1194,4 +1194,176 @@ def a_load_resistor_puts_a_transistor_in_saturation_if_light_and_in_the_linear_r
         # A light load lets the saturated current through, and a heavy one holds it below that.
         and abs(light[0] / (beta * over**2 / 2) - 1) < exact("1e-6")
         and heavy[0] < light[0]
+    )
+
+
+# ---------------------------------------------------------------------------------------------
+# A metal on a semiconductor: the Schottky barrier
+# ---------------------------------------------------------------------------------------------
+
+# A metal pressed onto an n-type semiconductor meets its conduction band at a step, the barrier
+# Phi_B. In the ideal picture (Schottky and Mott) it is the work function of the metal less the
+# affinity of the semiconductor; real contacts pin it nearer the middle of the gap. Electrons
+# cross it by heat alone, as from a hot cathode (Richardson and Dushman): j0 = A* T^2
+# exp(-Phi_B / kT) with A* = e m* k^2 / (2 pi^2 hbar^3), about 120 (m*/m) A cm^-2 K^-2, and a
+# bias V lowers the step from the semiconductor's side, so that j = j0 (e^(eV/kT) - 1).
+_SCHOTTKY = (
+    "Trushin, Theory of thermionic emission from a two-dimensional conductor and its "
+    "application to a graphene-semiconductor Schottky junction, Appl. Phys. Lett. 112, 171109 "
+    "(2018), doi:10.1063/1.5027271, arXiv:1802.09543, eq. 1, the Richardson-Dushman law and the "
+    "barrier as work function less affinity; after Crowell, Solid-State Electron. 8, 395 (1965)"
+)
+
+
+def richardson_constant(mass_ratio=1):
+    """A* = e m* k^2 / (2 pi^2 hbar^3), for electrons of m* = `mass_ratio` free masses."""
+    _need(None, mass_ratio=mass_ratio)
+    hbar = _constants.reduced_planck
+    return _e * mass_ratio * _electron.mass * _k**2 / (2 * pi**2 * hbar**3)
+
+
+def schottky_barrier(work_function, affinity):
+    """Phi_B = Phi_m - chi, the ideal step from a metal into an n-type conduction band. A metal
+    whose work function is not above the affinity makes no step: the contact is ohmic."""
+    _need("eV", work_function=work_function, affinity=affinity)
+    if not work_function > affinity:
+        raise ChemError("a work function not above the affinity makes no barrier: it is ohmic")
+    return work_function - affinity
+
+
+def schottky_saturation(barrier, temperature, mass_ratio=1):
+    """j0 = A* T^2 exp(-Phi_B / kT): the current density that heat alone carries over the
+    barrier, the same each way with no bias."""
+    _need("eV", barrier=barrier)
+    _need("K", temperature=temperature)
+    return richardson_constant(mass_ratio) * temperature**2 * exp(-barrier / (_k * temperature))
+
+
+def _a_step_well_above_the_heat(current, voltage, barrier, temperature, mass_ratio):
+    """A barrier at least 3 kT high, a temperature and a mass above zero, and a forward bias
+    that leaves at least 3 kT of the barrier standing; the voltage is in volts."""
+    kinds = ((barrier, _eV), (voltage, quantity("1 V")), (temperature, _room))
+    if not all(isinstance(x, Quantity) and x.dimension == unit.dimension for x, unit in kinds):
+        return False
+    try:
+        _need(None, mass_ratio=mass_ratio)
+    except ChemError:
+        return False
+    heat = 3 * _k * temperature
+    return (
+        _above_zero(temperature, mass_ratio) and barrier >= heat and barrier - _e * voltage >= heat
+    )
+
+
+@law(when=_a_step_well_above_the_heat, source=_SCHOTTKY)
+def thermionic_emission_over_a_barrier(current, voltage, barrier, temperature, mass_ratio):
+    """The current density through a metal on an n-type semiconductor at a bias V is
+    A* T^2 exp(-Phi_B / kT) (e^(eV/kT) - 1).
+
+    Approximate: an ideal contact, with no tunnelling through the barrier, no lowering of it by
+    the image charge, no resistance in series, and a barrier that does not move with the bias;
+    measured diodes need an ideality factor a little above 1 in the exponent.
+    """
+    heat = _k * temperature
+    weight = richardson_constant(mass_ratio) * temperature**2
+    # The barrier is taken out as one factor, so that its uncertainty is not counted twice. When
+    # that factor is too small to tell from zero, or the factored form is too uncertain to
+    # compare, the two exponents are taken together instead, so that a shared uncertainty
+    # cancels and a current the bias makes large enough to read is still compared, and not zero.
+    factor = exp(-barrier / heat)
+    try:
+        resolved = factor > 0
+    except ChemError:  # its bounds reach zero
+        resolved = False
+    if resolved:
+        try:
+            return agrees(current, weight * factor * (exp(_e * voltage / heat) - 1))
+        except ChemError:
+            pass
+    try:  # with no bias the current is exactly zero, whatever the two exponents round to
+        unbiased = voltage == 0 * voltage
+    except ChemError:
+        unbiased = False
+    if unbiased:
+        return agrees(current, 0 * weight)
+    over = exp((_e * voltage - barrier) / heat) - factor
+    try:
+        bool(over > 0)
+    except ChemError as error:
+        raise ChemError("the current is too small to tell from zero at this bias") from error
+    return agrees(current, weight * over)
+
+
+@theorem
+def a_free_electron_crosses_with_a_richardson_constant_of_120_amperes():
+    """A* for the free electron mass is 120.17 A cm^-2 K^-2; for m* = 0.26, as for the electrons
+    of silicon along one axis, about 31."""
+    unit = quantity("1 A cm^-2 K^-2")
+    free = richardson_constant() / unit
+    return exact("120.1") < free < exact("120.2") and agrees(
+        richardson_constant(exact("0.26")) / unit, exact("0.26") * free
+    )
+
+
+@theorem
+def a_tenth_of_a_volt_more_barrier_lets_fifty_times_less_through_at_room_temperature():
+    """j0 falls as exp(-Phi_B / kT): at 300 K, kT is 25.85 meV, so 0.1 eV more barrier divides
+    j0 by about 48. A gold contact, work function 5.1 eV, on silicon, affinity 4.05 eV, has an
+    ideal barrier of 1.05 eV and lets through about 2.5e-11 A/cm^2 with no bias."""
+    low = schottky_saturation(quantity("0.7 eV"), _room)
+    high = schottky_saturation(quantity("0.8 eV"), _room)
+    gold = schottky_barrier(quantity("5.1 eV"), quantity("4.05 eV"))
+    leak = schottky_saturation(gold, _room) / quantity("1 A/cm^2")
+    return (
+        exact(47) < low / high < exact(49)
+        and agrees(gold, quantity("1.05 eV"))
+        and exact("2e-11") < leak < exact("3e-11")
+    )
+
+
+def _refused(law, *values):
+    """Whether the law raises ChemError rather than judge these values."""
+    try:
+        law(*values)
+    except ChemError:
+        return True
+    return False
+
+
+@theorem
+def a_schottky_diode_passes_forward_and_holds_back_its_saturation_in_reverse():
+    """Over a barrier of 0.7 eV at 300 K, a forward bias of 0.3 V lets e^(0.3/0.02585) - 1, about
+    110,000, times j0 through; a reverse bias of 0.3 V lets through j0 the other way, to a part in
+    100,000. The law refuses a barrier lower than 3 kT and a forward bias that flattens it. It holds
+    at 1 mV for a barrier known to 0.0125%, 0.1 V short of a barrier known to 0.3%, and at 0.1 K for
+    a bias 0.1 mV short of the barrier, where j0 alone is too small to tell from zero; there a
+    current of zero is refused, and at 1 mV, where the current itself is too small to tell from
+    zero, the law refuses to judge; with no bias at all it still takes the current of zero."""
+    barrier, law = quantity("0.7 eV"), thermionic_emission_over_a_barrier
+    j0 = schottky_saturation(barrier, _room)
+    forward = diode_current_density(j0, quantity("0.3 V"), _room)
+    reverse = diode_current_density(j0, quantity("-0.3 V"), _room)
+    known = quantity("0.8 eV") * Quantity.bounded(exact(1), _PLAIN, exact("0.000125"))
+    small = quantity("0.001 V")
+    trickle = diode_current_density(schottky_saturation(known, _room), small, _room)
+    cold, near = quantity("0.1 K"), quantity("0.7999 V")
+    over = quantity("0.8 eV") - _e * near
+    frozen = richardson_constant() * cold**2 * exp(-over / (_k * cold))
+    shared = quantity("0.8 eV") * Quantity.bounded(exact(1), _PLAIN, exact("0.003"))
+    short = shared / _e - quantity("0.1 V")
+    heat = _k * _room
+    pulled = (exp((_e * short - shared) / heat) - exp(-shared / heat)) * _room**2
+    return (
+        law(trickle, small, known, _room, 1)
+        and law(frozen, near, quantity("0.8 eV"), cold, 1)
+        and not law(0 * frozen, quantity("0.77555 V"), quantity("0.77565 eV"), cold * 3 / 2, 1)
+        and _refused(law, 0 * frozen, small, quantity("0.8 eV"), cold, 1)
+        and law(0 * frozen, quantity("0 V"), quantity("0.8 eV"), cold, 1)
+        and law(richardson_constant() * pulled, short, shared, _room, 1)
+        and exact(100000) < forward / j0 < exact(120000)
+        and abs(reverse / j0 + 1) < exact("1e-5")
+        and law(forward, quantity("0.3 V"), barrier, _room, 1)
+        and not law(2 * forward, quantity("0.3 V"), barrier, _room, 1)
+        and not law.applies(j0, quantity("0 V"), quantity("0.05 eV"), _room, 1)
+        and not law.applies(j0, quantity("0.65 V"), barrier, _room, 1)
     )
