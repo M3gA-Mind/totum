@@ -283,7 +283,8 @@ def _block_in_words(
     # The order of a motion of order 2 or more (ADR 149), which is part of what makes it one.
     # The numbers of the motion itself alone: a claim of the order of a tangent's number is not
     # needed, and is not made (ADR 149).
-    itself = ", ".join(f"{definition.name}.{atoms[x].name}" for x in definition.base())
+    base = definition.base()
+    itself = ", ".join(f"{definition.name}.{atoms[x].name}" for x in base)
     orders = (
         f"; {itself} {'has' if len(definition.base()) == 1 else 'have'} derivatives in "
         f"{'its' if len(definition.base()) == 1 else 'their'} arguments through order "
@@ -292,6 +293,13 @@ def _block_in_words(
         if definition.order != 1
         else ""
     )
+    if definition.order != 1 and definition.tangents and (definition.holds or definition.fields):
+        # Of a motion that holds a field or another's numbers, a tangent's number is only
+        # C^(K - 1), and a bound may speak of it to that order: so the words say it (ADR 151).
+        tangents = ", ".join(
+            f"{definition.name}.{atoms[w].name}" for w in definition.unknowns if w not in base
+        )
+        orders += f", and {tangents} only through order {definition.order - 1}"
     lines.append(
         f"{numbers} of ({arguments}) are {named(definition.unknowns)} at that moment; each has "
         f"a value only where {where}{orders}"

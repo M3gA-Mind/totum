@@ -96,7 +96,8 @@ _HELD = (
 """A definition whose rates hold another's numbers (ADR 145) or a field (ADR 146) has a derivative
 in an argument that its own rules check, but no argument yet says what the partials of such a
 number are as a bound reads them: no text needs it, and the steps `partial` and `all_partials` were
-argued for a definition of `_OWN` alone."""
+argued for a definition of `_OWN` alone. Of order 1 alone: of order K >= 2 ADR 151's rule says
+it."""
 
 _NO_EXTREME = (
     "a bound on partial derivatives is of no least or greatest over a window: it need not be "
@@ -144,7 +145,8 @@ def _check_bounds(s: Statement) -> None:
        over, waves, e, logs, atan, erf, jets and numbers that a motion defines, with each jet at
        an argument that holds a slot of `of` within its field's order by b more, and such a number
        only itself, of order b <= 1, of a definition that holds no other's numbers and no field,
-       or b <= K for a definition of order K (ADR 149).
+       or b <= K for a definition of order K (ADR 149): of a tangent unknown b <= 1, or b <= K - 1
+       if the definition holds a field or another's numbers (ADR 151).
        At every point (class P): a polynomial in its slots and in jets at polynomials of its slots
        (`Bound.total`), with the same orders of jets.
     """
@@ -209,7 +211,8 @@ def _ask_template(
     atoms: Sequence[Atom], bound: Bound, *, at_every_point: bool, follows: Sequence[Definition]
 ) -> None:
     """4 of `_check_bounds`: what one template is made of, and the orders of what is in it. A
-    number that a motion defines is of a definition that holds no other's numbers and no field."""
+    number that a motion defines is of a definition that holds no other's numbers and no field, or
+    of one of order 2 or more, whose tangents' numbers are one order short (ADR 151)."""
     own = set(bound.slots)
     _ask(_unknowns(atoms, *bound.formulas) <= own, _ITS_SLOTS)
     reached = _reachable(atoms, *bound.formulas)
@@ -225,8 +228,9 @@ def _ask_template(
         if one.follow is not None and follows:
             # The statement around same_for_all holds no definitions: the one inside, and each
             # claim under one choice, which hold them, ask this of the same atoms (ADR 126, 140).
+            # Of order 2 or more, such a definition has its own order rule below (ADR 151).
             held = follows[one.follow.definition]
-            _ask(not held.holds and not held.fields, _HELD)
+            _ask(held.order != 1 or (not held.holds and not held.fields), _HELD)
         if not _reachable(atoms, _atom(atom)) & differentiated:
             continue
         if one.jet is not None:
@@ -246,13 +250,40 @@ def _ask_template(
         # A number of a motion of order K has its partials through order K (ADR 149): one of the
         # motion itself, which is what the words say of order K.
         _ask(one.follow.by is None, _ITSELF)
+        d = follows[one.follow.definition]
+        held_by = bool(d.holds or d.fields)
+        tangent = one.follow.unknown is not None and d.unknowns[one.follow.unknown] not in d.base()
+        if held_by and tangent:
+            # A tangent's number of such a definition is C^(K - 1), as its words say (ADR 151).
+            _ask(
+                1 + bound.most <= one.follow.order,
+                _tangent_past(bound.most, one.name, one.follow.order),
+            )
+            continue
         _ask(
             bound.most <= one.follow.order,
-            f"a bound on partial derivatives of order {bound.most} of a number of motion "
-            f"{one.name.partition('.')[0]} needs a motion of order {bound.most}: declare it so",
+            _base_past(bound.most, one.name.partition(".")[0]),
         )
-        d = follows[one.follow.definition]
-        _ask(bound.most <= 1 or d.unknowns[one.follow.unknown] in d.base(), _OF_THE_MOTION)
+        _ask(held_by or bound.most <= 1 or not tangent, _OF_THE_MOTION)
+
+
+def _base_past(most: int, motion: str) -> str:
+    """Why a bound of order `most` of a number of `motion` is refused, when the motion's order is
+    below it (ADR 149). The prover refuses it in these words too."""
+    return (
+        f"a bound on partial derivatives of order {most} of a number of motion {motion} needs a "
+        f"motion of order {most}: declare it so"
+    )
+
+
+def _tangent_past(most: int, name: str, order: int) -> str:
+    """Why a bound of order `most` of `name`, a tangent's number of a motion of this order that
+    holds a field or another's numbers, is refused: it is one order short (ADR 151). The prover
+    refuses it in these words too."""
+    return (
+        f"a bound on partial derivatives of order {most} of {name}, a derivative of a motion of "
+        f"order {order} in an argument, needs a motion of order {most + 1}: declare it so"
+    )
 
 
 # --- Multi-indices. ---

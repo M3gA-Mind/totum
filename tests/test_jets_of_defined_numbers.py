@@ -167,12 +167,12 @@ ONE_ORDER_MORE = (
 )
 NO_JET_STEP = "the jet step gives a first derivative: one of a higher order has no step, so far"
 ORDER_NESTED = (
-    "a motion of order 2 or more holds no number of another motion, so far: only a motion made of "
-    "sums, products, roots, one over, waves, e, logs, atan and erf has derivatives of every order"
+    "a motion that defines numbers through order 2 holds numbers of motions of order 2 or more: "
+    "declare top with order=2"
 )
 ORDER_FIELD = (
-    "a motion of order 2 or more holds no field, so far: only a motion made of sums, products, "
-    "roots, one over, waves, e, logs, atan and erf has derivatives of every order"
+    "in a motion that defines numbers through order 3, field F is needed through order 3 here: "
+    "declare it so"
 )
 HIGHER_HELD = (
     "a definition holds no derivative of order 2 or more of a number of another motion, so far"
@@ -569,27 +569,30 @@ def test_the_chain_rule_finds_no_first_derivative_in_one_of_order_two() -> None:
     )
 
 
-# --- A motion of order 2 or more is plain: no field, no number of another, no other kind. ---
+# --- A motion of order 2 or more: a field or another's number of its order (ADR 151). ---
 
 
-def test_a_motion_of_order_two_holds_no_field() -> None:
-    """A field is C^r and no more: of a motion that holds one, no order above 1 is argued (W6-K2).
-    Both checkers refuse it, in the second checker's words."""
+def test_a_motion_of_order_two_holds_a_field_of_order_two() -> None:
+    """A field is C^r and no more: a motion of order K holds a field F(x) of order K at least (ADR
+    151; W5-K refused every field here). Both checkers say so, in the second checker's words."""
     from test_fields_inside_a_definition import ONLY, TURN
 
+    order_two = TURN.replace("at_time=2 * pi_angle,", "at_time=2 * pi_angle, order=2,")
+    assert written(order_two + ONLY)
     assert problem(
-        TURN.replace("at_time=2 * pi_angle,", "at_time=2 * pi_angle, order=2,") + ONLY
+        order_two.replace("at_time=2 * pi_angle, order=2,", "at_time=2 * pi_angle, order=3,") + ONLY
     ) == (ORDER_FIELD)
     data = written(TURN + ONLY)
 
-    def of_order_two(statement: Data, data: Data) -> None:
-        statement["follows"][0]["order"] = 2
+    def of_order_three(statement: Data, data: Data) -> None:
+        statement["follows"][0]["order"] = 3
 
-    assert forged(data, "a_number", of_order_two) == ORDER_FIELD
+    assert forged(data, "a_number", of_order_three) == ORDER_FIELD
 
 
-def test_a_motion_of_order_two_holds_no_number_of_another() -> None:
-    """Nor a number of an earlier definition (ADR 145), nor a derivative of order 2 of one."""
+def test_a_motion_of_order_two_holds_a_number_of_one_of_order_two() -> None:
+    """Nor a number of an earlier definition of a lower order (ADR 145, 151), nor a derivative of
+    order 2 of one."""
     from test_definitions_inside_rates import DRIFT, GOAL
     from test_definitions_inside_rates import TOP as UP
 
@@ -619,9 +622,9 @@ def test_a_kind_that_is_not_proven_smooth_is_refused_by_name() -> None:
     floor = Atom("floor", of={((0, 1),): Fraction(1)})
     d = Definition("m", (0, 1), (2,), (_atom(3), _number(1)), ({}, {}), 1, _atom(1))
     with _opened(_Budget(10**6, "too much")):
-        _ask_smooth([x, s, a, floor], replace(d, rates=(_number(1), _number(1))))
+        _ask_smooth([x, s, a, floor], replace(d, rates=(_number(1), _number(1))), frozenset())
         with pytest.raises(Refused) as refused:
-            _ask_smooth([x, s, a, floor], d)
+            _ask_smooth([x, s, a, floor], d, frozenset())
     assert str(refused.value) == (
         "a motion of order 2 or more is made of atoms that are smooth wherever they have a value, "
         "and one of the kind floor is not proven so, so far"

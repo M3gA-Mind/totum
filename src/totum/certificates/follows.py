@@ -278,7 +278,7 @@ def _check_definition(
     if definition.extremes:
         _check_extremes(atoms, definition, known, held)
     if definition.order != 1:
-        _ask_smooth(atoms, definition)
+        _ask_smooth(atoms, definition, held)
     return held
 
 
@@ -352,39 +352,76 @@ def _check_extremes(
 
 
 _OF_EVERY_ORDER = _OWN
-"""The kinds of atom of which a motion of order 2 or more may be made (ADR 149): those that are
-smooth, C^infinity, wherever they have a value. Each kind of `_OWN` is so off a root of 0, and a
-root that moves is kept off 0 by step 3, as its derivative needs one over it in the rates. A kind
-that is added to `_OWN` has to be smooth too, or this has to leave it out: a test walks the
-derivatives of a motion of each kind to order 6 and finds no atom that order 1 does not ask for.
-A number of another definition, a field, and any kind that is not proven smooth, such as a least
-over a window, are refused here by name."""
-
-_ORDER_NESTED = (
-    "a motion of order 2 or more holds no number of another motion, so far: only a motion made of "
-    "sums, products, roots, one over, waves, e, logs, atan and erf has derivatives of every order"
-)
-
-_ORDER_FIELD = (
-    "a motion of order 2 or more holds no field, so far: only a motion made of sums, products, "
-    "roots, one over, waves, e, logs, atan and erf has derivatives of every order"
-)
+"""The kinds of atom of which a motion of order 2 or more is made (ADR 149), beside the numbers of
+other definitions and the derivatives of fields that it holds (ADR 151): those that are smooth,
+C^infinity, wherever they have a value. Each kind of `_OWN` is so off a root of 0, and a root that
+moves is kept off 0 by step 3, as its derivative needs one over it in the rates. A kind that is
+added to `_OWN` has to be smooth too, or this has to leave it out: a test walks the derivatives of
+a motion of each kind to order 6 and finds no atom that order 1 does not ask for. Any kind that is
+not proven smooth, such as a least over a window, is refused here by name."""
 
 
-def _ask_smooth(atoms: Sequence[Atom], d: Definition) -> None:
-    """Step 6 of `_check_definitions`, for a motion of order 2 or more (ADR 149): each atom of its
-    rates, `until`, start and time, at any depth, is of `_OF_EVERY_ORDER`. Asked of each atom as it
-    is written, and not of a formula made simpler. Nothing is asked, or spent, of a motion of order
-    1.
+def _field_past(order: int, name: str, needed: int) -> str:
+    """Why a derivative of a field is refused in a motion of order 2 or more (ADR 151)."""
+    return (
+        f"in a motion that defines numbers through order {order}, field {name} is needed through "
+        f"order {needed} here: declare it so"
+    )
 
-    Then the rates, `until`, the start and the time are C^infinity where they have a value, and so
-    is each number that the motion defines, on the open set where it has one (ADR 149)."""
+
+def _inner_past(order: int, name: str) -> str:
+    """Why a number of another motion is refused in a motion of order 2 or more (ADR 151)."""
+    return (
+        f"a motion that defines numbers through order {order} holds numbers of motions of order "
+        f"{order} or more: declare {name} with order={order}"
+    )
+
+
+def _ask_smooth(atoms: Sequence[Atom], d: Definition, held: frozenset[int]) -> None:
+    """Step 6 of `_check_definitions`, for a motion of order K >= 2 (ADR 149, 151): each atom of
+    its rates, `until` and start, at any depth, is of `_OF_EVERY_ORDER`, a number of another
+    definition that it holds, or a derivative of a field. Asked of each atom as it is written, and
+    not of a formula made simpler, in the order of the atoms. Nothing is asked, or spent, of a
+    motion of order 1. `held` is what `_check_motion` gave back: the numbers of earlier
+    definitions in its rates, their first jets in its derivatives' rates, and the fields' jets of
+    its base rates, `until` and start.
+
+    - A number held, or its first jet, is of a definition of order K at least (`Follow.order`, its
+      definition's, which no file writes at a number). Its own check asked the same of what it
+      holds, so by induction on the list it is C^K wherever it has a value.
+    - A derivative F^(i) of a field of order r in the base rates, `until` or the base's start has
+      |i| + K <= r, so that it is C^K at smooth formulas; one only in a tangent's rate or start
+      |i| + K - 1 <= r, as a tangent is one order short. The tangents are pinned to the derivatives
+      of the base by step 4, and the base numbers do not depend on them, so this second rule is a
+      guard and no argument rests on it. One only in a tangent's rate is at no coordinate of the
+      definition's own, as `_fields_held` asks of the others.
+
+    Then, for each choice of the fields, the rates, `until` and start of the base are C^K where they
+    have a value, and so is each number of the motion itself, on the open set where it has one, and
+    each tangent's number is C^(K - 1) there (ADR 151). Each atom asked of is spent first."""
+    base: set[int] | None = None
     for atom in sorted(_reachable(atoms, *d.rates, d.until, *d.start)):
         one = atoms[atom]
         if one.kind in _OF_EVERY_ORDER:
             continue
-        _ask(one.follow is None, _ORDER_NESTED)
-        _ask(one.jet is None, _ORDER_FIELD)
+        follow, jet = one.follow, one.jet
+        if follow is not None and atom in held:
+            _spend(_TERM)
+            _ask(follow.order >= d.order, _inner_past(d.order, one.name.partition(".")[0]))
+            continue
+        if jet is not None:
+            _spend(_TERM)
+            if base is None:
+                motion = d.base()
+                base = _reachable(
+                    atoms, *(d.rate(x) for x in motion), d.until, *(d.begins(x) for x in motion)
+                )
+            needed = sum(jet.index) + d.order - (0 if atom in base else 1)
+            _ask(needed <= jet.order, _field_past(d.order, one.name, needed))
+            if atom not in held:
+                own = {*d.unknowns, *d.arguments}
+                _ask(not {axis for axis, _ in jet.coordinates} & own, _COORDINATE)
+            continue
         _ask(
             False,
             "a motion of order 2 or more is made of atoms that are smooth wherever they have a "
@@ -418,8 +455,10 @@ def _check_definitions(s: Statement, *, keyed: bool = False) -> None:
     5. **Fresh.** No unknown or argument of a definition is in any other part of the statement,
        nor in the arguments of a number, but of one that a definition's own rates hold (ADR 145).
        What is given speaks of no number that a motion defines.
-    6. **Order** (ADR 149). A motion of order 2 or more is made of `_OF_EVERY_ORDER` alone
-       (`_ask_smooth`).
+    6. **Order** (ADR 149, 151). A motion of order K >= 2 is made of `_OF_EVERY_ORDER`, of
+       numbers of definitions of order K or more, and of derivatives F^(i) of fields with
+       |i| + K at most the field's order, or |i| + K - 1 only in a tangent (`_ask_smooth`): its
+       numbers are C^K where they have a value, and its tangents' numbers C^(K - 1).
        A derivative of one of its numbers of order 2 or more is of a number of the motion itself,
        of an order at most the motion's (`_read_definitions`), and asks for no tangents: no step
        gives it a value, so far. A first derivative needs its tangents, at any order.
@@ -822,10 +861,12 @@ def _fields_held(atoms: Sequence[Atom], d: Definition, held: set[int]) -> set[in
     Each has an index i with |i| + 1 at most the field's declared order r. A field of order r has
     continuous partials through order r at every point, so a derivative of order |i| at arguments
     that are smooth formulas is C^(r - |i|), C^1 here: the rates, `until` and start are then C^1,
-    as ADR 119's argument asks, for each field of the declaration. It is asked directly of each
-    such atom, and not by a walk: the walk of the rates and `until` refuses a jet past r anyway,
-    but nothing walks a start without derivatives in an argument. A field's coordinates are not the
-    definition's own unknowns or arguments, which its first line binds. Each is spent first.
+    as ADR 119's argument asks, for each field of the declaration; of a definition of order K,
+    `_ask_smooth` asks |i| + K (ADR 151), and this set is the same at every K. It is asked directly
+    of each such atom, and not by a walk: the walk of the rates and `until` refuses a jet past r
+    anyway, but nothing walks a start without derivatives in an argument. A field's coordinates
+    are not the definition's own unknowns or arguments, which its first line binds. Each is spent
+    first.
     """
     found = {atom for atom in held if atoms[atom].jet is not None}
     if not found:
@@ -868,11 +909,12 @@ def _held_numbers(
     `until`. A number there is of a definition before it (so the definitions are read in one pass
     and none holds itself, at any depth), of that definition's motion itself and with no `by`, and
     at arguments made of plain unknowns alone. Such a number is C^1 wherever it has a value (ADR
-    119), and so is a polynomial in unknowns: the walk of `_check_motion` holds it as a variable,
-    and never looks inside it or its arguments. A tangent's value at the end, or a jet, is only C^0
-    for a definition of order 1, and a root in an argument may be of 0. A first jet of such a
-    number, at the same arguments, may be in the rates of the derivatives in an argument, where the
-    chain rule puts it: it has a value wherever the number does.
+    119), and C^K of a definition of order K (ADR 149, 151, which `_ask_smooth` asks of an outer of
+    order 2 or more), and so is a polynomial in unknowns: the walk of `_check_motion` holds it as a
+    variable, and never looks inside it or its arguments. A tangent's value at the end, or a jet,
+    is only C^0 for a definition of order 1, and a root in an argument may be of 0. A first jet of
+    such a number, at the same arguments, may be in the rates of the derivatives in an argument,
+    where the chain rule puts it: it has a value wherever the number does.
 
     Each atom asked of is spent first, and each jet is matched through an index of the numbers.
     """
