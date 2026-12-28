@@ -16,7 +16,15 @@ from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from totum.checking.evidence import assume, mark_fixed_unknown
 from totum.errors import ChemError
 from totum.prover.core.bounds import _each_partial, _holds_a_bound
-from totum.prover.core.cases import _a_case, _Case, _consistent_jets, _in_bounds, _is_met, _spoken
+from totum.prover.core.cases import (
+    _a_case,
+    _Case,
+    _consistent_jets,
+    _in_bounds,
+    _is_met,
+    _read_from_the_case,
+    _spoken,
+)
 from totum.prover.core.claims import Claim, choices_of_a_claim
 from totum.prover.core.domains import _is_defined
 from totum.prover.core.state import _Choice, _Name, _names, _now
@@ -292,8 +300,21 @@ def _case_for_example(
     for name in _all_names_in(
         *(a for c in (*given, *example) for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
-        if (_is_unknown(name) or (fields and name.jet is not None)) and name.number not in case:
+        if name.number in case:
+            continue
+        if _is_unknown(name) or (fields and name.jet is not None):
             raise ChemError(f"the example gives no number for {name.text}")
+        if name.jet is not None:
+            # A field's value is read from the case, as an unknown's is, but this example cannot
+            # name it (`fields` is for the example of `given` alone, so far).
+            raise ChemError(
+                f"the example gives no number for {name.text}, the value of a field, and only the "
+                "example of `given` names one, so far: leave this `example` out"
+            )
+        if _read_from_the_case(name):
+            raise ChemError(
+                f"the example gives no number for {name.text}, and an example cannot name it"
+            )
     if not all(_in_bounds(_names[number], value) for number, value in case.items()):
         return None
     above = (None if number in _now.moving else _names[number].above for number in case)

@@ -334,6 +334,166 @@ def test_refuses_a_number_that_no_claim_names() -> None:
     assert refused(unnamed) == "no claim of `show` names D, beside its formula"
 
 
+# The same, stated: no formula is given in each claim, so only the claims speak of the numbers.
+# D, made of k and m, is named by the second claim alone, and m too.
+STATED_TWO_NUMBERS = (
+    STATED.replace('C = unknown("C")', 'C, D, m = unknown("C"), unknown("D"), unknown("m")')
+    .replace("[C],\n            of=[k],", "[C, D],\n            of=[(C, [k]), (D, [k, m])],")
+    .replace("C * k * (x0**2 + v0**2)", "D * m * (x0**2 + v0**2)")
+)
+
+
+def test_a_stated_number_named_by_one_claim_alone_is_taken() -> None:
+    """A claim about a motion that does not speak of D, nor of m, is true whatever they are, so
+    of the one chosen too. The checker asks that each number, and what it is made of, never
+    change in each motion: the file says that they are fixed in the first claim too, and the
+    words print each claim as it is, without them."""
+    assert "of=[(C, [k]), (D, [k, m])]" in STATED_TWO_NUMBERS
+    data = written(STATED_TWO_NUMBERS)
+    lines = said(data)["one_bound_for_the_place_and_the_speed"]
+    assert lines[2] == (
+        "there are numbers C, made of k alone, and D, made of k, m alone, with which each of "
+        "these 2 claims is so"
+    )
+    assert lines[0] == "k, m are exact numbers, fractions such as 3/7, and never change"
+    exact = "x0, v0 are exact numbers, fractions such as 3/7, and never change"
+    first = lines[lines.index("claim 1 of 2:") + 1 : lines.index("claim 2 of 2:")]
+    assert first == [
+        *MOTION[:2],
+        exact,
+        MOTION[3],
+        "there is one method of exact steps, the same for every such start, that always stops and "
+        "gives one of these answers, which is then true of each motion from that start",
+        "the answer 'it stays near' says that all of this is so",
+        "from the start on: -x**2 + x0**2 * C + v0**2 * C >= 0",
+    ]
+    assert lines.count(exact) == 2
+    assert lines[-1] == "from the start on: -v**2 + x0**2 * D * m + v0**2 * D * m >= 0"
+    statement = statement_of(data, "one_bound_for_the_place_and_the_speed")
+    first, second = statement["inner"]
+    assert {atom(statement, n) for n in ("C", "D", "k", "m")} <= set(first["inner"]["fixed"])
+    assert {atom(statement, n) for n in ("C", "D", "k", "m")} <= set(second["inner"]["fixed"])
+
+
+def test_the_checker_refuses_a_number_that_a_motion_does_not_fix() -> None:
+    """Without D among what the first motion fixes, the checker could not tell that D is one
+    number for all of it, and refuses, as for one claim."""
+    data = written(STATED_TWO_NUMBERS)
+    statement = statement_of(data, "one_bound_for_the_place_and_the_speed")
+    first = statement["inner"][0]["inner"]
+    first["fixed"].remove(atom(statement, "D"))
+    assert why(data) == (
+        "one_bound_for_the_place_and_the_speed: a number, and what it is made of, never change "
+        "in the motion"
+    )
+
+
+def test_a_number_that_one_claim_binds_is_refused_though_another_names_it() -> None:
+    """A claim that speaks of D as a number of its own way does not have D fixed: so it is
+    refused, as a number that moves is, though the other claim names D."""
+    bound = STATED_TWO_NUMBERS.replace(
+        'ending("it stays near", says(always=[C * (x0**2 + v0**2) - x**2 >= 0]))',
+        'ending("it stays near", says(always=[C * (x0**2 + v0**2) - x**2 >= 0, '
+        "D * (x0**2 + v0**2) - x**2 >= 0], for_each=[D]))",
+    )
+    assert bound != STATED_TWO_NUMBERS
+    assert refused(bound) == (
+        "D moves, or is where something settles, in what `show` says, so it is not one number "
+        "of `same_for_all`, nor what one is made of"
+    )
+
+
+# A number that a claim uses only as what an integral runs over, or as the axis of a field: there
+# it is another number at each point. The prover refuses it in the checker's words, with one claim
+# and with several.
+INTEGRAL = " + integral(D**2, [(D, 1)], D, 0, 1)"
+AXIS = ", Z(x) ** 2 >= 0"
+NEAR = "C * (x0**2 + v0**2) - x**2 >= 0"
+STATED_ONE_NUMBER = """
+x, v, x0, v0 = unknown("x"), unknown("v"), unknown("x0"), unknown("v0")
+k = unknown("k", above=0)
+D = unknown("D")
+Z = field("Z", "1", of=[D], order=1)
+spring = [(x, v), (v, -k * x)]
+
+
+@theorem
+def one_bound_for_the_speed():
+    with stated("one bound for the speed"):
+        return same_for_all(
+            [D],
+            of=[k],
+            show=lambda: tells(spring, [x == x0, v == v0], [
+                ending("it stays slow", says(always=[D * (x0**2 + v0**2) - v**2 >= 0]))
+            ]),
+        )
+
+
+@theorem
+def a_lemma():
+    return show(k + 1 > 0)
+"""
+BOUND_INSIDE = [
+    (
+        STATED_TWO_NUMBERS.replace(NEAR, NEAR[:-5] + INTEGRAL + " >= 0"),
+        "one_bound_for_the_place_and_the_speed",
+        "a number, or what it is made of, runs inside an integral",
+    ),
+    (
+        STATED_TWO_NUMBERS.replace(
+            "spring = [", 'Z = field("Z", "1", of=[D], order=1)\nspring = ['
+        ).replace(NEAR, NEAR + AXIS),
+        "one_bound_for_the_place_and_the_speed",
+        "a number, or what it is made of, is an axis of a field",
+    ),
+    (
+        STATED_ONE_NUMBER.replace("- v**2 >= 0", "- v**2" + INTEGRAL + " >= 0"),
+        "one_bound_for_the_speed",
+        "a number, or what it is made of, runs inside an integral",
+    ),
+    (
+        STATED_ONE_NUMBER.replace("- v**2 >= 0", "- v**2 >= 0" + AXIS),
+        "one_bound_for_the_speed",
+        "a number, or what it is made of, is an axis of a field",
+    ),
+]
+
+
+@pytest.mark.parametrize(("program", "name", "message"), BOUND_INSIDE)
+def test_a_number_inside_an_integral_or_on_an_axis_is_refused_in_the_checkers_words(
+    program: str, name: str, message: str, monkeypatch: Any
+) -> None:
+    assert INTEGRAL in program or AXIS in program
+    assert refused(program) == message
+    # Without the prover's refusal, the checker refuses the file it writes, in the same words.
+    import totum.language.choices as choices
+
+    monkeypatch.setattr(choices, "_ask_not_bound_inside", lambda said, top: None)
+    assert why(written(program)) == f"{name}: {message}"
+
+
+# A proof of two claims, where the list of C holds m, which neither its formula nor any claim
+# speaks of: m never changes in either motion, and C is made of k and m alone, which is true.
+UNUSED_MEMBER = SPRING.replace('C = unknown("C")', 'C, m = unknown("C"), unknown("m")').replace(
+    "of=[k],", "of=[(C, [k, m])],"
+)
+
+
+def test_a_member_of_a_list_that_nothing_speaks_of_is_fixed_in_each_motion() -> None:
+    assert "of=[(C, [k, m])]" in UNUSED_MEMBER
+    data = written(UNUSED_MEMBER)
+    lines = said(data)["one_bound_for_the_place_and_the_speed"]
+    assert lines[:3] == [
+        "k, m never change",
+        "given: k > 0",
+        "there is a number C, made of k, m alone, with which each of these 2 claims is so",
+    ]
+    assert lines[3:] == SPRING_SAYS[3:]
+    statement = statement_of(data, "one_bound_for_the_place_and_the_speed")
+    for each in statement["inner"]:
+        assert atom(statement, "m") in each["inner"]["fixed"]
+
+
 def splice(first: dict[str, Any], second: dict[str, Any], name: str) -> dict[str, Any]:
     """Two files of one claim each, alike but for a formula or a witness, as one file of two
     claims under one choice, in the first one's atoms: as a file changed by hand would be."""

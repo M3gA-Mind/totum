@@ -163,6 +163,11 @@ def same_for_all(
         show, order, formulas, fields, witnesses, field_lists, lists
     )
     several = len(inners) > 1
+    if several:
+        inners = [
+            _fixed_where_unspoken(inner, numbered | listed, choice, field_choice)
+            for inner in inners
+        ]
     for inner in inners:
         _ask_no_defined_numbers(inner, numbered, listed, fields)
         if several:
@@ -651,6 +656,7 @@ def _ask_said(
             raise ChemError(
                 "a moved number is not in the list of a number or a field the same for all"
             )
+    _ask_not_bound_inside(said, top)
     for _, claim in choice:
         if not any(claim is given for given in inner.given):
             raise ChemError(f"what `show` says does not take '{claim}' as given")
@@ -707,6 +713,21 @@ def _ask_said(
         )
 
 
+def _ask_not_bound_inside(said: Sequence[Unknown], top: set[int]) -> None:
+    """No number, nor what one is made of, runs inside an integral or is an axis of a field in
+    what `show` said, as `certificates/` asks in the same words: there it would be another number
+    at each point, and not one number for all."""
+    names = _all_names_in(*(part for one in said for part in _parts_of(one)))
+    for name in names:
+        inside = name.integral if name.integral is not None else name.opened
+        if inside is not None and (inside.by.number in top or set(inside.rates) & top):
+            raise ChemError("a number, or what it is made of, runs inside an integral")
+    for name in names:
+        axes = () if name.jet is None else name.jet.field._coordinates
+        if any(axis.number in top for axis in axes):
+            raise ChemError("a number, or what it is made of, is an axis of a field")
+
+
 def _fields_in(formula: Unknown, fields: Sequence[Field]) -> bool:
     """Whether a formula names one of these fields, as a jet of it."""
     return any(
@@ -718,6 +739,44 @@ def _fields_in(formula: Unknown, fields: Sequence[Field]) -> bool:
 def _fields_in_premise(premise: Premise, fields: Sequence[Field]) -> bool:
     """Whether a premise at every point names one of these fields."""
     return any(_fields_in(formula, fields) for formula in premise.formulas())
+
+
+def _fixed_where_unspoken(
+    inner: Shown,
+    top: set[int],
+    choice: Sequence[tuple[Unknown, Claim]],
+    field_choice: Sequence[tuple[Unknown, Premise]],
+) -> Shown:
+    """One of several claims under one choice (ADR 140), with each number of the choice, and
+    each unknown of a list, that its motion never speaks of among what never changes in it.
+
+    A motion fixes the unknowns that it speaks of and that have no other part. A claim need not
+    name each number, only some claim must, and a claim that does not speak of D is true whatever
+    D is, so it is true with D one number for all of it. The second checker asks that each number
+    and what it is made of never change in each claim's motion, so the file says so. In a proof,
+    the given that is the formula of D speaks of D and of each unknown of its list that it uses,
+    so they are fixed already, and an unknown of the list that neither it nor the claim speaks of
+    is fixed here; inside `stated` there is no formula, and all are fixed here. The words print
+    only what a claim names, so they do not change. A number that the claim does speak of, as
+    one of a way or a point, is left as it is, and `_ask_said` refuses it.
+    """
+    if not inner.rates:
+        return inner
+    said = _said_inside(inner, [claim for _, claim in choice], [p for _, p in field_choice])
+    spoken = set().union(
+        *(_named(one) for one in said), *(_named(of) for of in inner.limits.values())
+    )
+    spoken |= set(inner.rates) | set(inner.limits) | inner.fixed
+    parts = [part for one in (*inner.endings, *inner.assuming, *inner.past) for part in one.parts]
+    spoken |= {number for part in parts for number in part.for_each}
+    spoken |= {
+        number for one in (*inner.endings, *inner.assuming, *inner.past) for number in one.some
+    }
+    spoken |= {point.number for premise in inner.everywhere for point in premise.at}
+    if inner.in_start is not None:
+        spoken |= {number for _, number in inner.in_start.moves if number is not None}
+    unspoken = top - spoken
+    return replace(inner, fixed=inner.fixed | unspoken) if unspoken else inner
 
 
 def _said_inside(

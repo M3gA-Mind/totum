@@ -128,3 +128,57 @@ def test_a_start_below_the_bound_of_an_unknown_is_refused(word: str) -> None:
 )
 def test_what_is_given_and_true_at_the_start_is_still_accepted(body: str) -> None:
     proved(body)
+
+
+# A drift toward k, and starts at the value of a field Z at k. The search draws the field's value
+# at k as any number, so it finds a start; an example of a motion's start cannot name that value,
+# as only the example of `given` names one so far.
+FIELD = """
+c, k, q = unknown("c"), unknown("k"), unknown("q")
+Z = field("Z", "1", of=[q], order=1)
+near = ending("it stays near", says(always=[1 - (x - Z(k)) ** 2 >= 0]))
+
+
+@theorem
+def a_lemma():
+    return show(k**2 + 1 > 0)
+"""
+FIELD_START = "goes([(x, -x + k), (k, 0), (c, 1)], [x == Z(k), c == 0], [near]{example})"
+NO_FIELD_VALUE = (
+    "the example gives no number for Z(k), the value of a field, and only the example of "
+    "`given` names one, so far: leave this `example` out"
+)
+
+
+@pytest.mark.parametrize(
+    "word",
+    [
+        FIELD_START,
+        # Chosen by `same_for_all`, the field is the same in the start.
+        f"same_for_all([Z], of=[], show=lambda: {FIELD_START})",
+    ],
+)
+def test_a_start_at_a_fields_value_with_an_example_is_refused_in_words(word: str) -> None:
+    example = ", example=[x == 1, c == 0, k == 1]"
+    found = problem(f'with stated("near"):\n    return {word.format(example=example)}', FIELD)
+    assert found == NO_FIELD_VALUE
+    named = ", example=[x == 1, c == 0, k == 1, Z(k) == 1]"
+    assert problem(f'with stated("near"):\n    return {word.format(example=named)}', FIELD) == (
+        "an example cannot name Z(k), as it is worked out from other numbers; name the numbers "
+        "that it is made of"
+    )
+    proved(f'with stated("near"):\n    return {word.format(example="")}', FIELD)
+
+
+def test_a_start_with_a_bound_on_partials_and_an_example_is_refused_in_words() -> None:
+    """The same for any name whose number is read from the case and that an example cannot name:
+    here a bound on partial derivatives (ADR 147) in the start. Without the example the start is
+    found, and the file cannot be written yet, as a bound is only in a claim of `show` or of what
+    holds at every point."""
+    start = "[partials_at_most(x, of=[k], orders=(0, 0), bound=1), c == 0]"
+    way = '[ending("small", says(always=[x**2 <= k**2]))]'
+    word = f"goes([(x, -x), (c, 1)], {start}, {way}{{example}})"
+    example = ", example=[x == 0, c == 0, k == 1]"
+    found = problem(f'with stated("small"):\n    return {word.format(example=example)}', FIELD)
+    assert found == "the example gives no number for partials(x, k), and an example cannot name it"
+    assert ran(f'with stated("small"):\n    return {word.format(example="")}', FIELD).ok
