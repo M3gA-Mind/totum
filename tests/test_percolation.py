@@ -5,7 +5,7 @@ from itertools import pairwise
 
 import pytest
 
-from totum import ChemError, use
+from totum import ChemError, exact, use
 
 
 def test_a_small_rectangle_is_crossed_by_duality() -> None:
@@ -20,6 +20,7 @@ def test_a_small_rectangle_is_crossed_by_duality() -> None:
 def test_the_crossing_grows_with_the_share() -> None:
     perc = use("percolation")
     counts = perc.crossing_counts(2)
+    assert perc.crossing_counts(exact("2")) == counts
     shares = [Fraction(n, 10) for n in range(11)]
     chances = [perc.crossing_chance(counts, s) for s in shares]
     assert chances[0] == 0 and chances[-1] == 1

@@ -6,12 +6,13 @@ threshold is exactly 1/2 (Kesten). The reason is that the lattice is its own dua
 one bond wider than it is tall is crossed from side to side by open bonds exactly when its dual
 is not crossed from top to bottom by closed ones, so at p = 1/2 the two are equally likely.
 
-Near the threshold the size of things goes as powers of |p - p_c|, with exponents that do not
-depend on the lattice of a plane: the chance that a site is in the endless cluster grows as
+Near the threshold the size of things goes as powers of |p - p_c|, with exponents that are expected
+not to depend on the lattice of a plane: the chance that a site is in the endless cluster grows as
 (p - p_c)^(5/36), the mean size of a finite cluster as |p - p_c|^(-43/18), and the width of one as
-|p - p_c|^(-4/3). These are proved for sites on the triangular lattice (Smirnov and Werner), from
-Kesten's scaling relations and the chances that one or two arms reach out to a distance R at p_c,
-R^(-5/48) and R^(-5/4).
+|p - p_c|^(-4/3). These are proved only for sites on the triangular lattice (Smirnov and Werner),
+from Kesten's scaling relations and the chances at p_c that one arm, or four arms of alternating
+colour (two clusters apart), reach out to a distance R: R^(-5/48) and R^(-5/4). On other lattices of
+a plane they are expected, not proved.
 """
 
 use("sources")
@@ -25,10 +26,10 @@ _SMIRNOV_WERNER = (
     "arXiv:math/0109120, theorem 1 and eqs. (1) and (2), for sites on the triangular lattice"
 )
 
-# The exponents of a plane, and the two arm exponents at p_c that Kesten's
-# relations turn them into.
+# The exponents of a plane, and the one-arm and four-arm (alternating) exponents
+# at p_c that Kesten's relations turn them into: (j^2 - 1) / 12 for j = 4 arms.
 BETA, GAMMA, NU = exact("5/36"), exact("43/18"), exact("4/3")
-ONE_ARM, TWO_ARMS = exact("5/48"), exact("5/4")
+ONE_ARM, FOUR_ARMS = exact("5/48"), exact("5/4")
 
 
 def crossing_counts(height):
@@ -41,6 +42,7 @@ def crossing_counts(height):
     """
     if height not in (1, 2):
         raise ChemError(f"the height must be 1 or 2, since every state is visited: it is {height}")
+    height = int(height)
     across = [((x, y), (x + 1, y)) for x in range(height + 1) for y in range(height + 1)]
     up = [((x, y), (x, y + 1)) for x in range(1, height + 1) for y in range(height)]
     bonds = across + up
@@ -131,7 +133,7 @@ def kestens_relations_give_the_exponents_from_the_arms():
     return (
         BETA == NU * ONE_ARM
         and GAMMA == NU * (2 - 2 * ONE_ARM)
-        and 1 / NU == 2 - TWO_ARMS
+        and 1 / NU == 2 - FOUR_ARMS
         and 2 * NU == 2 * BETA + GAMMA
         and planar_cluster_exponents(BETA, GAMMA, NU)
     )
