@@ -821,3 +821,111 @@ def the_isotope_laws_refuse_a_swing_or_a_mass_that_is_not_there():
         and not kinetic_isotope_ceiling.applies(exact(2), _methyl, _methyl_d, 0 * _room)
         and not kinetic_isotope_ceiling.applies(exact(2), -_methyl, _methyl_d, _room)
     )
+
+
+# RRKM: a hot molecule falls apart at the rate its open doorways allow.
+_RRKM = (
+    "Bertsch and Hagino, Transition-state dynamics in complex quantum systems, J. Phys. Soc. Jpn."
+    " 90, 114005 (2021), doi:10.7566/JPSJ.90.114005, arXiv:2105.12073, eq. 1"
+)
+
+
+def rrkm_rate(open_channels, density):
+    """k(E) = N / (h rho): the open channels at the barrier over Planck's constant times the
+    molecule's density of levels, per joule (eq. 1, with each channel open, T = 1)."""
+    _counting.no_truth_values(open_channels=open_channels)
+    if open_channels < 0:
+        raise ChemError("the number of open channels must not be below zero")
+    if density.dimension != quantity("1 J^-1").dimension or not density.value > 0:
+        raise ChemError("the density of levels must be a quantity in 1/J above zero")
+    return open_channels / (_constants.planck * density)
+
+
+def oscillator_levels(modes, quanta):
+    """The ways s equal oscillators share exactly n quanta: C(n + s - 1, s - 1)."""
+    _counting.no_truth_values(modes=modes, quanta=quanta)
+    if not (isinstance(modes, int) and modes >= 1 and isinstance(quanta, int) and quanta >= 0):
+        raise ChemError("the modes must be a whole number from 1, and the quanta from 0")
+    ways = 1
+    for k in range(1, modes):
+        ways = ways * (quanta + k) / k
+    return ways
+
+
+def kassel_rate(frequency, modes, quanta, barrier):
+    """RRKM for s equal oscillators of frequency nu, n quanta in all and the barrier at n0.
+
+    The molecule's levels are C(n + s - 1, s - 1) per h nu, and the barrier has s - 1 of the
+    modes with n - n0 quanta to share, so k = nu C(n - n0 + s - 2, s - 2) / C(n + s - 1, s - 1).
+    """
+    if quanta < barrier:
+        return 0 * frequency
+    open_channels = sum(oscillator_levels(modes - 1, m) for m in range(quanta - barrier + 1))
+    density = oscillator_levels(modes, quanta) / (_constants.planck * frequency)
+    return rrkm_rate(open_channels, density)
+
+
+def _hot_and_mixed(rate, open_channels, density):
+    """The open channels are not below zero and the density of levels is above zero, per joule.
+
+    The theory also needs the energy to spread over the whole molecule faster than it reacts,
+    which no number here can show.
+    """
+    try:
+        rrkm_rate(open_channels, density)
+    except ChemError, AttributeError:
+        return False
+    return True
+
+
+@law(when=_hot_and_mixed, source=_RRKM)
+def rrkm(rate, open_channels, density):
+    """A molecule with energy E reacts at k(E) = N(E - E0) / (h rho(E)).
+
+    N counts the states of the transition state with energy above the barrier E0 to spare,
+    and rho is the density of the molecule's own levels at E. It holds when the energy spreads
+    through the molecule faster than the molecule reacts, so that every level at E is equally
+    likely; it then needs no detail of the motion outside the barrier.
+    """
+    return agrees(rate, rrkm_rate(open_channels, density))
+
+
+@theorem
+def counting_by_hand_gives_the_oscillator_levels():
+    """Listing every way 3 and 4 oscillators share up to 12 quanta matches C(n + s - 1, s - 1).
+
+    That count is what the RRKM rate needs for equal oscillators: the levels at n, and the
+    sum of the levels up to n - n0 at the barrier."""
+    from itertools import product as _product
+
+    for modes in (3, 4):
+        counts = [0] * 13
+        for share in _product(range(13), repeat=modes):
+            if sum(share) <= 12:
+                counts[sum(share)] += 1
+        if any(counts[n] != oscillator_levels(modes, n) for n in range(13)):
+            return False
+    return True
+
+
+@theorem
+def kassels_rate_climbs_from_zero_at_the_barrier_toward_nu():
+    """Four modes of 1e13 per second, a barrier at 10 quanta: nothing reacts below 10 quanta;
+    at 10 the rate is nu / 286, and at 20 it is 286 nu / 1771. Far above the barrier, at 1000
+    quanta over a barrier of 500, it is within 1% of the classical nu (1 - E0 / E)^(s - 1) = nu / 8.
+    The law holds for these rates and is refused for no density of levels."""
+    nu = quantity("1e13 s^-1")
+    at_ten = kassel_rate(nu, 4, 10, 10)
+    at_twenty = kassel_rate(nu, 4, 20, 10)
+    high = kassel_rate(nu, 4, 1000, 500)
+    levels = oscillator_levels(4, 20) / (_constants.planck * nu)
+    open_channels = sum(oscillator_levels(3, m) for m in range(11))
+    return (
+        kassel_rate(nu, 4, 9, 10) == 0 * nu
+        and agrees(at_ten, nu / 286)
+        and agrees(at_twenty, nu * 286 / 1771)
+        and exact("0.99") < high / (nu / 8) < exact("1.01")
+        and rrkm(at_twenty, open_channels, levels)
+        and not rrkm(at_ten, open_channels, levels)
+        and not rrkm.applies(at_ten, open_channels, 0 * levels)
+    )
