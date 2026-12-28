@@ -28,6 +28,7 @@ These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, 
 | `metric_bounds_curvature` | `geometric_phase` | Neither length along the settings is below zero, as a distance between states cannot be. |
 | `only_the_flux_inside_counts` | `geometric_phase` | The loop has at least two corners, and no side of it passes through the flux, which sits at the origin. |
 | `exclusion` | `identical_particles` | Each occupation is a whole number, not below zero. |
+| `femtoscopy` | `identical_particles` | The spin is 0, 1/2, 1, ..., the chaoticity is an exact fraction above 0 and at most 1, the radius is above zero and the momentum is a momentum. |
 | `uncertain` | `ladder_states` | The state has some length: it is not empty and not all zero. |
 | `levels_split_evenly` | `magnetic_moments` | The unit and the field are not below zero. |
 | `swapped_signs` | `many_particles` | The number of places is a whole number from 1, and the sign is 1 for fermions or -1 for bosons. |
