@@ -90,10 +90,11 @@ derivatives of F of order at most r, continuous, and are the derivatives of the 
 bound on F: the theorems are local. D_F depends on F, and nothing assumes otherwise: a value is always shown at one
 argument, for the F at hand.
 
-**No fact ties a value of F to a number of the definition.** This is the invariant that keeps the rest sound. In a
-claim about numbers a derivative of a field may stand for any formula when the claim is used elsewhere (`Placed`,
-`placed._ask_same_jet`), as its proof holds for every value of each. That is sound beside N_F only if no fact of a proof
-ties a jet of F to N_F. None does:
+**No fact ties a value of F to a number of the definition.** This is the invariant that kept the rest sound as first
+built. Then, in a claim about numbers, a derivative of a field could stand for any formula when the claim was used
+elsewhere (`Placed`, `placed._ask_same_jet`), as its proof holds for every value of each. That is sound beside N_F only
+if no fact of a proof ties a jet of F to N_F. None does. An open claim can, so a field that a definition holds now
+stands only for itself where its statement is used (see "Found later"):
 
 - `ends` cannot be given for a definition with a field: its `goes` is a `lasts_for`, which takes no field.
 - `at_end`, `jet` and a cited `given` carry what they cite through `_carried`, which makes again only the kinds of
@@ -116,6 +117,45 @@ answered yes and never no, which ADR 137 decided against. Methods refuse these n
 **Work** ([ADR 129](0129-bounded-work-for-every-check.md)). Rule 2 and 3 are one pass over the derivatives a
 definition holds, spent per atom; each next derivative is found by ADR 138's index. A statement with no field in a
 definition spends exactly what it spent before.
+
+## Found later: an open claim ties F to the definition
+
+The argument above is about facts of proofs. An open claim (`stated`) is no proof, and it may tie a jet of F to N_F
+and be true. Take `same` of (x1): m changes at the rate F(x1), s at the rate 1 (its clock), both start at 0, and it
+ends at s = 1. Then `same.m(a)` is F(a) for every F, so the open claims `same.m(a) - F(a) >= 0` and
+`F(a) - same.m(a) >= 0` are true. Used once with F(a) put in as F(a) + 1, and once as it is, they added up to
+`-1 >= 0`, "if what is open holds". The second checker took it. So did the same with F in the start, and with a
+definition that holds `same.m` (ADR 145).
+
+**Decision.** Where a statement is used, a derivative of a field that a definition of it holds stands only for the
+same derivative, at the arguments put in, as in a motion and as a field of a bound already does (ADR 147). The words
+are those of a motion, "a field in a motion may stand only for the same field" and "a field in a motion is put in at
+other arguments": the definition is printed as a motion, which reads F at every point it passes.
+
+- **Per atom.** When a statement's definitions are checked, it keeps the names of the fields they hold (`held`, the
+  union of each definition's `fields`). `Placed` reads that set, and asks each jet there by its name. A field reached
+  through another field's argument, as G in F(G(x1)), is held too, as the walk of the rates goes into a jet's
+  arguments.
+- **Only in a rule about numbers.** In a rule about a motion every jet stands only for itself already, so a cited
+  motion spends what it spent before.
+- **Wherever the definitions are.** It reads the set of the statement and of each statement inside it
+  (`statements._inside`): inside `same_for_all`, each claim under one choice (ADR 140), and what a question asks (ADR
+  132). No proof may use such a statement at one moment today, but a rule that places one later cannot miss them.
+- **Why it is enough.** The statement's claims hold for every F of the declaration. With each jet of a held F put in
+  as the same jet at the arguments put in, and each number of the definition as the same number there, the claims
+  read here are the claims there for the same F: true wherever those are.
+- **Work** (ADR 129). The set is made as the definitions are read, from the derivatives that `_fields_held` has
+  already paid for. Where a field is held, `Placed` pays a term for each statement inside and each name, before it
+  gathers them. Where none is, it pays nothing: a statement with no field in a definition, with statements inside it
+  (a question's `asked`) or not, spends exactly what it spent before.
+- **The prover** never writes such a use: it finds no example for an open claim about numbers with a field at an
+  unknown ("cannot substitute into field applications"), and no proof of a claim about N_F, which needs `ends`. When it
+  learns to, its `_Writer.into` must give each argument of a held field's jet, as it does in a motion: the checker
+  puts each argument in to compare the jets.
+- **Conservative.** A statement whose definitions hold F, with a claim that names no number of them, could soundly
+  have F(a) put in as 3. That is refused too. The prover writes only the definitions that a claim reaches, so it never
+  writes such a statement.
+- Tests: the forged files in `tests/test_fields_inside_a_definition.py`.
 
 ## What was decided against
 
