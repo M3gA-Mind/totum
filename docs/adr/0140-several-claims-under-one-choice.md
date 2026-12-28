@@ -118,9 +118,13 @@ given `C == f` at its own place, checks the proofs that it has a value with that
 its own exact witness, where all of its givens must hold. The prover asks the same.
 
 A claim about a motion that does not speak of a number, or of what one is made of, still lists it among what its
-motion fixes, as 2 asks of each claim. In a proof the formula given in each claim speaks of them. Inside `stated` there
-is no formula, so the prover adds them to what the motion fixes. The words print only what a claim names, so they are
-the same.
+motion fixes, as 2 asks of each claim. In a proof the formula given in each claim speaks of the number and of each
+unknown of its list that the formula uses, so the motion fixes them. The prover adds the rest: inside `stated`, where
+there is no formula, the numbers and their lists; in a proof, an unknown of a list that neither the formula nor the
+claim speaks of. So such an unknown is taken with several claims, which is true: the claims say nothing of it. With one
+claim it is still refused, so far. The words print only what a claim names, so they do not change. A number that a
+claim uses as what an integral runs over, or as the axis of a field, is refused by the prover in the words of the
+checker, with one claim or several.
 
 **Why the motions are read once.** Reading a motion renames and keys every number it defines in the table. Were each
 claim to hold its own, a later claim's motion would make the numbers of an earlier one another motion's, while the

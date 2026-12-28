@@ -129,8 +129,8 @@ so, from then on: -v**2 + k * x0**2 * C + k * v0**2 * C >= 0
   what is given of them, and the line of what is chosen with all that is claimed of it.
 - Each claim is checked as one claim of `same_for_all` is, and every claim must give each number the same formula,
   each field the same witness, and the lists the same givens.
-- A number or field need be named by one claim only: a claim that does not name it is true whatever it is. So is
-  one inside `stated`, and one that does not name what a number is made of.
+- A number or field need be named by one claim only: a claim that does not name it is true whatever it is. This
+  holds inside `stated` too, and for what a number is made of.
 - `claimed_everywhere(..., show=lambda: [A, B])` puts what it claims in both claims, and prints it once.
 - The claims are of one rule, all with `exact` or none. Inside `stated`, the numbers and fields are alone, as for one
   claim.

@@ -656,6 +656,7 @@ def _ask_said(
             raise ChemError(
                 "a moved number is not in the list of a number or a field the same for all"
             )
+    _ask_not_bound_inside(said, top)
     for _, claim in choice:
         if not any(claim is given for given in inner.given):
             raise ChemError(f"what `show` says does not take '{claim}' as given")
@@ -712,6 +713,21 @@ def _ask_said(
         )
 
 
+def _ask_not_bound_inside(said: Sequence[Unknown], top: set[int]) -> None:
+    """No number, nor what one is made of, runs inside an integral or is an axis of a field in
+    what `show` said, as `certificates/` asks in the same words: there it would be another number
+    at each point, and not one number for all."""
+    names = _all_names_in(*(part for one in said for part in _parts_of(one)))
+    for name in names:
+        inside = name.integral if name.integral is not None else name.opened
+        if inside is not None and (inside.by.number in top or set(inside.rates) & top):
+            raise ChemError("a number, or what it is made of, runs inside an integral")
+    for name in names:
+        axes = () if name.jet is None else name.jet.field._coordinates
+        if any(axis.number in top for axis in axes):
+            raise ChemError("a number, or what it is made of, is an axis of a field")
+
+
 def _fields_in(formula: Unknown, fields: Sequence[Field]) -> bool:
     """Whether a formula names one of these fields, as a jet of it."""
     return any(
@@ -738,10 +754,11 @@ def _fixed_where_unspoken(
     name each number, only some claim must, and a claim that does not speak of D is true whatever
     D is, so it is true with D one number for all of it. The second checker asks that each number
     and what it is made of never change in each claim's motion, so the file says so. In a proof,
-    the given that is the formula of D speaks of D and of what it is made of in each claim, so
-    they are fixed already; inside `stated` there is no formula, and this is where they are fixed.
-    The words print only what a claim names, so they do not change. A number that the claim does
-    speak of, as one of a way or a point, is left as it is, and `_ask_said` refuses it.
+    the given that is the formula of D speaks of D and of each unknown of its list that it uses,
+    so they are fixed already, and an unknown of the list that neither it nor the claim speaks of
+    is fixed here; inside `stated` there is no formula, and all are fixed here. The words print
+    only what a claim names, so they do not change. A number that the claim does speak of, as
+    one of a way or a point, is left as it is, and `_ask_said` refuses it.
     """
     if not inner.rates:
         return inner
