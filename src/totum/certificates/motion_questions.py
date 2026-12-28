@@ -62,8 +62,8 @@ _NOT_ASKED = frozenset(
         *("by", "first", "moments", "inner", "under_one_choice", "chosen", "witnessed"),
         "fields_chosen",
         *("field_witnessed", "polynomials", "stretch", "answer", "asked", "values"),
-        # Worked out from `follows`, which is compared (ADR 145).
-        "nested",
+        # Worked out from `follows`, which is compared (ADR 145, ADR 146).
+        *("nested", "held"),
         # What a proof found, or what is said of the statement and not by it: a side that is open
         # is one that the question rests on, and names print the same words in other letters.
         *("sure", "examples", "open", "lets"),
