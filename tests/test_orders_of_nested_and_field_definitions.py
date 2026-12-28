@@ -742,11 +742,14 @@ def bounded():
     ("number", "most", "words"),
     [
         ("drift.end(dz)(a, b)", 3, tangent_past(3, "drift.dz", 3)),
+        ("drift.end(dz)(a, b)", 4, tangent_past(4, "drift.dz", 3)),
         ("drift.end(z)(a, b)", 4, base_past(4, "drift")),
     ],
-    ids=["tangent", "base"],
+    ids=["tangent", "tangent past the motion", "base"],
 )
 def test_the_prover_refuses_a_bound_past_the_order(number: str, most: int, words: str) -> None:
+    """A tangent's number past the motion's order too is refused in the words of the order that
+    it needs, as the checker refuses it (`bounded_partials._ask_template`)."""
     program = nested(3, 3, along=True) + BOUNDED.format(number=number, most=most)
     assert problem(program) == words
 

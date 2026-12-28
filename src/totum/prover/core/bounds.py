@@ -197,12 +197,18 @@ def _ask_orders_of_held_definitions(
             continue
         if applied.by is not None:
             raise ChemError(_ITSELF)
-        if most > definition.order:
-            raise ChemError(_base_past(most, definition.name))
         # A least or greatest over a window (W5-Q1) names no unknown: it is refused apart.
         x = definition.unknowns[applied.unknown] if applied.unknown is not None else None
-        if x is not None and x not in definition.base() and 1 + most > definition.order:
-            raise ChemError(_tangent_past(most, f"{definition.name}.{x.text}", definition.order))
+        # A tangent's number is asked first, as the checker does: past the motion's order too,
+        # its words name the order that it needs, one more than the base's.
+        if x is not None and x not in definition.base():
+            if 1 + most > definition.order:
+                raise ChemError(
+                    _tangent_past(most, f"{definition.name}.{x.text}", definition.order)
+                )
+            continue
+        if most > definition.order:
+            raise ChemError(_base_past(most, definition.name))
 
 
 def _split(claim: Claim) -> tuple[_Name, Unknown] | None:

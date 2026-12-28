@@ -972,10 +972,17 @@ def held_definition() -> File:
     from test_fields_inside_a_definition import SMALL as GATHERED
     from test_fields_inside_a_definition import TURN
 
-    result = check("from totum import *\n" + TURN + GATHERED, "turn.totum.py")
+    return as_a_claim_about_numbers(TURN + GATHERED, 1)
+
+
+def as_a_claim_about_numbers(program: str, place: int) -> File:
+    """The file of a program whose statement at `place` is a stated `goes` with one way, said as a
+    stated claim about numbers with that way's claims and the premises of the `goes`."""
+    result = check("from totum import *\n" + program, "turn.totum.py")
+    assert result.ok, [problem.message for problem in result.problems]
     book = Book()
     assert all([book.add(one) for one in result.theorems])
-    file = File(json.loads(json.dumps(book.data())), 1)
+    file = File(json.loads(json.dumps(book.data())), place)
     s = file.statement
     [way] = s.pop("ways")
     for word in ("rates", "fixed", "start"):
@@ -998,6 +1005,103 @@ def test_a_premise_names_no_unknown_of_a_definition_that_holds_a_field() -> None
         "the_mean_push_is_small: an unknown or an argument of a motion that defines numbers is in "
         "another part of the statement"
     )
+
+
+HELD_ELSEWHERE = (
+    "an unknown or an argument of a motion that defines numbers is in another part of the statement"
+)
+
+
+def gathered_under_a_point(point: str) -> str:
+    """A stated claim about the push gathered over one turn, which holds F, under a premise at
+    `point`, with an example that no case meets (see the test below this one)."""
+    from test_fields_inside_a_definition import TURN
+
+    return (
+        TURN
+        + f"""
+@theorem(example=[a == 1, b == 1, eps == 1])
+def gathered():
+    with given(eps > 0):
+        with everywhere([F({point})**2 <= eps**2], at=[{point}], example=[(F, 0)]):
+            with stated("the push gathered over one turn is a number"):
+                return show(turn.end(m)(a, b)**2 >= 0)
+"""
+    )
+
+
+@pytest.mark.parametrize("point", ["x", "m", "s", "x1", "u1"])
+def test_a_point_of_a_premise_is_no_unknown_of_a_definition_that_holds_a_field(point: str) -> None:
+    """Review C1 of a motion that holds a field: the checker refuses such a point as it reads the
+    premises (ADR 146), before it asks the points, and the prover refuses it in the same words
+    first. At q, which the motion does not bind, it goes on to ask its example."""
+    assert refused(gathered_under_a_point(point)) == HELD_ELSEWHERE
+    assert refused(gathered_under_a_point("q")).startswith(
+        "theorem 'gathered' fails at its example"
+    )
+    file = held_definition()
+    file.statement["everywhere"][0]["at"] = [file.number(point)]
+    assert why(file.data) == f"the_mean_push_is_small: {HELD_ELSEWHERE}"
+
+
+def drift_under_a_point(point: str, stated: str) -> str:
+    """drift of ADR 145, which holds top.s in its rates, and a stated claim of drift's number
+    alone under a premise of a field G at `point`: `stated` is a `goes` or a `show`."""
+    from test_definitions_inside_rates import DRIFT
+    from test_definitions_inside_rates import TOP as UP
+
+    claim = (
+        "goes([(a, 0), (b, 0)], [eps > 0], "
+        "[ending('it is the time', says(always=[drift.end(z)(a, b)**2 >= 0]))], "
+        "example=[a == 1, b == 1, eps == 1])"
+        if stated == "goes"
+        else "show(drift.end(z)(a, b)**2 >= 0)"
+    )
+    return (
+        UP
+        + DRIFT
+        + f"""
+qq, eps = unknown("qq"), unknown("eps")
+G = field("G", "1", of=[qq], order=1)
+
+
+@theorem
+def the_gathered_time():
+    with given(eps > 0):
+        with everywhere([G({point})**2 <= eps**2], at=[{point}], example=[(G, 0)]):
+            with stated("the gathered time squared is a number"):
+                return {claim}
+"""
+    )
+
+
+@pytest.mark.parametrize("point", ["y", "v", "s", "y1", "v1"])
+def test_a_point_of_a_premise_is_no_unknown_of_a_motion_that_another_holds(point: str) -> None:
+    """Review C1 of top, whose numbers drift's rates hold, when the claim names drift's number
+    alone: the checker's motions are all of the statement's, top's too (ADR 145), so it refuses the
+    point, and the prover, which walks into drift's rates, refuses it in the same words. At qq it
+    goes on to ask its instance."""
+    assert refused(drift_under_a_point(point, "show")) == POINT_OF_A_DEFINITION
+    assert refused(drift_under_a_point("qq", "show")).startswith(
+        "unproved theorem 'the_gathered_time' speaks of unknowns but has no checked instance"
+    )
+    file = as_a_claim_about_numbers(drift_under_a_point("qq", "goes"), 1)
+    file.statement["everywhere"][0]["at"] = [file.number(point)]
+    assert why(file.data) == f"the_gathered_time: {POINT_OF_A_DEFINITION}"
+
+
+def test_a_premise_names_no_unknown_of_a_motion_that_another_holds() -> None:
+    """Beside its points, a premise of a claim of drift's number alone names no unknown of top
+    either: the checker's steady set leaves out the unknowns of all the statement's motions, and
+    the prover, which walks into drift's rates, refuses it in the same words."""
+    words = "a premise at every point is about what never changes"
+    program = drift_under_a_point("qq", "show").replace(
+        "G(qq)**2 <= eps**2]", "G(qq)**2 <= eps**2 + y1**2]"
+    )
+    assert refused(program) == words
+    file = as_a_claim_about_numbers(drift_under_a_point("qq", "goes"), 1)
+    file.name_in_premise("y1")
+    assert why(file.data) == f"the_gathered_time: {words}"
 
 
 def test_a_stated_claim_with_a_number_of_a_definition_that_holds_a_field_asks_its_instance() -> (

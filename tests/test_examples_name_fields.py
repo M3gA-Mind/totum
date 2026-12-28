@@ -285,6 +285,85 @@ def test_the_instance_of_a_claim_holds_a_named_value_to_its_premises() -> None:
     assert _instance_counterexample([a == 0, c == 1, V(a) == 1], given, goals) == (True, None)
 
 
+BOUNDED_SLOPE = """
+a, y = unknown("a"), unknown("y")
+V = field("V", "1", of=[y], order=2)
+
+
+@theorem(example=EXAMPLE)
+def the_potential_and_its_slope_are_small():
+    with stated("V and its slope at a are at most 1"):
+        return show(partials_at_most(V(a), of=[a], orders=(0, 1), bound=1))
+
+
+@theorem
+def trivial():
+    with given(a**2 >= 0):
+        return show(a**2 + 1 > 0)
+"""
+
+
+def test_an_example_names_a_jet_of_a_bounds_partials() -> None:
+    """The bound is V(a) and its slope at most 1, the conjunction of its partials (ADR 147): an
+    example names each, as the claim that is checked there speaks of each. A slope of 2 fails the
+    claim there, and a jet that no partial of the bound is, of order 2, is still a slip."""
+    example = "[a == 0, V(a) == 0, partial(V(a), a) == {slope}]"
+    lines = said(written(BOUNDED_SLOPE, example.format(slope=0)))[
+        "the_potential_and_its_slope_are_small"
+    ]
+    assert lines[-1] == (
+        "so: V(a) and each of its partial derivatives in a through order 1 has a value, not above "
+        "1 and not below -1"
+    )
+    found = problems(BOUNDED_SLOPE, example.format(slope=2))
+    assert any("fails at its example" in one for one in found), found
+    found = problems(BOUNDED_SLOPE, "[a == 0, V(a) == 0, partial(partial(V(a), a), a) == 0]")
+    assert any("the example names V(a) jet (2,), which no given mentions" in one for one in found)
+
+
+HALF_SLOPE = """
+a, y = unknown("a"), unknown("y")
+V = field("V", "1", of=[y], order=2)
+
+
+@theorem(example=EXAMPLE)
+def the_slope_is_small_where_it_is_everywhere():
+    with everywhere([partial(V(y), y)**2 <= 1], at=[y], example=[(V, y / 2)]):
+        with stated("V at a, or its slope there, is at most 1"):
+            return show(GOAL)
+
+
+@theorem
+def trivial():
+    with given(a**2 >= 0):
+        return show(a**2 + 1 > 0)
+"""
+
+
+@pytest.mark.parametrize(
+    ("goal", "true_at", "false_at"),
+    [("1 - V(a) >= 0", 2, 4), ("1 - partial(V(a), a) >= 0", 0, None)],
+    ids=["value", "slope"],
+)
+def test_a_stated_claim_under_a_premise_is_checked_with_its_example_field(
+    goal: str, true_at: int, false_at: int | None
+) -> None:
+    """Under a premise at every point, a jet of the claim is that of the example field y / 2 (ADR
+    150): its value V(a) = a / 2 and its slope 1/2 alike. The claim is checked there and written,
+    and one that is false there fails at its example, as the value of 1 - V(a) does at a = 4, and
+    1/2 - 1 of the slope does at any a."""
+    text = HALF_SLOPE.replace("GOAL", goal)
+    lines = said(written(text, f"[a == {true_at}]"))["the_slope_is_small_where_it_is_everywhere"]
+    assert lines[-1].startswith("so: "), lines
+    if false_at is not None:
+        found = problems(text, f"[a == {false_at}]")
+    else:
+        found = problems(
+            text.replace(f"show({goal})", "show(partial(V(a), a) - 1 >= 0)"), "[a == 0]"
+        )
+    assert any("fails at its example: the example a = " in one for one in found), found
+
+
 # --- 3. A stated claim of a defined number that no `meets` can serve needs no instance. ---
 
 THROW = """

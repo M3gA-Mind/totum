@@ -191,11 +191,15 @@ def _ask_steady(premises: Sequence[Premise], formulas: Sequence[Unknown]) -> Non
 def _ask_points_around_numbers(premises: Sequence[Premise], formulas: Sequence[Unknown]) -> None:
     """Refuse a point of a premise around a claim about numbers that an integral of the claim binds
     or changes, or that is an unknown or argument of a motion that defines numbers (review C1), in
-    the words and the order of `certificates.premises._check_premises` (ADR 150)."""
+    the words and the order of `certificates.premises._check_premises` (ADR 150). One of a motion
+    that holds a field is refused first, as the checker refuses it as it reads the premises
+    (`statement_reader._ask_premises_outside_definitions`, ADR 146)."""
     from totum.certificates.premises import _POINT_IS_BOUND, _POINT_OF_A_DEFINITION
 
     bound = _Held.of(premises, formulas)
     points = [name.number for premise in premises for name in premise.at]
+    if any(point in bound.held for point in points):
+        raise ChemError(_HELD_ELSEWHERE)
     if any(point in bound.binders for point in points):
         raise ChemError(_POINT_IS_BOUND)
     if any(point in bound.own for point in points):
@@ -236,6 +240,8 @@ class _Held:
     one by parts, and `runs`, the parameter and each unknown of the rates of each; `slots` of each
     bound on partial derivatives; the unknowns and arguments of each motion that defines numbers,
     in `held` for one that holds a field and else in `own`; and the `points` of each premise.
+    A motion's rates, start and end are walked too, once for each motion, as the checker's atoms
+    hold the numbers of each motion that another's rates hold (ADR 145), and their own atoms.
     """
 
     coordinates: set[int]
@@ -254,16 +260,18 @@ class _Held:
         everything = [*formulas, *(one for premise in premises for one in premise.formulas())]
         waiting: list[Polynomial] = [p for one in everything for p in _parts_of(one)]
         seen: set[int] = set()
+        motions: set[int] = set()
         while waiting:
             for name in _all_names_in(waiting.pop()):
                 if name.number not in seen:
                     seen.add(name.number)
-                    waiting += found._add(name)
+                    waiting += found._add(name, motions)
         return found
 
-    def _add(self, name: _Name) -> list[Polynomial]:
+    def _add(self, name: _Name, motions: set[int]) -> list[Polynomial]:
         """Note what one name holds, and give what it is made of beside what `_all_names_in`
-        finds of it."""
+        finds of it: of a number of a motion that `motions` has not met, the parts of its rates,
+        start and end."""
         more: list[Polynomial] = []
         one = name.integral if name.integral is not None else name.opened
         if one is not None:
@@ -287,6 +295,9 @@ class _Held:
             mine = {x.number for x in (*definition.unknowns, *definition.arguments)}
             said = [*definition.rates.values(), *definition.start.values(), definition.until]
             (self.held if any(f.has_field for f in said) else self.own).update(mine)
+            if id(definition) not in motions:
+                motions.add(id(definition))
+                more += [p for f in said for p in _parts_of(f)]
         return more
 
 

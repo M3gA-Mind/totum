@@ -461,15 +461,18 @@ def _instance_counterexample(
     what it is for the example fields of the premises (ADR 150): the example of its field
     differentiated by its index, at its arguments, if each field that the goals speak of has one.
     """
-    case = (
-        _case_for_example(example, given, fields=True, goals=goals, premises=premises)
-        if _names_a_field(example)
-        else _case_for_example(example, given)
-    )
+    # A bound on partial derivatives is the conjunction of its partials there (ADR 147). It is
+    # taken apart first, so that a number that a motion defines inside one is seen (ADR 152), and,
+    # before the case is read, so that an example may name a jet of its partials: the goals that
+    # it is read against are those that are checked. An example that names no field is read
+    # first, so that one that meets no given of this way is passed over as before.
+    if _names_a_field(example):
+        goals = _with_each_partial(goals)
+        case = _case_for_example(example, given, fields=True, goals=goals, premises=premises)
+    else:
+        case = _case_for_example(example, given)
     if case is None:
         return False, None
-    # A bound on partial derivatives is the conjunction of its partials there (ADR 147). It is
-    # taken apart first, so that a number that a motion defines inside one is seen (ADR 152).
     goals = _with_each_partial(goals)
     # A goal with a number that a motion defines holds at the example only as a theorem of
     # `meets` says (ADR 126): no case can work such a number out.
@@ -502,8 +505,12 @@ def _instance_counterexample(
 
 def _with_example_fields(goals: Sequence[Claim], everywhere: Sequence[Premise]) -> list[Claim]:
     """The goals with each jet put in from the example fields of the premises, if each field that
-    they speak of has one; else as they are, and the instance asks a number for each jet."""
-    from totum.prover.core.premises import _examples_of, _with_examples
+    they speak of has one; else as they are, and the instance asks a number for each jet.
+
+    A goal made with `partial` is put in as the claim in jets that it is (`premises._plain`), as
+    each partial of a bound is: this works out its value at one example, which no proof keeps, so
+    the refusal to substitute into a partial derivative of a proof is not asked of it."""
+    from totum.prover.core.premises import _examples_of, _plain, _with_examples
 
     examples = _examples_of(everywhere)
     jets = [
@@ -515,7 +522,8 @@ def _with_example_fields(goals: Sequence[Claim], everywhere: Sequence[Premise]) 
     if any(id(name.jet.field) not in examples for name in jets if name.jet is not None):
         return list(goals)
     known: dict[int, Unknown] = {}
-    return [Claim(_with_examples(claim.of, examples, known), claim.kind) for claim in goals]
+    plain = [_plain(claim) if claim.of._has_partial else claim for claim in goals]
+    return [Claim(_with_examples(claim.of, examples, known), claim.kind) for claim in plain]
 
 
 def _ask_for_a_start(
