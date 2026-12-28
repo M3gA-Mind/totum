@@ -29,7 +29,7 @@ These laws are about stars and their remains, and about where a planet's field h
 | `drag_carries_the_cloud` | `solar_wind` | The wind, the drag and the start are above zero, the time is not below zero, and the ejection left faster than the wind, so the wind holds it back rather than pushing it. |
 | `the_wind_shifts_the_cosmic_ray_spectrum` | `solar_wind` | The energy and the rest energy are above zero and the potential is not below zero. |
 | `line_driven_wind` | `star_winds` | The star's radius and pull are above zero, the Eddington factor is from 0 to below 1, alpha is between 0 and 1, and the distance is from the star's radius out to 100 radii. |
-| `roche_lobe` | `tides` | The mass ratio is a number above zero and the stars are a distance above zero apart: two points of mass on a circular orbit, each turning with it. |
+| `roche_lobe` | `tides` | The mass ratio is a number above zero, the radius and the distance are lengths, the radius is not below zero, and the stars are a distance above zero apart: two points of mass on a circular orbit, each turning with it. |
 | `isothermal_air_thins_by_e_each_scale_height` | `planet_air` | The pressures, the temperature, the molecule's mass, and the pull are above zero. |
 | `a_cycle_trades_tilt_for_stretch` | `three_body_secular` | Both eccentricities are those of a closed orbit, from 0 below 1, and both tilts are cosines, from -1 to 1. |
 | `a_round_start_fixes_the_greatest_stretch` | `three_body_secular` | The orbit is tilted far enough for the cycle to run, so the cosine of the starting tilt squared is under 3/5, and the greatest eccentricity is that of a closed orbit, from 0 below 1. |

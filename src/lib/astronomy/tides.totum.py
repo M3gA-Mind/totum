@@ -506,10 +506,28 @@ def _third_power_of(ratio, power):
     return exp(power * log(ratio) / 3)
 
 
+_LENGTH, _DENSITY = quantity("1 m"), quantity("1 kg/m^3")
+
+# Eggleton's fit is good to 1%: the lobe it gives, with that much either way.
+_FIT = 1 + exact("0.01") * Quantity.bounded(exact(0), (0,) * 7, exact(1))
+
+
+def _of_kind(x, unit):
+    """Whether x is a quantity of the same dimension as unit."""
+    return isinstance(x, Quantity) and x.dimension == unit.dimension
+
+
+def _plain_ratio(ratio):
+    """Refuse a mass ratio that is not a plain number."""
+    if isinstance(ratio, bool) or not isinstance(ratio, int | type(exact(1))):
+        raise ChemError(f"the mass ratio must be a plain number, not {ratio!r}")
+
+
 def _mass_ratio(ratio):
     """Refuse a mass ratio that is not a plain number above zero."""
-    if isinstance(ratio, bool) or not isinstance(ratio, int | type(exact(1))) or not ratio > 0:
-        raise ChemError(f"the mass ratio must be a plain number above zero, not {ratio!r}")
+    _plain_ratio(ratio)
+    if not ratio > 0:
+        raise ChemError(f"the mass ratio must be above zero, not {ratio!r}")
 
 
 def roche_lobe_share(ratio):
@@ -529,17 +547,24 @@ def filling_period(density, ratio):
     """The period of a pair whose star just fills its Roche lobe at mean density rho: Kepler's
     law with M = 4/3 pi rho (r_L a)^3 gives P = sqrt(3 pi / (G rho) q / (1 + q)) r_L^(-3/2), so
     P rho^(1/2) depends on q alone (Eggleton 1983, equation 3)."""
-    if not density > 0 * density:
-        raise ChemError(f"a star needs a density above zero, not {density}")
+    if not (_of_kind(density, _DENSITY) and density > 0 * density):
+        raise ChemError(f"a star needs a mass per volume above zero, not {density!r}")
     share = roche_lobe_share(ratio)
     return sqrt(3 * pi / (_gravity * density) * ratio / (1 + ratio)) / sqrt(share**3)
 
 
 def _lobe_range(radius, separation, ratio):
-    """The mass ratio is a number above zero and the stars are a distance above zero apart: two
-    points of mass on a circular orbit, each turning with it."""
-    _mass_ratio(ratio)
-    return 0 * separation < separation and 0 * radius <= radius
+    """The mass ratio is a number above zero, the radius and the distance are lengths, the radius
+    is not below zero, and the stars are a distance above zero apart: two points of mass on a
+    circular orbit, each turning with it."""
+    _plain_ratio(ratio)
+    return (
+        ratio > 0
+        and _of_kind(radius, _LENGTH)
+        and _of_kind(separation, _LENGTH)
+        and 0 * separation < separation
+        and 0 * radius <= radius
+    )
 
 
 @law(when=_lobe_range, source=_EGGLETON)
@@ -552,13 +577,14 @@ def roche_lobe(radius, separation, ratio):
     than 1%, to lobe volumes found for two points of mass on a circular orbit, each turning with
     it; past its lobe, the star's gas flows to the other star.
     """
-    return agrees(radius / separation, roche_lobe_share(ratio))
+    return agrees(radius / separation, roche_lobe_share(ratio) * _FIT)
 
 
 @theorem
 def eggletons_fit_keeps_within_one_percent_of_his_integrated_lobes():
     """Eggleton's table 1, from his integrations of the lobe volumes: 0.7817 for q = 1000, 0.5803
-    for 10, 0.3799 for 1, 0.2054 for 0.1, and 0.0482 for 0.001. The fit is within 1% of each."""
+    for 10, 0.3799 for 1, 0.2054 for 0.1, and 0.0482 for 0.001. The fit is within 1% of each, so
+    the law takes his lobe for equal stars as well as its own, and not one half the distance."""
     table = [
         (1000, exact("0.7817")),
         (10, exact("0.5803")),
@@ -566,7 +592,13 @@ def eggletons_fit_keeps_within_one_percent_of_his_integrated_lobes():
         (exact("0.1"), exact("0.2054")),
         (exact("0.001"), exact("0.0482")),
     ]
-    return all(abs(roche_lobe_share(q) / r - 1) < exact("0.01") for q, r in table)
+    apart = quantity("1 au")
+    return (
+        all(abs(roche_lobe_share(q) / r - 1) < exact("0.01") for q, r in table)
+        and roche_lobe(exact("0.3799") * apart, apart, 1)
+        and roche_lobe(roche_lobe_share(1) * apart, apart, 1)
+        and not roche_lobe(exact("0.5") * apart, apart, 1)
+    )
 
 
 @theorem
@@ -587,11 +619,14 @@ def a_star_that_fills_its_lobe_has_a_period_set_by_its_density():
 @theorem
 def the_lobe_needs_a_mass_ratio_above_zero():
     """A case on each side of the range: for equal stars the lobe is 0.379 of the distance, and
-    a ratio of zero, or a pair with no distance between them, is outside it."""
+    a ratio of zero, a pair with no distance between them, or a distance in seconds is outside
+    it."""
     apart = quantity("1 au")
     share = roche_lobe_share(1)
     return (
         exact("0.378") < share < exact("0.380")
         and roche_lobe.applies(share * apart, apart, 1)
         and not roche_lobe.applies(share * apart, 0 * apart, 1)
+        and not roche_lobe.applies(share * apart, apart, 0)
+        and not roche_lobe.applies(share * quantity("1 s"), quantity("1 s"), 1)
     )
