@@ -10,6 +10,10 @@ to a like one, which is a whole fraction at each temperature that the programs t
 Spins that turn freely in the plane (the xy model) order in no sheet either, but they have a
 transition all the same: vortices, bound in pairs when cold, come apart where the stiffness left
 in the sheet falls to 2/pi of kT (Berezinskii, Kosterlitz and Thouless).
+
+Spins that can turn and not only flip, as in the Heisenberg model, order in no chain and no
+sheet at any heat (Mermin and Wagner): the Ising sheet orders only because its spins can flip
+and nothing more.
 """
 
 from totum.numbers.units import middle
@@ -751,4 +755,77 @@ def a_sheet_with_no_stiffness_or_no_heat_has_no_vortex_point():
         kosterlitz_thouless_point.applies(_J, hot)
         and not kosterlitz_thouless_point.applies(0 * _J, hot)
         and not kosterlitz_thouless_point.applies(_J, 0 * hot)
+    )
+
+
+# Spins that can turn, not just flip, cannot order in a chain or a sheet at any
+# heat: turning them a little at a time costs too little.
+_MERMIN_WAGNER = (
+    "Mermin and Wagner, Phys. Rev. Lett. 17, 1133 (1966), doi:10.1103/PhysRevLett.17.1133, "
+    "abstract; for spins with more than one degree of freedom as Kosterlitz and Thouless, "
+    "J. Phys. C 6, 1181 (1973), doi:10.1088/0022-3719/6/7/010, section 1, state it; the bound "
+    "on the order as eq. (52) of Gelfert and Nolting, J. Phys.: Condens. Matter 13, R505 (2001), "
+    "doi:10.1088/0953-8984/13/27/201"
+)
+
+
+def _turning_spins_in_a_plane(order, dimensions, temperature, components):
+    """The temperature is above zero, the lattice is a chain or a sheet (one or two dimensions),
+    and each spin has two or more components, so that it can turn and not only flip. The exchange
+    reaches only a few neighbours.
+    """
+    return (
+        temperature > 0 * temperature
+        and dimensions in (1, 2)
+        and isinstance(components, int)
+        and not isinstance(components, bool)
+        and components >= 2
+    )
+
+
+@law(when=_turning_spins_in_a_plane, source=_MERMIN_WAGNER)
+def mermin_wagner(order, dimensions, temperature, components):
+    """A chain or a sheet of spins that can turn has no order with no field: the order is zero.
+
+    The order may be ferromagnetic or antiferromagnetic. In a field h it is bounded by about
+    1 / sqrt(T ln(1/h)), which goes to zero with the field.
+    """
+    return agrees(order, 0)
+
+
+@theorem
+def a_sheet_of_flipping_spins_orders_but_one_of_turning_spins_does_not():
+    """Yang's sheet orders below Tc because its spins can only flip.
+
+    The theorem says nothing about it. Give the same spins three components and the same order
+    is ruled out, while no order at all is allowed.
+    """
+    cold = _TC * exact("0.8")
+    yang = magnetization(bond_ratio(_J, cold))
+    return (
+        yang > exact("0.9")
+        and not mermin_wagner.applies(yang, 2, cold, 1)
+        and not mermin_wagner(yang, 2, cold, 3)
+        and mermin_wagner(exact(0), 2, cold, 3)
+        and mermin_wagner(exact(0), 1, cold, 2)
+    )
+
+
+@theorem
+def mean_field_finds_order_in_a_heisenberg_sheet_that_has_none():
+    """Mean field gives four neighbours an order of 0.8, where Mermin and Wagner allow none."""
+    temperature = mean_field_temperature(exact("0.8"), _J, 4)
+    return mean_field_magnetization(exact("0.8"), _J, temperature, 4) and not mermin_wagner(
+        exact("0.8"), 2, temperature, 3
+    )
+
+
+@theorem
+def solids_and_the_cold_limit_are_outside_the_theorem():
+    """A solid in three dimensions may order, as iron does, and at zero heat nothing is claimed."""
+    hot = quantity("300 K")
+    return (
+        mermin_wagner.applies(exact(0), 2, hot, 3)
+        and not mermin_wagner.applies(exact(1), 3, hot, 3)
+        and not mermin_wagner.applies(exact(1), 2, 0 * hot, 3)
     )
