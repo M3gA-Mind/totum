@@ -558,3 +558,81 @@ def one_soliton_carries_a_mass_of_four_beta_over_its_width():
         dispersion, inverse_width, zero, far, quantity("0 s")
     ) - soliton_mass_so_far(dispersion, inverse_width, zero, -far, quantity("0 s"))
     return abs(carried - 4 * dispersion * inverse_width) < quantity("1e-8 m^2/s")
+
+
+# Two KdV solitons pass through each other, and each comes out shifted.
+
+_TWO_SOLITONS = (
+    "Zabusky and Kruskal, Phys. Rev. Lett. 15 (1965) 240, doi:10.1103/PhysRevLett.15.240, who "
+    "saw the shift; the exact two-soliton solution and its shifts as in Zhang, Integrability and "
+    "transformations in the bilinear method: an introduction, Open Commun. Nonlinear Math. "
+    "Phys. (2026) 198, doi:10.46298/ocnmp.18521, equations (16), (43) and (45) to (47)"
+)
+_FRACTION = type(exact(1))
+
+
+def _bilinear(k, w):
+    """(D_x D_t + D_x^4) on e^(eta_a) . e^(eta_b), per e^(eta_a + eta_b), for k = k_a - k_b."""
+    return k * w + k**4
+
+
+def two_soliton_coefficient(fast, slow):
+    """A_12 = ((k1 - k2) / (k1 + k2))^2 in f = 1 + e^eta1 + e^eta2 + A_12 e^(eta1 + eta2)."""
+    if not _two_solitons(fast, slow):
+        raise ChemError("give two exact wavenumbers k1 > k2 > 0")
+    return ((fast - slow) / (fast + slow)) ** 2
+
+
+def soliton_phase_shifts(fast, slow):
+    """How far each soliton is moved by meeting the other: (2/k1) ln(1/r) and (2/k2) ln r.
+
+    Here r = (k1 - k2) / (k1 + k2). The taller, faster one jumps ahead and the slower falls back.
+    """
+    ratio = sqrt(two_soliton_coefficient(fast, slow))
+    return -2 * log(ratio) / fast, 2 * log(ratio) / slow
+
+
+def _two_solitons(fast, slow):
+    """The wavenumbers are exact numbers, and k1 > k2 > 0."""
+    return (
+        all(isinstance(k, int | _FRACTION) and not isinstance(k, bool) for k in (fast, slow))
+        and fast > slow > 0
+    )
+
+
+@law(when=_two_solitons, source=_TWO_SOLITONS)
+def solitons_pass_through_with_a_phase_shift(fast, slow):
+    """Two KdV solitons cross and leave unchanged in shape and speed, each shifted in place.
+
+    The wavenumbers are exact numbers, and k1 > k2 > 0. For u_t + 6 u u_x + u_xxx = 0, with
+    u = 2 (ln f)_xx, eta_i = k_i x - k_i^3 t, the bilinear equation (D_x D_t + D_x^4) f . f = 0
+    is solved by f = 1 + e^eta1 + e^eta2 + A_12 e^(eta1 + eta2). The check finds A_12 from the
+    bilinear operator, -P(k1 - k2, w1 - w2) / P(k1 + k2, w1 + w2) with P(k, w) = k w + k^4 and
+    w_i = -k_i^3, and finds it equal to ((k1 - k2) / (k1 + k2))^2. Long after the crossing, f
+    is e^eta2 (1 + A_12 e^eta1) along the fast soliton, so it has moved ahead by
+    -ln(A_12) / k1. The slow one has moved back by -ln(A_12) / k2. The fast shift times k1
+    equals the slow one times k2. Refused: equal wavenumbers, which make no second soliton.
+    """
+    w1, w2 = -(fast**3), -(slow**3)
+    found = -_bilinear(fast - slow, w1 - w2) / _bilinear(fast + slow, w1 + w2)
+    ahead, behind = soliton_phase_shifts(fast, slow)
+    return (
+        found == two_soliton_coefficient(fast, slow)
+        and ahead > 0 > behind
+        and agrees(fast * ahead, -slow * behind)
+    )
+
+
+@theorem
+def a_soliton_twice_as_wide_lets_the_other_by_with_a_ninth():
+    """k1 = 2 and k2 = 1 give A_12 = (1/3)^2 = 1/9, the fast soliton moves ahead by ln 3, and the
+    slow one falls back by 2 ln 3."""
+    ahead, behind = soliton_phase_shifts(2, 1)
+    return (
+        solitons_pass_through_with_a_phase_shift(2, 1)
+        and two_soliton_coefficient(2, 1) == exact("1/9")
+        and agrees(ahead, log(3))
+        and agrees(behind, -2 * log(3))
+        and solitons_pass_through_with_a_phase_shift(exact("3/2"), exact("1/2"))
+        and not solitons_pass_through_with_a_phase_shift.applies(1, 1)
+    )
