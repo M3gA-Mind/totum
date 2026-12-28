@@ -35,8 +35,9 @@ Three of them refused goals that can be said:
    `goes` and a theorem's example take derivatives of a field in the example too. The field values are held to the
    premises only once the case meets what is given, so an example of another way through a theorem is passed over.
    A field at another field's value, as F at G(b), is at the case's value of G(b). A theorem's example is held to the
-   premises of its statement too, but no statement that a theorem's example checks has premises at every point until
-   a `show` can sit inside an `everywhere` block (W6-P): that half takes effect then.
+   premises of its statement too, which a `show` inside an `everywhere` block has
+   ([ADR 150](0150-premises-around-a-claim-about-numbers.md)): an example that gives F(x) another value than the
+   example field of a premise at every point there is refused in the words above.
 2. **A stated `show` may hold a field's jets in its claim**, also inside `same_for_all`. It is written as an open
    claim about numbers. What it takes for true may hold a field's value, and not a derivative of one: the second
    checker reads a derivative premise only with a residual, for a shown claim ("a field derivative premise needs a
@@ -64,7 +65,10 @@ at its end is refused for having none. For the claims of Decision 3 that catch i
 stated and printed, and stays open. What is given is still met, as `given` refuses a block in which no case is found,
 field values too. A claim that is shown still needs `meets`, and the second checker trusts no instance at all. The
 broader form, no instance for every stated claim of a defined number, was turned down: for a plain definition a
-`meets` theorem can be shown, and the instance is the only catch of a false goal there.
+`meets` theorem can be shown, and the instance is the only catch of a false goal there. The catch hangs on the claim
+as written: padding a claim with a field's derivative beside the number, or a definition with an unused field, also
+removes it. Under premises at every point (ADR 150) the instance is asked all the same.
+
 
 ## Why it is sound
 

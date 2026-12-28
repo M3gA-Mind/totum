@@ -969,6 +969,20 @@ def gathered():
     ]
 
 
+def test_a_theorems_example_that_names_a_field_is_held_to_the_premises_example() -> None:
+    """ADR 152's half that takes effect here: an example of the theorem that names F(x) is read
+    so, and F(x) is held to the example of F at every point, 0. With 0 the claim is checked there
+    and written; with 1/2 it is refused in words, though the claim holds at F(x) = 1/2 too, as no
+    field that meets the premise gives F(x) that value and the example field gives it 0."""
+    named = STATED.replace("[eps == 1, v == 2, x == 0]", "[eps == 1, v == 2, x == 0, F(x) == 0]")
+    assert said(written(named))["a_stated_power"] == POWER_WORDS
+    half = named.replace("F(x) == 0]", "F(x) == Fraction(1, 2)]")
+    assert refused("from fractions import Fraction\n" + half) == (
+        "the example gives F(x) the value 1/2, but the example of F at every point gives 0 there: "
+        "give it that value"
+    )
+
+
 @pytest.fixture(scope="module")
 def smooth() -> Data:
     return written(SMOOTH)
