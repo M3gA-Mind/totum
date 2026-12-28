@@ -367,7 +367,8 @@ def _need_positive(unit, **named):
     for name, value in named.items():
         if not (isinstance(value, _QUANTITY) and value.dimension == quantity(unit).dimension):
             raise ChemError(f"the {name} must be a quantity in {unit}")
-        if not value.value > 0:
+        # The lowest value its bounds allow must be above zero, not only its centre.
+        if not value.least > 0:
             raise ChemError(f"the {name} must be above zero")
 
 
@@ -390,6 +391,8 @@ def ekman_profile(speed, depth, height):
     """
     if not depth > 0 * depth:
         raise ChemError("the depth must be above zero")
+    if height < 0 * height:
+        raise ChemError("the height must not be below the floor")
     h = height / depth
     fade = exp(-h)
     return speed * (1 - fade * cos(h)), speed * fade * sin(h)

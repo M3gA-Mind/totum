@@ -1,8 +1,9 @@
+from fractions import Fraction
 from typing import Any
 
 import pytest
 
-from totum import ChemError, certificates, exact, quantity, use
+from totum import ChemError, Quantity, certificates, exact, quantity, use
 from totum.checking.library import LIBRARY, check_once
 from totum.prover.witness.book import Book
 
@@ -63,3 +64,11 @@ def test_the_ekman_layer_needs_a_turning_a_viscosity_and_a_height_above_the_floo
     assert quantity("3.0 m/s") < v < quantity("3.1 m/s")
     assert not layers.ekman_layer.applies(u, v, quantity("0 m/s"), f, nu, depth)
     assert not layers.ekman_layer.applies(u, v, speed, f, nu, quantity("1 s"))
+    with pytest.raises(ChemError, match="the height must not be below the floor"):
+        layers.ekman_profile(exact(10), exact(1), exact(-1))
+    # A viscosity whose bounds reach down to zero is refused, though its centre is above zero.
+    wide = Quantity(Fraction(1), nu.dimension, Fraction(2), measured=True)
+    with pytest.raises(ChemError, match="the viscosity must be above zero"):
+        layers.ekman_depth(wide, f)
+    assert not layers.ekman_layer.applies(u, v, speed, f, wide, quantity("0 m"))
+    assert layers.ekman_layer.applies(u, v, speed, f, nu, quantity("0 m"))
