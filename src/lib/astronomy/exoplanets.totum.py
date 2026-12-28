@@ -302,3 +302,130 @@ def the_nearest_planet_of_another_star_is_cooler_than_ours():
     there = warmth(quantity("2900 K"), radius, size)
     here = warmth(_sun.temperature, _sun.radius, quantity("1 au"))
     return quantity("200 K") < there < here
+
+
+# How long a transit lasts, and how far from the middle of the star the planet crosses.
+_TRANSIT = (
+    "Seager and Mallen-Ornelas, A unique solution of planet and star parameters from an"
+    " extrasolar planet transit light curve, ApJ 585, 1038 (2003), doi:10.1086/346105,"
+    " arXiv:astro-ph/0206228, eqs. 2 to 4, 7 and 18"
+)
+
+
+def _arcsin(x):
+    """The angle whose sine is x, for x from 0 to below 1."""
+    return atan(x / sqrt(1 - x**2))
+
+
+def impact_parameter(half_length, cosine, star_radius):
+    """b = a cos i / R*: how far from the star's middle the planet crosses, in radii (eq. 7)."""
+    _has_size(star_radius)
+    if not (half_length > star_radius and 0 <= cosine <= 1):
+        raise ChemError("the orbit must be wider than the star, and cos i from 0 to 1")
+    return half_length * cosine / star_radius
+
+
+def transit_duration(year, half_length, star_radius, planet_radius, impact, inside=False):
+    """t = (P / pi) arcsin((R* / a) sqrt((1 +- Rp / R*)^2 - b^2) / sin i), for a circular orbit.
+
+    With `inside` it is the flat bottom, from second to third contact, with 1 - Rp / R*;
+    otherwise the whole transit, first to fourth contact, with 1 + Rp / R* (eqs. 2 and 3).
+    """
+    hidden_share(planet_radius, star_radius)  # refuses a planet that is not smaller than its star
+    k = planet_radius / star_radius
+    if not (year > 0 * year and half_length > star_radius + planet_radius and impact >= 0):
+        raise ChemError("this needs a year, an orbit wider than star and planet, and b from 0 up")
+    edge = (1 - k if inside else 1 + k) ** 2 - impact**2
+    if not edge > 0:
+        raise ChemError(f"with b = {impact} the planet does not cross that far onto the star")
+    sine_i = sqrt(1 - (impact * star_radius / half_length) ** 2)
+    return year / pi * _arcsin(star_radius / half_length * sqrt(edge) / sine_i)
+
+
+def _a_planet_that_crosses(duration, year, half_length, star_radius, planet_radius, impact):
+    """The orbit is a circle wider than the star and planet together, the planet is smaller
+    than the star, and b is from 0 to below 1 + Rp / R*, so that it crosses the disc."""
+    try:
+        transit_duration(year, half_length, star_radius, planet_radius, impact)
+    except ChemError, TypeError, AttributeError:
+        return False
+    return duration > 0 * year
+
+
+@law(when=_a_planet_that_crosses, source=_TRANSIT)
+def transit_lasts(duration, year, half_length, star_radius, planet_radius, impact):
+    """A planet on a circle crosses its star in (P / pi) arcsin(R* sqrt((1 + k)^2 - b^2) / a sin i).
+
+    The orbit is a circle wider than the star and planet together, the planet is smaller
+    than the star, and b is from 0 to below 1 + Rp / R*, so that it crosses the disc. Here
+    k = Rp / R*, b = a cos i / R* and sin i = sqrt(1 - (b R* / a)^2). The planet covers the arc
+    of its orbit along which its disc touches the star's, a chord of half length
+    R* sqrt((1 + k)^2 - b^2) seen from a distance a, so a crossing far from the middle is
+    shorter. The star is a sharp disc: limb darkening rounds the edges of a real light curve.
+    """
+    found = transit_duration(year, half_length, star_radius, planet_radius, impact)
+    return agrees(duration, found)
+
+
+# Seager and Mallen-Ornelas's example (section 4): a three-day planet round a star like the Sun,
+# hiding 2% of it.
+_THREE_DAYS = quantity("3 day")
+_SUN_R = _sun.radius
+_CLOSE = orbit_size(_sun.pull, _THREE_DAYS)
+_HIDING = sqrt(exact("0.02")) * _SUN_R
+
+
+@theorem
+def a_planet_crossing_further_out_has_a_shorter_flatter_dip():
+    """For b = 0.2 the flat bottom is 0.74 of the transit, and for b = 0.7 it is 0.55 (section 4).
+
+    The whole transit is 2.95 hours at b = 0.2 and 2.37 hours at b = 0.7.
+    """
+    shares = []
+    for b in (exact("0.2"), exact("0.7")):
+        whole = transit_duration(_THREE_DAYS, _CLOSE, _SUN_R, _HIDING, b)
+        flat = transit_duration(_THREE_DAYS, _CLOSE, _SUN_R, _HIDING, b, inside=True)
+        shares.append((whole, flat / whole))
+    (near, near_share), (far, far_share) = shares
+    hour = quantity("1 h")
+    return (
+        abs(near_share - exact("0.74")) < exact("0.01")
+        and abs(far_share - exact("0.55")) < exact("0.01")
+        and exact("2.9") < near / hour < exact("3.0")
+        and exact("2.3") < far / hour < exact("2.4")
+        and transit_lasts(near, _THREE_DAYS, _CLOSE, _SUN_R, _HIDING, exact("0.2"))
+        and not transit_lasts(far, _THREE_DAYS, _CLOSE, _SUN_R, _HIDING, exact("0.2"))
+    )
+
+
+@theorem
+def the_light_curve_gives_back_the_density_of_the_star():
+    """Eq. 18, a / R* = (2 P / pi) dF^(1/4) / sqrt(t_T^2 - t_F^2), gives 8.71 for the true 8.75.
+
+    With Kepler's law (eq. 4) that is a density of 3 pi (a / R*)^3 / (G P^2), within 2% of the
+    Sun's 1.41 g/cm^3, from the transit at b = 0.2 alone. The formula takes the star to be
+    small beside the orbit.
+    """
+    whole = transit_duration(_THREE_DAYS, _CLOSE, _SUN_R, _HIDING, exact("0.2"))
+    flat = transit_duration(_THREE_DAYS, _CLOSE, _SUN_R, _HIDING, exact("0.2"), inside=True)
+    reach = 2 * _THREE_DAYS / pi * sqrt(sqrt(exact("0.02"))) / sqrt(whole**2 - flat**2)
+    # G times a density: what the light curve gives, and the Sun's pull over its volume.
+    found = 3 * pi * reach**3 / _THREE_DAYS**2
+    sun = _sun.pull / (4 * pi * _SUN_R**3 / 3)
+    return (
+        abs(reach / (_CLOSE / _SUN_R) - 1) < exact("0.01")
+        and abs(found / sun - 1) < exact("0.02")
+        and exact("8.7") < _CLOSE / _SUN_R < exact("8.8")
+    )
+
+
+@theorem
+def a_planet_that_misses_the_disc_makes_no_transit():
+    """At b = 1.2 a planet with k = 0.14 passes beside the star and the law refuses it."""
+    hour = quantity("1 h")
+    return (
+        not transit_lasts.applies(hour, _THREE_DAYS, _CLOSE, _SUN_R, _HIDING, exact("1.2"))
+        and not transit_lasts.applies(hour, _THREE_DAYS, _SUN_R / 2, _SUN_R, _HIDING, 0)
+        and not transit_lasts.applies(hour, _THREE_DAYS, _CLOSE, _SUN_R, 2 * _SUN_R, 0)
+        and impact_parameter(_CLOSE, 0, _SUN_R) == 0
+    )

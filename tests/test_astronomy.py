@@ -1279,3 +1279,19 @@ def test_a_line_driven_wind_speeds_up_outwards_and_refuses_a_star_that_light_unb
         winds.terminal_speed(radius, pull, gamma, exact(1))
     with pytest.raises(ChemError):
         winds.eddington_factor(quantity("0.034 m^2"), sun.brightness, pull)
+
+
+def test_a_transit_across_the_middle_lasts_longest_and_a_miss_is_refused() -> None:
+    planets, sun = use("exoplanets"), use("orbits").sun
+    year = quantity("4 day")
+    orbit = planets.orbit_size(sun.pull, year)
+    small = sun.radius / 10
+    middle_, edge = (
+        planets.transit_duration(year, orbit, sun.radius, small, b) for b in (0, exact("0.9"))
+    )
+    assert edge < middle_ < year / 10
+    assert planets.transit_duration(year, orbit, sun.radius, small, 0, inside=True) < middle_
+    assert planets.transit_lasts(middle_, year, orbit, sun.radius, small, 0)
+    with pytest.raises(ChemError, match="does not cross"):
+        planets.transit_duration(year, orbit, sun.radius, small, exact("1.2"))
+    assert planets.impact_parameter(orbit, exact("0.05"), sun.radius) > 0

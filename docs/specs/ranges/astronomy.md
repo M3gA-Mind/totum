@@ -33,3 +33,4 @@ These laws are about stars and their remains, and about where a planet's field h
 | `a_round_start_fixes_the_greatest_stretch` | `three_body_secular` | The orbit is tilted far enough for the cycle to run, so the cosine of the starting tilt squared is under 3/5, and the greatest eccentricity is that of a closed orbit, from 0 below 1. |
 | `airy_isostasy` | `earth_figure` | The root is not below zero, the height and both densities are above zero, and the mantle is denser than the crust. |
 | `pratt_isostasy` | `earth_figure` | The density, the height, the thickness, and the reference density are above zero. |
+| `transit_lasts` | `exoplanets` | The orbit is a circle wider than the star and planet together, the planet is smaller than the star, and b is from 0 to below 1 + Rp / R*, so that it crosses the disc. |
