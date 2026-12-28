@@ -1380,3 +1380,166 @@ def test_over_asks_that_the_start_has_a_value() -> None:
         "the start or the time may have no value at these arguments: show that each root and log "
         "there is of what is above zero, and each one over something of what is not zero"
     )
+
+
+# --- With the other pieces of wave 6: derivatives of order K (ADR 149, 151) and premises at
+# every point around a claim about numbers (ADR 150). ---
+
+BALL_OF_ORDER_TWO = BALL.replace('least={"m": z},', 'least={"m": z},\n    order=2,')
+
+
+def test_a_least_of_a_motion_of_order_two_has_no_derivative_said() -> None:
+    """A motion of order 2 with a least: the order is said of its numbers at the end alone, and
+    the least's line is the one of order 1, as no derivative of it is said or read."""
+    assert BALL_OF_ORDER_TWO != BALL
+    first = said(written(BALL))["its_lowest_point"]
+    second = said(written(BALL_OF_ORDER_TWO))["its_lowest_point"]
+    order = (
+        "; low.z, low.w, low.c have derivatives in their arguments through order 2 wherever they "
+        "have a value"
+    )
+    assert [line.removesuffix(order) for line in second] == first
+    assert sum(line.endswith(order) for line in second) == 1
+    assert any(line.startswith("low.m of (u2, t2) is the greatest number") for line in second)
+
+
+@pytest.mark.parametrize(("order", "most"), [(2, 1), (2, 2), (3, 1), (3, 3)])
+def test_a_bound_on_partials_of_a_least_is_refused_at_any_order(order: int, most: int) -> None:
+    """A least of a motion of order K is in no template at any b <= K: `_NO_EXTREME` is asked
+    before the order rules, whose test of a tangent reads an unknown that a least lacks."""
+    data = copy.deepcopy(written(BALL))
+    st = statement(data, "its_lowest_point")
+    for one in st["follows"]:
+        one["order"] = order
+    atoms = st["atoms"]
+    number = next(n for n, one in enumerate(atoms) if len(one.get("follow", [])) == 5)
+    u, t = (next(n for n, one in enumerate(atoms) if one.get("name") == name) for name in "ut")
+    at_slots = copy.deepcopy(atoms[number])
+    first = len(atoms)
+    at_slots["follow"][2] = [[["1", [[first, 1]]]], [["1", [[first + 1, 1]]]]]
+    atoms += [{"name": "us"}, {"name": "ts"}, at_slots]
+    atoms.append(
+        {
+            "partials": {
+                "slots": [first, first + 1],
+                "of": [0],
+                "orders": [0, most],
+                "formulas": [[["1", [[first + 2, 1]]]]],
+                "at": [[["1", [[u, 1]]]], [["1", [[t, 1]]]]],
+            }
+        }
+    )
+    st["always"] = [[">=", [["1", [[u, 1]]], ["-1", [[first + 3, 1]]]]]]
+    st.pop("construction", None)
+    problems = certificates.check(add_normalized_construction(data)).problems
+    mine = [one for one in problems if one.startswith("its_lowest_point: ")]
+    assert mine == ["its_lowest_point: " + bounded_partials._NO_EXTREME]
+
+
+def test_the_prover_refuses_a_bound_of_a_least_of_a_motion_of_order_two() -> None:
+    program = (
+        BALL_OF_ORDER_TWO
+        + """
+C = unknown("C")
+
+
+@theorem
+def its_least_has_small_slopes():
+    with stated("the least has small slopes"):
+        return show(partials_at_most(low.bound("m")(u, t), of=[u], orders=(0, 1), bound=C))
+"""
+    )
+    assert problem(program) == (
+        "low.m(u_slot, t_slot): a least or greatest over a window has no rate as its arguments "
+        "move: it need not be differentiable, nor continuous"
+    )
+
+
+@pytest.mark.parametrize("order", [2, 3])
+def test_a_motion_of_order_k_whose_rates_hold_a_least_is_refused(order: int) -> None:
+    """A least of an inner motion of order K in the rates of an outer of order K: ADR 145's check
+    of a held number asks `extreme is None` before the order rules of ADR 151 read it."""
+    program = """
+y, v, s, y1, v1 = (unknown(n) for n in ("y", "v", "s", "y1", "v1"))
+rise = follow(
+    "rise", [(y, v), (v, -1), (s, 1)], of=[y1, v1], start=[(y, 0), (v, v1), (s, 0)], clock=s,
+    at_time=y1, order=ORDER,
+)
+p, q, d, e, p1, q1, a, b = (unknown(n) for n in ("p", "q", "d", "e", "p1", "q1", "a", "b"))
+drift = follow(
+    "drift",
+    [(p, 0), (q, 0), (d, rise.end(y)(p, q)), (e, 1)],
+    of=[p1, q1],
+    start=[(p, p1), (q, q1), (d, 0), (e, 0)],
+    clock=e,
+    at_time=1,
+    order=ORDER,
+)
+
+
+@theorem
+def it_drifts():
+    with stated("the drift gathers the height"):
+        return goes(
+            [(a, 0), (b, 0)],
+            [b > 0],
+            [ending("it is the height", says(always=[drift.end(d)(a, b) >= 0]))],
+            example=[a == 1, b == 1],
+        )
+""".replace("ORDER", str(order))
+
+    def change(st: Data, _: Data) -> None:
+        inner = st["follows"][0]
+        assert inner["order"] == order
+        inner["extremes"] = [["m", "least", [["1", [[inner["unknowns"][0], 1]]]]]]
+        own = set(st["follows"][1]["unknowns"])
+        for one in st["atoms"]:
+            follow = one.get("follow")
+            if follow is not None and follow[0] == 0 and follow[2][0][0][1][0][0] in own:
+                one["follow"] = [0, None, follow[2], None, 0]
+
+    assert forged(written(program), "it_drifts", change) == follows._EXTREME_IN_RATES
+
+
+LEAST_UNDER_A_PREMISE = """
+q9, eps = unknown("q9"), unknown("eps")
+G = field("G", "1", of=[q9], order=1)
+
+
+@theorem
+def its_least_is_below_a_small_push():
+    with given(u >= 0, t - 2 * u >= 0, eps > 0):
+        with everywhere([G(q9)**2 <= eps**2], at=[q9], example=[(G, 0)]):
+            return show(eps**2 - G(u)**2 - m >= 0, using=[whole])
+"""
+
+
+def test_a_least_is_shown_under_a_premise_at_every_point() -> None:
+    """The premise is about a field, which the window's motion holds none of (ADR 148): the
+    least's facts come from `over`, the field's from the premise, and both checkers take it."""
+    words = said(written(BALL + LEAST_UNDER_A_PREMISE))["its_least_is_below_a_small_push"]
+    assert words[0] == "field G of (q9) through order 1, defined at every point"
+    assert words[3].startswith("low.m of (u2, t2) is the greatest number that z is not below")
+    assert words[4:] == [
+        "at every point q9: eps**2 - G(q9)**2 >= 0",
+        "given: u >= 0 and -2 * u + t >= 0 and eps > 0",
+        "so: eps**2 - low.m(u, t) - G(u)**2 >= 0",
+    ]
+
+
+@pytest.mark.parametrize("name", ["u2", "t2", "z", "w", "c"])
+def test_a_premise_names_no_number_of_a_window(name: str) -> None:
+    """The window's moment is the clock of its motion, and its formula is made of the motion's
+    unknowns and arguments: each is bound by the definition, so no premise names it as a number
+    that never changes (ADR 150's (c)). A least binds no name of its own beside them."""
+    data = copy.deepcopy(written(BALL + LEAST_UNDER_A_PREMISE))
+    st = statement(data, "its_least_is_below_a_small_push")
+    [number] = [n for n, one in enumerate(st["atoms"]) if one.get("name") == name]
+    [premise] = st["everywhere"]
+    premise["claims"][0][1].append(["1", [[number, 2]]])
+    assert forged(data, "its_least_is_below_a_small_push", lambda *_: None) == (
+        "a premise at every point is about what never changes"
+    )
+    program = LEAST_UNDER_A_PREMISE.replace("G(q9)**2 <= eps**2", f"G(q9)**2 <= {name}**2")
+    program = program.replace("eps**2 - G(u)**2 - m >= 0", "-m >= 0")
+    assert problem(BALL + program) == "a premise at every point is about what never changes"
