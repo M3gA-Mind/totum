@@ -9,6 +9,7 @@ These laws are about stars and their remains, and about where a planet's field h
 | --- | --- | --- |
 | `light_holds_gas_off` | `accretion` | The gas is fully ionized hydrogen (one free electron per nucleon) and the light is isotropic. |
 | `steady_disc` | `accretion` | The viscosity, the rate and the star's radius are above zero, and the place is outside the star. |
+| `spectroscopic_mass_function` | `binary_orbits` | A period and a speed above zero, in units of time and of speed: a star seen going round. |
 | `diffusive_shock_index` | `shock_acceleration` | The shock compresses the gas, so the ratio is above one, and the index is above zero. |
 | `nothing_smaller_stands` | `compact_stars` | The mass and the radius are above zero. |
 | `nose_balances_the_wind` | `magnetospheres` | The field, the radius, the distance, and the wind's push are above zero. |

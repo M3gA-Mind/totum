@@ -1329,3 +1329,21 @@ def test_two_planets_beyond_gladmans_gap_never_meet_and_the_masses_must_be_of_on
         bodies.hill_gap(au, earth, quantity("6e24 kg"), sun)
     with pytest.raises(ChemError, match="the inner distance must be a length"):
         bodies.hill_gap(exact(1), earth, earth, sun)
+
+
+def test_the_mass_function_takes_a_period_and_a_speed_and_refuses_none() -> None:
+    """A pair that goes round in 10 days at 100 km/s has a mass function of P K^3 / (2 pi G),
+    1.036 suns; the law refuses a period of zero or a speed given as a length,
+    and the helper refuses a speed of zero with a message."""
+    pairs = use("binary_orbits")
+    law = pairs.spectroscopic_mass_function
+    period, speed = quantity("10 day"), quantity("100 km/s")
+    function = pairs.mass_function(period, speed)
+    assert exact("1.03") < function / solar_mass() < exact("1.04")
+    assert law(function, period, speed)
+    assert not law(2 * function, period, speed)
+    assert law.applies(function, period, speed)
+    assert not law.applies(function, 0 * period, speed)
+    assert not law.applies(function, period, quantity("100 km"))
+    with pytest.raises(ChemError, match="the speed must be above zero"):
+        pairs.mass_function(period, 0 * speed)
