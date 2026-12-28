@@ -16,6 +16,7 @@ from totum import (
     certificates,
     exact,
     exp,
+    log,
     matrix,
     molecule,
     pi,
@@ -239,6 +240,23 @@ def test_sersic_exponential_disc_total_and_fractional_profile() -> None:
     assert shapes.light_inside(n, exact("2/3")) < exact("1/2")
     assert shapes.light_inside(n, exact("3/2")) > exact("1/2")
     assert agrees(shapes.total_light(n, edge, 2 * radius), 4 * shapes.total_light(n, edge, radius))
+
+
+def test_schechter_counts_fall_off_past_l_star_and_need_a_slope_above_minus_two() -> None:
+    """At L = L* the density is phi* / (e L*); at 3 L* it is 3^(-5/4) e^(-3) of phi* / L*; a slope
+    of -2 and luminosities of two kinds are refused."""
+    shapes = use("galaxy_shapes")
+    star, phi = quantity("1e36 W"), quantity("1e-68 m^-3")
+    at_star = shapes.schechter_density(star, star, phi)
+    assert agrees(at_star, phi / (star * exp(1)))
+    third = shapes.schechter_density(3 * star, star, phi)
+    assert agrees(third, phi / star * exp(-exact("5/4") * log(3) - 3))
+    assert shapes.schechter_luminosity_function(third, 3 * star, star, phi, exact("-5/4"))
+    assert not shapes.schechter_luminosity_function(at_star, 3 * star, star, phi, exact("-5/4"))
+    with pytest.raises(ChemError, match="the faint-end slope must be above -2"):
+        shapes.light_per_volume(star, phi, -2)
+    with pytest.raises(ChemError, match="luminosities must be quantities of one kind"):
+        shapes.schechter_density(quantity("1 m"), star, phi)
 
 
 @pytest.mark.parametrize("index", ["4", None, True, quantity("4 m"), 0, -1, 21])

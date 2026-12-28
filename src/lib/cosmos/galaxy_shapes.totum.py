@@ -5,6 +5,9 @@ Its central extrapolation can miss a core or excess light, and the outermost pho
 be affected by sky subtraction. Here the index is an exact rational from 1 to 20. The light
 integrals describe circular isophotes and extrapolate the model to zero and infinity.
 The photometry check uses held-out rows from M 87 and NGC 4478.
+
+How many galaxies there are of each brightness follows Schechter's luminosity function: a power
+of the luminosity, cut off by an exponential above a characteristic luminosity L*.
 """
 
 from math import factorial as _factorial
@@ -357,4 +360,142 @@ def the_gamma_areas_enclose_half_the_light_for_whole_and_fractional_indices():
     """Check the numerical half-light enclosures for n = 1, 4 and 2.07."""
     return all(
         agrees(light_inside(n, 1), _HALF, within=exact("1e-15")) for n in (1, 4, exact("2.07"))
+    )
+
+
+# How many galaxies of each brightness (Schechter 1976). The number per unit volume and per unit
+# luminosity is phi(L) = (phi* / L*) (L / L*)^alpha exp(-L / L*) (eq. 1): a power law below the
+# characteristic luminosity L*, cut off sharply above it. Fitted to 184 bright nearby galaxies and
+# to 13 rich clusters, both gave alpha = -1.24; the working values are alpha = -5/4, M*_B = -20.6
+# and phi* = 0.005 per cubic megaparsec, for H0 = 50 km/s/Mpc (eq. 21).
+_SCHECHTER = (
+    "Schechter, An analytic expression for the luminosity function for galaxies, ApJ 203, 297 "
+    "(1976), doi:10.1086/154079"
+)
+_MEGAPARSEC = 10**6 * use("constants").parsec
+_SLOPE = exact("-5/4")
+_PER_VOLUME = exact("0.005") / _MEGAPARSEC**3
+
+
+def _same_kind(luminosity, characteristic):
+    """Refuse a luminosity and a characteristic luminosity that are not both above zero and of
+    one kind."""
+    for x in (luminosity, characteristic):
+        if not (isinstance(x, Quantity) and x.dimension == characteristic.dimension) or not (
+            x > 0 * x
+        ):
+            raise ChemError("the luminosities must be quantities of one kind, above zero")
+
+
+def _faint_end(slope):
+    """Refuse a faint-end slope that is not a plain number above -2."""
+    if not _scalar(slope, "the faint-end slope") > -2:
+        raise ChemError("the faint-end slope must be above -2")
+
+
+def schechter_density(luminosity, characteristic, normalization, slope=_SLOPE):
+    """The number of galaxies per unit volume and per unit luminosity: (phi* / L*) (L / L*)^alpha
+    exp(-L / L*) (Schechter 1976, eq. 1)."""
+    _same_kind(luminosity, characteristic)
+    _faint_end(slope)
+    _positive(normalization, "number per volume", normalization)
+    x = luminosity / characteristic
+    return normalization / characteristic * _power(x, slope) * exp(-x)
+
+
+def light_per_volume(characteristic, normalization, slope=_SLOPE):
+    """All the light of all the galaxies in a volume: phi* L* gamma(alpha + 2), finite while
+    alpha is above -2 (Schechter 1976, eq. 22)."""
+    _same_kind(characteristic, characteristic)
+    _faint_end(slope)
+    _positive(normalization, "number per volume", normalization)
+    return normalization * characteristic * gamma(slope + 2)
+
+
+def _fitted_brightness(density, luminosity, characteristic, normalization, slope):
+    """The luminosities are of one kind and above zero, the number per volume is above zero, the
+    faint-end slope is a plain number above -2, and the luminosity is from a hundredth of L* to
+    five L*: the six magnitudes Schechter fitted, short of the cD galaxies he set aside."""
+    try:
+        _same_kind(luminosity, characteristic)
+        _faint_end(slope)
+        _positive(normalization, "number per volume", normalization)
+    except ChemError:
+        return False
+    if not (isinstance(density, Quantity) and isinstance(normalization, Quantity)):
+        return False
+    share = luminosity / characteristic
+    return (
+        density.dimension == (normalization / characteristic).dimension
+        and 100 * share >= 1
+        and share <= 5
+    )
+
+
+@law(when=_fitted_brightness, source=_SCHECHTER + ", eq. 1")
+def schechter_luminosity_function(density, luminosity, characteristic, normalization, slope):
+    """The number of galaxies per unit volume and luminosity is (phi* / L*) (L / L*)^alpha
+    exp(-L / L*).
+
+    Empirical: Schechter fitted it, within the counting errors, to bright nearby galaxies and to
+    rich clusters over six magnitudes. It may fail at the very bright end, where cD galaxies of
+    5 to 10 L* are far more common than it allows.
+    """
+    return agrees(density, schechter_density(luminosity, characteristic, normalization, slope))
+
+
+@theorem
+def a_cluster_shines_like_1_225_n_star_galaxies_of_l_star():
+    """With alpha = -5/4 the light of all the galaxies is n* gamma(3/4) L* = 1.225 n* L*
+    (Schechter, eq. 22); of it, galaxies brighter than five L* give under half a percent."""
+    star = quantity("1 W")
+    whole = light_per_volume(star, _PER_VOLUME)
+    dim = lower_gamma(_SLOPE + 2, exact(5)) / gamma(_SLOPE + 2)
+    return abs(whole / (_PER_VOLUME * star) - exact("1.225")) < exact("0.001") and 1 - dim < exact(
+        "0.005"
+    )
+
+
+@theorem
+def a_magnitude_limited_sample_peaks_at_five_quarters_of_l_star():
+    """In a sample to a limiting flux the volume grows as L^(3/2), so the count per magnitude goes
+    as L^(alpha + 5/2) exp(-L / L*), largest at (alpha + 5/2) L* = 5 L* / 4 (Schechter, Fig. 1)."""
+    star = quantity("1 W")
+
+    def counted(x):
+        """How many galaxies of x L* such a sample holds per magnitude, up to a constant."""
+        luminosity = x * star
+        return schechter_density(luminosity, star, _PER_VOLUME) * luminosity * _power(x, _HALF * 3)
+
+    peak = counted(exact("5/4"))
+    return all(counted(x) < peak for x in (exact("1"), exact("6/5"), exact("13/10"), exact("3/2")))
+
+
+@theorem
+def andromeda_is_about_two_thirds_of_l_star():
+    """M31 at M_B = -20.11 against M* = -20.6 is 10^(-0.4 x 0.49) L*, roughly 2/3 L*
+    (Schechter, section III c); there the function holds."""
+    star = quantity("1 W")
+    share = exp(-exact("0.4") * exact("0.49") * log(10))
+    m31 = share * star
+    density = schechter_density(m31, star, _PER_VOLUME)
+    return (
+        exact("0.63") < share < exact("0.64")
+        and schechter_luminosity_function.applies(density, m31, star, _PER_VOLUME, _SLOPE)
+        and schechter_luminosity_function(density, m31, star, _PER_VOLUME, _SLOPE)
+        and not schechter_luminosity_function(2 * density, m31, star, _PER_VOLUME, _SLOPE)
+    )
+
+
+@theorem
+def the_function_is_not_for_cd_galaxies_or_a_steep_faint_end():
+    """Ten L*, a cD galaxy, is past the fit; so is a slope of -2, whose light would not add up."""
+    star = quantity("1 W")
+    law = schechter_luminosity_function
+    unit = _PER_VOLUME / star
+    return (
+        law.applies(unit, star, star, _PER_VOLUME, _SLOPE)
+        and not law.applies(unit, 10 * star, star, _PER_VOLUME, _SLOPE)
+        and not law.applies(unit, star / 1000, star, _PER_VOLUME, _SLOPE)
+        and not law.applies(unit, star, star, _PER_VOLUME, -2)
     )
