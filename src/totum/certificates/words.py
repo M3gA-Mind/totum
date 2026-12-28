@@ -958,7 +958,7 @@ def _ask_names_bind_nothing(s: Statement, frees: _Frees | None = None) -> dict[i
     for place, one in enumerate(s.lets):
         free = _free(s.atoms, one.expansion, frees=frees)
         if free & bound:
-            owners = owners if owners is not None else _Owners(definitions)
+            owners = owners if owners is not None else _Owners(definitions, s.atoms)
             scopes[place] = _scope(s.atoms, one.name, free, base, owners)
         fields = _fields_named(s.atoms, one.expansion, fields=frees.fields) & s.fields_chosen.keys()
         _ask(
@@ -975,7 +975,7 @@ class _Owners:
     and arguments is of: made once, for the names over what they bind (ADR 136), with `_TERM` for
     each entry. Two motions share no unknown (`follows._check_definition`), so each has one."""
 
-    def __init__(self, definitions: Sequence[Definition]) -> None:
+    def __init__(self, definitions: Sequence[Definition], atoms: Sequence[Atom]) -> None:
         """The map of their unknowns and arguments to their places, and what each moves."""
         self.definitions = definitions
         self.of: dict[int, int] = {}
@@ -987,9 +987,22 @@ class _Owners:
             for x in own:
                 self.of.setdefault(x, place)
             self.own.append(own)
-            # A number of the motion has a derivative only in an argument with tangents
-            # (`follows._check_definitions`), so these are all that its lines differentiate in.
+            # A first derivative of a number of the motion is only in an argument with tangents
+            # (`follows._check_definitions`), whose line moves that argument.
             self.moved.append({one.arguments[i] for _, i, _ in one.tangents})
+        if all(one.order == 1 for one in definitions):
+            return
+        # A derivative of order 2 or more (ADR 149) needs no tangents: its jet line moves each
+        # argument of a count above 0 all the same. Only a motion of a higher order has one, so a
+        # statement without one spends what it spent before, and one with one passes its atoms.
+        _spend(_TERM * len(atoms))
+        for atom in atoms:
+            follow = atom.follow
+            if follow is not None and isinstance(follow.by, tuple):
+                arguments = definitions[follow.definition].arguments
+                self.moved[follow.definition] |= {
+                    x for x, n in zip(arguments, follow.by, strict=True) if n
+                }
 
 
 def _scope(

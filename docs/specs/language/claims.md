@@ -407,7 +407,8 @@ top.y, top.v, top.s of (y1, v1) are y, v, s at that moment; each has a value onl
   `emerges`. Write such a formula out where it is bound.
 - A name of the unknowns and arguments of a motion that defines numbers is printed in that motion's lines
   ([ADR 136](../../adr/0136-names-inside-a-definition.md)) if it is of one motion alone, and of no argument in which
-  the motion is differentiated (`along`), which its line of tangents moves after the name's line. A name of a motion
+  the motion is differentiated (`along`, or `by=[...]` of order 2 or more), which its line of tangents or its jet line
+  moves after the name's line. A name of a motion
   and of what is outside it, as `y**3 + p` or a name of two motions, is refused: name each part where it is. Two
   motions do not share a name: a part of each has its own.
 - A name of a sum or a product comes only from how the statement was built. A name of one atom, such as a root that
