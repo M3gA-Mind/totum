@@ -145,8 +145,9 @@ other arguments": the definition is printed as a motion, which reads F at every 
   as the same jet at the arguments put in, and each number of the definition as the same number there, the claims
   read here are the claims there for the same F: true wherever those are.
 - **Work** (ADR 129). The set is made as the definitions are read, from the derivatives that `_fields_held` has
-  already paid for. `Placed` pays a term for each statement inside and each name, before it reads them, and only
-  when there is one. A statement with no field in a definition spends exactly what it spent before.
+  already paid for. Where a field is held, `Placed` pays a term for each statement inside and each name, before it
+  gathers them. Where none is, it pays nothing: a statement with no field in a definition, with statements inside it
+  (a question's `asked`) or not, spends exactly what it spent before.
 - **The prover** never writes such a use: it finds no example for an open claim about numbers with a field at an
   unknown ("cannot substitute into field applications"), and no proof of a claim about N_F, which needs `ends`. When it
   learns to, its `_Writer.into` must give each argument of a held field's jet, as it does in a motion: the checker

@@ -868,6 +868,24 @@ def test_the_held_fields_cost_a_term_each_and_nothing_without_one(shape: str) ->
     assert sum("F" in one.fields for one in s.follows) == {"twice": 2, "none": 0}.get(shape, 1)
 
 
+@pytest.mark.parametrize("asks", ["no field", "a held field"])
+def test_what_a_question_asks_costs_nothing_without_a_held_field(asks: str) -> None:
+    """A statement around one inside it, as a question about a motion is around what it asks:
+    with no field held anywhere it spends nothing more (ADR 129), and with one the statement
+    inside and the name are each a term."""
+    free = tied("rates")
+    del free["follows"]
+    free["atoms"][7] = {"name": "c"}
+    data = file_of(free, tied("rates"))
+    with _opened(_Budget(10**9, "too much")) as budget:
+        around, holding = (_read_statement(one) for one in data["statements"])
+        s = replace(around, asked=around if asks == "no field" else holding)
+        before = budget.left
+        found = _held_fields(s)
+        spent = before - budget.left
+    assert (found, spent) == ((set(), 0) if asks == "no field" else ({"F"}, 2 * _TERM))
+
+
 # --- Other places of a held field (review of the fix): only in `until`, at a constant, and inside
 # the argument of another field. Each is used once with one jet shifted, and once as it is. ---
 

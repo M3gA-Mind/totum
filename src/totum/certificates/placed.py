@@ -111,13 +111,16 @@ def _held_fields(s: Statement) -> set[str]:
     Each statement keeps its own, worked out once as its definitions are checked (ADR 146). A
     statement inside `same_for_all`, each of its claims under one choice, and what a question
     asks read their definitions where the one around them reads none (`statements._inside`): they
-    are asked here too, so that no rule that places a statement misses one. Each statement inside,
-    and each name, is charged before it is read (ADR 129); one with neither spends nothing.
+    are asked here too, so that no rule that places a statement misses one. Where a field is held,
+    each statement inside, and each name, is charged before the names are gathered (ADR 129).
+    Where none is, nothing is spent: a statement with no field in a definition, with statements
+    inside it or not, spends what it spent before.
     """
     inside = _inside(s)
-    work = len(inside) + len(s.held) + sum(len(one.held) for one in inside)
-    if work:
-        _spend(_TERM * work)
+    names = len(s.held) + sum(len(one.held) for one in inside)
+    if not names:
+        return set()
+    _spend(_TERM * (len(inside) + names))
     return {name for one in (s, *inside) for name in one.held}
 
 
