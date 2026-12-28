@@ -249,5 +249,104 @@ def blasius_wall_shear_bounds():
     return _shear_low, _shear_high
 
 
+# The surface layer of the air: Monin-Obukhov similarity.
+
+_MONIN_OBUKHOV = (
+    "Foken, 50 years of the Monin-Obukhov similarity theory, Boundary-Layer Meteorol. 119 "
+    "(2006) 431, doi:10.1007/s10546-006-9048-6, read in its conference version (16th AMS "
+    "Symposium on Boundary Layers and Turbulence, 2004, paper 7.1), equations (1), (14) and "
+    "(15), the functions of Businger, Wyngaard, Izumi and Bradley (1971)"
+)
+_FRACTION = type(exact(1))
+_KARMAN = exact("0.35")  # The von Karman constant that Businger et al. fitted with.
+_NEUTRAL_HEAT = exact("0.74")  # 1 / Pr_t in neutral air, in the same fit.
+
+
+def obukhov_length(friction_velocity, temperature, heat_flux, density, heat_capacity, gravity):
+    """L = -v*^3 / (kappa (g / T) H / (c_p rho)): the height where buoyancy matches shear.
+
+    H is the sensible heat flux upward from the ground. Air warmed from below (H > 0) gives
+    L < 0, unstable; air cooled from below gives L > 0, stable.
+    """
+    buoyancy = gravity / temperature * heat_flux / (heat_capacity * density)
+    if buoyancy == 0 * buoyancy:
+        raise ChemError("with no heat flux the air is neutral and L is infinite")
+    return -(friction_velocity**3) / (_KARMAN * buoyancy)
+
+
+def momentum_profile(stability):
+    """phi_m(z / L): (1 - 15 z/L)^(-1/4) for unstable air, 1 + 4.7 z/L for stable air."""
+    if not _in_the_surface_layer(stability):
+        raise ChemError("give z / L as an exact number above -2 and below 1")
+    if stability < 0:
+        return 1 / sqrt(sqrt(1 - 15 * stability))
+    return 1 + exact("4.7") * stability
+
+
+def heat_profile(stability):
+    """phi_H(z / L): 0.74 (1 - 9 z/L)^(-1/2) for unstable air, 0.74 + 4.7 z/L for stable air."""
+    if not _in_the_surface_layer(stability):
+        raise ChemError("give z / L as an exact number above -2 and below 1")
+    if stability < 0:
+        return _NEUTRAL_HEAT / sqrt(1 - 9 * stability)
+    return _NEUTRAL_HEAT + exact("4.7") * stability
+
+
+def _in_the_surface_layer(stability):
+    """z / L is an exact number above -2 and below 1, where the 1971 fit holds."""
+    return (
+        isinstance(stability, int | _FRACTION)
+        and not isinstance(stability, bool)
+        and -2 < stability < 1
+    )
+
+
+@law(when=_in_the_surface_layer, source=_MONIN_OBUKHOV)
+def monin_obukhov(stability):
+    """In the surface layer, wind and temperature change with height by functions of z / L only.
+
+    z / L is an exact number above -2 and below 1, where the 1971 fit holds. Monin and Obukhov
+    found that kappa z / v* dv/dz = phi_m(z / L) and z / T* dT/dz = phi_H(z / L), with L the
+    Obukhov length, so that one number sets the shape of both profiles at every height. The
+    check takes the fit of Businger et al. (1971): both functions take their neutral values,
+    1 and 0.74, at z / L = 0. Air warmed from below (z / L < 0) mixes better, so both fall below
+    them, and air cooled from below damps the eddies, so both rise above them. Refused: z / L at
+    or below -2, or at or above 1, outside the data that the fit came from.
+    """
+    momentum, heat = momentum_profile(stability), heat_profile(stability)
+    if stability == 0:
+        return momentum == 1 and heat == _NEUTRAL_HEAT
+    side = 1 if stability > 0 else -1
+    return side * (momentum - 1) > 0 and side * (heat - _NEUTRAL_HEAT) > 0
+
+
+@theorem
+def air_warmed_from_below_mixes_and_air_cooled_from_below_does_not():
+    """At z / L = -1, phi_m = 16^(-1/4) = 1/2; at z / L = 1/2, phi_m = 3.35 and phi_H = 3.09.
+
+    A day with 300 K air, 200 W/m^2 rising from the ground and v* = 0.3 m/s has L of about
+    -14 m. Neutral air (no heat flux) has no Obukhov length.
+    """
+    day = obukhov_length(
+        quantity("0.3 m/s"),
+        quantity("300 K"),
+        quantity("200 W/m^2"),
+        quantity("1.2 kg/m^3"),
+        quantity("1005 J kg^-1 K^-1"),
+        quantity("9.8 m s^-2"),
+    )
+    return (
+        monin_obukhov(-1)
+        and momentum_profile(-1) == exact("1/2")
+        and monin_obukhov(exact("1/2"))
+        and momentum_profile(exact("1/2")) == exact("3.35")
+        and heat_profile(exact("1/2")) == exact("3.09")
+        and monin_obukhov(0)
+        and quantity("-15 m") < day < quantity("-14 m")
+        and not monin_obukhov.applies(-2)
+        and not monin_obukhov.applies(1)
+    )
+
+
 assert blasius_equation(2, 3, 4, -6)
 assert not blasius_equation.applies(-1, 3, 4, -6)
