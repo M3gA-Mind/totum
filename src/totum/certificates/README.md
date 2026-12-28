@@ -67,7 +67,7 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `work.py` | 883 | The unit of work and the budgets (ADR 129): one for each statement and each law, sized by its bytes, one for a file with `most_work`, a fresh one for a public call, `unbounded()` for the prover's own calls, what a statement may keep, the size of a statement, and a record of what each spent |
 | `names.py` | 124 | Plain names for theorems and unknowns, of at most 1,000 characters; refuses hidden and mixed-alphabet text |
 | `stream.py` | 362 | Reading plain or gzip JSON as a stream, spooling motion steps with their size, to as many levels as a statement may nest, past a statement nested deeper; what gzip may unpack to; `read` |
-| `atoms.py` | 233 | `Atom` and `Jet`: what an atom is, as data |
+| `atoms.py` | 249 | `Atom` and `Jet`: what an atom is, as data |
 | `intervals.py` | 378 | Exact interval arithmetic, bounds on `exp`, `log` and pi (ADR 135), and the cap on the size of an exact number (ADR 128), a refusal for size |
 | `polynomials.py` | 571 | Exact arithmetic on polynomials in atoms, and their weight in terms and factors; each product, sum, power and pass charged before it is done (ADR 129); powers of at most 1,000 in what is read |
 | `rational.py` | 154 | Exact rational lists and matrices for the standalone certificates |
@@ -77,27 +77,27 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | Module | Lines | What it is |
 | --- | --- | --- |
 | `shapes.py` | 359 | What an atom or a formula is, as one `Shape` that is compared at once however deep it nests: the keys that `Placed`, `goes` and `tells` compare, and formulas of a definition as written; each atom worked out once, with no call in a call |
-| `formulas.py` | 1,261 | When two formulas are the same (`_vanishes`), their change along a motion (`_change`), their value at an end (`_at`), and what atoms are made of, each worked out with no call in a call and its work spent (ADR 129) |
-| `wave_integrals.py` | 232 | Waves split where they change sign, and the end of a wave |
+| `formulas.py` | 1,295 | When two formulas are the same (`_vanishes`), their change along a motion (`_change`), their value at an end (`_at`), and what atoms are made of, each worked out with no call in a call and its work spent (ADR 129) |
+| `wave_integrals.py` | 234 | Waves split where they change sign, and the end of a wave |
 | `box_roots.py` | 189 | The Krawczyk test that a box holds one root, for `box_root` atoms |
-| `atom_reader.py` | 1,025 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed, or nested deeper than 4,096 atoms, or of a field above order 32 |
-| `statements.py` | 589 | `Statement`, `Premise`, `Ending`, `Says`, `Jump`, `Moment`, `Emergence`, `Move`, `InStart`, `Let`, and `_Cited` (what a proof reads) |
+| `atom_reader.py` | 1,064 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed, or nested deeper than 4,096 atoms, or of a field above order 32 |
+| `statements.py` | 614 | `Statement`, `Premise`, `Ending`, `Says`, `Jump`, `Moment`, `Emergence`, `Move`, `InStart`, `Let`, and `_Cited` (what a proof reads) |
 | `tangents.py` | 618 | Derivatives in the start of any order (ADR 116, ADR 125): that each block of a `joined`, `tells` or `goes` is the derivative of its unknown in the start, moved along directions or in numbers |
-| `follow_keys.py` | 306 | What such a number is, as written: the key of a definition, shapes, what such an atom of another statement stands for here, and one formula of a table made again in another (`_carried`) |
-| `follows.py` | 915 | Numbers that a motion defines: reading and checking definitions, and which parts of a statement may hold such a number |
-| `follow_steps.py` | 518 | The steps `ends`, `at_end` and `jet`, which give such numbers a value and facts |
-| `extremes.py` | 288 | The least or greatest of a formula over a window of such a motion, and the steps `over` and `inside` that give it a value and facts (ADR 148) |
-| `bounded_partials.py` | 590 | A bound on every partial derivative of order a to b at once (ADR 147): where such an atom may be, its template, the steps `partial` and `all_partials`, and what an example meets of it |
+| `follow_keys.py` | 313 | What such a number is, as written: the key of a definition, shapes, what such an atom of another statement stands for here, and one formula of a table made again in another (`_carried`) |
+| `follows.py` | 1,089 | Numbers that a motion defines: reading and checking definitions, and which parts of a statement may hold such a number |
+| `follow_steps.py` | 528 | The steps `ends`, `at_end` and `jet`, which give such numbers a value and facts |
+| `extremes.py` | 298 | The least or greatest of a formula over a window of such a motion, and the steps `over` and `inside` that give it a value and facts (ADR 148) |
+| `bounded_partials.py` | 663 | A bound on every partial derivative of order a to b at once (ADR 147): where such an atom may be, its template, the steps `partial` and `all_partials`, and what an example meets of it |
 | `bounds_shape.py` | 39 | the one shape of a claim that holds such a bound, `B - P >= 0` |
-| `steps.py` | 1,338 | The steps of a proof: `Run`, which goes through them; the largest part to trust |
+| `steps.py` | 1,339 | The steps of a proof: `Run`, which goes through them; the largest part to trust |
 | `points.py` | 252 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
-| `placed.py` | 404 | `Placed`: another statement, with formulas put in for its atoms, and what each atom may stand for |
+| `placed.py` | 437 | `Placed`: another statement, with formulas put in for its atoms, and what each atom may stand for |
 | `premises.py` | 508 | What holds of fields at every point: reading it, the steady numbers that it may name around a claim about numbers (ADR 150), and the example fields that meet it |
 | `lets.py` | 391 | Names for formulas in the words (`let`, ADR 124): reading them, and what is refused; the words of the caps of printing, and of names that no line of a definition's block can hold (ADR 136) |
 | `folds.py` | 252 | Folding a formula into the names of its statement's words (ADR 124): dividing by each name's formula (`_divided`) and putting names back (`_put_names`), within a work of their own and the statement's budget |
-| `printing.py` | 616 | A formula in words, with the names that its statement has (`_Names`, folded by `folds`), those of a definition only in its block (ADR 136); each atom printed once in a print for the names offered (`_Print`), within caps on the words (ADR 129) |
+| `printing.py` | 651 | A formula in words, with the names that its statement has (`_Names`, folded by `folds`), those of a definition only in its block (ADR 136); each atom printed once in a print for the names offered (`_Print`), within caps on the words (ADR 129) |
 | `frees.py` | 199 | The unknowns that the words of formulas name freely, and the fields that they name, each atom of a list worked out once (`_Table`) |
-| `words.py` | 1,427 | What a statement says, in words, from the checked data, each formula printed by `printing`, what its names may not reach, and in which definition's block a name is printed (ADR 136) |
+| `words.py` | 1,509 | What a statement says, in words, from the checked data, each formula printed by `printing`, what its names may not reach, and in which definition's block a name is printed (ADR 136) |
 | `constructions.py` | 327 | The construction of each claim: the exact operations that make its formula from the atoms, rebuilt and held to the formula written, before any proof is read |
 | `endings.py` | 510 | The endings of `tells` and the ways and assumptions of `goes`, as read, and the moments that a part or a "joined" speaks of: by a deadline, the first of something, and one after another (ADR 130); what each has to be, whatever its proof is |
 | `statement_reader.py` | 1,157 | Reads a statement: how deep it nests, its fields, claims, construction (by `constructions`), endings and moments (by `endings`), and names |
