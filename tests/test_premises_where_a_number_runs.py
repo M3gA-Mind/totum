@@ -490,3 +490,46 @@ def test_the_prover_differentiates_no_premise_where_one_of_its_numbers_runs() ->
     assert _not_shown(DIFFERENTIATED).startswith(
         "'- eps + F(x) jet (1,) == 0' does not hold in every case"
     )
+
+
+# A premise whose `F(eps)` cancels: it is written, and read, as `F(y)^2 >= k^2`, about no eps.
+CANCELLED = (
+    HEAD
+    + """
+@theorem
+def grows():
+    with given(k > 0, k**2 <= eps**2):
+        with everywhere([{}, F(y)**2 <= eps**2], at=[y], example=[(F, k)]):
+            ramp = increases(eps, by=eps, start=1, end=2, using=[{}])
+            return lasts([(x, F(x)), (z, 0)], [z + 1 > 0], using=[ramp])
+"""
+)
+
+
+@pytest.mark.parametrize(
+    "premise", ["F(y)**2 + 0 * F(eps) >= k**2", "F(y + 0 * F(eps))**2 >= k**2"]
+)
+def test_a_premise_is_about_the_numbers_it_is_written_with(premise: str) -> None:
+    """What cancelled in a premise, or in an argument of a field there, is not in it: the prover
+    reads it inside `increases` over eps, and the second checker reads it there too, as it is
+    written."""
+    file = _File(CANCELLED.format(premise, "F(x)**2 >= k**2"))
+    [written] = file.statement["everywhere"]
+    assert written["claims"][0] == [
+        ">=",
+        _formula((-1, {"k": 2}), (1, {file.jet_at("y"): 2}), names=file),
+    ]
+    plain, one = _formula((1, {"eps": 1}), names=file), _formula((1, {}), names=file)
+    inside = [["at_point", 0, 0, [file.at("x")], []], _sum(">=", one, (1, []))]
+    file.rest[:] = [
+        _sum(">", one, (1, [])),
+        ["increases", file.number("eps"), one, _formula((2, {}), names=file), plain, 0, inside],
+        *_after(2, file.rest),
+    ]
+    assert _words(file.data)[-1] == "so, from then on: z + 1 > 0"
+
+
+def test_a_premise_about_a_field_at_the_number_that_runs_is_not_read_there() -> None:
+    """`F(eps)` that does not cancel is about eps, which runs."""
+    source = CANCELLED.format("F(y)**2 + F(eps)**2 >= k**2", "F(x)**2 + F(eps)**2 >= k**2")
+    assert _not_shown(source).startswith("'- k^2 + F(eps)^2 + F(x)^2 >= 0' does not hold")

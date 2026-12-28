@@ -1227,6 +1227,18 @@ def _is_ordinary_name(name: _Name) -> bool:
     )
 
 
+def _written_names_in(formula: Unknown) -> list[_Name]:
+    """Every name in a formula as it is written down for the second checker, all the way down.
+
+    That is its top and what it is divided by, as `_all_names_in` finds them, without a root, a log
+    or a field's value that the formula was made of and that cancelled (`_parts_of`):
+    `F(y)^2 + 0 F(eps)` is written `F(y)^2` (`witness/table.formula`), and so is about no eps
+    there. What has to have a value for it is still asked of all it was made of. An argument of a
+    field in it counts all it was made of, which may only find more.
+    """
+    return _all_names_in(formula.top, *(key.base for key in formula.below))
+
+
 def _mentions(formula: Unknown, numbers: Container[int]) -> bool:
     """Whether any of these names is in a formula, also inside a root or below a line, or in a
     root or a log that it was made of."""

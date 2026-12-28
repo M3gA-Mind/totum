@@ -29,8 +29,8 @@ from totum.prover.core.unknowns import (
     _formula,
     _is_ordinary_name,
     _is_unknown,
-    _mentions,
     _parts_of,
+    _written_names_in,
 )
 from totum.prover.proofs import AtPoint, Proof
 
@@ -454,7 +454,10 @@ def _about_what_runs(premise: Premise, which: int, running: frozenset[int]) -> b
     """
     names = running - {point.number for point in premise.at}
     formulas = [claim.of for claim in (*premise.where, premise.claims[which])]
-    return bool(names) and any(_mentions(formula, names) for formula in formulas)
+    # As it is written, which is what the second checker reads: a part that cancelled is not in it.
+    return bool(names) and any(
+        name.number in names for formula in formulas for name in _written_names_in(formula)
+    )
 
 
 def _key(premise: object, axes: tuple[_Name, ...], at: tuple[Unknown, ...]) -> tuple[object, ...]:
