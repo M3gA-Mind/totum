@@ -35,7 +35,8 @@ each atom reached, at any depth, and no simpler formula is read.
 - **One only in a tangent's rate or start**: |i| + K - 1 <= r. The tangents are pinned to the derivatives of the base
   by step 4, and the base numbers do not depend on them, so this rule is a guard: no argument rests on it, and a
   genuine tangent jet F^(i + e) of a base F^(i) always meets it. A jet only in a tangent's rate is also at no
-  coordinate of the definition's own (`_COORDINATE`), as ADR 146 asks of the rest.
+  coordinate of the definition's own unknowns and arguments (`_COORDINATE`); unlike the rest (ADR 146), it is not
+  asked against the other definitions' unknowns, as no rule of the base reads it.
 - **A number of another definition, or its first jet in a tangent's rate**: of a definition of order K or more, read
   from `Follow.order`, which the checker puts in from that definition and no file writes at a number. Refused: "a
   motion that defines numbers through order 3 holds numbers of motions of order 3 or more: declare top with
@@ -45,14 +46,16 @@ each atom reached, at any depth, and no simpler formula is read.
   is not held is refused so too.
 
 ADR 146's rule for fields, |i| + 1 <= r over the base rates, `until` and every start, is kept as it is at every K, so
-`Definition.fields` and every reader of it see one set. For K >= 2 it is implied by the rules above. At K = 1 nothing
-changes: a field in a start with `along` still needs one order more than its derivative there.
+`Definition.fields` and every reader of it see one set. For K >= 2 it is implied by the rules above, but it is asked
+first, so where both refuse its words come first: G(x1) of order 1 in a start with `along`, at K = 2, is refused with
+"a field needs one order more than its derivatives there". At K = 1 nothing changes: a field in a start with `along`
+still needs one order more than its derivative there.
 
 **The words.** A motion of order K >= 2 that holds a field or another's numbers, with tangents, says that their numbers
 are one order short:
 
 ```text
-drift.p, drift.w, drift.z, drift.c, drift.dp, drift.dw, drift.dz of (p1, w1) are p, w, z, c, dp, dw, dz at that moment; each has a value only where 1 is above 0, and the motion goes on until that moment; drift.p, drift.w, drift.z, drift.c have derivatives in their arguments through order 3 wherever they have a value, and drift.dp, drift.dw, drift.dz only through order 2
+drift.p, drift.w, drift.z, drift.c, drift.dp, drift.dw, drift.dz of (p1, w1) are p, w, z, c, dp, dw, dz at that moment; each has a value only where 1 is above 0, and the motion goes on until that moment; drift.p, drift.w, drift.z, drift.c have derivatives in their arguments through order 3 wherever they have a value, and drift.dp, drift.dw, drift.dz through order 2
 ```
 
 Every other motion prints as ADR 149 prints it, and no line of a statement that holds no such motion changes.
@@ -77,7 +80,8 @@ writes `follow(..., order=K)` with fields and inner numbers through the checker'
 - No step gives a value or a fact to a derivative of order 2 or more of any number (ADR 149), nor `ends` to a number of
   such a definition (ADR 145, 146): every such claim is open, and the words and templates say only what holds.
 - The steps `partial` and `all_partials` stop at order 1 through any number a motion defines: of order 1 the jet has no
-  value, which no step gives such a number, and of order 2 the chain rule refuses the change of a jet.
+  value, which no step but the `use` of an open claim gives such a number (and then what follows rests on that claim,
+  with ADR 145's chain rule of order 1), and of order 2 the chain rule refuses the change of a jet.
 - Where its statement is used, a field that its definitions hold stands only for itself (ADR 146, found later), also
   around `same_for_all`; so a bound on such a number used elsewhere cannot have the field's jets put in as others.
 - A key holds `("order", K)`, and an outer's key holds each inner's, so two definitions alike but for an order are two.

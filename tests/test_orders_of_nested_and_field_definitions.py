@@ -536,7 +536,7 @@ TOP_ORDERS = (
 )
 DRIFT_ORDERS = (
     "; drift.p, drift.w, drift.z, drift.c have derivatives in their arguments through order 3 "
-    "wherever they have a value, and drift.dp, drift.dw, drift.dz only through order 2"
+    "wherever they have a value, and drift.dp, drift.dw, drift.dz through order 2"
 )
 
 
@@ -555,7 +555,7 @@ def test_a_field_holding_definition_with_tangents_says_both_orders(turning: Data
     [numbers] = [line for line in lines if line.startswith("turn.x, turn.u")]
     assert numbers.endswith(
         "; turn.x, turn.u, turn.m, turn.s have derivatives in their arguments through order 3 "
-        "wherever they have a value, and turn.dx, turn.du, turn.dm only through order 2"
+        "wherever they have a value, and turn.dx, turn.du, turn.dm through order 2"
     )
 
 
@@ -587,14 +587,17 @@ def drift_statement(tangents: Data, unknown: str) -> tuple[Data, int, int, int]:
     return statement, number, named(statement, "a"), named(statement, "b")
 
 
-def bound_files(statement: Data, number: int, a: int, b: int, most: int) -> list[Data]:
-    """The bound of order `most` in b of the number: alone, under same_for_all, and as both claims
-    of two under one choice."""
+def bound_files(
+    statement: Data, number: int, a: int, b: int, most: int, *, of: int = 1
+) -> list[Data]:
+    """The bound of order `most` of the number, in b (or in a, with `of=0`): alone, under
+    same_for_all, and as both claims of two under one choice."""
     files = _bounded_under_a_choice(statement, number, a, b)
     for data in files:
         for one in data["statements"][0]["atoms"]:
             if "partials" in one:
                 one["partials"]["orders"] = [0, most]
+                one["partials"]["of"] = [of]
     return files
 
 
@@ -646,8 +649,8 @@ def test_a_bound_of_a_tangents_number_is_of_one_order_less(tangents: Data) -> No
 def test_a_bound_of_a_tangents_number_of_order_one_needs_a_definition_of_order_two(
     tangents: Data,
 ) -> None:
-    """At K_d = 2, b = 1 is taken and b = 2 refused, with the sharp (m, F(x1)) case in mind; at
-    K_d = 1, `_HELD` refuses it, as it did (review F8)."""
+    """At K_d = 2, b = 1 is taken and b = 2 refused; at K_d = 1, `_HELD` refuses it, as it did
+    (review F8), in each file."""
     statement, number, a, b = drift_statement(tangents, "dz")
     statement["follows"][0]["order"] = 2
     statement["follows"][1]["order"] = 2
@@ -657,12 +660,12 @@ def test_a_bound_of_a_tangents_number_of_order_one_needs_a_definition_of_order_t
     )
     for one in statement["follows"]:
         del one["order"]
-    assert answers(bound_files(statement, number, a, b, 1))[0] == [HELD]
+    assert answers(bound_files(statement, number, a, b, 1)) == [[HELD]] * 3
 
 
-def test_a_bound_of_order_two_of_a_field_holding_number() -> None:
-    """The K_d = 2 template of a number of a definition that holds F of order 2."""
-    data = written(turn(2, 2))
+def turn_statement(data: Data, unknown: str = "m") -> tuple[Data, int, int, int]:
+    """The definition of a `turn` program in a statement of numbers, and the number of its
+    unknown at (a, b)."""
     told = statement_of(data, "a_number")
     statement: Data = {
         "rule": "numbers",
@@ -672,12 +675,43 @@ def test_a_bound_of_order_two_of_a_field_holding_number() -> None:
         "atoms": copy.deepcopy(told["atoms"]),
     }
     number = next(n for n, one in enumerate(statement["atoms"]) if "follow" in one)
-    a, b = named(statement, "a"), named(statement, "b")
+    place = statement["follows"][0]["unknowns"].index(named(statement, unknown))
+    statement["atoms"][number]["follow"][1] = place
+    return statement, number, named(statement, "a"), named(statement, "b")
+
+
+def test_a_bound_of_order_two_of_a_field_holding_number() -> None:
+    """The K_d = 2 template of a number of a definition that holds F of order 2."""
+    statement, number, a, b = turn_statement(written(turn(2, 2)))
     assert last_lines(bound_files(statement, number, a, b, 2)) == {
         "so: turn.m(a, b) and each of its partial derivatives in b through order 2 has a value, "
         "not above H and not below -H"
     }
     assert answers(bound_files(statement, number, a, b, 3)) == [[base_past(3, "turn")]] * 3
+
+
+@pytest.mark.parametrize("order", [2, 3])
+def test_the_tangent_of_a_gathered_field_is_bounded_one_order_short(order: int) -> None:
+    """The sharp case of review F1: `(m, F(x1))` along x1 with F of order K, so turn.m at the end
+    is 2 pi F(x1), C^K, and turn.dm is 2 pi F'(x1), C^(K - 1) and no more. In x1, in each file:
+    turn.dm is taken at b = K - 1 and refused at b = K, and turn.m taken at b = K and refused at
+    b = K + 1."""
+    data = written(turn(order, order, "F(x1)", along=True))
+
+    def files(unknown: str, most: int) -> list[Data]:
+        statement, number, a, b = turn_statement(data, unknown)
+        return bound_files(statement, number, a, b, most, of=0)
+
+    assert last_lines(files("dm", order - 1)) == {
+        f"so: turn.dm(a, b) and each of its partial derivatives in a through order {order - 1} "
+        "has a value, not above H and not below -H"
+    }
+    assert answers(files("dm", order)) == [[tangent_past(order, "turn.dm", order)]] * 3
+    assert last_lines(files("m", order)) == {
+        f"so: turn.m(a, b) and each of its partial derivatives in a through order {order} has a "
+        "value, not above H and not below -H"
+    }
+    assert answers(files("m", order + 1)) == [[base_past(order + 1, "turn")]] * 3
 
 
 # --- The prover asks a bound's template what the checker asks, in its words (A25). ---

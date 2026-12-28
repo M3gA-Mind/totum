@@ -299,7 +299,7 @@ def _block_in_words(
         tangents = ", ".join(
             f"{definition.name}.{atoms[w].name}" for w in definition.unknowns if w not in base
         )
-        orders += f", and {tangents} only through order {definition.order - 1}"
+        orders += f", and {tangents} through order {definition.order - 1}"
     lines.append(
         f"{numbers} of ({arguments}) are {named(definition.unknowns)} at that moment; each has "
         f"a value only where {where}{orders}"

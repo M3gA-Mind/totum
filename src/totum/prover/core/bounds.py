@@ -199,8 +199,9 @@ def _ask_orders_of_held_definitions(
             raise ChemError(_ITSELF)
         if most > definition.order:
             raise ChemError(_base_past(most, definition.name))
-        x = definition.unknowns[applied.unknown]
-        if x not in definition.base() and 1 + most > definition.order:
+        # A least or greatest over a window (W5-Q1) names no unknown: it is refused apart.
+        x = definition.unknowns[applied.unknown] if applied.unknown is not None else None
+        if x is not None and x not in definition.base() and 1 + most > definition.order:
             raise ChemError(_tangent_past(most, f"{definition.name}.{x.text}", definition.order))
 
 

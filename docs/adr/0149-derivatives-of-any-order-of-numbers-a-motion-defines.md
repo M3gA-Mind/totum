@@ -70,7 +70,8 @@ start and time, at any depth, as written, is of `follows._OF_EVERY_ORDER`, the k
 another set, with gamma, and is not this one). A number of another definition
 ([ADR 145](0145-definitions-whose-rates-hold-another-definitions-numbers.md)) and a field
 ([ADR 146](0146-fields-inside-a-definition.md)) are refused by name ("a motion of order 2 or more holds no number of
-another motion, so far", "... holds no field, so far"), and so is any other kind that is not proven smooth, such as a
+another motion, so far", "... holds no field, so far"; narrowed by
+[ADR 151](0151-orders-of-definitions-that-hold-fields-or-others-numbers.md)), and so is any other kind that is not proven smooth, such as a
 least over a window, by its kind's name. A definition holds no derivative of order 2 or more of another's number.
 
 **Nothing is shown of a derivative of order 2 or more** (review F2). It is a meaning, said in what a statement says,
@@ -132,7 +133,8 @@ is tested both ways: on the atoms, and in files alone, under one choice and unde
 
 **Why a motion that holds a field or another's numbers is refused.** A field of order r is C^r and no more, so a motion
 that holds one is only C^(r - |i|) in its derivatives (ADR 146); an inner number is held by its value as C^1 (ADR 145).
-Neither is C^infinity, and the order such motions have is W6-K2's question, under its own review.
+Neither is C^infinity, and the order such motions have is
+[ADR 151](0151-orders-of-definitions-that-hold-fields-or-others-numbers.md)'s question.
 
 **Work** ([ADR 129](0129-bounded-work-for-every-check.md)). The order is one field, and step 6 one walk of a motion of
 order 2 or more, spent per atom; no work depends on K, so `order=12` costs what `order=2` does. A program with no
