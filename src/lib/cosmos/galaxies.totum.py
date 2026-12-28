@@ -6,7 +6,9 @@ It says that more mass is there, or that gravity differs. It does not say which.
 when they are longer than the Jeans length, lumps in a matter universe grow in step with its size,
 brighter galaxies spin faster (an observed tendency), and a mass bends light into a ring.
 A star also rocks in and out about its circle, at a rate the shear and vorticity of the disc
-around it - Oort's constants - give.
+around it - Oort's constants - give. How many lumps of each mass there are follows Press and
+Schechter: a power of the mass, cut off by an exponential past a mass that grows as the universe
+does.
 """
 
 from totum.numbers.units import middle
@@ -1461,4 +1463,111 @@ def orbits_that_circle_need_more_mass_than_radial_ones():
         and radial == 2 * radius * spread**2
         and not jeans_equation_sets_the_mass.applies(radial, spread, radius, 1, 0, 1)
         and not jeans_equation_sets_the_mass.applies(radial, spread, radius, 3, 0, exact("3/2"))
+    )
+
+
+# How many lumps of each mass (Press and Schechter 1974, section III a). Seeds of matter lie at
+# random, so the mass in a volume V wanders by sigma sqrt(V), and its share delta_* = sigma /
+# (rho sqrt V) falls as M^(-1/2). A region overdense by delta when the universe has size R1 stops
+# expanding at about R2 = R1 / delta and falls together into one lump. The share of volumes bound
+# by R2 is then 1/2 erfc(R1 rho^(1/2) M^(1/2) / (2^(1/2) R2 sigma)) (eq. 11); the underdense half
+# of the mass falls onto them later, which doubles it (Appendix). So the lumps number
+# n(M) = (2 rho / M) dP/dM = rho / (sqrt(2 pi) M*^2) (M / M*)^(-3/2) exp(-M / 2 M*) (eq. 13), with
+# M* = (sigma^2 / rho) (R2 / R1)^2 the mass at which the typical lump has formed.
+_PRESS_SCHECHTER = (
+    "Press and Schechter, Formation of galaxies and clusters of galaxies by self-similar "
+    "gravitational condensation, ApJ 187, 425 (1974), doi:10.1086/152650"
+)
+_MASS_SPREAD = quantity("1 kg^2 m^-3")
+
+
+def lump_mass_scale(variance, density, growth):
+    """The mass of the typical lump after the universe has grown by R2 / R1 from seeds of
+    variance sigma^2 per volume and density rho: M* = (sigma^2 / rho) (R2 / R1)^2. With seeds all
+    of mass m, sigma^2 = m rho, so M* is m (R2 / R1)^2."""
+    _need_positive(_MASS_SPREAD, variance=variance)
+    _need_positive(_rho, density=density)
+    if not quantity("1") <= growth:
+        raise ChemError(f"the growth must be at least 1: it is {growth}")
+    return variance / density * growth**2
+
+
+def lump_density(mass_, scale, density):
+    """How many lumps there are per volume and per unit of mass: rho / (sqrt(2 pi) M*^2) (M /
+    M*)^(-3/2) exp(-M / 2 M*) (Press and Schechter 1974, eq. 13)."""
+    _need_positive(_kg, mass=mass_, typical_mass=scale)
+    _need_positive(_rho, density=density)
+    x = mass_ / scale
+    return density / (sqrt(2 * pi) * scale**2) * exp(-exact("3/2") * log(x) - x / 2)
+
+
+def _lumps_that_have_formed(number, mass_, scale, density):
+    """The masses, the density, and the number are above zero, the number is per volume and per
+    mass, and the mass is at most five typical masses: past that lies under 3 percent of the mass,
+    where the form was not tested."""
+    kinds = [(mass_, _kg), (scale, _kg), (density, _rho), (number, _rho / _kg**2)]
+    return (
+        all(
+            isinstance(x, Quantity) and x.dimension == unit.dimension and x > 0 * unit
+            for x, unit in kinds
+        )
+        and mass_ <= 5 * scale
+    )
+
+
+@law(when=_lumps_that_have_formed, source=_PRESS_SCHECHTER + ", section III a, eq. 13")
+def press_schechter(number, mass_, scale, density):
+    """Lumps of mass M number rho / (sqrt(2 pi) M*^2) (M / M*)^(-3/2) exp(-M / 2 M*) per volume
+    and per unit of mass.
+
+    Approximate: a linear estimate, for seeds placed at random (the case of most variance) in a
+    universe of matter alone. That the underdense half of the mass doubles the lumps without
+    changing their spread, and that lumps on the border of two volumes are not counted twice,
+    are taken to be right to order unity.
+    """
+    return agrees(number, lump_density(mass_, scale, density))
+
+
+def _mass_below(share):
+    """The share of all the mass in lumps lighter than share M*, as an area under n(M) M from 0,
+    found without erf: rho / sqrt(2 pi) times x^(-1/2) exp(-x / 2), over rho."""
+    area = _calculus.integral_from_zero(
+        lambda x: _calculus.exponential(-x / 2) / sqrt(2 * pi), exact("1/2"), share
+    )
+    return area
+
+
+@theorem
+def lumps_lighter_than_twice_m_star_hold_erf_1_of_the_mass():
+    """The mass in lumps lighter than M is rho erf(sqrt(M / 2 M*)), from eq. 11 doubled; summed
+    from eq. 13 up to 2 M*, it is erf(1), 84 percent, and so all of it in the end."""
+    return agrees(_mass_below(exact(2)), erf(exact(1)))
+
+
+@theorem
+def the_median_lump_is_a_quarter_of_the_cutoff():
+    """Half the mass is in lumps lighter than 0.455 M*, about a quarter of the cutoff mass
+    2 M*, where the exponent reaches 1 (Press and Schechter, section III c)."""
+    return erf(sqrt(exact("0.22"))) < exact("1/2") < erf(sqrt(exact("0.235")))
+
+
+@theorem
+def seeds_since_recombination_grow_two_million_fold():
+    """From z = 1500 the universe grew 1500-fold, and seeds all of one mass grow 1500^2 = 2.25
+    million-fold into the typical lump (section VI: 2 x 10^6)."""
+    seed, rho = quantity("3e7 kg"), quantity("1e-27 kg m^-3")
+    typical = lump_mass_scale(seed * rho, rho, 1500)
+    return typical == seed * 1500**2
+
+
+@theorem
+def lumps_far_past_the_cutoff_are_not_counted():
+    """At M* the count is rho / (sqrt(2 pi e) M*^2); at ten M* the law does not apply."""
+    scale, rho = quantity("1e44 kg"), quantity("2.7e-27 kg m^-3")
+    at_scale = lump_density(scale, scale, rho)
+    return (
+        agrees(at_scale, rho / (sqrt(2 * pi * exp(1)) * scale**2))
+        and press_schechter(at_scale, scale, scale, rho)
+        and not press_schechter(2 * at_scale, scale, scale, rho)
+        and not press_schechter.applies(at_scale, 10 * scale, scale, rho)
     )

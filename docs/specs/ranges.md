@@ -412,6 +412,7 @@ See the [quantum law ranges](ranges/quantum-laws.md) for angular momentum, measu
 | `schechter_luminosity_function` | `galaxy_shapes` | The luminosities are of one kind and above zero, the number per volume is above zero, the faint-end slope is a plain number above -2, and the luminosity is from a hundredth of L* to five L*: the six magnitudes Schechter fitted, short of the cD galaxies he set aside. |
 | `tully_fisher` | `galaxies` | The mass is above zero, the flat speed is 50 km/s or more, or its bounds reach it, and those bounds stay above zero. |
 | `einstein_ring` | `galaxies` | The angle and the distances are above zero, and the ring is under a hundredth of a radian across from its centre. |
+| `press_schechter` | `galaxies` | The masses, the density, and the number are above zero, the number is per volume and per mass, and the mass is at most five typical masses: past that lies under 3 percent of the mass, where the form was not tested. |
 | `tight_binding` | `bands` | The wave number is within pi / a of zero, where each state is listed once. |
 | `effective_mass` | `bands` | The wave number is less than a quarter of one over the spacing. |
 | `counting` | `bands` | The cell holds 1 to 4 electrons, both hops are above zero, and the cell has an odd number of electrons or the two hops differ by more than 2%. |
