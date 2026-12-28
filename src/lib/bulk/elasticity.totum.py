@@ -1195,7 +1195,8 @@ def catenary_parameter(weight, span, horizontal_tension):
         ("span", span, "m"),
         ("horizontal tension", horizontal_tension, "N"),
     ):
-        if value.dimension != quantity(f"1 {unit}").dimension or not value.value > 0:
+        # The lowest value its bounds allow must be above zero, not only its centre.
+        if value.dimension != quantity(f"1 {unit}").dimension or not value.least > 0:
             raise ChemError(f"the {name} must be a quantity in {unit} above zero")
     return weight * span / (2 * horizontal_tension)
 

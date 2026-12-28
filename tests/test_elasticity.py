@@ -1,6 +1,8 @@
+from fractions import Fraction
+
 import pytest
 
-from totum import ChemError, agrees, exact, measured, pi, quantity, source, sqrt, use
+from totum import ChemError, Quantity, agrees, exact, measured, pi, quantity, source, sqrt, use
 
 
 def test_stress_tensor_keeps_exact_symmetric_shear_and_hydrostatic_stress() -> None:
@@ -166,3 +168,10 @@ def test_a_hanging_chain_needs_weight_a_span_and_a_pull() -> None:
     middle = elasticity.catenary_height(span, beta, span / 2)
     assert middle < elasticity.catenary_height(span, beta, span / 4) < quantity("0 m")
     assert not elasticity.catenary.applies(span, span, weight, quantity("0 N"))
+    # A weight whose bounds reach down to zero is refused; one held clear of zero is not.
+    wide = Quantity(Fraction(1), weight.dimension, Fraction(1), measured=True)
+    narrow = Quantity(Fraction(10), weight.dimension, Fraction(1), measured=True)
+    assert not elasticity.catenary.applies(span, span, wide, pull)
+    with pytest.raises(ChemError, match="the weight per length must be a quantity in N/m"):
+        elasticity.catenary_parameter(wide, span, pull)
+    assert elasticity.catenary_parameter(narrow, span, pull) > 0
