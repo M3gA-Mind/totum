@@ -829,8 +829,8 @@ def two_premises():
 # --- Definitions, slots and bounds. ---
 
 
-def the_top_under_a_push(extra: str = "0") -> str:
-    """A free ball's top, under a premise of a push G that the claim does not need."""
+def the_top_under_a_push(extra: str = "0", point: str = "qq") -> str:
+    """A free ball's top, under a premise of a push G that the claim does not need, at `point`."""
     from test_defined_numbers_in_claims import TOP
 
     return (
@@ -844,7 +844,7 @@ G = field("G", "1", of=[qq], order=1)
 @theorem
 def the_top_under_a_push():
     with given(eps > 0):
-        with everywhere([G(qq)**2 <= eps**2 + {extra}], at=[qq], example=[(G, 0)]):
+        with everywhere([G({point})**2 <= eps**2 + {extra}], at=[{point}], example=[(G, 0)]):
             return show(
                 1 - top.end(y)(0, 1) >= 0,
                 using=[ends(top, at=[0, 1], first=where_it_turns, goes=it_turns_in_time)],
@@ -878,6 +878,67 @@ def test_a_premise_names_no_unknown_of_a_plain_definition(under_a_push: Data) ->
     assert said(file.data)["the_top_under_a_push"][-1] == "so: -top.y(0, 1) + 1 >= 0"
     file.name_in_premise("y1")
     assert why(file.data) == f"the_top_under_a_push: {words}"
+
+
+POINT_OF_A_DEFINITION = (
+    "a point of a premise is no unknown or argument of a motion that defines numbers: name it apart"
+)
+
+
+@pytest.mark.parametrize("point", ["y", "v", "s", "y1", "v1"])
+def test_a_point_of_a_premise_is_no_unknown_of_a_plain_definition(
+    under_a_push: Data, point: str
+) -> None:
+    """Review C1: an unknown, the clock or an argument of the motion that defines the top is bound
+    by its words, "motion top of (y1, v1)", and "at every point y1" would bind it again, as the
+    variable of an integral (ADR 150). ADR 146 refuses it only of a definition that holds a field.
+    Both checkers refuse it in one text."""
+    result = check(the_top_under_a_push(point=point), "top.totum.py")
+    assert [problem.message for problem in result.problems] == [POINT_OF_A_DEFINITION]
+    file = top_file(under_a_push)
+    file.statement["everywhere"][0]["at"] = [file.number(point)]
+    assert why(file.data) == f"the_top_under_a_push: {POINT_OF_A_DEFINITION}"
+
+
+def the_top_in_a_motion(point: str) -> str:
+    """The top of `the_top_under_a_push`, said by a stated `goes` with the premise at `point`."""
+    from test_defined_numbers_in_claims import TOP
+
+    return (
+        "from totum import *\n"
+        + TOP
+        + f"""
+qq, eps, a, b = unknown("qq"), unknown("eps"), unknown("a"), unknown("b")
+G = field("G", "1", of=[qq], order=1)
+
+
+@theorem
+def the_top_in_a_motion():
+    with given(eps > 0):
+        with everywhere([G({point})**2 <= eps**2], at=[{point}], example=[(G, 0)]):
+            with stated("the top is at most 1"):
+                return goes(
+                    [(a, 0), (b, 0)],
+                    [eps > 0],
+                    [ending("low", says(always=[1 - top.end(y)(a, b) >= 0]))],
+                    example=[a == 0, b == 1, eps == 1],
+                )
+"""
+    )
+
+
+@pytest.mark.parametrize("point", ["y", "s", "y1"])
+def test_a_motion_still_takes_a_point_that_is_an_unknown_of_a_plain_definition(point: str) -> None:
+    """W6-P left motions as they were (ADR 150): a point of a premise of a motion claim may still be
+    a name of a plain definition, as before review C1, and both checkers take it."""
+    result = check(the_top_in_a_motion(point), "top.totum.py")
+    assert result.ok, [problem.message for problem in result.problems]
+    book = Book()
+    assert all([book.add(one) for one in result.theorems])
+    checked = certificates.check(json.loads(json.dumps(book.data())))
+    assert not checked.problems, checked.problems
+    [lines] = [lines for name, [lines], _ in checked.resting if name == "the_top_in_a_motion"]
+    assert f"at every point {point}: eps**2 - G({point})**2 >= 0" in lines
 
 
 def test_a_fixed_written_for_a_claim_about_numbers_widens_nothing() -> None:

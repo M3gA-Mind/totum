@@ -123,7 +123,9 @@ the claim binds".
 
 A point is no name that the claim binds either, as the variable of an integral: "a point of a premise is no name
 that the claim binds, as the variable of an integral: name it apart". The words would bind it twice, "at every point
-t" and "... dt". A point that the claim names gives "a point of a premise is in no other part of the statement".
+t" and "... dt". Nor is it an unknown, an argument or the clock of a motion that defines numbers, whose words bind
+it too: "a point of a premise is no unknown or argument of a motion that defines numbers: name it apart". A point
+that the claim names gives "a point of a premise is in no other part of the statement".
 
 ## What is refused, so far
 

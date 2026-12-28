@@ -174,6 +174,9 @@ def _check_premises(
             # Around a claim about numbers, the words would bind it twice: "at every point t" and
             # "... dt" (ADR 150). A motion takes it as before.
             _ask(point not in steady.binders, _POINT_IS_BOUND)
+            # Nor a name that a motion that defines numbers binds: "motion top of (y1, v1)" and
+            # "at every point y1" (review C1). One that holds a field is refused as it is read.
+            _ask(point not in steady.own, _POINT_OF_A_DEFINITION)
             _ask(
                 point not in elsewhere and point not in points,
                 "a point of a premise is in no other part of the statement",
@@ -218,6 +221,15 @@ _POINT_IS_BOUND = (
 the words would say "at every point t" and bind t again inside the integral."""
 
 
+_POINT_OF_A_DEFINITION = (
+    "a point of a premise is no unknown or argument of a motion that defines numbers: name it apart"
+)
+"""Why a point of a premise around a claim about numbers is no unknown or argument of a motion that
+defines numbers (ADR 150): its words bind each, "motion top of (y1, v1)" and "low.m of (u2, t2) is
+the greatest number that z is not below", and "at every point y1" would bind it again. A motion
+takes it as before."""
+
+
 @dataclass(frozen=True)
 class _Steady:
     """The numbers that a premise may name beside its points: each is one number of the statement.
@@ -225,12 +237,14 @@ class _Steady:
     For a motion they are its `fixed` numbers, and nothing else is asked. For a claim about
     numbers (ADR 150) they are worked out from the atoms and the premises alone, with the
     coordinates of the fields and the names that an atom binds kept apart, so that a premise that
-    names one of those is refused in its own words.
+    names one of those is refused in its own words. `own`, the unknowns and arguments of each
+    motion that defines numbers, is kept apart too, for the points.
     """
 
     numbers: set[int]
     coordinates: frozenset[int] = frozenset()
     binders: frozenset[int] = frozenset()
+    own: frozenset[int] = frozenset()
 
 
 def _steady(s: Statement) -> _Steady:
@@ -253,10 +267,10 @@ def _steady(s: Statement) -> _Steady:
     coordinates = frozenset(
         axis for one in atoms if one.jet is not None for axis, _ in one.jet.coordinates
     )
-    own = {x for d in s.follows for x in (*d.unknowns, *d.arguments)}
+    own = frozenset(x for d in s.follows for x in (*d.unknowns, *d.arguments))
     binders = frozenset(n for one in atoms for n in _binders(one))
     plain = {n for n, one in enumerate(atoms) if one.kind in ("unknown", "whole")}
-    return _Steady(plain - points - coordinates - own - binders, coordinates, binders)
+    return _Steady(plain - points - coordinates - own - binders, coordinates, binders, own)
 
 
 def _binders(one: Atom) -> set[int]:

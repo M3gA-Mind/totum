@@ -190,12 +190,16 @@ def _ask_steady(premises: Sequence[Premise], formulas: Sequence[Unknown]) -> Non
 
 def _ask_points_around_numbers(premises: Sequence[Premise], formulas: Sequence[Unknown]) -> None:
     """Refuse a point of a premise around a claim about numbers that an integral of the claim binds
-    or changes, in the words and the order of `certificates.premises._check_premises` (ADR 150)."""
-    from totum.certificates.premises import _POINT_IS_BOUND
+    or changes, or that is an unknown or argument of a motion that defines numbers (review C1), in
+    the words and the order of `certificates.premises._check_premises` (ADR 150)."""
+    from totum.certificates.premises import _POINT_IS_BOUND, _POINT_OF_A_DEFINITION
 
     bound = _Held.of(premises, formulas)
-    if any(name.number in bound.binders for premise in premises for name in premise.at):
+    points = [name.number for premise in premises for name in premise.at]
+    if any(point in bound.binders for point in points):
         raise ChemError(_POINT_IS_BOUND)
+    if any(point in bound.own for point in points):
+        raise ChemError(_POINT_OF_A_DEFINITION)
 
 
 def _ask_one_number_inside(

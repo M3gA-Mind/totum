@@ -1543,3 +1543,25 @@ def test_a_premise_names_no_number_of_a_window(name: str) -> None:
     program = LEAST_UNDER_A_PREMISE.replace("G(q9)**2 <= eps**2", f"G(q9)**2 <= {name}**2")
     program = program.replace("eps**2 - G(u)**2 - m >= 0", "-m >= 0")
     assert problem(BALL + program) == "a premise at every point is about what never changes"
+
+
+POINT_OF_A_DEFINITION = (
+    "a point of a premise is no unknown or argument of a motion that defines numbers: name it apart"
+)
+
+
+@pytest.mark.parametrize("name", ["u2", "t2", "z", "w", "c"])
+def test_a_point_of_a_premise_is_no_number_of_a_window(name: str) -> None:
+    """Review C1: at a point that is an unknown, an argument or the clock of the window's motion,
+    the words would bind the name twice, "motion low of (u2, t2)" and "at every point u2", as at
+    the variable of an integral (ADR 150). Both checkers refuse it in one text."""
+    program = LEAST_UNDER_A_PREMISE.replace("G(q9)**2", f"G({name})**2")
+    program = program.replace("at=[q9]", f"at=[{name}]").replace("eps**2 - G(u)**2 - m", "-m")
+    assert problem(BALL + program) == POINT_OF_A_DEFINITION
+
+    def change(st: Data, _: Data) -> None:
+        [number] = [n for n, one in enumerate(st["atoms"]) if one.get("name") == name]
+        st["everywhere"][0]["at"] = [number]
+
+    data = written(BALL + LEAST_UNDER_A_PREMISE)
+    assert forged(data, "its_least_is_below_a_small_push", change) == POINT_OF_A_DEFINITION

@@ -421,7 +421,8 @@ class Shown:
         if about_numbers:
             from totum.prover.core.premises import _ask_points_around_numbers
 
-            # As `certificates/` asks it, first: a point is no name that an integral binds.
+            # As `certificates/` asks it, first: a point is no name that an integral binds,
+            # nor one of a motion that defines numbers.
             _ask_points_around_numbers(
                 self.everywhere, [claim.of for claim in (*self.given, *self.always)]
             )

@@ -70,8 +70,13 @@ so: eps**2 * v**2 - v**2 * F(x)**2 >= 0
   (the variable of an integral, what changes along one by parts and its rate, a slot) is refused before the other
   tests of points: "a point of a premise is no name that the claim binds, as the variable of an integral: name it
   apart". It would be sound, as a point stands for any number, but the words would bind t twice: "at every point t"
-  and "... dt". A motion still takes a point that is the variable of a plain integral, as before this record: its
-  words bind the name twice too, and changing that is outside this record. For a claim about numbers the prover
+  and "... dt". For the same reason a point is no unknown or argument of a motion that defines numbers, which its
+  words bind ("motion top of (y1, v1)", "low.m of (u2, t2) is the greatest number that z is not below"): "a point of
+  a premise is no unknown or argument of a motion that defines numbers: name it apart", asked next, of `own` in
+  `_Steady`. That covers a plain definition and a least or greatest over a window, with the clock; ADR 146 refuses one
+  that holds a field as the file is read. A motion still takes a point that is the variable of a plain integral, or a
+  name of a plain definition, as before this record: its words bind the name twice too, and changing that is outside
+  this record. For a claim about numbers the prover
   says a point that the claim names in the checker's words, "a point of a premise is in no other part of the
   statement", and not those of a motion claim.
 - **Numbers the same for all.** `_ask_numbers` asks a list member to be fixed only in a motion. Around a claim about
@@ -132,7 +137,8 @@ its arguments.
 5. **No reader loses the premises.** `use` refuses them, so `Placed` never puts a formula in for a jet of such a
    claim. Links, methods, sides of `goes` and cited statements read motion rules alone.
 6. **Definitions that hold the field** (ADR 146). A premise holds no defined number, is at none of a definition's
-   unknowns (ADR 146 rule 3, and the steady set for a plain definition), and its example proofs read no definition.
+   unknowns (ADR 146 rule 3, and for a plain definition the test of points), names none (the steady set), and its
+   example proofs read no definition.
 7. **Inside `same_for_all`**, ADR 122's argument as written, with 1 to 6 for the statement inside, and each list
    member one steady number of it.
 
