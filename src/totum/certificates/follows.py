@@ -358,7 +358,9 @@ C^infinity, wherever they have a value. Each kind of `_OWN` is so off a root of 
 moves is kept off 0 by step 3, as its derivative needs one over it in the rates. A kind that is
 added to `_OWN` has to be smooth too, or this has to leave it out: a test walks the derivatives of
 a motion of each kind to order 6 and finds no atom that order 1 does not ask for. Any kind that is
-not proven smooth, such as a least over a window, is refused here by name."""
+not proven smooth is left out. A least or greatest over a window never comes here: `_check_motion`
+refuses it first, in the rates or `until` by `_held_numbers` (`_EXTREME_IN_RATES`), and in the start
+as a kind that a start is not made of."""
 
 
 def _field_past(order: int, name: str, needed: int) -> str:

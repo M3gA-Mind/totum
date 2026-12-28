@@ -84,7 +84,7 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `statements.py` | 614 | `Statement`, `Premise`, `Ending`, `Says`, `Jump`, `Moment`, `Emergence`, `Move`, `InStart`, `Let`, and `_Cited` (what a proof reads) |
 | `tangents.py` | 618 | Derivatives in the start of any order (ADR 116, ADR 125): that each block of a `joined`, `tells` or `goes` is the derivative of its unknown in the start, moved along directions or in numbers |
 | `follow_keys.py` | 313 | What such a number is, as written: the key of a definition, shapes, what such an atom of another statement stands for here, and one formula of a table made again in another (`_carried`) |
-| `follows.py` | 1,089 | Numbers that a motion defines: reading and checking definitions, and which parts of a statement may hold such a number |
+| `follows.py` | 1,091 | Numbers that a motion defines: reading and checking definitions, and which parts of a statement may hold such a number |
 | `follow_steps.py` | 528 | The steps `ends`, `at_end` and `jet`, which give such numbers a value and facts |
 | `extremes.py` | 298 | The least or greatest of a formula over a window of such a motion, and the steps `over` and `inside` that give it a value and facts (ADR 148) |
 | `bounded_partials.py` | 663 | A bound on every partial derivative of order a to b at once (ADR 147): where such an atom may be, its template, the steps `partial` and `all_partials`, and what an example meets of it |
