@@ -17,6 +17,7 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `taylor_onset` | `convection` | The cylinders turn one way, mu below R1^2/R2^2, and the gap is at most a quarter of R1. |
 | `bbgky_equation` | `crowd_correlations` | The arguments give a crowd of members (chance, states), a polynomial of fewer than all the particles, which of them as a tuple of distinct numbers, a pair force that can be called, and a mass above zero. |
 | `two_dimensional_plasmon` | `electron_gas` | The density, mass and permittivity are above zero, and the wave number is above zero and below the highest filled wave, sqrt(2 pi n) for paired spins, yet long enough that the wave is slower than light on the sheet, omega / q below c / sqrt(epsilon): the pull is taken as instant. |
+| `luttinger_volume` | `electron_gas` | The density and the wave number are above zero, and the electrons fill one sphere for each of one or two kinds of spin; with two kinds, half the electrons have each spin, so the two spheres are the same size. |
 | `diffusion_equation` | `diffusion` | The density is a function of place and time, and the diffusion rate is above zero. |
 | `hydrostatics` | `fluids` | The density is above zero and the depth is not below zero. |
 | `buoyancy` | `fluids` | The density of the fluid and gravity are above zero, and the volume under is not below zero. |
