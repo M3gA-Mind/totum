@@ -34,6 +34,11 @@ yet, `at_end` and `jet` carry no inner number, no step is at its own unknowns, a
 A definition may hold a field of the statement in its rates, `until` and start
 ([ADR 146](../../adr/0146-fields-inside-a-definition.md)), not one that `same_for_all` chooses; it has no `ends` yet,
 no fact carries a derivative of the field, and where such a statement is used the field stands only for itself.
+With `order=K` a claim may speak of the derivatives of its numbers through order K
+([ADR 149](../../adr/0149-derivatives-of-any-order-of-numbers-a-motion-defines.md),
+[151](../../adr/0151-orders-of-definitions-that-hold-fields-or-others-numbers.md)), said and not shown: no step gives
+one of order 2 or more a value, and a stated bound on the partial derivatives of such a number is written of order 1
+only, as the prover takes a bound apart one order at a time.
 
 [`tangent`](../every-case/joining.md#derivatives-in-the-start) gives derivatives in the start up to
 order 12, along directions and in numbers that never change and are moved wherever they are, at a

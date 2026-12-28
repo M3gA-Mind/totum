@@ -10,8 +10,10 @@ refused one below, by the prover through the checker's own `_check_definition`, 
 checker in a file changed by hand. A bound on partial derivatives of such a number is of order K
 at most, and of a tangent's number of order K - 1 at most.
 
-The prover cannot yet write a stated `show` of such a number (it finds no value of it at the
-example; W6-X), so every bound here is a file written by hand, checked by the second checker alone.
+The prover writes a stated `show` of a bound of such a number of order 1 only, with no example
+(ADR 152), as it takes a bound apart one order at a time; so the bounds of higher orders here are
+files written by hand, or the prover's file of order 1 changed to each count, checked by the
+second checker alone.
 """
 
 import copy
@@ -42,7 +44,7 @@ from test_jets_of_defined_numbers import (
 )
 
 from totum import certificates
-from totum.certificates import report
+from totum.certificates import bounded_partials, report
 from totum.certificates.atoms import Atom, Follow
 from totum.certificates.core import Polynomial, Refused
 from totum.certificates.follows import _ask_smooth, _check_definitions
@@ -384,10 +386,18 @@ def test_the_second_checker_reads_the_inner_order_from_its_definition(
 
 
 def test_a_number_carries_no_order_of_its_own(drifting: Data) -> None:
-    """A9: the file names no order at a number, which is read as its definition's."""
+    """A9: the file names no order at a number, which is read as its definition's. A fifth part
+    is the place of a least or greatest over a window (ADR 148), which has no unknown: so a number
+    with one is refused in its words, and with a sixth in a number's."""
     data = copy.deepcopy(drifting)
     statement = statement_of(data, "the_gathered_time")
     number = next(one for one in statement["atoms"] if "follow" in one)
+    number["follow"].append(5)
+    assert refusal(data) == (
+        "a least or greatest over a window names its motion, null, its arguments, null, and its "
+        "place among the motion's least and greatest numbers: it has no unknown at the end and no "
+        "derivative"
+    )
     number["follow"].append(5)
     assert refusal(data) == (
         "a number that a motion defines names its motion, its unknown, its arguments, and the "
@@ -741,8 +751,8 @@ def test_the_prover_refuses_a_bound_past_the_order(number: str, most: int, words
 
 
 def test_the_prover_takes_a_bound_within_the_order_to_its_example() -> None:
-    """Within the order the template is taken, and the prover stops where W6-X takes over: it
-    has no value of the number at its example (review F2)."""
+    """Within the order the template is taken, and the prover checks the example it is given: it
+    has no value of the number there, as it takes no partial of order 2 of it (review F2)."""
     program = nested(3, 3, along=True) + BOUNDED.format(number="drift.end(dz)(a, b)", most=2)
     assert problem(program) == (
         "drift.dz(a_slot, b_slot): a number of a derivative of a motion that defines numbers "
@@ -753,6 +763,117 @@ def test_the_prover_takes_a_bound_within_the_order_to_its_example() -> None:
 def test_the_prover_keeps_its_words_for_a_definition_of_order_one() -> None:
     program = nested(None, None, along=True) + BOUNDED.format(number="drift.end(z)(a, b)", most=1)
     assert problem(program) == HELD
+
+
+# --- The prover's twins of the bound tests above, now that a stated claim of such a number needs
+# no instance (ADR 152): the prover writes a bound of order 1, and the file it wrote is changed to
+# each count at its boundary and checked by the second checker. A bound of order 2 or more it does
+# not write, as it takes a bound apart into its partials one order at a time. ---
+
+STATED_BOUND = BOUNDED.replace("@theorem(example=[a == 1, b == 1, C == 1])", "@theorem")
+
+
+def bounded_by_the_prover(program: str) -> tuple[Data, Data, Data]:
+    """The file that the prover writes of `program`, its stated bound, and that bound's atom."""
+    data = written(program)
+    statement = statement_of(data, "bounded")
+    [bound] = [one["partials"] for one in statement["atoms"] if "partials" in one]
+    return data, statement, bound
+
+
+def bounded_words(data: Data) -> str:
+    return resting_words(data, "bounded")[-1]
+
+
+def test_the_prover_writes_a_bound_of_order_one_of_a_nested_number() -> None:
+    """Twin of the nested bound tests: drift of order 3 holds top's numbers. The prover's file
+    of b = 1 is read with its words; changed to b = 3 it is taken, to b = 4 refused, and with
+    the motions of order 1 refused by `_HELD`."""
+    data, statement, bound = bounded_by_the_prover(
+        nested(3, 3, along=True) + STATED_BOUND.format(number="drift.end(z)(a, b)", most=1)
+    )
+    assert bounded_words(data) == (
+        "so: drift.z(a, b) and each of its partial derivatives in b through order 1 has a value, "
+        "not above C and not below -C"
+    )
+    bound["orders"] = [0, 3]
+    assert bounded_words(data).startswith(
+        "so: drift.z(a, b) and each of its partial derivatives in b through order 3 has a value"
+    )
+    bound["orders"] = [0, 4]
+    assert refusal(data) == base_past(4, "drift")
+    bound["orders"] = [0, 1]
+    for one in statement["follows"]:
+        del one["order"]
+    assert refusal(data) == HELD
+
+
+def test_the_prover_writes_a_bound_of_order_one_of_a_gathered_field() -> None:
+    """Twin of the sharp field case: turn of order 2 gathers F(x1), along x1. The prover's file
+    of turn.m in a at b = 1 is read; changed to b = 2 it is taken and to b = 3 refused; with the
+    number made turn.dm, b = 1 is taken and b = 2 refused, one order short."""
+    data, statement, bound = bounded_by_the_prover(
+        turn(2, 2, "F(x1)", along=True)
+        + STATED_BOUND.format(number="turn.end(m)(a, b)", most=1).replace("of=[b]", "of=[a]")
+    )
+    assert bounded_words(data) == (
+        "so: turn.m(a, b) and each of its partial derivatives in a through order 1 has a value, "
+        "not above C and not below -C"
+    )
+    bound["orders"] = [0, 2]
+    assert "through order 2" in bounded_words(data)
+    bound["orders"] = [0, 3]
+    assert refusal(data) == base_past(3, "turn")
+    [number] = [one for one in statement["atoms"] if "follow" in one]
+    number["follow"][1] = statement["follows"][0]["unknowns"].index(named(statement, "dm"))
+    bound["orders"] = [0, 1]
+    assert bounded_words(data).startswith("so: turn.dm(a, b) and each of its partial derivatives")
+    bound["orders"] = [0, 2]
+    assert refusal(data) == tangent_past(2, "turn.dm", 2)
+
+
+def test_a_bound_at_every_point_holds_no_such_number() -> None:
+    """A premise's bound is of a polynomial in its slots and jets of fields alone (ADR 147):
+    `total` is worked out as the atom is read, so a template that holds a number of a motion of
+    order 3, which a claim may bound, is refused at every point whatever the order."""
+    data, statement, _ = bounded_by_the_prover(
+        nested(3, 3, along=True) + STATED_BOUND.format(number="drift.end(z)(a, b)", most=1)
+    )
+    with _opened(_Budget(10**9, "too much")):
+        s = _read_statement(statement)
+        [bound] = [one.bound for one in s.atoms if one.bound is not None]
+        assert not bound.total
+        bounded_partials._ask_template(s.atoms, bound, at_every_point=False, follows=s.follows)
+        with pytest.raises(Refused) as refused:
+            bounded_partials._ask_template(s.atoms, bound, at_every_point=True, follows=s.follows)
+    assert str(refused.value) == bounded_partials._AT_EVERY_POINT
+
+
+@pytest.mark.parametrize("example", ["", "(example=[a == 1, b == 1, C == 1, eps == 1])"])
+def test_a_stated_bound_of_such_a_number_under_a_premise_asks_its_instance(example: str) -> None:
+    """Under a premise at every point the prover asks its instance all the same (ADR 150, 152):
+    with no example it has none, and an example meets the claim only by a theorem of `meets`."""
+    premise = """
+qq, eps = unknown("qq"), unknown("eps")
+G = field("G", "1", of=[qq], order=1)
+C = unknown("C")
+
+
+@theorem{example}
+def bounded():
+    with given(eps > 0):
+        with everywhere([G(qq)**2 <= eps**2], at=[qq], example=[(G, 0)]):
+            with stated("the gathered time and its slopes in the speed are at most C"):
+                return show(partials_at_most(drift.end(z)(a, b), of=[b], orders=(0, 1), bound=C))
+"""
+    found = problem(nested(3, 3, along=True) + premise.format(example=example))
+    assert found == (
+        "theorem 'bounded' fails at its example: the example a = 1, b = 1, C = 1, eps = 1, as no "
+        "theorem of `meets` shows it there"
+        if example
+        else "unproved theorem 'bounded' speaks of unknowns but has no checked instance; give one "
+        "with `@theorem(example=[x == 2, ...])`"
+    )
 
 
 # --- Where its statement is used: a held field stands for itself (A24, review F3). ---

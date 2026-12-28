@@ -100,8 +100,10 @@ writes `follow(..., order=K)` with fields and inner numbers through the checker'
 - Any fact, value or chain rule of a derivative of order 2 or more; `ends` of these definitions.
 - A least or greatest over a window in any of it: refused by its own checks, which run first.
 - Relaxing K = 1's rule of one order more in a start with tangents.
-- The prover writes no stated `show` whose bound holds such a number: it finds no value of it at the example. The
-  tests write those goals as files by hand, checked by the second checker alone.
+- A stated `show` whose bound holds such a number is written by the prover only of order 1 and with no example
+  (ADR 152 asks no instance of it, except under a premise at every point): it takes a bound apart into its partials one
+  order at a time, and no step gives a derivative of order 2 or more. The tests of higher orders write those goals as
+  files by hand, checked by the second checker alone, and change the prover's file of order 1 to each count.
 
 ## Consequences
 
