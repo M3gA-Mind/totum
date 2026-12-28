@@ -131,8 +131,8 @@ def test_what_is_given_and_true_at_the_start_is_still_accepted(body: str) -> Non
 
 
 # A drift toward k, and starts at the value of a field Z at k. The search draws the field's value
-# at k as any number, so it finds a start; an example of a motion's start cannot name that value,
-# as only the example of `given` names one so far.
+# at k as any number, so it finds a start; an example of a motion's start names that value as the
+# example of `given` names one (ADR 152).
 FIELD = """
 c, k, q = unknown("c"), unknown("k"), unknown("q")
 Z = field("Z", "1", of=[q], order=1)
@@ -144,9 +144,10 @@ def a_lemma():
     return show(k**2 + 1 > 0)
 """
 FIELD_START = "goes([(x, -x + k), (k, 0), (c, 1)], [x == Z(k), c == 0], [near]{example})"
-NO_FIELD_VALUE = (
-    "the example gives no number for Z(k), the value of a field, and only the example of "
-    "`given` names one, so far: leave this `example` out"
+NO_START = (
+    "no state was found at the start that meets all claims of `start` and `throughout`, all that "
+    "is given, and what each unknown is above. A theorem about such a start would be about no "
+    "motion at all. If there is one, name it with example=[x == 2, ...]"
 )
 
 
@@ -158,14 +159,18 @@ NO_FIELD_VALUE = (
         f"same_for_all([Z], of=[], show=lambda: {FIELD_START})",
     ],
 )
-def test_a_start_at_a_fields_value_with_an_example_is_refused_in_words(word: str) -> None:
+def test_a_start_at_a_fields_value_is_met_only_by_an_example_that_names_it(word: str) -> None:
+    """An example that gives no number for Z(k) names no case, and no start is found: this was a
+    KeyError, then a refusal that an example cannot name a field's value, which ADR 152 lifts. An
+    example that names Z(k) is read so, and a start it does not meet is refused."""
     example = ", example=[x == 1, c == 0, k == 1]"
     found = problem(f'with stated("near"):\n    return {word.format(example=example)}', FIELD)
-    assert found == NO_FIELD_VALUE
+    assert found == NO_START
     named = ", example=[x == 1, c == 0, k == 1, Z(k) == 1]"
-    assert problem(f'with stated("near"):\n    return {word.format(example=named)}', FIELD) == (
-        "an example cannot name Z(k), as it is worked out from other numbers; name the numbers "
-        "that it is made of"
+    proved(f'with stated("near"):\n    return {word.format(example=named)}', FIELD)
+    wrong = ", example=[x == 2, c == 0, k == 1, Z(k) == 1]"
+    assert problem(f'with stated("near"):\n    return {word.format(example=wrong)}', FIELD) == (
+        NO_START
     )
     proved(f'with stated("near"):\n    return {word.format(example="")}', FIELD)
 
