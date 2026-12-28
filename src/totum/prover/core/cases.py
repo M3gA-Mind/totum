@@ -37,6 +37,25 @@ _SIZES = [Fraction(n) for n in (1, 2, 3, 5, 10, 100, 1000)]
 _SIZES += [1 / n for n in _SIZES[1:]]
 
 
+def _read_from_the_case(name: _Name) -> bool:
+    """Whether `_value` takes this name's number from the case itself, as it does for an unknown,
+    a whole number, a field's value, and any other name that it does not work out from others."""
+    return (
+        name.opened is None
+        and name.least is None
+        and name.integral is None
+        and name.exp is None
+        and name.log is None
+        and name.complex_rule is None
+        and name.analytic is None
+        and name.trig is None
+        and not name.pi_symbol
+        and not name.whole_turn
+        and name.inverse is None
+        and name.square is None
+    )
+
+
 def _value(formula: Unknown, case: _Case) -> Quantity:
     """The formula in one case, in base units and without a name for its unit."""
     from totum.numbers.functions import cos as wave_cos
