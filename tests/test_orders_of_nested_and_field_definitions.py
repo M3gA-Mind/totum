@@ -836,7 +836,7 @@ def test_a_bound_at_every_point_holds_no_such_number() -> None:
     """A premise's bound is of a polynomial in its slots and jets of fields alone (ADR 147):
     `total` is worked out as the atom is read, so a template that holds a number of a motion of
     order 3, which a claim may bound, is refused at every point whatever the order."""
-    data, statement, _ = bounded_by_the_prover(
+    _, statement, _ = bounded_by_the_prover(
         nested(3, 3, along=True) + STATED_BOUND.format(number="drift.end(z)(a, b)", most=1)
     )
     with _opened(_Budget(10**9, "too much")):
