@@ -171,6 +171,9 @@ def _check_premises(
                 and atom.range is None,
                 "a point of a premise is an unknown that may be any number",
             )
+            # Around a claim about numbers, the words would bind it twice: "at every point t" and
+            # "... dt" (ADR 150). A motion takes it as before.
+            _ask(point not in steady.binders, _POINT_IS_BOUND)
             _ask(
                 point not in elsewhere and point not in points,
                 "a point of a premise is in no other part of the statement",
@@ -205,6 +208,14 @@ that a premise is not read where one of its numbers runs is `points._premise`.""
 
 
 _NEVER_CHANGES = "a premise at every point is about what never changes"
+
+
+_POINT_IS_BOUND = (
+    "a point of a premise is no name that the claim binds, as the variable of an integral: name it "
+    "apart"
+)
+"""Why a point of a premise around a claim about numbers is no name that an atom binds (ADR 150):
+the words would say "at every point t" and bind t again inside the integral."""
 
 
 @dataclass(frozen=True)

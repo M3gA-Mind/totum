@@ -681,13 +681,18 @@ def along_a_line():
 
 # --- The steady numbers, through the prover and the second checker alike (review M2). ---
 
-STEADY = """
+INTEGRALS = """
 e, edot, e0 = unknown("e"), unknown("edot"), unknown("e0")
 A, B2 = by_parts(
     e - e0, t, [(t, 1), (e, edot)], by=t, start=0, end=1, at_start=[(e, e0)], at_end=[(e, e0)]
 )
 I = integral(eps * t**2, [(t, 1)], t, 0, 1)
+"""
+"""An integral over t, and one by parts along which e changes at the rate edot: A + B2 is 0."""
 
+STEADY = (
+    INTEGRALS
+    + """
 
 @theorem
 def steady():
@@ -695,15 +700,24 @@ def steady():
         with everywhere([F(q)**2 <= eps**2 + {extra}], at=[q], example=[(F, 0)]):
             return show(3 * I - eps + A + B2 + eps**2 + {extra} - F(x)**2 >= 0)
 """
+)
 
-LISTED = """
+POINTED = (
+    STEADY.replace("{extra}", "0").replace("F(q)", "F({point})").replace("at=[q]", "at=[{point}]")
+)
+
+LISTED = (
+    INTEGRALS
+    + """
+
 @theorem
 def listed():
     with given(eps > 0), everywhere([F(q)**2 <= eps**2], at=[q], example=[(F, 0)]):
         return same_for_all(
-            [(C, 1)], of=[{member}], show=lambda: show(C * eps**2 - C * F(x)**2 >= 0)
+            [(C, 1)], of=[{member}], show=lambda: show(C * eps**2 - C * F(x)**2 + A + B2 >= 0)
         )
 """
+)
 
 COORDINATE = (
     "a premise at every point around a claim about numbers names no coordinate of a field but at "
@@ -712,6 +726,10 @@ COORDINATE = (
 BINDS = (
     "a premise at every point names a number that the claim binds, or that changes inside an "
     "integral: name it apart"
+)
+POINT_BOUND = (
+    "a point of a premise is no name that the claim binds, as the variable of an integral: name it "
+    "apart"
 )
 ONE_NUMBER = (
     "a number that same_for_all is made of is one number of the claim inside: not a point of a "
@@ -722,6 +740,12 @@ ONE_NUMBER = (
 def named_in_the_premise(name: str) -> File:
     file = File.of(STEADY.replace("{extra}", "0"))
     file.name_in_premise(name)
+    return file
+
+
+def at_the_point(name: str) -> File:
+    file = File.of(STEADY.replace("{extra}", "0"))
+    file.statement["everywhere"][0]["at"] = [file.number(name)]
     return file
 
 
@@ -747,6 +771,19 @@ def listed_member(name: str) -> File:
             LISTED.replace("{member}", "y"),
             lambda: listed_member("y"),
             "a number, or what it is made of, is an axis of a field",
+        ),
+        # The rate of what changes along an integral by parts, which is any function there.
+        (LISTED.replace("{member}", "edot"), lambda: listed_member("edot"), ONE_NUMBER),
+        # A point that an integral of the claim binds or changes: the words would bind it twice,
+        # "at every point t" and "... dt" (ADR 150).
+        (POINTED.replace("{point}", "t"), lambda: at_the_point("t"), POINT_BOUND),
+        (POINTED.replace("{point}", "e"), lambda: at_the_point("e"), POINT_BOUND),
+        (POINTED.replace("{point}", "edot"), lambda: at_the_point("edot"), POINT_BOUND),
+        # A point that the claim names, in the checker's words on both sides.
+        (
+            POINTED.replace("{point}", "e0"),
+            lambda: at_the_point("e0"),
+            "a point of a premise is in no other part of the statement",
         ),
     ],
 )
@@ -1223,6 +1260,14 @@ def test_a_claim_about_numbers_with_no_premise_spends_what_it_spent() -> None:
     assert spent(written(USED)) == [1887]
 
 
+def test_a_premise_around_a_claim_about_numbers_spends_for_its_steady_numbers() -> None:
+    """What the feature itself charges (review m3): 10 for each atom to work out the steady
+    numbers, once for the premises, and around `same_for_all` once more for its members, with 10
+    for each member. Each charge is in these numbers, measured."""
+    assert spent(written(POWER)) == [4806]
+    assert spent(written(AROUND)) == [9428]
+
+
 def test_a_motion_with_a_premise_spends_what_it_spent() -> None:
     from test_premises_at_every_point import DECAY, DECAYS
 
@@ -1296,12 +1341,18 @@ def test_an_example_is_in_no_coordinate_of_another_field_nor_a_slot(smooth: Data
 
 def test_the_names_an_atom_binds_are_asked_of_every_kind() -> None:
     """`_binders` names the kinds that bind, and refuses one it does not know (ADR 147)."""
-    from totum.certificates.atoms import Atom
+    from totum.certificates.atoms import Atom, Bound
     from totum.certificates.core import Refused
     from totum.certificates.premises import _binders
 
     assert _binders(Atom("unknown", "x")) == set()
     assert _binders(Atom("integral", by=3)) == {3}
+    # By parts: the parameter, what changes along it, and the rate of each.
+    one: Any = {((7, 1),): 1}
+    rates = {3: {(): 1}, 5: one}
+    assert _binders(Atom("open", by=3, rates=rates)) == {3, 5, 7}
+    assert _binders(Atom("integral", by=3, rates=rates, against=8)) == {3, 5, 7}
+    assert _binders(Atom("partials", bound=Bound((2,), (0,), 0, 1, ()))) == {2}
     with pytest.raises(Refused, match="an atom of an unknown kind"):
         _binders(Atom("a_kind_that_comes_later"))
 

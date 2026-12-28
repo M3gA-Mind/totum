@@ -66,10 +66,21 @@ so: eps**2 * v**2 - v**2 * F(x)**2 >= 0
   the field's coordinates and in what never changes") read the steady set. In `_check_examples` the test "a coordinate
   of a field with an example is not fixed too" still reads `s.fixed`: for a claim about numbers no coordinate is
   steady, so it guards motions alone. What a point may not be in (`elsewhere`) still reads `s.fixed`, empty for `show`.
+- **A point is no name that the claim binds.** Around a claim about numbers, a point that an atom binds or changes
+  (the variable of an integral, what changes along one by parts and its rate, a slot) is refused before the other
+  tests of points: "a point of a premise is no name that the claim binds, as the variable of an integral: name it
+  apart". It would be sound, as a point stands for any number, but the words would bind t twice: "at every point t"
+  and "... dt". A motion still takes a point that is the variable of a plain integral, as before this record: its
+  words bind the name twice too, and changing that is outside this record. For a claim about numbers the prover
+  says a point that the claim names in the checker's words, "a point of a premise is in no other part of the
+  statement", and not those of a motion claim.
 - **Numbers the same for all.** `_ask_numbers` asks a list member to be fixed only in a motion. Around a claim about
   numbers with a premise, each number and each member of its lists is steady in the claim inside: "a number that
   same_for_all is made of is one number of the claim inside: not a point of a premise, a coordinate, or a name that
-  the claim binds". Else "there is a number C, made of k alone" could stand above "at every point k".
+  the claim binds". Else "there is a number C, made of k alone" could stand above "at every point k". A member that
+  is the rate of what changes along an integral by parts is such a name: the checker drops it from the steady set,
+  and the prover asks it too, after "a number, or what it is made of, runs inside an integral" for the parameter
+  and what changes.
 - **Readers of a claim about numbers.** `use` (and so `each_n` and `repeats`, which go through it) refuses one with a
   premise: "a claim that takes a premise at every point is used by no other statement, so far". `Placed` lets a jet of
   a claim about numbers stand for any formula, so `F(x) := u` would give `eps^2 - u^2 >= 0` for every u. A refutation
@@ -134,7 +145,9 @@ list members of `same_for_all` around a claim about numbers that takes one; the 
 refusals of `use`, `refutes` and a side test an empty list and spend nothing; the field line is a boolean. A program
 that uses no premise around a claim about numbers spends what it spent: the tests pin a `show`, a `lasts` with a
 premise, a `same_for_all` around a `lasts` with a premise, and an `increases` with no premise, and the 167 programs of
-wave 6 give the same words and the same work as before.
+wave 6 give the same words and the same work as before. What the feature itself charges is pinned too: 4,806 units
+for the small push's power, and 9,428 for one constant for every small push, where `_steady` runs twice and the
+member test once.
 
 ## Kinds
 

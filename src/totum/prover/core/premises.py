@@ -188,6 +188,16 @@ def _ask_steady(premises: Sequence[Premise], formulas: Sequence[Unknown]) -> Non
             raise ChemError(_NEVER_CHANGES)
 
 
+def _ask_points_around_numbers(premises: Sequence[Premise], formulas: Sequence[Unknown]) -> None:
+    """Refuse a point of a premise around a claim about numbers that an integral of the claim binds
+    or changes, in the words and the order of `certificates.premises._check_premises` (ADR 150)."""
+    from totum.certificates.premises import _POINT_IS_BOUND
+
+    bound = _Held.of(premises, formulas)
+    if any(name.number in bound.binders for premise in premises for name in premise.at):
+        raise ChemError(_POINT_IS_BOUND)
+
+
 def _ask_one_number_inside(
     premises: Sequence[Premise], formulas: Sequence[Unknown], top: set[int]
 ) -> None:
@@ -201,7 +211,9 @@ def _ask_one_number_inside(
         raise ChemError("a number, or what it is made of, runs inside an integral")
     if top & bound.coordinates:
         raise ChemError("a number, or what it is made of, is an axis of a field")
-    if top & (bound.points | bound.slots | bound.own | bound.held):
+    # The parameter and what changes along an integral are refused above, so a name that is bound
+    # here is the rate of what changes along one by parts, as the checker finds it.
+    if top & (bound.points | bound.slots | bound.own | bound.held | bound.binders):
         raise ChemError(_ONE_NUMBER_INSIDE)
 
 

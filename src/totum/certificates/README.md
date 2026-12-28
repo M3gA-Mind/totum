@@ -92,7 +92,7 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `steps.py` | 1,338 | The steps of a proof: `Run`, which goes through them; the largest part to trust |
 | `points.py` | 252 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
 | `placed.py` | 404 | `Placed`: another statement, with formulas put in for its atoms, and what each atom may stand for |
-| `premises.py` | 497 | What holds of fields at every point: reading it, the steady numbers that it may name around a claim about numbers (ADR 150), and the example fields that meet it |
+| `premises.py` | 508 | What holds of fields at every point: reading it, the steady numbers that it may name around a claim about numbers (ADR 150), and the example fields that meet it |
 | `lets.py` | 391 | Names for formulas in the words (`let`, ADR 124): reading them, and what is refused; the words of the caps of printing, and of names that no line of a definition's block can hold (ADR 136) |
 | `folds.py` | 252 | Folding a formula into the names of its statement's words (ADR 124): dividing by each name's formula (`_divided`) and putting names back (`_put_names`), within a work of their own and the statement's budget |
 | `printing.py` | 616 | A formula in words, with the names that its statement has (`_Names`, folded by `folds`), those of a definition only in its block (ADR 136); each atom printed once in a print for the names offered (`_Print`), within caps on the words (ADR 129) |

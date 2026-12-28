@@ -121,6 +121,10 @@ Any other name it reaches gives "a premise at every point is about what never ch
 same_for_all is made of is one number of the claim inside: not a point of a premise, a coordinate, or a name that
 the claim binds".
 
+A point is no name that the claim binds either, as the variable of an integral: "a point of a premise is no name
+that the claim binds, as the variable of an integral: name it apart". The words would bind it twice, "at every point
+t" and "... dt". A point that the claim names gives "a point of a premise is in no other part of the statement".
+
 ## What is refused, so far
 
 - A premise around a claim with `partial(...)` in its words, which is of the rule "partials"; around `cases`,

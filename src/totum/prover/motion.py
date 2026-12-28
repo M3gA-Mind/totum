@@ -417,12 +417,18 @@ class Shown:
                 "with what holds at every point, what is given is about no field: say it in "
                 "`everywhere`"
             )
+        about_numbers = self.rule == "numbers"
+        if about_numbers:
+            from totum.prover.core.premises import _ask_points_around_numbers
+
+            # As `certificates/` asks it, first: a point is no name that an integral binds.
+            _ask_points_around_numbers(
+                self.everywhere, [claim.of for claim in (*self.given, *self.always)]
+            )
         for premise in self.everywhere:
             points = {name.number for name in premise.at}
             if points & named:
-                raise ChemError(
-                    "a point of `everywhere` is an unknown that the motion claim does not speak of"
-                )
+                raise ChemError(_POINT_ELSEWHERE if about_numbers else _POINT_IN_THE_MOTION)
             inside = {
                 name.number for one in premise.formulas() for name in _all_names_in(*_parts_of(one))
             }
@@ -448,6 +454,13 @@ class Shown:
         if self.witness_case is not None:
             return [f"{_names[n].text} = {value}" for n, value in self.witness_case.items()]
         return [f"{_names[n].text} = {term}" for n, term in self.witness_terms.items()]
+
+
+_POINT_IN_THE_MOTION = (
+    "a point of `everywhere` is an unknown that the motion claim does not speak of"
+)
+_POINT_ELSEWHERE = "a point of a premise is in no other part of the statement"
+"""For a claim about numbers, in the words of `certificates/` (ADR 150)."""
 
 
 FIELDS_IN_MOTION = ("lasts", "happens", "hits", "eventually", "joined", "tells", "goes")
