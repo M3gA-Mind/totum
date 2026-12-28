@@ -11,6 +11,10 @@ Two nonlinear results follow. A medium with two stable states, the cubic reactio
 carries a front between them at a speed known in closed form, and the sign of 1 - 2a says which
 state takes over. And a stripe pattern that grew from a Turing-like instability survives only
 inside the Eckhaus band, 1/sqrt(3) of the band of wavenumbers it can exist at.
+
+A front that grows, with a speed that depends on its slope, roughens in a way that does not
+depend on what it is made of (Kardar, Parisi and Zhang): a growing line has roughness 1/2,
+growth 1/3 and dynamic exponent 3/2, and in every dimension roughness and dynamic add to 2.
 """
 
 from fractions import Fraction as _Fraction
@@ -250,4 +254,91 @@ def only_stripes_inside_one_over_root_three_of_the_band_survive():
         and not law(-grow, wide, exact("3/10"))
         and not law.applies(0, 1, exact("3/10"))
         and exact("0.577") < 1 / sqrt(exact(3)) < exact("0.578")
+    )
+
+
+# A growing front, such as a burning edge of paper or a film laid down atom by
+# atom, roughens: its width grows as t^beta and saturates at L^alpha, over a
+# time L^z (Kardar, Parisi and Zhang).
+_KPZ = (
+    "Kardar, Parisi and Zhang, Phys. Rev. Lett. 56, 889 (1986), doi:10.1103/PhysRevLett.56.889; "
+    "the exponents as eqs. (5), (11) and (18) of Takeuchi, Physica A 504, 77 (2018), "
+    "doi:10.1016/j.physa.2018.03.009, arXiv:1708.06060"
+)
+
+# Roughness alpha, growth beta and dynamic z of a growing line, and those of the
+# same line with no slope term (Edwards and Wilkinson).
+KPZ_LINE = (_Fraction(1, 2), _Fraction(1, 3), _Fraction(3, 2))
+EW_LINE = (_Fraction(1, 2), _Fraction(1, 4), _Fraction(2))
+
+
+def _three_exponents(roughness, growth, dynamic):
+    """Each exponent is above zero."""
+    return roughness > 0 and growth > 0 and dynamic > 0
+
+
+@law(when=_three_exponents, source=_KPZ)
+def kpz_line_exponents(roughness, growth, dynamic):
+    """A growing line whose speed depends on its slope roughens with alpha = 1/2, beta = 1/3 and
+    z = 3/2: exact in one dimension.
+    """
+    return (
+        agrees(roughness, KPZ_LINE[0])
+        and agrees(growth, KPZ_LINE[1])
+        and agrees(dynamic, KPZ_LINE[2])
+    )
+
+
+def _two_exponents(roughness, dynamic):
+    """Both exponents are above zero."""
+    return roughness > 0 and dynamic > 0
+
+
+@law(when=_two_exponents, source=_KPZ)
+def kpz_galilean_relation(roughness, dynamic):
+    """In every dimension a front of the KPZ class has alpha + z = 2, because tilting it is the same
+    as moving along it (Galilean invariance).
+    """
+    return agrees(roughness + dynamic, 2)
+
+
+@theorem
+def the_line_exponents_obey_both_scaling_relations():
+    """z = alpha / beta, and alpha + z = 2. A line with no slope term (Edwards and Wilkinson) has
+    the same roughness 1/2 but grows as t^(1/4), and is not of the class.
+    """
+    alpha, beta, z = KPZ_LINE
+    return (
+        z == alpha / beta
+        and alpha + z == 2
+        and kpz_line_exponents(*KPZ_LINE)
+        and kpz_galilean_relation(alpha, z)
+        and EW_LINE[2] == EW_LINE[0] / EW_LINE[1]
+        and not kpz_line_exponents(*EW_LINE)
+        and not kpz_galilean_relation(EW_LINE[0], EW_LINE[2])
+    )
+
+
+@theorem
+def eight_times_the_time_doubles_the_width_of_a_kpz_line():
+    """Its width grows as t^(1/3), so 8 times the time doubles it; a line with no slope term
+    grows by only 8^(1/4) = 1.68.
+    """
+    kpz, ew = exp(KPZ_LINE[1] * log(8)), exp(EW_LINE[1] * log(8))
+    return agrees(kpz, 2) and exact("1.68") < ew < exact("1.69")
+
+
+@theorem
+def a_growing_sheet_has_its_dynamic_exponent_from_its_roughness():
+    """For a sheet the roughness is only measured, 0.3869(4); alpha + z = 2 then gives z = 1.6131
+    and beta = alpha / z = 0.2398, as Takeuchi quotes.
+    """
+    alpha = exact("0.3869")
+    z = 2 - alpha
+    return (
+        kpz_galilean_relation(alpha, z)
+        and exact("0.2398") < alpha / z < exact("0.2399")
+        and not kpz_galilean_relation(alpha, 2)
+        and not kpz_galilean_relation.applies(0, 2)
+        and not kpz_line_exponents.applies(KPZ_LINE[0], 0, KPZ_LINE[2])
     )
