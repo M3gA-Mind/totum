@@ -1361,5 +1361,7 @@ def test_a_more_active_star_of_one_colour_turns_faster_and_the_fit_refuses_a_blu
     assert not activity.activity_follows_the_rossby_number(quiet, period, colour)
     with pytest.raises(ChemError):
         activity.period_from_activity(quiet, Fraction(1, 5))
+    for end in (Fraction(-26, 5), Fraction(-21, 5)):
+        assert activity.period_from_activity(exp(end * log(10)), Fraction(33, 50)) > 0 * period
     with pytest.raises(ChemError):
         activity.rossby_number(quantity("1 m"), colour)

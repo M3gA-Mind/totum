@@ -68,11 +68,18 @@ def _log_rossby(activity):
     return exact("0.324") - exact("0.400") * y - exact("0.283") * y**2 - exact("1.325") * y**3
 
 
+def _reaches(x, low, high):
+    """Whether x could lie from low to high. At an end its bound and the end's overlap, and no
+    comparison can say on which side it lies, so a value whose bound reaches the span is in it."""
+    x, low, high = (quantity("1") * v for v in (x, low, high))
+    return low.least <= x.most and x.least <= high.most
+
+
 def _fitted(activity, colour):
-    """True when the star is among those the fit was made from."""
+    """True when the star is among those the fit was made from, its ends included."""
     _plain(activity=activity, colour=colour)
-    return exact("0.4") <= colour <= exact("1.4") and exp(exact("-5.2") * _TEN) <= activity <= exp(
-        exact("-4.2") * _TEN
+    return _reaches(colour, exact("0.4"), exact("1.4")) and _reaches(
+        activity, exp(exact("-5.2") * _TEN), exp(exact("-4.2") * _TEN)
     )
 
 
@@ -89,7 +96,8 @@ def period_from_activity(activity, colour):
 
 def _activity_range(activity, period, colour):
     """B - V is from 0.4 to 1.4, R'_HK is from 10^-5.2 to 10^-4.2, the span of the stars the fit
-    was made from, and the period is above zero."""
+    was made from, and the period is above zero. A value whose bound reaches an end of a span is
+    in it."""
     _period(period)
     return _fitted(activity, colour)
 
@@ -156,13 +164,17 @@ def activity_grows_ever_more_slowly_as_the_rossby_number_falls():
 
 @theorem
 def the_fit_holds_only_for_the_stars_it_was_made_from():
-    """A case on each side of the range: the Sun is inside it; a star bluer than B - V = 0.4, or
-    more active than 10^-4.2, is not."""
+    """A case on each side of the range: the Sun is inside it, and so are the ends, 10^-5.2 and
+    10^-4.2; a star bluer than B - V = 0.4, or more active than 10^-4.2, is not."""
     sun = exp(exact("-4.937") * _TEN)
     loud = exp(exact("-3.5") * _TEN)
     day = quantity("25.4 day")
     return (
         activity_follows_the_rossby_number.applies(sun, day, exact("0.66"))
+        and all(
+            activity_follows_the_rossby_number.applies(exp(end * _TEN), day, exact("0.66"))
+            for end in (exact("-5.2"), exact("-4.2"))
+        )
         and not activity_follows_the_rossby_number.applies(sun, day, exact("0.3"))
         and not activity_follows_the_rossby_number.applies(loud, day, exact("0.66"))
     )
