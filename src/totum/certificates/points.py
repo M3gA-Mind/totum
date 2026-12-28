@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from .atoms import _KINDS_READ, _UNKNOWN_KIND, Atom, _atoms_in
 from .core import Claim, Json, Polynomial, _ask
-from .formulas import _change
+from .formulas import _change, _unknowns
 from .polynomials import _atom, _number, _put_atoms
 from .shapes import _Step, _waited
 from .statements import Premise
@@ -147,9 +147,7 @@ def _at_point(run: Run, premise: Json, which: Json, values: Json, whys: Json) ->
     atom of it has a value there, as a jet has one wherever its arguments have. So the claim is
     true there. It is a fact only once each atom of it has a value in the run.
     """
-    one = _premise(run, premise)
-    _ask(type(which) is int and 0 <= which < len(one.claims), "a premise says no such thing")
-    kind, of = one.claims[which]
+    one, (kind, of) = _premise(run, premise, which)
     return kind, _instance_here(run, of, _point(run, one, values, whys))
 
 
@@ -166,9 +164,7 @@ def _differentiated(
     do: `-y^2 >= 0` holds only at 0, where `G(y) = y` and `G(y) = 0` agree, and their slopes do
     not. Then the derivative is taken at the point, as by `_at_point`.
     """
-    one = _premise(run, premise)
-    _ask(type(which) is int and 0 <= which < len(one.claims), "a premise says no such thing")
-    kind, of = one.claims[which]
+    one, (kind, of) = _premise(run, premise, which)
     _ask(kind == "==", "only an equation of a premise is differentiated")
     _ask(
         all(kind in (">", "!=") for kind, _ in one.where),
@@ -185,12 +181,40 @@ def _differentiated(
     return "==", _instance_here(run, of, put)
 
 
-def _premise(run: Run, premise: Json) -> Premise:
+_RUNS_HERE = (
+    "a premise at every point is about one value of each of its numbers: it is not read where "
+    "one of them runs"
+)
+"""Why a claim of a premise is not read in a run over one of its numbers, as inside `increases`
+over it."""
+
+
+def _premise(run: Run, premise: Json, which: Json) -> tuple[Premise, Claim]:
+    """The premise that `at_point` or `differentiated` reads, and its claim `which`, if that may
+    be read in this run.
+
+    A premise holds for every field that meets it, at the one value of each of its numbers that
+    the statement speaks of: `F(y)^2 <= eps^2` for that eps. In a run for any one number between
+    two ends (`Run._between`), that number runs, and so does each that runs around it. Read there,
+    a claim about one of them would be said of each of its values, with the same field: with
+    `F(y)^2 >= k^2` too, `increases` over eps from 0 to 1 would give `1 - 3 k^2 >= 0`, which is
+    false at eps = k = 1 and F = 1. So each unknown that the claim, or `where`, reaches, but the
+    points, is asked not to run. A point may: a point stands for any number, and so for each
+    value of one that runs. Another claim of the premise, about none of them, holds of the field
+    as it is, at each point of `where`, and may be read. Only a run with a number that runs asks
+    this, and spends for it.
+    """
     _ask(
         type(premise) is int and 0 <= premise < len(run.premises),
         "there is no such premise at every point",
     )
-    return run.premises[premise]
+    one = run.premises[premise]
+    _ask(type(which) is int and 0 <= which < len(one.claims), "a premise says no such thing")
+    claim = one.claims[which]
+    if run.runners:
+        numbers = _unknowns(run.atoms, claim[1], *(of for _, of in one.where)) - set(one.at)
+        _ask(not numbers & run.runners, _RUNS_HERE)
+    return one, claim
 
 
 def _point(run: Run, one: Premise, values: Json, whys: Json) -> dict[int, Polynomial]:

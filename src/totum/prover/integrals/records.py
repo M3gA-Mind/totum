@@ -58,8 +58,9 @@ class _Integral:
     are written with a name for one over each thing that they divide by."""
     at_ends: tuple[Polynomial, ...] = ()
     """For such an integral: the antiderivative at the end, and at the start, for the writer."""
-    shown_for: tuple[list[Claim], bool] | None = None
-    """For such an integral: what was given when its value was last asked for, and the answer."""
+    shown_for: tuple[list[Claim], frozenset[int], bool] | None = None
+    """For such an integral: what was given when its value was last asked for, what ran around
+    it then, and the answer."""
 
 
 def _free_names(
@@ -166,22 +167,24 @@ def _between_shown(one: _Integral) -> bool:
         return True
     if any(one is other for other in _now.asking):
         return False
-    given = _now.given[:]
+    given, running = _now.given[:], _now.running
     last = one.shown_for
-    same = last is not None and len(last[0]) == len(given)
+    same = last is not None and len(last[0]) == len(given) and last[1] == running
     if last is not None and same and all(a is b for a, b in zip(last[0], given, strict=True)):
-        return last[1]
+        return last[2]
     _now.asking.append(one)
     try:
         ends = _ordered_ends(one)
         found = False
         if ends is not None:
             _now.given[:] = _between_given(one, *ends)
+            # Nothing here puts a premise in at a point yet; this keeps a later search from it.
+            _now.running = running | {one.by.number}
             found = _valued_between(one)
     finally:
-        _now.given[:] = given
+        _now.given[:], _now.running = given, running
         _now.asking.pop()
-    one.shown_for = (given, found)
+    one.shown_for = (given, running, found)
     return found
 
 

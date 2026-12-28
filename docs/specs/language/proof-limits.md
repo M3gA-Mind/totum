@@ -129,7 +129,10 @@ claim that it cannot show, with a case if it finds one.
   method that goes by another takes the other's premises word for word. The prover uses a premise only at the arguments of a field application in
   what it proves, and only where `where` is quickly shown there. An equation is differentiated
   only where `where` is `>` or `!=`, and an inequality never. A premise about a derivative holds
-  point by point: nothing integrates it, so `|F'| <= L` gives no bound on `F(a) - F(b)`. A field is
+  point by point: nothing integrates it, so `|F'| <= L` gives no bound on `F(a) - F(b)`. Inside
+  `increases` over a number, and between the ends of an integral over it, a claim of a premise is
+  not used if the claim or its `where` names that number, or the number of a run around it, other
+  than a point of the premise: the premise holds for one value of each of its numbers. A field is
   defined at every point. In `goes` a premise names no number of a way or of an assumption, each premise of a
   side of a split is one here, word for word, and the number of a split is no point of one
   ([ADR 122](../../adr/0122-premises-around-numbers-and-in-goes.md)). Around `same_for_all` with numbers alone, a
