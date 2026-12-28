@@ -309,8 +309,11 @@ def _atom_in_words(atoms: Sequence[Atom], atom: int, naming: _Names | None) -> _
         return _text((_shown_name(one.name), "(", *_between(args), ")", *tail))
     if one.follow is not None:
         args = yield from _listed(one.members)
-        tail = (" [jet ", one.follow.by_name, "=1]") if one.follow.by is not None else ()
-        return _text((one.name, "(", *_between(args), ")", *tail))
+        index = one.follow.by
+        # A first derivative names its argument; one of a higher order, each count (ADR 149).
+        count = "=1" if isinstance(index, int) else ""
+        marked = (" [jet ", one.follow.by_name, count, "]") if index is not None else ()
+        return _text((one.name, "(", *_between(args), ")", *marked))
     if one.kind == "least":
         members = yield from _listed(one.members)
         return _text(("least(", *_between(members), ")"))

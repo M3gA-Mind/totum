@@ -247,7 +247,7 @@ class _Keys(_Walk):
         elif one.follow is not None:
             follow = one.follow
             members = tuple(formula(argument) for argument in one.members)
-            found = (one.kind, follow.key, follow.unknown, follow.by, members)
+            found = (one.kind, follow.key, follow.unknown, follow.by, follow.extreme_key, members)
         elif one.kind in ("integral", "open"):
             assert one.by is not None
             ends = tuple(

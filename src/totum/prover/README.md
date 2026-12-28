@@ -58,7 +58,7 @@ where it imports. A folder's `__init__.py` has its own table and a longer accoun
 | `core/claims.py` | `Claim`, the choices that its answers make, and their guard |
 | `core/given.py` | `given`, examples, and the start of a motion |
 | `core/fields.py` | `partial`, `first_order`, and fields with their jets |
-| `core/premises.py` | `everywhere`: what holds of fields at every point, and its instances at a point |
+| `core/premises.py` | `everywhere`: what holds of fields at every point, its instances at a point, and what a premise around a claim about numbers may name, asked as `certificates/` asks it (ADR 150) |
 | `core/bounds.py` | `partials_at_most`: a bound on every partial derivative of order a to b at once, and its partials at an example |
 | `core/placement.py` | theorems used in other places: `Usable`, `Placed` |
 | `core/show.py` | `show`, `there_is`, `refutes` |

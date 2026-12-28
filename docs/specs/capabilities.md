@@ -71,11 +71,11 @@ These names are available to every program:
 
 `formula`, `fresnel`, `geometric_sum`, `given`, `goes`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
-`handed_over`, `hits`, `hopf_at`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`, `lasts_for`.
+`handed_over`, `hits`, `hopf_at`, `in_window`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`, `lasts_for`.
 
 `law`, `least`, `let`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 
-`measured`, `measured_unknown`, `mechanism`, `medium`, `molecule`, `moment`, `motion`, `moves_on`, `no_closed_orbit`, `norm_squared`, `other_side`, `partial`, `partials_at_most`, `phase`, `pulled_back`.
+`measured`, `measured_unknown`, `mechanism`, `medium`, `molecule`, `moment`, `motion`, `moves_on`, `no_closed_orbit`, `norm_squared`, `other_side`, `over_window`, `partial`, `partials_at_most`, `phase`, `pulled_back`.
 
 `pi`, `pi_angle`, `power_series_tail`.
 

@@ -19,6 +19,11 @@ from itertools import count
 from math import ceil, floor, isqrt
 from typing import TYPE_CHECKING, Any
 
+from totum.certificates.formulas import (
+    _EXTREME_NO_RATE,
+    _OF_A_TANGENT_ONE_ORDER_MORE,
+    _ONE_ORDER_MORE,
+)
 from totum.checking.evidence import UnknownEvidence, keep_let, note
 from totum.errors import ChemError
 from totum.numbers.dimensions import Dimension
@@ -781,16 +786,25 @@ def _follow_change(
         slope = arg.change(rates, formal=formal, _field_partial=field_partial)
         if not slope.top:
             continue
+        if applied.extreme is not None:
+            # In the second checker's words (`formulas._follow_steps`, ADR 148).
+            raise ChemError(f"{name.text}: {_EXTREME_NO_RATE}")
+        # A motion of order 2 or more keeps its numbers' derivatives still too, in the second
+        # checker's words for it (`formulas._ONE_ORDER_MORE`, ADR 149).
         if applied.by is not None:
             raise ChemError(
                 f"{name.text} is a derivative of a number that a motion defines, and its change "
                 "is a second derivative: a definition has order 1, so far"
+                if d.order == 1
+                else f"{name.text}: {_ONE_ORDER_MORE}"
             )
         x = d.unknowns[applied.unknown]
         if x not in d.base():
             raise ChemError(
                 f"{name.text} is a number of a derivative of the motion {d.name}, and its change "
                 "is a second derivative: a definition has order 1, so far"
+                if d.order == 1
+                else f"{name.text}: {_OF_A_TANGENT_ONE_ORDER_MORE}"
             )
         axis = d.arguments[slot]
         if not any(i == slot for _, i, _ in d.tangents):

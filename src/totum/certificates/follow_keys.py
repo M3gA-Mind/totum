@@ -41,7 +41,11 @@ it is of is above zero, or not zero. Gamma has poles, and a floor, a least, an i
 number, and a field are not taken: what they mean at the end of another motion is not argued. A
 definition's rates may also hold a number of an earlier definition (ADR 145,
 `follows._held_numbers`), which a claim that `ends` puts in may not, and a derivative of a field
-of the statement (ADR 146, `follows._fields_held`), which `_carried` never makes again."""
+of the statement (ADR 146, `follows._fields_held`), which `_carried` never makes again.
+
+A motion of order 2 or more (ADR 149) rests on each of these being C^infinity wherever it has a
+value, and not only C^1: a kind added here has to be so, with its derivatives in `_atom_rate` made
+of these kinds alone, or be left out of `follows._OF_EVERY_ORDER`. A test holds it to that."""
 
 
 # --- As written. ---
@@ -95,6 +99,9 @@ class _Nested(_AsWritten):
                     ("definition", *one.follow.key)
                 )
             at = tuple(self._formula(member) for member in one.members)
+            if one.follow.extreme is not None:
+                # A least or greatest over a window (ADR 148), by what it is as written.
+                return _interned(("extreme", whole, one.follow.extreme_key, at))
             return _interned(("number", whole, one.follow.unknown, one.follow.by, at))
         if one.jet is not None:
             jet = one.jet
@@ -121,6 +128,8 @@ def _key(atoms: Sequence[Atom], d: Definition) -> tuple[object, ...]:
     """The whole of a definition, as written: two definitions are one exactly if this is one.
 
     Its last part is the derivatives in arguments, by place (`formulas._change` reads them).
+    The order of a motion of order 2 or more is the part before it (ADR 149): two motions alike
+    but for their order are two, and the key of a motion of order 1 is what it was.
     """
     written = _written(atoms, _places(d))
     places = {x: k for k, x in enumerate(d.unknowns)}
@@ -133,6 +142,7 @@ def _key(atoms: Sequence[Atom], d: Definition) -> tuple[object, ...]:
         places[d.clock],
         written.formula(d.until),
         d.timed,
+        *((("order", d.order),) if d.order != 1 else ()),
         tuple(sorted((places[x], i, places[w]) for x, i, w in d.tangents)),
     )
 
@@ -158,7 +168,7 @@ def _same_number(run: Run, there: Statement, atom: Atom, value: Polynomial) -> P
         "a number that a motion defines stands for one whose motion is not defined here",
     )
     _ask(
-        (mine.unknown, mine.by) == (theirs.unknown, theirs.by)
+        (mine.unknown, mine.by, mine.extreme_key) == (theirs.unknown, theirs.by, theirs.extreme_key)
         and _key(run.atoms, run.definitions[mine.definition])
         == _key(there.atoms, there.follows[theirs.definition]),
         "a number that a motion defines may stand only for the same number of the same motion, "

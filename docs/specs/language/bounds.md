@@ -45,7 +45,8 @@ against each partial in the range up to its degree, and against `B >= 0` past it
 ## In what `show` claims
 
 `show` may claim it of any formula of sums, products, roots, divisions, waves, `atan`, `erf`, fields and numbers
-that a motion defines (these through order 1). The second checker reads `exp` and `log` of the unknowns too, but
+that a motion defines (these through order 1, or through K of a motion of `order=K`, [ADR
+149](../../adr/0149-derivatives-of-any-order-of-numbers-a-motion-defines.md)). The second checker reads `exp` and `log` of the unknowns too, but
 `partials_at_most` cannot write such a template yet: it refuses one with "e to a power, or a log, cannot be put in
 for another name yet" ([ADR 147](../../adr/0147-a-bound-on-every-partial-at-once.md)).
 
@@ -81,8 +82,16 @@ takes neither step in its search yet: a claim that needs one is stated, or prove
   ending of `tells`, or what `claimed_everywhere` claims of a chosen field. Each is refused by name.
 - It is an upper bound on the size of each partial alone: no lower or strict bound, and no other norm.
 - At every point, no root, division, `exp` or `log` of the points in its formulas.
-- A number that a motion defines is bounded through order 1 at most, and only one whose definition holds no number
-  of another definition and no field.
+- A number that a motion defines is bounded through order 1 at most, or K of a motion of order K. Of order 1 only
+  one whose definition holds no number of another definition and no field. Of order 2 or more it is a number of the
+  motion itself, not of a tangent, and never a derivative of a number; but of a motion of order K that holds a field
+  or another's numbers a tangent's number is bounded through K - 1, as its line says ([ADR
+  151](../../adr/0151-orders-of-definitions-that-hold-fields-or-others-numbers.md)). The prover writes a stated
+  goal through order 1 of a number of a definition that holds a field or another's numbers, as no instance is asked
+  of one ([ADR 152](../../adr/0152-examples-that-name-a-fields-value.md)), but under a premise at every point its
+  instance is asked all the same. It writes no stated goal of order 2 or more of a number that a motion defines, as
+  it takes a bound apart one order at a time: such a goal is a file written by hand. Of any other such number it
+  checks each partial at the example, which the number has no value for.
 - With orders `(0, 0)` it is the formula alone, printed so: "f has a value, not above B and not below -B".
 - `use` of a claim about numbers that holds a bound puts each jet of a field that the bound is of in for the same
   jet only, at the arguments put in: the bound speaks of the field itself.

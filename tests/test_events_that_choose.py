@@ -371,6 +371,7 @@ def test_a_case_whose_guard_is_needed_but_missing_is_not_shown() -> None:
 _READERS = {
     "endings.py": 1,
     "events_in_goes.py": 7,
+    "extremes.py": 2,
     "follow_steps.py": 1,
     "lets.py": 1,
     "motion_questions.py": 1,
@@ -404,6 +405,7 @@ _PROVER_READERS = {
     "prover/core/placement.py": 1,
     "prover/events.py": 4,
     "prover/motion.py": 4,
+    "prover/motions/extremes.py": 2,
     "prover/motions/lasting.py": 2,
     "prover/motions/stretch.py": 7,
     "prover/witness/book.py": 3,

@@ -46,7 +46,7 @@ from totum.prover.core.claims import Claim
 from totum.prover.core.placement import Usable
 from totum.prover.core.premises import _example_proofs, _examples_of
 from totum.prover.core.state import _names
-from totum.prover.motion import Shown
+from totum.prover.motion import Shown, premises_refused
 from totum.prover.witness.motions import (
     _motion,
     _write_eventually,
@@ -475,17 +475,24 @@ class Book:
                 **_WRITE[shown.rule](self, table, shown),
             }
         if "residuals" in statement or "given_residuals" in statement:
+            if shown.everywhere:
+                # The rule is known only now: a claim with partial derivatives in its words is
+                # of "partials", which takes no premise at every point (ADR 150).
+                raise NotWritten(premises_refused("partials"))
             statement["rule"] = "partials"
         words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
         for word in words:
             statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
         if shown.rule == "each_n":
             words += ("each", "large")
+        # A stated claim about numbers may speak of a field's jets in what it says (ADR 152).
+        stated_jets = bool(shown.open) and statement["rule"] == "numbers"
         if any(
             claim.of._has_partial
             for word in words
             for claim in getattr(shown, word)
-            if word not in ("given", "always") or statement["rule"] != "partials"
+            if (word not in ("given", "always") or statement["rule"] != "partials")
+            and not (stated_jets and word == "always")
         ):
             raise NotWritten("partial derivatives must be shown in a claim about numbers")
         statement["construction"] = [

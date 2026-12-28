@@ -48,6 +48,19 @@ the argument holds for every field of its declaration. Every other rule refuses 
 has an argument of its own."""
 
 
+_PREMISES_IN = ("numbers", *_FIELDS_IN_MOTION)
+"""The rules that take what holds at every point (ADR 113): each motion of `_FIELDS_IN_MOTION`,
+and a claim about numbers that `show` makes, since ADR 150. A claim about numbers says it for
+every value of its numbers and every field that meets the premises, at the one moment there is."""
+
+
+_PREMISES_REFUSED = (
+    "only a motion with a field, or a claim about numbers that `show` makes, takes what holds at "
+    "every point"
+)
+"""Why a statement of another rule takes no premise at every point (ADR 150)."""
+
+
 _OPPOSITE = {">": ">=", ">=": ">"}
 
 

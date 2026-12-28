@@ -117,6 +117,32 @@ d x(t*)/d u1  = w_x + f_x * d t*/d u1
 For the ball the two terms cancel: every flight lands at 0, so `flight.y(u, h) [jet u1=1] == 0` is shown.
 With `at_time`, the moment moves only if tau is made of u1.
 
+## Derivatives of a higher order
+
+`follow(..., order=K)`, K from 2 to 12, lets a claim speak of the derivatives of the numbers through order K:
+`top.end(y, by=[v1, v1])(p, w)` is how the height at the top of a throw bends with the speed, the derivative twice in
+v1, with the moment moving too, printed `top.y(p, w) [jet v1=2]`. The list has one entry for each time it is
+differentiated, in any order: `by=[v1, y1, v1]` and `by=[y1, v1, v1]` are one number, `[jet y1=1, v1=2]`. The line of
+the numbers says "each has derivatives in its arguments through order K wherever it has a value", and each such index
+used has a line of its own. A motion of order K that passes its checks is C^K where its numbers have a value
+(C^infinity if it holds no field and no other's numbers), so these are the ordinary partial derivatives there ([ADR
+149](../../adr/0149-derivatives-of-any-order-of-numbers-a-motion-defines.md)).
+
+They are said, not shown: no step gives one a value yet, so a claim about one is open, as a stated goal. They need no
+tangents, are in no rate, in nothing given, and have no change where their arguments move; the step `jet` gives first
+derivatives alone, which still need their tangents. A motion of order 2 or more is made of sums, products, roots, one
+over, waves, e, logs, atan and erf, and of what it holds of others: a derivative F^(i) of a field of order r with
+|i| + K <= r ("in a motion that defines numbers through order 4, field F is needed through order 5 here: declare it
+so"), one only in a tangent's rate or start with |i| + K - 1 <= r, and a number of another motion of order K or more
+("... holds numbers of motions of order 3 or more: declare top with order=3"). Of such a motion the line says that a
+tangent's number is one order short: "drift.p, drift.w, drift.z, drift.c have derivatives in their arguments through
+order 3 wherever they have a value, and drift.dz through order 2" ([ADR
+151](../../adr/0151-orders-of-definitions-that-hold-fields-or-others-numbers.md)). A bound on partial derivatives
+([ADR 147](../../adr/0147-a-bound-on-every-partial-at-once.md)) may be of order up to K, of the number itself; of a
+tangent's number of order 1 at most, or K - 1 of a motion that holds a field or another's numbers. An order above 12,
+or a derivative past the motion's order, is refused: "a derivative of order 4 of a number of a motion of order 3:
+declare order=4".
+
 ## In the rates of another motion
 
 A rate of `lasts`, `happens`, `hits`, `eventually` or `joined` may be such a number at formulas of the state:
@@ -146,7 +172,8 @@ a question holds no such definition. See [ADR 145](../../adr/0145-definitions-wh
 
 A field of the statement may be in a definition's rates, `until` and start: `(m, F(x))` gathers any push F over one
 turn of an orbit, and `start=[(x, G(x1)), ...]` throws a ball from any ground G. Each derivative of the field there is
-of one order less than the field is declared through. The definition is then one of ADR 119's for each F of the
+of one order less than the field is declared through; of a definition of order K, a derivative F^(i) needs |i| + K
+([ADR 151](../../adr/0151-orders-of-definitions-that-hold-fields-or-others-numbers.md)). The definition is then one of ADR 119's for each F of the
 declaration, and a claim about its numbers is for every F that meets the premises. The field's line says "defined at
 every point", also in a claim about numbers. Refused: a field that `same_for_all` chooses (a choice could leave the
 definition with no value), a field declared over the definition's own unknowns, a field in the time of `at_time`, and
@@ -270,8 +297,13 @@ formulas of the motion's unknowns, their derivatives and the arguments. See
 [names inside a definition](../language/claims.md#names-inside-a-definition) and
 [ADR 136](../../adr/0136-names-inside-a-definition.md).
 
+## The least or greatest over a window
+
+With `at_time`, `least={"m": f}` or `greatest=` names the least or greatest of a formula over every moment from the
+start to that time, as `low.bound("m")(u, t)`: see [the least or greatest over a window](least-over-a-window.md).
+
 ## Not done
 
 `leaving` for a motion that starts on its level, a number of the motion's own future that keeps its value without
-derivatives, derivatives of higher order, `reaches` or `by` as what shows that the motion goes on, these numbers in
+derivatives, a value of a derivative of order 2 or more, `reaches` or `by` as what shows that the motion goes on, these numbers in
 what holds at every point, and `ends` of a definition whose rates hold another's numbers or a field.

@@ -19,7 +19,7 @@ from .fields_chosen import _ask_premises_claimed, _check_claimed_premises, _chec
 from .formulas import _has_a_value, _reachable, _unknowns, _vanishes
 from .frees import _fields_named, _free, _Frees
 from .polynomials import _add, _atom, _polynomial, _put_atoms
-from .premises import _check_premises
+from .premises import _check_premises, _steady
 from .shapes import _waited
 from .statements import Statement
 from .steps import Run
@@ -104,6 +104,15 @@ def _named(s: Statement, frees: _Frees) -> tuple[set[int], set[str]]:
     return set(numbers), set(fields)
 
 
+_ONE_NUMBER_INSIDE = (
+    "a number that same_for_all is made of is one number of the claim inside: not a point of a "
+    "premise, a coordinate, or a name that the claim binds"
+)
+"""Why a number or a member of a list of `same_for_all` around a claim about numbers that takes a
+premise at every point is steady there (ADR 150): else it would be free in one line and bound in
+the next."""
+
+
 def _ask_numbers(s: Statement, frees: _Frees, *, alone: bool = True) -> None:
     """What the numbers and their lists may be, and what the statement inside says of them.
 
@@ -167,6 +176,11 @@ def _ask_numbers(s: Statement, frees: _Frees, *, alone: bool = True) -> None:
                 not {axis for axis, _ in one.jet.coordinates} & top,
                 "a number, or what it is made of, is an axis of a field",
             )
+    if inner.rule == "numbers" and inner.everywhere:
+        # A claim about numbers has no `fixed` to hold the lists to (ADR 150): each member is one
+        # number of the claim inside, as `_steady` works it out, and so not a point of a premise.
+        _spend(_TERM * len(top))
+        _ask(top <= _steady(inner).numbers, _ONE_NUMBER_INSIDE)
     # Each number is named by more than its formula, and each field by more than its witness: by
     # a claim, a rate, or what is claimed. Of several claims under one choice, by some claim, which
     # `_check_claims_under_one_choice` asks (ADR 140): one that does not name a number says

@@ -186,7 +186,8 @@ met. A proof uses a claim at the arguments of each application of the same field
 An equation where `where` is `>` or `!=` only is also used differentiated, so `H(a, b) ==
 K(P(a, b))` gives the slopes of `H` from those of `K` and `P`. A theorem that builds on one takes
 its premises too. See [ADR 113](../../adr/0113-what-holds-at-every-point.md) and
-[ADR 114](../../adr/0114-differentiate-an-identity-on-an-open-set.md).
+[ADR 114](../../adr/0114-differentiate-an-identity-on-an-open-set.md). The block may stand around a claim about
+numbers that `show` makes, too: see [premises around numbers](premises-around-numbers.md).
 
 ## Fields that are known to exist
 
@@ -406,7 +407,8 @@ top.y, top.v, top.s of (y1, v1) are y, v, s at that moment; each has a value onl
   `emerges`. Write such a formula out where it is bound.
 - A name of the unknowns and arguments of a motion that defines numbers is printed in that motion's lines
   ([ADR 136](../../adr/0136-names-inside-a-definition.md)) if it is of one motion alone, and of no argument in which
-  the motion is differentiated (`along`), which its line of tangents moves after the name's line. A name of a motion
+  the motion is differentiated (`along`, or `by=[...]` of order 2 or more), which its line of tangents or its jet line
+  moves after the name's line. A name of a motion
   and of what is outside it, as `y**3 + p` or a name of two motions, is refused: name each part where it is. Two
   motions do not share a name: a part of each has its own.
 - A name of a sum or a product comes only from how the statement was built. A name of one atom, such as a root that

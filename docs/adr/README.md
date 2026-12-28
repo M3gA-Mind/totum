@@ -98,3 +98,13 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 146](0146-fields-inside-a-definition.md) lets a field of the statement be in a definition's rates, `until` and start, each derivative of one order less than the field, never a field that `same_for_all` chooses, and keeps every fact free of a value of the field. Where a statement with such a definition is used, the field stands only for itself.
 
 [ADR 147](0147-a-bound-on-every-partial-at-once.md) lets one claim bound every partial derivative of order a to b at once, as an atom held only in `B - P >= 0`, read only as the finite conjunction it is, and teaches every walk over atoms to refuse a kind it does not know.
+
+[ADR 148](0148-the-least-or-greatest-over-a-window.md) lets a definition that ends at `at_time` name the least or greatest of a formula over its window as a number, only in what `show` claims, given a value and facts by the steps `over` and `inside`, and refused by name by every reader that differentiates a number.
+
+[ADR 149](0149-derivatives-of-any-order-of-numbers-a-motion-defines.md) lets a motion that defines numbers have an order up to 12, and a claim speak of the derivatives of its numbers through it, as counts in `by`, which no step gives a value yet, and refuses an order above 1 to a motion that holds a field or another's numbers.
+
+[ADR 150](0150-premises-around-a-claim-about-numbers.md) lets a premise at every point stand around a claim about numbers that `show` makes, with its steady numbers worked out from the statement in place of `fixed`, a stated one checked at an instance worked out from the examples, and no other statement using it yet.
+
+[ADR 151](0151-orders-of-definitions-that-hold-fields-or-others-numbers.md) lets a motion of order K hold a field's derivative F^(i) with |i| + K at most its order and another's numbers of order K or more, says its tangents' numbers are one order short, and bounds them so.
+
+[ADR 152](0152-examples-that-name-a-fields-value.md) lets an example name a field's value or jet wherever it names a case, held to the example of the field's premise at every point, lets a stated `show` hold a field's jets in its claim, and asks no checked instance of a stated claim of a defined number that no `meets` can serve.

@@ -195,7 +195,7 @@ def _definitions_in_words(
     atoms = s.atoms
     # The arguments in which numbers of each motion are differentiated, by one pass over the atoms.
     _spend(_TERM * len(atoms))
-    differentiated: dict[int, set[int]] = {}
+    differentiated: dict[int, set[int | tuple[int, ...]]] = {}
     for one in atoms:
         if one.follow is not None and one.follow.by is not None:
             differentiated.setdefault(one.follow.definition, set()).add(one.follow.by)
@@ -220,13 +220,13 @@ def _block_in_words(
     s: Statement,
     definition: Definition,
     naming: _Names | None,
-    differentiated: dict[int, set[int]],
+    differentiated: dict[int, set[int | tuple[int, ...]]],
 ) -> list[str]:
     """The lines of one motion that defines numbers, but those of its names: its first line, the
     line of its tangents in each argument, the line of its numbers, and a line for each argument
     in which a number of it is differentiated (`differentiated`, by the place of each motion)."""
     # Imported here: `follows.py` imports this module.
-    from .follows import _time, _values_needed
+    from .follows import _index_name, _time, _values_needed
 
     atoms = s.atoms
     lines = []
@@ -280,21 +280,103 @@ def _block_in_words(
             f"as {along} moves from where it is, with all else as it was"
         )
     numbers = ", ".join(f"{definition.name}.{atoms[x].name}" for x in definition.unknowns)
+    # The order of a motion of order 2 or more (ADR 149), which is part of what makes it one.
+    # The numbers of the motion itself alone: a claim of the order of a tangent's number is not
+    # needed, and is not made (ADR 149).
+    base = definition.base()
+    itself = ", ".join(f"{definition.name}.{atoms[x].name}" for x in base)
+    orders = (
+        f"; {itself} {'has' if len(definition.base()) == 1 else 'have'} derivatives in "
+        f"{'its' if len(definition.base()) == 1 else 'their'} arguments through order "
+        f"{definition.order} wherever {'it has' if len(definition.base()) == 1 else 'they have'} "
+        "a value"
+        if definition.order != 1
+        else ""
+    )
+    if definition.order != 1 and definition.tangents and (definition.holds or definition.fields):
+        # Of a motion that holds a field or another's numbers, a tangent's number is only
+        # C^(K - 1), and a bound may speak of it to that order: so the words say it (ADR 151).
+        tangents = ", ".join(
+            f"{definition.name}.{atoms[w].name}" for w in definition.unknowns if w not in base
+        )
+        orders += f", and {tangents} through order {definition.order - 1}"
     lines.append(
         f"{numbers} of ({arguments}) are {named(definition.unknowns)} at that moment; each has "
-        f"a value only where {where}"
+        f"a value only where {where}{orders}"
     )
+    lines += _extremes_in_words(s, definition, naming)
     # The first motion equal to this one, as the atoms name a motion by its place.
     _spend(_TERM * len(s.follows))
     index = s.follows.index(definition)
-    for by in sorted(differentiated.get(index, ())):
+    found = differentiated.get(index, set())
+    for by in sorted(one for one in found if isinstance(one, int)):
         name = atoms[definition.arguments[by]].name
         lines.append(
             f"[jet {name}=1] after a number of {definition.name} is its derivative in its "
             f"argument {name}, with the moment at which the motion ends moving too, and it has "
             "a value wherever the number does"
         )
+    for counts in sorted(one for one in found if isinstance(one, tuple)):
+        names = [atoms[a].name for a in definition.arguments]
+        mark = _index_name(counts, names)
+        how = " and ".join(
+            f"{_times_in_words(n)} in its argument {name}"
+            for name, n in zip(names, counts, strict=True)
+            if n
+        )
+        lines.append(
+            f"[jet {mark}] after a number of {definition.name} is its derivative of order "
+            f"{sum(counts)}, {how}, with the moment at which the motion ends moving too, and it "
+            "has a value wherever the number does"
+        )
     return lines
+
+
+def _extremes_in_words(s: Statement, d: Definition, naming: _Names | None) -> list[str]:
+    """A line for each least or greatest of a motion over its window (ADR 148).
+
+    It says what the number is, the greatest lower bound or least upper bound of its formula over
+    every moment from the start to the moment at which the motion ends, while it goes on, and where
+    it has a value: what each step of it shows, and no more. A motion without them has no line."""
+    if not d.extremes:
+        return []
+    # Imported here: `follows.py` imports this module.
+    from .extremes import _rates_needed
+    from .follows import _time, _values_needed
+
+    atoms = s.atoms
+    arguments = ", ".join(atoms[a].name for a in d.arguments)
+    time = _formula_in_words(atoms, _time(d), naming)
+    where = ""
+    if _values_needed(atoms, d):
+        parts = "the start and the time"
+        if d.tangents:
+            parts += ", and in their derivatives in the arguments with tangents,"
+        where += (
+            f"each root and log in {parts} is of what is above 0, each one over something there "
+            "of what is not 0, "
+        )
+    if _rates_needed(atoms, d):
+        where += (
+            "each root and log in the rates is of what is above 0 at the start, each one over "
+            "something there of what is not 0, "
+        )
+    lines = []
+    for one in d.extremes:
+        f = _formula_in_words(atoms, one.formula, naming)
+        which, side = ("greatest", "below") if one.least else ("least", "above")
+        lines.append(
+            f"{d.name}.{one.name} of ({arguments}) is the {which} number that {f} is not {side} "
+            "at any moment from the start to that moment, while the motion goes on; it has a "
+            f"value only where {where}{time} is not below 0, and {f} is not {side} some number "
+            "at all those moments"
+        )
+    return lines
+
+
+def _times_in_words(count: int) -> str:
+    """How many times a derivative is taken in one argument: once, twice, or 3 times and more."""
+    return {1: "once", 2: "twice"}.get(count, f"{count} times")
 
 
 _PILE_IN_GOES = (
@@ -659,8 +741,20 @@ def _claims_under_one_choice_words(
         if name in s.fields_chosen:
             continue
         coordinates = ", ".join(atoms[axis].name for axis, _ in jet.coordinates)
-        # As one claim says it (`_words`): also where a shared definition reads it (ADR 146).
-        everywhere = ", defined at every point" if inner.rates or _held_by(inner, name) else ""
+        # As one claim says it (`_words`): also where a shared definition reads it (ADR 146), and
+        # where some claim about numbers takes a premise at every point (ADR 150).
+        everywhere = (
+            ", defined at every point"
+            if inner.rates
+            or _held_by(inner, name)
+            or any(
+                view.inner is not None
+                and view.inner.rule == "numbers"
+                and bool(view.inner.everywhere)
+                for view in views
+            )
+            else ""
+        )
         lines.append(
             f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
         )
@@ -864,7 +958,7 @@ def _ask_names_bind_nothing(s: Statement, frees: _Frees | None = None) -> dict[i
     for place, one in enumerate(s.lets):
         free = _free(s.atoms, one.expansion, frees=frees)
         if free & bound:
-            owners = owners if owners is not None else _Owners(definitions)
+            owners = owners if owners is not None else _Owners(definitions, s.atoms)
             scopes[place] = _scope(s.atoms, one.name, free, base, owners)
         fields = _fields_named(s.atoms, one.expansion, fields=frees.fields) & s.fields_chosen.keys()
         _ask(
@@ -881,7 +975,7 @@ class _Owners:
     and arguments is of: made once, for the names over what they bind (ADR 136), with `_TERM` for
     each entry. Two motions share no unknown (`follows._check_definition`), so each has one."""
 
-    def __init__(self, definitions: Sequence[Definition]) -> None:
+    def __init__(self, definitions: Sequence[Definition], atoms: Sequence[Atom]) -> None:
         """The map of their unknowns and arguments to their places, and what each moves."""
         self.definitions = definitions
         self.of: dict[int, int] = {}
@@ -893,9 +987,22 @@ class _Owners:
             for x in own:
                 self.of.setdefault(x, place)
             self.own.append(own)
-            # A number of the motion has a derivative only in an argument with tangents
-            # (`follows._check_definitions`), so these are all that its lines differentiate in.
+            # A first derivative of a number of the motion is only in an argument with tangents
+            # (`follows._check_definitions`), whose line moves that argument.
             self.moved.append({one.arguments[i] for _, i, _ in one.tangents})
+        if all(one.order == 1 for one in definitions):
+            return
+        # A derivative of order 2 or more (ADR 149) needs no tangents: its jet line moves each
+        # argument of a count above 0 all the same. Only a motion of a higher order has one, so a
+        # statement without one spends what it spent before, and one with one passes its atoms.
+        _spend(_TERM * len(atoms))
+        for atom in atoms:
+            follow = atom.follow
+            if follow is not None and isinstance(follow.by, tuple):
+                arguments = definitions[follow.definition].arguments
+                self.moved[follow.definition] |= {
+                    x for x, n in zip(arguments, follow.by, strict=True) if n
+                }
 
 
 def _scope(
@@ -1018,8 +1125,13 @@ def _words(
             continue
         coordinates = ", ".join(s.atoms[axis].name for axis, _ in jet.coordinates)
         # In a motion it is at every point that the motion goes through, and so it says so.
-        # So it is where a motion that defines numbers reads it (ADR 146).
-        everywhere = ", defined at every point" if s.rates or _held_by(s, name) else ""
+        # So it is where a motion that defines numbers reads it (ADR 146), and where a claim about
+        # numbers takes a premise at every point, which is about one function (ADR 150).
+        everywhere = (
+            ", defined at every point"
+            if s.rates or _held_by(s, name) or (s.rule == "numbers" and bool(s.everywhere))
+            else ""
+        )
         lines.append(
             f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
         )

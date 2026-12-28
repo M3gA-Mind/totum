@@ -339,22 +339,73 @@ def _read_follow(data: Json, atoms: Sequence[Atom]) -> Atom:
     """A number that a motion of the statement defines: `[definition, unknown, arguments, by]`.
 
     Only the places are read here. `_read_definitions` reads the definitions, and asks that each
-    place is one, and that there is one argument for each of the definition's (ADR 119).
+    place is one, and that there is one argument for each of the definition's (ADR 119). `by` is
+    null, the place of the argument of a first derivative, or a list of counts, one for each
+    argument, of 2 or more in all, for a derivative of a higher order (ADR 149), held as a tuple.
+    A least or greatest over a window is `[definition, null, arguments, null, extreme]` (ADR 148):
+    it has no unknown at the end and no derivative, and a file with either is refused, so that no
+    reader takes it for an end number. A fifth part after an unknown is refused in a number's
+    words, which say that only a least has one (review N1).
     """
+    if isinstance(data, list) and len(data) == 5:
+        _ask(
+            type(data[1]) is not int,
+            _NUMBER_WRITTEN + ": a fifth part is only the place of a least or greatest over a "
+            "window, which has no unknown",
+        )
+        _ask(
+            type(data[0]) is int
+            and data[1] is None
+            and isinstance(data[2], list)
+            and data[3] is None
+            and type(data[4]) is int,
+            "a least or greatest over a window names its motion, null, its arguments, null, and "
+            "its place among the motion's least and greatest numbers: it has no unknown at the end "
+            "and no derivative",
+        )
+        definition, _, arguments, _, extreme = data
+        _ask(definition >= 0 and extreme >= 0, "there is no such place")
+        members = tuple(_polynomial(argument, len(atoms)) for argument in arguments)
+        return Atom(
+            "follow", members=members, follow=Follow(definition, None, None, extreme=extreme)
+        )
     _ask(
         isinstance(data, list)
         and len(data) == 4
         and type(data[0]) is int
         and type(data[1]) is int
         and isinstance(data[2], list)
-        and (data[3] is None or type(data[3]) is int),
-        "a number that a motion defines names its motion, its unknown, its arguments, and the "
-        "argument of its derivative or null",
+        and (data[3] is None or type(data[3]) is int or isinstance(data[3], list)),
+        _NUMBER_WRITTEN,
     )
     definition, unknown, arguments, by = data
-    _ask(definition >= 0 and unknown >= 0 and (by is None or by >= 0), "there is no such place")
+    if isinstance(by, list):
+        _ask(
+            all(type(count) is int and count >= 0 for count in by) and sum(by) >= 2,
+            _COUNTS,
+        )
+        by = tuple(by)
+    _ask(
+        definition >= 0 and unknown >= 0 and (by is None or isinstance(by, tuple) or by >= 0),
+        "there is no such place",
+    )
     members = tuple(_polynomial(argument, len(atoms)) for argument in arguments)
     return Atom("follow", members=members, follow=Follow(definition, unknown, by))
+
+
+_NUMBER_WRITTEN = (
+    "a number that a motion defines names its motion, its unknown, its arguments, and the "
+    "argument of its derivative, a list of counts, or null"
+)
+"""How a number that a motion defines is written (ADR 119, ADR 149)."""
+
+
+_COUNTS = (
+    "a derivative of order 2 or more of a number that a motion defines is a list of counts, one "
+    "for each argument, of 2 or more in all: one of order 1 is the place of its argument"
+)
+"""Why a list `by` is refused (ADR 149): each count is a whole number, not below 0, and they are
+2 or more in all, so that a first derivative has one form only, the place of its argument."""
 
 
 def _read_bound(data: Json, atoms: Sequence[Atom]) -> Atom:

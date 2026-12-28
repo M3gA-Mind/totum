@@ -19,6 +19,8 @@ from .core import (
     _FIELDS_IN_MOTION,
     _KINDS,
     _NUMBERS,
+    _PREMISES_IN,
+    _PREMISES_REFUSED,
     _SAME_FOR_ALL,
     Claim,
     Json,
@@ -876,10 +878,7 @@ def _read_claims(
         # The keys of the numbers of shared motions were worked out with the first claim.
         _check_definitions(statement, keyed=shared is not None)
     if _EVERYWHERE & data.keys():
-        _ask(
-            data["rule"] in _FIELDS_IN_MOTION,
-            "only a motion with a field takes what holds at every point",
-        )
+        _ask(data["rule"] in _PREMISES_IN, _PREMISES_REFUSED)
         statement.everywhere = _read_premises(data.get("everywhere"), atoms)
         statement.examples = _read_examples(data.get("examples"), atoms)
         _ask_premises_outside_definitions(statement)

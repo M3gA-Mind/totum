@@ -66,7 +66,8 @@ It is so: for p = 4 eps^2 - C x^2 with C = k^2, p' + k p = k (k x - F)^2 + k (4 
 - **Where the premises live.** In the statement inside, as ADR 121 puts them. The statement around takes nothing at
   every point, shown or stated: its rule is not a motion's, and the proofs that use a premise (`at_point`,
   `differentiated`) are proofs of the statement inside. The prover now writes `everywhere=()` on the statement around
-  always.
+  always. Since [ADR 150](0150-premises-around-a-claim-about-numbers.md) the statement inside may be a claim about
+  numbers that `show` makes, with premises; the one around still takes none.
 - **Which premise is what.** ADR 121's split is kept as it is. A premise that names a chosen field or a chosen number
   is claimed; any other is taken for true and needs its example. With numbers alone nothing may be claimed at every
   point: a premise that names a chosen number is refused, with "say what is claimed of the numbers in `given`". So

@@ -87,6 +87,21 @@ class Premise:
 
 
 @dataclass(frozen=True)
+class Extreme:
+    """The least, or the greatest, of a formula over a window of a definition's motion (ADR 148).
+
+    `formula` is made of the motion's own unknowns (not its tangents) and its arguments. At the
+    arguments A, the number is the greatest lower bound (for a least) or the least upper bound of
+    `formula` over every moment from the start to the moment at which the motion ends, while it
+    goes on: it need not be reached, and it is neither smooth nor continuous in A.
+    """
+
+    name: str
+    least: bool
+    formula: Polynomial
+
+
+@dataclass(frozen=True)
 class Definition:
     """A motion that defines numbers: what its unknowns are at the moment that it ends (ADR 119).
 
@@ -114,6 +129,13 @@ class Definition:
     fields: frozenset[str] = frozenset()
     """The names of the fields whose derivatives its rates, `until` or start hold, once it
     is checked (ADR 146). It is no part of the key, which names each jet by its field."""
+    extremes: tuple[Extreme, ...] = ()
+    """The least and greatest of formulas over its window, from the start to the moment at which
+    it ends (ADR 148). They are no part of the key, so an end number keeps its identity; each
+    such number is keyed by its own `Follow.extreme_key`."""
+    order: int = 1
+    """The highest order of a derivative of its numbers that a statement may speak of (ADR 149):
+    1, or 2 to 12 as the file writes it. It is part of the key when it is not 1."""
 
     def __post_init__(self) -> None:
         """Note the place of each unknown, the first if one is there twice, so that its rate and

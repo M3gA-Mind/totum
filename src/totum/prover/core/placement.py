@@ -14,6 +14,7 @@ from fractions import Fraction
 from types import CodeType
 from typing import cast
 
+from totum.certificates.steps import _USED_WITH_PREMISES
 from totum.checking.evidence import Evidence, use_theorem
 from totum.errors import ChemError
 from totum.numbers.units import Quantity
@@ -322,7 +323,12 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
 
 
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
-    """What a statement about numbers says here. All that it was given has to be shown here."""
+    """What a statement about numbers says here. All that it was given has to be shown here.
+
+    One that takes a premise at every point holds of the fields that meet it alone, and is used
+    nowhere, so far, as `certificates/` refuses it (ADR 150)."""
+    if shown.everywhere:
+        raise ChemError(_USED_WITH_PREMISES)
     _check_placement(placed, shown)
     premises, conclusions = _number_premises(shown), _number_conclusions(shown)
     names = _unknowns_in(claim.of for claim in (*premises, *conclusions))
