@@ -487,3 +487,94 @@ def heavy_pairs_are_narrow_until_they_can_split():
     pair = 2 * _mass(421)
     narrow, wide = hadron(443), hadron(30443)
     return _mass(443) < pair < _mass(30443) and wide.width > 200 * narrow.width
+
+
+_FREEZE_OUT = (
+    "Andronic, Braun-Munzinger and Stachel, Hadron production in central nucleus-nucleus "
+    "collisions at chemical freeze-out, Nucl. Phys. A 772 (2006) 167, "
+    "doi:10.1016/j.nuclphysa.2006.03.012, arXiv:nucl-th/0511071, section 2, equation (2)"
+)
+
+
+_FRACTION = type(exact(1))
+
+
+def _net(particle, quark):
+    """How many of this quark a hadron holds, less how many of its antiquark."""
+    anti = _particles.antiparticle(quark).name
+    return sum(q.name == quark.name for q in particle.quarks) - sum(
+        q.name == anti for q in particle.quarks
+    )
+
+
+def _fugacities(*values):
+    """Each fugacity e^(mu / T) is an exact number above zero."""
+    _counting.no_truth_values(**{f"fugacity_{k}": v for k, v in enumerate(values)})
+    return all(not isinstance(v, bool) and isinstance(v, int | _FRACTION) and v > 0 for v in values)
+
+
+def thermal_fugacity(particle, baryon, isospin, strange, charm):
+    """e^(mu_i / T) for a hadron at chemical freeze-out, mu_i = mu_b B + mu_I3 I3 + mu_S S + mu_C C.
+
+    Give each chemical potential as its fugacity: baryon = e^(mu_b / T), strange = e^(mu_S / T),
+    charm = e^(mu_C / T), and isospin = e^(mu_I3 / (2 T)), per half unit of I3, so that every
+    power is whole. A strange quark has S = -1, an up quark I3 = 1/2 and a down quark -1/2.
+    Bottom quarks are left out, as in the source.
+    """
+    if not _fugacities(baryon, isospin, strange, charm):
+        raise ChemError("give each fugacity e^(mu / T) as an exact number above zero")
+    twice_i3 = _net(particle, _particles.up) - _net(particle, _particles.down)
+    return (
+        _FRACTION(baryon) ** particle.baryon_number
+        * _FRACTION(isospin) ** twice_i3
+        * _FRACTION(strange) ** -_net(particle, _particles.strange)
+        * _FRACTION(charm) ** _net(particle, _particles.charm)
+    )
+
+
+def _freezing_out(number, baryon, isospin, strange, charm):
+    """The hadron is listed, and the four fugacities are exact numbers above zero."""
+    return number in _table and _fugacities(baryon, isospin, strange, charm)
+
+
+@law(when=_freezing_out, source=_FREEZE_OUT)
+def antiparticles_freeze_out_by_the_square_of_the_fugacity(number, baryon, isospin, strange, charm):
+    """An antihadron's thermal yield is its hadron's times e^(-2 mu_i / T).
+
+    The hadron is listed, and the four fugacities are exact numbers above zero. In the grand
+    canonical ensemble each species has the density n_i = g_i / (2 pi^2) times the integral of
+    p^2 dp / (e^((E_i - mu_i) / T) ± 1). When e^((E - mu) / T) is large, the ± 1 drops and n_i
+    is g_i e^(mu_i / T) times a factor fixed by the mass and T alone. An antihadron has the
+    same mass and spin, so the same g and the same factor, and every charge reversed, so
+    mu becomes -mu: the ratio of the two yields is e^(-2 mu_i / T). Refused: an unlisted
+    number, or a fugacity that is zero or below.
+    """
+    particle = hadron(number)
+    anti = _particles.antiparticle(particle)
+    mine = thermal_fugacity(particle, baryon, isospin, strange, charm)
+    theirs = thermal_fugacity(anti, baryon, isospin, strange, charm)
+    weight = 2 * particle.spin + 1
+    return (
+        anti.mass is particle.mass
+        and 2 * anti.spin + 1 == weight
+        and (weight * theirs) / (weight * mine) == mine**-2
+    )
+
+
+@theorem
+def at_a_baryon_fugacity_of_two_a_quarter_as_many_antiprotons_freeze_out():
+    """With e^(mu_b / T) = 2 and no other potential, 1 antiproton is made for every 4 protons.
+
+    The lambda (uds) also has strangeness -1, so with e^(mu_S / T) = 3 its fugacity is 2/3, and
+    9 antilambdas are made for every 4 lambdas. A positive kaon (u and anti-s) carries no
+    baryon number, but has I3 = 1/2 and S = 1.
+    """
+    proton, lam, kaon = hadron(2212), hadron(3122), hadron(321)
+    return (
+        antiparticles_freeze_out_by_the_square_of_the_fugacity(2212, 2, 1, 1, 1)
+        and thermal_fugacity(proton, 2, 1, 1, 1) ** -2 == exact("1/4")
+        and thermal_fugacity(lam, 2, 1, 3, 1) == exact("2/3")
+        and antiparticles_freeze_out_by_the_square_of_the_fugacity(3122, 2, 1, 3, 1)
+        and thermal_fugacity(kaon, 2, 5, 3, 7) == 15
+        and not antiparticles_freeze_out_by_the_square_of_the_fugacity.applies(2212, 0, 1, 1, 1)
+    )
