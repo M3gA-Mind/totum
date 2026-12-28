@@ -395,12 +395,8 @@ class Shown:
         """Refuse a premise at every point that this rule cannot write, or that is not fresh."""
         from totum.prover.core.unknowns import _all_names_in, _parts_of
 
-        if self.rule not in FIELDS_IN_MOTION:
-            raise ChemError(
-                f"what holds at every point is for a motion of {', '.join(FIELDS_IN_MOTION)}, "
-                f"and not for the rule '{self.rule}'; show a claim about numbers outside the "
-                "`everywhere` block"
-            )
+        if self.rule not in PREMISES_IN:
+            raise ChemError(premises_refused(self.rule))
         said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
         formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
         formulas += [
@@ -438,6 +434,12 @@ class Shown:
                     "assumption, which may be another for each motion: it is about what never "
                     "changes"
                 )
+        if self.rule == "numbers":
+            from totum.prover.core.premises import _ask_steady
+
+            # A claim about numbers has no `fixed`: what a premise may name beside its points is
+            # worked out as `certificates/` works it out (ADR 150).
+            _ask_steady(self.everywhere, [claim.of for claim in (*self.given, *self.always)])
 
     def witness_assignments(self) -> list[str]:
         """Show each choice made by a witness, in the prover's notation."""
@@ -450,6 +452,19 @@ class Shown:
 
 FIELDS_IN_MOTION = ("lasts", "happens", "hits", "eventually", "joined", "tells", "goes")
 """The rules about a motion that take a field in their rates and claims, as `certificates/` does."""
+
+
+PREMISES_IN = ("numbers", *FIELDS_IN_MOTION)
+"""The rules that take what holds at every point, as `certificates/` does: a motion with a field,
+and a claim about numbers that `show` makes (ADR 150)."""
+
+
+def premises_refused(rule: str) -> str:
+    """Why a statement of `rule` takes no premise at every point."""
+    return (
+        "what holds at every point is for a claim about numbers that `show` makes, and for a "
+        f"motion of {', '.join(FIELDS_IN_MOTION)}, and not for the rule '{rule}'"
+    )
 
 
 def _refused_here(shown: Shown) -> list[Claim]:

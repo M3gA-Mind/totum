@@ -36,6 +36,7 @@ The change of `p = 4 eps^2 - x^2`, plus `p/4`, is `(x - F)^2 + 3 x^2 / 4 + (eps^
   `given` is. It says: at every point (y, ...) at which all of `where` is true, all of `claims` is. It is taken by the
   rules that take a field in a motion ([ADR 112](0112-fields-in-motions.md)): `lasts`, `happens`, `hits`,
   `eventually`, `joined` and `tells`. A claim about numbers refuses it, as a numbers statement cannot carry it.
+  Since [ADR 150](0150-premises-around-a-claim-about-numbers.md) a claim about numbers that `show` makes takes it.
 - **A polynomial in unknowns and fields.** Each claim, and each of `where`, is a polynomial in unknowns and in
   jets, with no division, root, floor, integral or other function. A jet has a value at every point, so the premise
   has one too, and "at every point" says nothing about where it has a value. It also makes `where` continuous, which

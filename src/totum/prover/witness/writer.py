@@ -17,6 +17,7 @@ from totum.certificates.formulas import _change, _reachable, _window_parts
 from totum.certificates.placed import _total_integral
 from totum.certificates.points import _RUNS_HERE
 from totum.certificates.polynomials import _made_of, _power, _times
+from totum.certificates.steps import _USED_WITH_PREMISES
 from totum.prover.core.arithmetic import _written_out
 from totum.prover.core.claims import Claim
 from totum.prover.core.placement import _itself, _number_conclusions, _number_premises
@@ -996,7 +997,9 @@ class _Writer:
     # --- Other statements. ---
 
     def use(self, use: Use, given: Sequence[Claim]) -> int:
-        """What a theorem about numbers says here."""
+        """What a theorem about numbers says here, if it takes no premise at every point."""
+        if use.shown.everywhere:
+            raise NotWritten(_USED_WITH_PREMISES)
         number = self.book.number(use.shown)
         table = self.book.tables[number]
         needs = [self.proof(one) for one in use.needs]

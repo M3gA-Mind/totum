@@ -36,7 +36,14 @@ from totum.prover.core.cases import _a_case
 from totum.prover.core.domains import _is_defined
 from totum.prover.core.given import _listed
 from totum.prover.core.placement import _itself, _named, _need, _numbers_givens, _put_into
-from totum.prover.core.premises import Premise, _ask_met, _ask_polynomial, _met, _read_premise
+from totum.prover.core.premises import (
+    Premise,
+    _ask_met,
+    _ask_one_number_inside,
+    _ask_polynomial,
+    _met,
+    _read_premise,
+)
 from totum.prover.core.show import _witness_bounds
 from totum.prover.core.state import _Name, _names, _now
 from totum.prover.core.substitution import _replaced
@@ -647,6 +654,11 @@ def _ask_said(
             f"{_names[wrong[0]].text} moves, or is where something settles, in what `show` says, "
             "so it is not one number of `same_for_all`, nor what one is made of"
         )
+    if inner.rule == "numbers" and inner.everywhere:
+        # A claim about numbers has no `fixed`: each is one number of it, as `certificates/`
+        # works that out (ADR 150), and so no point of a premise.
+        claims = [claim.of for claim in (*inner.given, *inner.always)]
+        _ask_one_number_inside(inner.everywhere, claims, top)
     if inner.in_start is not None:
         # As `_check_same_for_all` asks: a moved number moves with all else held (ADR 125).
         moved = {number for _, number in inner.in_start.moves if number is not None}

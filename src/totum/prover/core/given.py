@@ -457,7 +457,9 @@ def _instance_counterexample(
     """Whether an exact example meets these givens, and its counterexample if a goal fails.
 
     An example that names a field's jet is read as `_case_for` reads one, with the `premises` at
-    every point of the statement (ADR 152).
+    every point of the statement (ADR 152). Under premises at every point, each jet of a goal is
+    what it is for the example fields of the premises (ADR 150): the example of its field
+    differentiated by its index, at its arguments, if each field that the goals speak of has one.
     """
     case = (
         _case_for_example(example, given, fields=True, goals=goals, premises=premises)
@@ -475,6 +477,8 @@ def _instance_counterexample(
     if defined and not _met_by_theorems(defined, case):
         return True, f"the example {_spoken(case)}, as no theorem of `meets` shows it there"
     goals = [claim for claim in goals if not _defines(claim)]
+    if premises:
+        goals = _with_example_fields(goals, premises)
     for claim in goals:
         for name in _all_names_in(claim.of.top, *(key.base for key in claim.of.below)):
             if (
@@ -494,6 +498,24 @@ def _instance_counterexample(
     if not _is_met(goals, case):
         return True, f"the example {_spoken(case)}"
     return True, None
+
+
+def _with_example_fields(goals: Sequence[Claim], everywhere: Sequence[Premise]) -> list[Claim]:
+    """The goals with each jet put in from the example fields of the premises, if each field that
+    they speak of has one; else as they are, and the instance asks a number for each jet."""
+    from totum.prover.core.premises import _examples_of, _with_examples
+
+    examples = _examples_of(everywhere)
+    jets = [
+        name
+        for claim in goals
+        for name in _all_names_in(*_parts_of(claim.of))
+        if name.jet is not None
+    ]
+    if any(id(name.jet.field) not in examples for name in jets if name.jet is not None):
+        return list(goals)
+    known: dict[int, Unknown] = {}
+    return [Claim(_with_examples(claim.of, examples, known), claim.kind) for claim in goals]
 
 
 def _ask_for_a_start(

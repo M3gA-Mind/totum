@@ -46,7 +46,7 @@ from totum.prover.core.claims import Claim
 from totum.prover.core.placement import Usable
 from totum.prover.core.premises import _example_proofs, _examples_of
 from totum.prover.core.state import _names
-from totum.prover.motion import Shown
+from totum.prover.motion import Shown, premises_refused
 from totum.prover.witness.motions import (
     _motion,
     _write_eventually,
@@ -475,6 +475,10 @@ class Book:
                 **_WRITE[shown.rule](self, table, shown),
             }
         if "residuals" in statement or "given_residuals" in statement:
+            if shown.everywhere:
+                # The rule is known only now: a claim with partial derivatives in its words is
+                # of "partials", which takes no premise at every point (ADR 150).
+                raise NotWritten(premises_refused("partials"))
             statement["rule"] = "partials"
         words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
         for word in words:

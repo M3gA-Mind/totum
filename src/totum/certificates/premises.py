@@ -13,11 +13,12 @@ Trusts: the standard library, and the other modules of this folder. Nothing of t
 """
 
 from collections.abc import Callable, Container, Sequence
+from dataclasses import dataclass
 
-from .atoms import Atom, _atoms_in
+from .atoms import _KINDS_READ, _UNKNOWN_KIND, Atom, _atoms_in
 from .bounded_partials import _example_goals
 from .bounds_shape import _holds_a_bound
-from .core import _FIELDS_IN_MOTION, _KINDS, Claim, Json, Polynomial, _ask, _only
+from .core import _KINDS, _PREMISES_IN, _PREMISES_REFUSED, Claim, Json, Polynomial, _ask, _only
 from .formulas import _change, _reachable, _unknowns_and_wholes
 from .points import _premise_formulas
 from .polynomials import _number, _polynomial, _put_atoms, _weight
@@ -25,7 +26,7 @@ from .statements import Premise, Statement
 from .steps import Run
 from .witnesses import _allow, _shows
 from .words import _chain_of, _moment_of
-from .work import _keeping, _Kept
+from .work import _TERM, _keeping, _Kept, _spend
 
 
 def _read_premises(data: Json, atoms: Sequence[Atom]) -> list[Premise]:
@@ -83,6 +84,8 @@ def _check_premises(
        in another premise. So it says something of every number, and nothing else of them.
     3. Each other unknown and whole number in it is fixed, so it is one number for all of the
        motion: not a number of a way or of what "goes" assumes, which is another for each motion.
+       Around a claim about numbers it is steady (`_steady`, ADR 150): one number of the claim,
+       not a coordinate, nor a name that an atom binds.
     4. An example gives each field of the statement a polynomial in the field's coordinates and in
        what is fixed. With its jets put in, worked out here, each claim of each premise is shown
        for every point at which its `where` is, and with what is given: so there are fields that
@@ -100,8 +103,9 @@ def _check_premises(
     `witnessed` are the fields whose example is the witness of a chosen field, which
     `_check_field_choice` asked to be of its shape.
     """
-    _ask(s.rule in _FIELDS_IN_MOTION, "only a motion with a field takes what holds at every point")
+    _ask(s.rule in _PREMISES_IN, _PREMISES_REFUSED)
     atoms = s.atoms
+    steady = _steady(s)
     said = [*s.rates.values(), *s.limits.values()]
     said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
     # The events are read by the rule, after this, so they are read here from the file.
@@ -172,21 +176,114 @@ def _check_premises(
                 "a point of a premise is in no other part of the statement",
             )
         points |= set(premise.at)
-        _ask_shape(s, premise)
+        _ask_shape(s, premise, steady)
     _ask(
         all(atoms[n].jet is None for n in _reachable(atoms, *(of for _, of in s.given))),
         "with a premise at every point, what is given is about no field: say it in a premise",
     )
     given = s.given if taken is None else taken
     _check_defined(s, data, before, open_ones, about, given)
-    _check_examples(s, data, before, points, open_ones, given, witnessed)
+    _check_examples(s, data, before, points, open_ones, given, witnessed, steady.numbers)
+
+
+_AT_A_COORDINATE = (
+    "a premise at every point around a claim about numbers names no coordinate of a field but at "
+    "its points: name it apart"
+)
+"""Why a premise around a claim about numbers names a coordinate of a field only at its points
+(ADR 150): the example is a polynomial in the coordinates and in the steady numbers, and the
+coordinate would be both."""
+
+
+_NAMES_A_BINDER = (
+    "a premise at every point names a number that the claim binds, or that changes inside an "
+    "integral: name it apart"
+)
+"""Why a premise around a claim about numbers names no number that an atom of the claim binds or
+changes (ADR 150): outside that atom the name means no one number. That keeps the words clear;
+that a premise is not read where one of its numbers runs is `points._premise`."""
+
+
+_NEVER_CHANGES = "a premise at every point is about what never changes"
+
+
+@dataclass(frozen=True)
+class _Steady:
+    """The numbers that a premise may name beside its points: each is one number of the statement.
+
+    For a motion they are its `fixed` numbers, and nothing else is asked. For a claim about
+    numbers (ADR 150) they are worked out from the atoms and the premises alone, with the
+    coordinates of the fields and the names that an atom binds kept apart, so that a premise that
+    names one of those is refused in its own words.
+    """
+
+    numbers: set[int]
+    coordinates: frozenset[int] = frozenset()
+    binders: frozenset[int] = frozenset()
+
+
+def _steady(s: Statement) -> _Steady:
+    """What a premise of `s` may name beside its points: what is one number for all of `s`.
+
+    For a motion, `s.fixed`. For a claim about numbers, which has no `fixed` (`_check_numbers`
+    refuses one, after this, so none may widen this set first), every unknown and whole number
+    but (a) the points of each premise, (b) each coordinate of each field, (c) each unknown and
+    argument of each motion that defines numbers, and (d, e) each name that an atom binds or
+    changes (`_binders`): the slots of a bound on partial derivatives, the parameter of an
+    integral, and what changes along one by parts with the rate of each. Each of those is bound
+    in its own atom, or quantified by the premise, and so is no one number of the claim. It
+    spends 10 for each atom, before the walk, and only for a claim about numbers.
+    """
+    if s.rule != "numbers":
+        return _Steady(s.fixed)
+    atoms = s.atoms
+    _spend(_TERM * len(atoms))
+    points = {n for premise in s.everywhere for n in premise.at}
+    coordinates = frozenset(
+        axis for one in atoms if one.jet is not None for axis, _ in one.jet.coordinates
+    )
+    own = {x for d in s.follows for x in (*d.unknowns, *d.arguments)}
+    binders = frozenset(n for one in atoms for n in _binders(one))
+    plain = {n for n, one in enumerate(atoms) if one.kind in ("unknown", "whole")}
+    return _Steady(plain - points - coordinates - own - binders, coordinates, binders)
+
+
+def _binders(one: Atom) -> set[int]:
+    """The names that one atom binds or changes, inside it alone.
+
+    An integral, closed or open, binds its parameter `by`. One by parts also changes the unknowns
+    of its `rates` along it, and the rate of each is one other unknown, which is any continuous
+    function there (`atom_reader._check_motion`), and so bound too: as `frees._Frees._made` counts
+    them. A plain integral's other rates are zero, of fixed names. A bound on partial
+    derivatives binds its slots (ADR 147). Each other kind that `atom_reader` reads binds nothing,
+    and a kind that is not known here is refused, as ADR 147 asks of each walk over kinds.
+    """
+    if one.kind in ("integral", "open"):
+        assert one.by is not None
+        if one.kind == "open" or one.against is not None:
+            drivers = {n for rate in one.rates.values() for n in _atoms_in(rate)}
+            return {one.by, *one.rates, *drivers}
+        return {one.by}
+    if one.kind == "partials":
+        assert one.bound is not None
+        return set(one.bound.slots)
+    _ask(one.kind in _KINDS_READ, _UNKNOWN_KIND)
+    return set()
+
+
+def _ask_steady(named: set[int], steady: _Steady) -> None:
+    """The numbers that a premise names beside its points are steady, or it is refused: for a
+    claim about numbers first in the words for a coordinate, and for a name that is bound."""
+    _ask(not named & steady.coordinates, _AT_A_COORDINATE)
+    _ask(not named & steady.binders, _NAMES_A_BINDER)
+    _ask(named <= steady.numbers, _NEVER_CHANGES)
 
 
 _CONSTANT = ("unknown", "whole", "exp", "log")
 """What e to a power, or a log, in a premise may be made of, all the way down (ADR 123)."""
 
 
-def _ask_shape(s: Statement, premise: Premise) -> None:
+def _ask_shape(s: Statement, premise: Premise, steady: _Steady) -> None:
     """1 and 3 of `_check_premises`, for one premise.
 
     `where` is a polynomial in unknowns, whole numbers and jets. A claim may also have e to a
@@ -196,7 +293,8 @@ def _ask_shape(s: Statement, premise: Premise) -> None:
     (`_instance`). One that reached a point would be left as it is too, and so stand for one free
     number at every instance: `F(y) <= exp(y)` and `exp(y) - e <= F(y)` at two points would give
     `F(x1) - F(x2) <= e`. So what it reaches is asked to be in `fixed`, with the points of the
-    premise counted, and a jet under it is refused: no formula is put in for one there.
+    premise counted, and a jet under it is refused: no formula is put in for one there. For a
+    claim about numbers, `steady` stands for `fixed` (`_steady`).
     """
     atoms = s.atoms
     inside = _reachable(atoms, *_premise_formulas(premise))
@@ -222,7 +320,7 @@ def _ask_shape(s: Statement, premise: Premise) -> None:
         )
         fixed = {m for m in under if atoms[m].kind in ("unknown", "whole")}
         _ask(not fixed & set(premise.at), "a premise with a power of a point is not taken yet")
-        _ask(fixed <= s.fixed, "a premise at every point is about what never changes")
+        _ask_steady(fixed, steady)
     # A bound on partial derivatives of polynomials in jets is taken too: its members are read
     # here as any formula of the premise, and its template by `bounded_partials`, with its slots
     # in the place of the points (ADR 147, review R2-6).
@@ -235,7 +333,7 @@ def _ask_shape(s: Statement, premise: Premise) -> None:
         "to a power or a log of fixed numbers alone",
     )
     others = {n for n in inside if atoms[n].kind in ("unknown", "whole")} - set(premise.at)
-    _ask(others <= s.fixed, "a premise at every point is about what never changes")
+    _ask_steady(others, steady)
     # A limit is a number only once a link has shown that there is one, and nothing that is
     # taken for true of it before may be used (`_check_joined`).
     _ask(not others & s.limits.keys(), "a premise at every point is not about a limit")
@@ -293,12 +391,17 @@ def _check_examples(
     open_ones: Container[int],
     taken: Sequence[Claim],
     witnessed: Container[str] = (),
+    steady: set[int] | None = None,
 ) -> None:
     """4 of `_check_premises`: the example meets each premise, by a proof of each claim, from
     `taken` of what is given and the premise's `where`.
 
-    `witnessed` are the fields whose example is the witness of a chosen field (ADR 121)."""
+    `witnessed` are the fields whose example is the witness of a chosen field (ADR 121). `steady`
+    is what an example may be a polynomial in beside the coordinates (`_steady`, worked out here
+    if not given): `fixed` for a motion. That a coordinate is not fixed too is asked of a motion
+    alone: for a claim about numbers no coordinate is steady."""
     atoms = s.atoms
+    steady = _steady(s).numbers if steady is None else steady
     fields = {one.name: one.jet for one in atoms if one.jet is not None}
     _ask(s.examples.keys() == fields.keys(), "an example gives each field a polynomial")
     for name, of in s.examples.items():
@@ -310,7 +413,7 @@ def _check_examples(
         powers = ("exp", "log") if name in witnessed else ()
         _ask(
             all(atoms[n].kind in ("unknown", "whole", *powers) for n in _reachable(atoms, of))
-            and _unknowns_and_wholes(atoms, of) <= coordinates | (s.fixed - points),
+            and _unknowns_and_wholes(atoms, of) <= coordinates | (steady - points),
             "an example is a polynomial in the field's coordinates and in what never changes",
         )
         _ask(not coordinates & s.fixed, "a coordinate of a field with an example is not fixed too")

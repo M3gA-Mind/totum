@@ -124,8 +124,10 @@ claim that it cannot show, with a case if it finds one.
   may also have e to a power and logs of fixed numbers and exact numbers alone, as `p ** (2 * N)`:
   not of a point (`(C * y) ** N`), of a field, or of a root or a division, so far, and not
   `C / N` or `sqrt(eps)` ([ADR 123](../../adr/0123-whole-numbers-in-premises.md)). It needs an example for each field
-  in it, and refuses a `given` about a field beside it. A claim about numbers takes none: show it
-  outside the block. A stated method may take one, and its example is checked all the same. A
+  in it, and refuses a `given` about a field beside it. A claim about numbers that `show` makes takes
+  one, but none with `partial(...)` in its words, and no other statement uses it, so far
+  ([premises around numbers](premises-around-numbers.md)). A stated method may take one, and its
+  example is checked all the same. A
   method that goes by another takes the other's premises word for word. The prover uses a premise only at the arguments of a field application in
   what it proves, and only where `where` is quickly shown there. An equation is differentiated
   only where `where` is `>` or `!=`, and an inequality never. A premise about a derivative holds

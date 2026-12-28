@@ -741,8 +741,20 @@ def _claims_under_one_choice_words(
         if name in s.fields_chosen:
             continue
         coordinates = ", ".join(atoms[axis].name for axis, _ in jet.coordinates)
-        # As one claim says it (`_words`): also where a shared definition reads it (ADR 146).
-        everywhere = ", defined at every point" if inner.rates or _held_by(inner, name) else ""
+        # As one claim says it (`_words`): also where a shared definition reads it (ADR 146), and
+        # where some claim about numbers takes a premise at every point (ADR 150).
+        everywhere = (
+            ", defined at every point"
+            if inner.rates
+            or _held_by(inner, name)
+            or any(
+                view.inner is not None
+                and view.inner.rule == "numbers"
+                and bool(view.inner.everywhere)
+                for view in views
+            )
+            else ""
+        )
         lines.append(
             f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
         )
@@ -1100,8 +1112,13 @@ def _words(
             continue
         coordinates = ", ".join(s.atoms[axis].name for axis, _ in jet.coordinates)
         # In a motion it is at every point that the motion goes through, and so it says so.
-        # So it is where a motion that defines numbers reads it (ADR 146).
-        everywhere = ", defined at every point" if s.rates or _held_by(s, name) else ""
+        # So it is where a motion that defines numbers reads it (ADR 146), and where a claim about
+        # numbers takes a premise at every point, which is about one function (ADR 150).
+        everywhere = (
+            ", defined at every point"
+            if s.rates or _held_by(s, name) or (s.rule == "numbers" and bool(s.everywhere))
+            else ""
+        )
         lines.append(
             f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
         )

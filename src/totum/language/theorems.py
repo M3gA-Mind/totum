@@ -314,9 +314,10 @@ def theorem(
                 elif isinstance(statement, Shown) and statement.rule == "refutes":
                     goals = tuple(goal.opposite() for goal in statement.always)
                 with meeting(meeting_theorems, None):
-                    matches, failure = _instance_counterexample(
-                        examples, givens, goals, getattr(statement, "everywhere", ())
-                    )
+                    # Under premises at every point, a jet is worked out from the examples of
+                    # its fields (ADR 150), and one that an example names is held to them (ADR 152).
+                    everywhere = getattr(statement, "everywhere", ())
+                    matches, failure = _instance_counterexample(examples, givens, goals, everywhere)
                 if not matches:
                     continue
                 checked = True

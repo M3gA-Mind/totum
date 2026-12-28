@@ -186,7 +186,8 @@ met. A proof uses a claim at the arguments of each application of the same field
 An equation where `where` is `>` or `!=` only is also used differentiated, so `H(a, b) ==
 K(P(a, b))` gives the slopes of `H` from those of `K` and `P`. A theorem that builds on one takes
 its premises too. See [ADR 113](../../adr/0113-what-holds-at-every-point.md) and
-[ADR 114](../../adr/0114-differentiate-an-identity-on-an-open-set.md).
+[ADR 114](../../adr/0114-differentiate-an-identity-on-an-open-set.md). The block may stand around a claim about
+numbers that `show` makes, too: see [premises around numbers](premises-around-numbers.md).
 
 ## Fields that are known to exist
 

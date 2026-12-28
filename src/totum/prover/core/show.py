@@ -15,6 +15,8 @@ from fractions import Fraction
 from types import CodeType
 from typing import Literal, cast
 
+from totum.certificates.questions import _SIDE_PREMISES
+from totum.certificates.rules_cases import _REFUTES_PREMISES
 from totum.checking.evidence import keep_shown, note_answer, stating
 from totum.errors import ChemError
 from totum.prover.core.arithmetic import _written_out
@@ -330,6 +332,8 @@ def refutes(theorem: Usable, *, witness: Sequence[object] | None = None) -> bool
     if len(shown) != 1 or len(shown[0].always) != 1 or shown[0].rule not in ABOUT_NUMBERS:
         raise ChemError("refutes takes a theorem with one claim about every number")
     original = shown[0]
+    if original.everywhere:
+        raise ChemError(_REFUTES_PREMISES)
     goal = original.always[0]
     case = _point_witness((*original.given, goal.opposite()), witness)
     keep_shown(Shown("refutes", original.given, (goal,), witness_case=case, refuted=original))
@@ -427,6 +431,9 @@ def whether(
             "answer the question on one side: `yes=True` shows the claim, and `no=[(x, 1)]` gives "
             "a point at which it fails"
         )
+    if _now.everywhere:
+        # A question takes no field, so a premise would say nothing of it (ADR 150).
+        raise ChemError(_SIDE_PREMISES)
     side: Shown
     if yes:
         proof = _proof_of(claim, using, None, sys._getframe(1).f_code)

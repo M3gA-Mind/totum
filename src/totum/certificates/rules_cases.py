@@ -69,6 +69,14 @@ def _check_witness_terms(s: Statement, data: Json, before: Sequence[Statement]) 
         _shows(run, kind, of)
 
 
+_REFUTES_PREMISES = (
+    "a refutation names a claim that takes a premise at every point: an exact point gives no field"
+)
+"""Why a refutation names no claim with a premise at every point (ADR 150). Its claim names no
+field, so the premise could not change what it says; this keeps a later change of the rule from
+opening a hole, and costs nothing."""
+
+
 def _check_point(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Check an existential point or a refutation by exact rational evaluation."""
     if s.rule == "refutes":
@@ -89,6 +97,8 @@ def _check_point(s: Statement, data: Json, before: Sequence[Statement]) -> None:
             ),
             "a refutation names a different statement",
         )
+        # A point gives no field (ADR 150): a defence, as the claim compared names none.
+        _ask(not earlier.everywhere, _REFUTES_PREMISES)
     else:
         _ask(s.refuted is None, "only a refutation names another statement")
     _ask(

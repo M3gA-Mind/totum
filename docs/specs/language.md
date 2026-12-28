@@ -211,7 +211,8 @@ neighborhood. A premise about one point supplies only the jet at that point.
 A field may be in the rates and claims of `lasts`, `happens`, `hits`, `eventually`, `joined`,
 `tells`, and `goes`, and `with everywhere(...)` takes for true what holds of it at every point: see
 [fields in motions](language/claims.md#fields-in-motions) and
-[what holds at every point](language/claims.md#what-holds-at-every-point). One claim
+[what holds at every point](language/claims.md#what-holds-at-every-point). The block may stand around a claim
+about numbers that `show` makes too: see [premises around numbers](language/premises-around-numbers.md). One claim
 `partials_at_most(f, of=[...], orders=(a, b), bound=B)` bounds every partial derivative of order `a` to `b` at
 once: see [a bound on every partial](language/bounds.md).
 
