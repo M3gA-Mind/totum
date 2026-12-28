@@ -34,3 +34,4 @@ These laws are about stars and their remains, and about where a planet's field h
 | `airy_isostasy` | `earth_figure` | The root is not below zero, the height and both densities are above zero, and the mantle is denser than the crust. |
 | `pratt_isostasy` | `earth_figure` | The density, the height, the thickness, and the reference density are above zero. |
 | `transit_lasts` | `exoplanets` | The orbit is a circle wider than the star and planet together, the planet is smaller than the star, and b is from 0 to below 1 + Rp / R*, so that it crosses the disc. |
+| `balmer_decrement` | `nebular_lines` | The ratio is above zero, the gas is from 5000 to 30000 K, and it has from 10 to 500 electrons per cubic centimetre. |
