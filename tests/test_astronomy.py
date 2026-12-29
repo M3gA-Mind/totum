@@ -1365,6 +1365,8 @@ def test_a_more_active_star_of_one_colour_turns_faster_and_the_fit_refuses_a_blu
         assert activity.period_from_activity(exp(end * log(10)), Fraction(33, 50)) > 0 * period
     with pytest.raises(ChemError):
         activity.rossby_number(quantity("1 m"), colour)
+
+
 def test_the_roche_lobe_grows_with_the_mass_ratio_and_refuses_a_ratio_of_zero() -> None:
     tides = use("tides")
     small, equal, big = (tides.roche_lobe_share(q) for q in (exact("0.1"), 1, 10))
