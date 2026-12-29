@@ -96,11 +96,28 @@ _HELD = (
 """A definition whose rates hold another's numbers (ADR 145) or a field (ADR 146) has a derivative
 in an argument that its own rules check, but no argument yet says what the partials of such a
 number are as a bound reads them: no text needs it, and the steps `partial` and `all_partials` were
-argued for a definition of `_OWN` alone."""
+argued for a definition of `_OWN` alone. Of order 1 alone: of order K >= 2 ADR 151's rule says
+it."""
+
+_NO_EXTREME = (
+    "a bound on partial derivatives is of no least or greatest over a window: it need not be "
+    "differentiable, nor continuous"
+)
 
 _ONE_ORDER = (
     "a number that a motion defines has derivatives through order 1, so far: a bound on its "
     "partial derivatives is of order 1 at most"
+)
+"""Of a motion of order 1. Of a motion of order K (ADR 149), a bound is of order K at most."""
+
+_OF_THE_MOTION = (
+    "a bound on partial derivatives of order 2 or more is of a number of the motion itself, and "
+    "not of one of its derivatives in an argument, so far"
+)
+
+_ITSELF = (
+    "a bound on partial derivatives is of a number that a motion defines itself, and not of a "
+    "derivative of it, so far"
 )
 
 
@@ -127,7 +144,9 @@ def _check_bounds(s: Statement) -> None:
     4. Of what its template is made. In a claim of `show` (class C): sums, products, roots, one
        over, waves, e, logs, atan, erf, jets and numbers that a motion defines, with each jet at
        an argument that holds a slot of `of` within its field's order by b more, and such a number
-       only itself, of order b <= 1, of a definition that holds no other's numbers and no field.
+       only itself, of order b <= 1, of a definition that holds no other's numbers and no field,
+       or b <= K for a definition of order K (ADR 149): of a tangent unknown b <= 1, or b <= K - 1
+       if the definition holds a field or another's numbers (ADR 151).
        At every point (class P): a polynomial in its slots and in jets at polynomials of its slots
        (`Bound.total`), with the same orders of jets.
     """
@@ -192,7 +211,8 @@ def _ask_template(
     atoms: Sequence[Atom], bound: Bound, *, at_every_point: bool, follows: Sequence[Definition]
 ) -> None:
     """4 of `_check_bounds`: what one template is made of, and the orders of what is in it. A
-    number that a motion defines is of a definition that holds no other's numbers and no field."""
+    number that a motion defines is of a definition that holds no other's numbers and no field, or
+    of one of order 2 or more, whose tangents' numbers are one order short (ADR 151)."""
     own = set(bound.slots)
     _ask(_unknowns(atoms, *bound.formulas) <= own, _ITS_SLOTS)
     reached = _reachable(atoms, *bound.formulas)
@@ -203,11 +223,14 @@ def _ask_template(
     for atom in sorted(reached):
         one = atoms[atom]
         _ask(one.kind in _KINDS_IN, _NOT_ITS_KIND)
+        # A least or greatest over a window has no partial derivatives to bound (ADR 148).
+        _ask(one.follow is None or one.follow.extreme is None, _NO_EXTREME)
         if one.follow is not None and follows:
             # The statement around same_for_all holds no definitions: the one inside, and each
             # claim under one choice, which hold them, ask this of the same atoms (ADR 126, 140).
+            # Of order 2 or more, such a definition has its own order rule below (ADR 151).
             held = follows[one.follow.definition]
-            _ask(not held.holds and not held.fields, _HELD)
+            _ask(held.order != 1 or (not held.holds and not held.fields), _HELD)
         if not _reachable(atoms, _atom(atom)) & differentiated:
             continue
         if one.jet is not None:
@@ -217,8 +240,50 @@ def _ask_template(
                 f"a bound on partial derivatives of order {bound.most} of field {one.name} "
                 f"needs it of order {needed}: declare it so",
             )
-        if one.follow is not None:
+        if one.follow is None or not follows:
+            # Around same_for_all the atoms have no order yet, as the statement inside reads the
+            # definitions after this: it asks the rest of the same atoms, with them (ADR 149).
+            continue
+        if one.follow.order == 1:
             _ask(one.follow.by is None and bound.most <= 1, _ONE_ORDER)
+            continue
+        # A number of a motion of order K has its partials through order K (ADR 149): one of the
+        # motion itself, which is what the words say of order K.
+        _ask(one.follow.by is None, _ITSELF)
+        d = follows[one.follow.definition]
+        held_by = bool(d.holds or d.fields)
+        tangent = one.follow.unknown is not None and d.unknowns[one.follow.unknown] not in d.base()
+        if held_by and tangent:
+            # A tangent's number of such a definition is C^(K - 1), as its words say (ADR 151).
+            _ask(
+                1 + bound.most <= one.follow.order,
+                _tangent_past(bound.most, one.name, one.follow.order),
+            )
+            continue
+        _ask(
+            bound.most <= one.follow.order,
+            _base_past(bound.most, one.name.partition(".")[0]),
+        )
+        _ask(held_by or bound.most <= 1 or not tangent, _OF_THE_MOTION)
+
+
+def _base_past(most: int, motion: str) -> str:
+    """Why a bound of order `most` of a number of `motion` is refused, when the motion's order is
+    below it (ADR 149). The prover refuses it in these words too."""
+    return (
+        f"a bound on partial derivatives of order {most} of a number of motion {motion} needs a "
+        f"motion of order {most}: declare it so"
+    )
+
+
+def _tangent_past(most: int, name: str, order: int) -> str:
+    """Why a bound of order `most` of `name`, a tangent's number of a motion of this order that
+    holds a field or another's numbers, is refused: it is one order short (ADR 151). The prover
+    refuses it in these words too."""
+    return (
+        f"a bound on partial derivatives of order {most} of {name}, a derivative of a motion of "
+        f"order {order} in an argument, needs a motion of order {most + 1}: declare it so"
+    )
 
 
 # --- Multi-indices. ---
@@ -434,11 +499,12 @@ def _same_follow(atom: Atom, one: Atom) -> bool:
     if atom.follow is None or one.follow is None:
         return atom.follow is None and one.follow is None
     mine, theirs = atom.follow, one.follow
-    return (mine.definition, mine.unknown, mine.by, mine.key) == (
+    return (mine.definition, mine.unknown, mine.by, mine.key, mine.extreme_key) == (
         theirs.definition,
         theirs.unknown,
         theirs.by,
         theirs.key,
+        theirs.extreme_key,
     )
 
 

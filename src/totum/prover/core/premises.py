@@ -32,6 +32,7 @@ from totum.prover.core.unknowns import (
     _parts_of,
     _written_names_in,
 )
+from totum.prover.polynomials import Polynomial
 from totum.prover.proofs import AtPoint, Proof
 
 
@@ -154,6 +155,150 @@ def _read_premise(
         raise ChemError("say what holds at every point, as in everywhere([F(y) >= 0], at=[y])")
     inside = tuple(_plain(claim) for claim in _as_claims(where, "where", partials=True))
     return tuple(points), inside, said
+
+
+def _ask_steady(premises: Sequence[Premise], formulas: Sequence[Unknown]) -> None:
+    """Refuse a premise around a claim about numbers that names, beside its points, what is no one
+    number of the claim, in the words of `certificates/` (ADR 150).
+
+    `formulas` are what the statement says beside its premises: what is given and claimed. As
+    `certificates.premises._steady` works it out from the atoms, a premise may name beside its
+    points no coordinate of a field, no name that an integral or a bound on partial derivatives
+    binds, nor what changes along an integral by parts, no unknown or argument of a motion that
+    defines numbers, and no point of another premise.
+    """
+    from totum.certificates.premises import _AT_A_COORDINATE, _NAMES_A_BINDER, _NEVER_CHANGES
+
+    bound = _Held.of(premises, formulas)
+    for premise in premises:
+        mine = {name.number for name in premise.at}
+        named = {
+            name.number
+            for one in premise.formulas()
+            for name in _all_names_in(*_parts_of(one))
+            if _is_unknown(name)
+        } - mine
+        if named & bound.coordinates:
+            raise ChemError(_AT_A_COORDINATE)
+        if named & (bound.binders | bound.slots):
+            raise ChemError(_NAMES_A_BINDER)
+        if named & bound.held:
+            raise ChemError(_HELD_ELSEWHERE)
+        if named & (bound.points | bound.own):
+            raise ChemError(_NEVER_CHANGES)
+
+
+def _ask_points_around_numbers(premises: Sequence[Premise], formulas: Sequence[Unknown]) -> None:
+    """Refuse a point of a premise around a claim about numbers that an integral of the claim binds
+    or changes, or that is an unknown or argument of a motion that defines numbers (review C1), in
+    the words and the order of `certificates.premises._check_premises` (ADR 150). One of a motion
+    that holds a field is refused first, as the checker refuses it as it reads the premises
+    (`statement_reader._ask_premises_outside_definitions`, ADR 146)."""
+    from totum.certificates.premises import _POINT_IS_BOUND, _POINT_OF_A_DEFINITION
+
+    bound = _Held.of(premises, formulas)
+    points = [name.number for premise in premises for name in premise.at]
+    if any(point in bound.held for point in points):
+        raise ChemError(_HELD_ELSEWHERE)
+    if any(point in bound.binders for point in points):
+        raise ChemError(_POINT_IS_BOUND)
+    if any(point in bound.own for point in points):
+        raise ChemError(_POINT_OF_A_DEFINITION)
+
+
+def _ask_one_number_inside(
+    premises: Sequence[Premise], formulas: Sequence[Unknown], top: set[int]
+) -> None:
+    """Refuse a number of `same_for_all`, or a member of its lists, that is no one number of a claim
+    about numbers with a premise at every point inside it, in the words and the order of
+    `certificates.same_for_all._ask_numbers` (ADR 150)."""
+    from totum.certificates.same_for_all import _ONE_NUMBER_INSIDE
+
+    bound = _Held.of(premises, formulas)
+    if top & bound.runs:
+        raise ChemError("a number, or what it is made of, runs inside an integral")
+    if top & bound.coordinates:
+        raise ChemError("a number, or what it is made of, is an axis of a field")
+    # The parameter and what changes along an integral are refused above, so a name that is bound
+    # here is the rate of what changes along one by parts, as the checker finds it.
+    if top & (bound.points | bound.slots | bound.own | bound.held | bound.binders):
+        raise ChemError(_ONE_NUMBER_INSIDE)
+
+
+_HELD_ELSEWHERE = (
+    "an unknown or an argument of a motion that defines numbers is in another part of the statement"
+)
+"""As `certificates.statement_reader._ask_premises_outside_definitions` says it (ADR 146)."""
+
+
+@dataclass
+class _Held:
+    """What the names of a claim about numbers and its premises hold, all the way down, also
+    inside an integral, as `certificates/` finds them among its atoms.
+
+    `coordinates` of each field; `binders`, the parameter of each integral and what changes along
+    one by parts, and `runs`, the parameter and each unknown of the rates of each; `slots` of each
+    bound on partial derivatives; the unknowns and arguments of each motion that defines numbers,
+    in `held` for one that holds a field and else in `own`; and the `points` of each premise.
+    A motion's rates, start and end are walked too, once for each motion, as the checker's atoms
+    hold the numbers of each motion that another's rates hold (ADR 145), and their own atoms.
+    """
+
+    coordinates: set[int]
+    binders: set[int]
+    runs: set[int]
+    slots: set[int]
+    own: set[int]
+    held: set[int]
+    points: set[int]
+
+    @staticmethod
+    def of(premises: Sequence[Premise], formulas: Sequence[Unknown]) -> _Held:
+        """What the names of these formulas and premises hold."""
+        found = _Held(set(), set(), set(), set(), set(), set(), set())
+        found.points.update(name.number for premise in premises for name in premise.at)
+        everything = [*formulas, *(one for premise in premises for one in premise.formulas())]
+        waiting: list[Polynomial] = [p for one in everything for p in _parts_of(one)]
+        seen: set[int] = set()
+        motions: set[int] = set()
+        while waiting:
+            for name in _all_names_in(waiting.pop()):
+                if name.number not in seen:
+                    seen.add(name.number)
+                    waiting += found._add(name, motions)
+        return found
+
+    def _add(self, name: _Name, motions: set[int]) -> list[Polynomial]:
+        """Note what one name holds, and give what it is made of beside what `_all_names_in`
+        finds of it: of a number of a motion that `motions` has not met, the parts of its rates,
+        start and end."""
+        more: list[Polynomial] = []
+        one = name.integral if name.integral is not None else name.opened
+        if one is not None:
+            self.binders.add(one.by.number)
+            self.runs |= {one.by.number, *one.rates}
+            if name.opened is not None or (name.integral and name.integral.against is not None):
+                # What changes along it, and the rate of each, which is any function there.
+                self.binders |= set(one.rates)
+                self.binders |= {
+                    n.number for rate in one.rates.values() for n in _all_names_in(rate.top)
+                }
+            ends = (*one.at_from.values(), *one.at_to.values())
+            more += [one.of, *(p for f in (*one.rates.values(), *ends) for p in _parts_of(f))]
+        if isinstance(name.bound, _Bounded):
+            self.slots |= {slot.number for slot in name.bound.slots}
+            more += [p for formula in name.bound.formulas for p in _parts_of(formula)]
+        if name.jet is not None:
+            self.coordinates |= {axis.number for axis in name.jet.field._coordinates}
+        if name.follow is not None:
+            definition = name.follow.definition
+            mine = {x.number for x in (*definition.unknowns, *definition.arguments)}
+            said = [*definition.rates.values(), *definition.start.values(), definition.until]
+            (self.held if any(f.has_field for f in said) else self.own).update(mine)
+            if id(definition) not in motions:
+                motions.add(id(definition))
+                more += [p for f in said for p in _parts_of(f)]
+        return more
 
 
 def _taken_here(premise: Premise) -> bool:

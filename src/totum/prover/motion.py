@@ -10,7 +10,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from totum.certificates.follows import _IN_RATES, _POLYNOMIAL_ARGUMENTS
+from totum.certificates.follows import _IN_RATES, _POLYNOMIAL_ARGUMENTS, _in_no_rate
 from totum.errors import ChemError
 
 if TYPE_CHECKING:
@@ -359,11 +359,14 @@ class Shown:
                     "a number that a motion defines is in the rates of "
                     f"{', '.join(NUMBERS_IN_RATES)} alone, so far"
                 )
-            if any(name.follow.by is not None for name in names_in(*rates) if name.follow):
-                raise ChemError(
-                    "a derivative of a number that a motion defines is in no rate: it needs a "
-                    "motion of order 2, so far"
-                )
+            jets = [
+                name.follow
+                for name in names_in(*rates)
+                if name.follow and name.follow.by is not None
+            ]
+            if jets:
+                # In the second checker's words, of order 1 if any is (ADR 149).
+                raise ChemError(_in_no_rate(min(one.definition.order for one in jets)))
             arguments = [
                 argument
                 for name in names_in(*rates)
@@ -392,12 +395,8 @@ class Shown:
         """Refuse a premise at every point that this rule cannot write, or that is not fresh."""
         from totum.prover.core.unknowns import _all_names_in, _parts_of
 
-        if self.rule not in FIELDS_IN_MOTION:
-            raise ChemError(
-                f"what holds at every point is for a motion of {', '.join(FIELDS_IN_MOTION)}, "
-                f"and not for the rule '{self.rule}'; show a claim about numbers outside the "
-                "`everywhere` block"
-            )
+        if self.rule not in PREMISES_IN:
+            raise ChemError(premises_refused(self.rule))
         said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
         formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
         formulas += [
@@ -418,12 +417,19 @@ class Shown:
                 "with what holds at every point, what is given is about no field: say it in "
                 "`everywhere`"
             )
+        about_numbers = self.rule == "numbers"
+        if about_numbers:
+            from totum.prover.core.premises import _ask_points_around_numbers
+
+            # As `certificates/` asks it, first: a point is no name that an integral binds,
+            # nor one of a motion that defines numbers.
+            _ask_points_around_numbers(
+                self.everywhere, [claim.of for claim in (*self.given, *self.always)]
+            )
         for premise in self.everywhere:
             points = {name.number for name in premise.at}
             if points & named:
-                raise ChemError(
-                    "a point of `everywhere` is an unknown that the motion claim does not speak of"
-                )
+                raise ChemError(_POINT_ELSEWHERE if about_numbers else _POINT_IN_THE_MOTION)
             inside = {
                 name.number for one in premise.formulas() for name in _all_names_in(*_parts_of(one))
             }
@@ -435,6 +441,12 @@ class Shown:
                     "assumption, which may be another for each motion: it is about what never "
                     "changes"
                 )
+        if self.rule == "numbers":
+            from totum.prover.core.premises import _ask_steady
+
+            # A claim about numbers has no `fixed`: what a premise may name beside its points is
+            # worked out as `certificates/` works it out (ADR 150).
+            _ask_steady(self.everywhere, [claim.of for claim in (*self.given, *self.always)])
 
     def witness_assignments(self) -> list[str]:
         """Show each choice made by a witness, in the prover's notation."""
@@ -445,8 +457,28 @@ class Shown:
         return [f"{_names[n].text} = {term}" for n, term in self.witness_terms.items()]
 
 
+_POINT_IN_THE_MOTION = (
+    "a point of `everywhere` is an unknown that the motion claim does not speak of"
+)
+_POINT_ELSEWHERE = "a point of a premise is in no other part of the statement"
+"""For a claim about numbers, in the words of `certificates/` (ADR 150)."""
+
+
 FIELDS_IN_MOTION = ("lasts", "happens", "hits", "eventually", "joined", "tells", "goes")
 """The rules about a motion that take a field in their rates and claims, as `certificates/` does."""
+
+
+PREMISES_IN = ("numbers", *FIELDS_IN_MOTION)
+"""The rules that take what holds at every point, as `certificates/` does: a motion with a field,
+and a claim about numbers that `show` makes (ADR 150)."""
+
+
+def premises_refused(rule: str) -> str:
+    """Why a statement of `rule` takes no premise at every point."""
+    return (
+        "what holds at every point is for a claim about numbers that `show` makes, and for a "
+        f"motion of {', '.join(FIELDS_IN_MOTION)}, and not for the rule '{rule}'"
+    )
 
 
 def _refused_here(shown: Shown) -> list[Claim]:

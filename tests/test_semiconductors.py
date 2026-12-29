@@ -126,3 +126,21 @@ def test_a_common_source_stage_obeys_kirchhoffs_law_at_its_operating_point() -> 
     assert drain < quantity("2 V") - vt  # linear: the load is heavy
     with pytest.raises(ChemError, match="the load must be a quantity in ohm"):
         sc.common_source_point(supply, quantity("2 V"), quantity("2 V"), vt, beta)
+
+
+def test_the_schottky_barrier_refuses_an_ohmic_contact_and_a_flattened_step() -> None:
+    """A metal whose work function is not above the affinity makes no barrier, and the law
+    refuses a barrier below 3 kT, a bias that leaves less than 3 kT of it, and a barrier given as
+    a voltage; with 0.8 eV at 300 K, j0 is A* T^2 times exp(-0.8 eV / kT)."""
+    semi = use("semiconductors")
+    law = semi.thermionic_emission_over_a_barrier
+    barrier = quantity("0.8 eV")
+    j0 = semi.schottky_saturation(barrier, ROOM)
+    assert exact("3.8e-7") < j0 / quantity("1 A/cm^2") < exact("4e-7")
+    assert law.applies(j0, quantity("0.2 V"), barrier, ROOM, 1)
+    assert not law.applies(j0, quantity("0.75 V"), barrier, ROOM, 1)
+    assert not law.applies(j0, quantity("0.2 V"), quantity("0.8 V"), ROOM, 1)
+    with pytest.raises(ChemError, match="it is ohmic"):
+        semi.schottky_barrier(quantity("4 eV"), quantity("4.05 eV"))
+    with pytest.raises(ChemError, match="the temperature must be above zero"):
+        semi.schottky_saturation(barrier, quantity("0 K"))

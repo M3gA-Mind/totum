@@ -31,6 +31,10 @@ _YES = ("numbers", "cases")
 """The rules of a side yes: what is so in every case, and nothing more than that."""
 
 
+_SIDE_PREMISES = "a side of a question takes no premise at every point, so far"
+"""Why the side of a question takes no premise at every point (ADR 150)."""
+
+
 def _ask_question(s: Statement) -> None:
     """What every question is, answered or open: one claim about numbers, with bounds it can say.
 
@@ -112,6 +116,9 @@ def _check_whether(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _ask(type(number) is int and 0 <= number < len(before), "an answer names an earlier statement")
     other = before[number]
     _ask(other.rule != "refused", "the side of the question was refused")
+    # A question holds no field, so a premise could not change its side (ADR 150): a defence. A
+    # side is of `_YES`, or an exact point, so no statement is inside it.
+    _ask(not other.everywhere, _SIDE_PREMISES)
     # Each atom of the question, each claim given and claimed, and each term of them, compared.
     said = [*s.given, *s.always]
     _spend(_TERM * (len(s.atoms) + len(said)) + sum(len(of) for _, of in said))

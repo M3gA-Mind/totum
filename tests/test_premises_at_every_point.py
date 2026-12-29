@@ -13,6 +13,7 @@ from totum.certificates.atoms import Atom, Jet
 from totum.certificates.points import _instance
 from totum.checking.checker import check
 from totum.prover.witness.book import Book
+from totum.prover.witness.table import NotWritten
 
 # A decay with a push F that is never more than eps, of any shape: x stays below 2 eps.
 DECAY = """
@@ -188,7 +189,8 @@ def decays():
     )
 
 
-def test_the_prover_refuses_a_claim_about_numbers_under_a_premise() -> None:
+def test_a_claim_about_numbers_takes_a_premise() -> None:
+    """Since ADR 150: the premise at x is the claim."""
     source = (
         DECAY
         + """
@@ -199,9 +201,31 @@ def bound():
             return show(F(x)**2 <= eps**2)
 """
     )
-    assert _problem(source).startswith(
-        "what holds at every point is for a motion of lasts, happens, hits, eventually, joined, "
-        "tells, goes, and not for the rule 'numbers'"
+    assert _words(_written(source))[0][-1] == "so: eps**2 - F(x)**2 >= 0"
+
+
+def test_the_prover_refuses_a_premise_around_partial_derivatives_in_words() -> None:
+    """A claim with `partial(...)` in its words is of the rule "partials", which takes none."""
+    source = (
+        DECAY
+        + """
+@theorem
+def slope():
+    with given(eps > 0):
+        with SMALL:
+            return show(partial(F(x) * x, x) - F(x) - x * partial(F(x), x) == 0)
+"""
+    )
+    result = check(dedent(source), "everywhere.totum.py")
+    assert result.ok
+    book = Book()
+    with pytest.raises(NotWritten) as caught:
+        for theorem in result.theorems:
+            book.add(theorem)
+    assert str(caught.value) == (
+        "what holds at every point is for a claim about numbers that `show` makes, and for a "
+        "motion of lasts, happens, hits, eventually, joined, tells, goes, and not for the rule "
+        "'partials'"
     )
 
 
@@ -429,16 +453,19 @@ def test_refuses_a_given_about_a_field_beside_a_premise() -> None:
     )
 
 
-def test_refuses_what_holds_at_every_point_under_a_rule_about_numbers() -> None:
+def test_refuses_what_holds_at_every_point_under_a_rule_about_cases() -> None:
     statement = {
-        "rule": "numbers",
+        "rule": "cases",
         "atoms": [{"name": "y"}],
         "everywhere": [{"at": [0], "where": [], "claims": [[">=", [["1", [[0, 2]]]]]]}],
         "examples": [],
         "construction": [],
     }
     data = {"format": 2, "theorems": [], "statements": [statement]}
-    assert _refused(data) == ("a step: only a motion with a field takes what holds at every point")
+    assert _refused(data) == (
+        "a step: only a motion with a field, or a claim about numbers that `show` makes, takes "
+        "what holds at every point"
+    )
 
 
 def test_an_instance_puts_in_every_point_at_once() -> None:

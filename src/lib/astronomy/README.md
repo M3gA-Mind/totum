@@ -32,7 +32,7 @@ Planets and their moons, here and at other stars, and the fields that shield pla
 | [`star_winds`](star_winds.totum.py) | Winds that a hot star's light drives through its lines: Castor, Abbott and Klein's velocity law, and an O5 star of 60 suns that blows at about 1500 km/s, 1.53 times its escape speed. |
 | [`star_activity`](star_activity.totum.py) | How a cool star's turning sets its magnetic activity: the Rossby number, and Noyes and others' fit of the calcium H and K light to it, which gives the Sun a period of 24.9 days against the 25.4 seen. |
 | [`three_body_secular`](three_body_secular.totum.py) | A wide third body, averaged over many orbits, trades a tilted inner orbit's tilt for its stretch: the Lidov-Kozai cycle, what it keeps, how far it stretches an orbit that starts round, and the 39.2 degrees of tilt it needs to run. The averaged quadrupole 1 - 6 e^2 - 3 j^2 + 15 e_N^2, a quarter of which is the mean of (r / a)^2 P_2 over one orbit about an axis, held against the pointwise tide over one orbit and two; its slopes and the motions they give for a far body held still and for one on a circle, with the published rates. |
-| [`tides`](tides.totum.py) | Tides: the sea, comets and moons that break up, places of balance, and days that grow longer. |
+| [`tides`](tides.totum.py) | Tides: the sea, comets and moons that break up, places of balance, days that grow longer, and the Roche lobe that a star in a close pair can swell to. |
 
 Gravity itself, black holes, and the universe as a whole are in [`cosmos`](../cosmos/README.md).
 

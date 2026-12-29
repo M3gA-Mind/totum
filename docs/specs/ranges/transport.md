@@ -55,6 +55,7 @@ the same relaxation time for charge and heat and the leading term of the Sommerf
 | `wiedemann_franz` | `conduction` | The temperature is within 1 K of 273 K, and k T < E_Fermi / 10. The 30% is the spread of the table that it is tested on, and predicts nothing for metals outside that table. |
 | `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |
 | `square_law` | `semiconductors` | The gate is above threshold by at least 10 kT/e, the drain is not below the source, and the most that the drain takes off the channel, V_D or V_G - V_T if less, is at most a twentieth of the voltage that the critical field E_c makes along the channel, E_c L: velocity saturation then changes the current by at most 5%, as `channel_with_velocity_limit` finds it. |
+| `thermionic_emission_over_a_barrier` | `semiconductors` | A barrier at least 3 kT high, a temperature and a mass above zero, and a forward bias that leaves at least 3 kT of the barrier standing; the voltage is in volts. |
 | `darcy` | `seeping_flow` | The Reynolds number of the grains is below 1, which is where flow between them is smooth. |
 | `kozeny_carman` | `seeping_flow` | The pores are open: the share of the volume that is empty is above 0 and below 1. |
 | `biot_consolidation` | `seeping_flow` | The permeability, viscosity and constrained modulus are above zero, the storativity is not below zero, and Biot's coefficient is above 0 and at most 1. |

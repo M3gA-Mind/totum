@@ -423,7 +423,10 @@ def test_the_statement_around_takes_nothing_at_every_point(small: dict[str, Any]
     statement = statement_of(forged, name)
     for word in ("everywhere", "examples", "examples_shown"):
         statement[word] = copy.deepcopy(statement["inner"][word])
-    assert why(forged) == f"{name}: only a motion with a field takes what holds at every point"
+    assert why(forged) == (
+        f"{name}: only a motion with a field, or a claim about numbers that `show` makes, takes "
+        "what holds at every point"
+    )
 
 
 def test_a_given_of_the_list_that_names_a_field_is_refused(small: dict[str, Any]) -> None:

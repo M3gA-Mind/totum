@@ -46,6 +46,7 @@ from .core import (
     _ask,
     _read_number,
 )
+from .extremes import _inside, _over
 from .follow_steps import _at_end, _ends, _jet
 from .formulas import (
     _VALUED,
@@ -108,6 +109,13 @@ class _Facts(list[Claim]):
         """Add facts, each once its weight is kept."""
         for claim in claims:
             self.append(claim)
+
+
+_USED_WITH_PREMISES = (
+    "a claim that takes a premise at every point is used by no other statement, so far"
+)
+"""Why `use` reads no claim about numbers with a premise at every point (ADR 150): it holds of
+the fields that meet the premise, and a jet of it would stand for any formula here."""
 
 
 class Run:
@@ -1160,6 +1168,9 @@ class Run:
             other.rule in (*_UNIVERSAL_NUMBERS, "each_n", "repeats"),
             "only a claim about every number or a checked row or start can be used at one moment",
         )
+        # It is true only of the fields that meet its premises (ADR 150), and `Placed` would put
+        # any formula in for one of its jets.
+        _ask(not other.everywhere, _USED_WITH_PREMISES)
         claims = other.initial if other.rule == "repeats" else other.always
         _ask(type(which) is int and 0 <= which < len(claims), "it says no such thing")
         placed = Placed(self, other, into)
@@ -1272,7 +1283,7 @@ _STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
 _STEPS |= {"exp_bound", "exp_strict", "exp_quadratic", "exp_midpoint", "log_bound", "log_enclosure"}
 _STEPS |= {"box_bound", "box_equation", "at_point", "differentiated"}
-_FOLLOWS = {"ends": _ends, "at_end": _at_end, "jet": _jet}
+_FOLLOWS = {"ends": _ends, "at_end": _at_end, "jet": _jet, "over": _over, "inside": _inside}
 
 _STEPS |= {
     "pi_positive",

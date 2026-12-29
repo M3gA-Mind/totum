@@ -629,6 +629,48 @@ def test_a_name_over_the_argument_in_which_a_motion_is_differentiated_is_refused
     assert words[1:3] == [header("spring"), "A stands for a + da"]
 
 
+BENDS = """
+y, v, s = unknown("y"), unknown("v"), unknown("s")
+y1, v1, p, w = unknown("y1"), unknown("v1"), unknown("p"), unknown("w")
+top = follow(
+    "top", [(y, v), (v, -1), (s, 1)], of=[y1, v1], start=[(y, START), (v, v1), (s, 0)], clock=s,
+    until=-v >= 0, order=2,
+)
+
+
+@theorem
+def it_bends():
+    with stated("the height at the top bends"):
+        return goes(
+            [(p, 0), (w, 0)], [w > 0],
+            [ending("it bends", says(always=[top.end(y, by=[y1, y1])(p, w) ** 2 >= 0]))],
+            example=[p == 0, w == 1],
+        )
+"""
+"""A ball thrown up, of order 2 and with no tangents, and how its height at the top bends with y1
+(ADR 149): its jet line differentiates top twice in y1, with no line of tangents."""
+
+
+def test_a_name_over_an_argument_of_a_derivative_of_a_higher_order_is_refused() -> None:
+    """The jet line of `[jet y1=2]` moves y1 after the name's line, as the line of the tangents
+    does for a first derivative: a reader who takes E for a number fixed there would read the
+    derivative of another formula. The prover refuses the program in the checker's words, and the
+    checker refuses the file changed by hand. A name of v1, in which top is not differentiated, is
+    taken."""
+    message = (
+        "the name 'E' stands for a formula of y1, in which motion top is differentiated after "
+        "the name's line; write it out where it is"
+    )
+    assert not_written(BENDS.replace("START", 'let("E", y1**2 + y1)')) == message
+    data = written(BENDS.replace("START", "y1**2 + y1"))
+    statement = data["statements"][0]
+    y1 = atom(statement, "y1")
+    assert why(named(data, [["E", [["1", [[y1, 1]]], ["1", [[y1, 2]]]]]])) == message
+    data = written(BENDS.replace("START", 'let("V", v1**2 + v1) + y1'))
+    [words] = opened(data)
+    assert words[1:3] == [header("top"), "V stands for v1 + v1**2"]
+
+
 def _integral_over_an_argument(spot: Data, name: str | None) -> Data:
     """The spot check's file, made by hand so that its motion ends at the time v1**2 + v1 + 1 of
     its argument v1, and its claim adds an integral over v1, of v1**2 + v1 + 1, from 0 to 1. The

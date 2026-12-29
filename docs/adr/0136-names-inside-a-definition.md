@@ -59,8 +59,10 @@ from the start on: top.s(p, w) >= 0
 
 **Which names (`words._scope`).** Let `free` be what a name's formula names freely (`frees._free`), `own(d)` the
 unknowns and arguments of a definition `d`, and `moved(d)` the arguments of `d` with tangents, which are also the only
-arguments that a jet of `d` is in (`follows._check_definitions`). A name is the statement's if `free` meets nothing
-that the words bind, as before. It is a name of `d` if `free` meets `own(d)`, lies within it, meets nothing in
+arguments that a first jet of `d` is in (`follows._check_definitions`). A jet of order 2 or more needs no tangents
+([ADR 149](0149-derivatives-of-any-order-of-numbers-a-motion-defines.md)), so `moved(d)` holds each argument of a
+count above 0 in such a jet of the statement too. A name is the statement's if `free` meets nothing that the words
+bind, as before. It is a name of `d` if `free` meets `own(d)`, lies within it, meets nothing in
 `moved(d)`, and meets nothing that another part binds: the parameter of an integral of the claims, for one, which the
 reader lets be an argument of `d`, as the fresh rule of a definition looks into a plain integral's value alone. `d` is
 a definition of the statement, of the one inside `same_for_all`, or of what a question asks, where the prover writes

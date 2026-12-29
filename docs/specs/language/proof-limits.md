@@ -34,6 +34,11 @@ yet, `at_end` and `jet` carry no inner number, no step is at its own unknowns, a
 A definition may hold a field of the statement in its rates, `until` and start
 ([ADR 146](../../adr/0146-fields-inside-a-definition.md)), not one that `same_for_all` chooses; it has no `ends` yet,
 no fact carries a derivative of the field, and where such a statement is used the field stands only for itself.
+With `order=K` a claim may speak of the derivatives of its numbers through order K
+([ADR 149](../../adr/0149-derivatives-of-any-order-of-numbers-a-motion-defines.md),
+[151](../../adr/0151-orders-of-definitions-that-hold-fields-or-others-numbers.md)), said and not shown: no step gives
+one of order 2 or more a value, and a stated bound on the partial derivatives of such a number is written of order 1
+only, as the prover takes a bound apart one order at a time.
 
 [`tangent`](../every-case/joining.md#derivatives-in-the-start) gives derivatives in the start up to
 order 12, along directions and in numbers that never change and are moved wherever they are, at a
@@ -124,8 +129,10 @@ claim that it cannot show, with a case if it finds one.
   may also have e to a power and logs of fixed numbers and exact numbers alone, as `p ** (2 * N)`:
   not of a point (`(C * y) ** N`), of a field, or of a root or a division, so far, and not
   `C / N` or `sqrt(eps)` ([ADR 123](../../adr/0123-whole-numbers-in-premises.md)). It needs an example for each field
-  in it, and refuses a `given` about a field beside it. A claim about numbers takes none: show it
-  outside the block. A stated method may take one, and its example is checked all the same. A
+  in it, and refuses a `given` about a field beside it. A claim about numbers that `show` makes takes
+  one, but none with `partial(...)` in its words, and no other statement uses it, so far
+  ([premises around numbers](premises-around-numbers.md)). A stated method may take one, and its
+  example is checked all the same. A
   method that goes by another takes the other's premises word for word. The prover uses a premise only at the arguments of a field application in
   what it proves, and only where `where` is quickly shown there. An equation is differentiated
   only where `where` is `>` or `!=`, and an inequality never. A premise about a derivative holds
@@ -262,6 +269,20 @@ that divide by its unknowns, built where they have a value
 - An `until` that divides by an unknown cannot be used yet; write it multiplied through.
 - A rate such as `sqrt(1 + x**2)` is refused unless one over the root is in the rates too, and the faces of a box are
   polynomials in what is fixed.
+
+## The least or greatest over a window
+
+[The least or greatest of a formula over a window](../every-case/least-over-a-window.md) of a motion that defines
+numbers is a number of its arguments ([ADR 148](../../adr/0148-the-least-or-greatest-over-a-window.md)).
+
+- Only with `at_time`: no window up to the first moment of an `until`, between events, or of a whole life.
+- Only in what `show` claims, also inside `same_for_all`: in no rule of a motion, rate, `given`, `when` or template
+  of `partials_at_most`, and it has no rate, jet or derivative.
+- Only of a motion whose rates, start and end hold no number of another definition and no field, and only of a formula
+  of its own unknowns and arguments.
+- Nothing says that a statement's own motion, from the definition's start, is on one side of it at each moment.
+- `over_window` cites a `lasts` alone (not a `joined`), with no events and no `when`, and `in_window` a `lasts_for`
+  with no event: one with an event follows the motion with its jumps.
 
 ## Bounds on pi
 

@@ -304,6 +304,13 @@ differentiates it by the chain rule with the atoms of `[jet ...]` at the same ar
 one over something or logs gives `ends` a twelfth part, `values`: one fact for each such atom of what is written, at
 `at` ([ADR 126](../../adr/0126-numbers-a-motion-defines-in-claims.md)).
 
+A definition with `timed` may have `extremes`, `[[name, "least" or "greatest", f], ...]`, and an atom
+`{"follow": [definition, null, arguments, null, k]}` is the k-th at the arguments: only in the claims of `numbers`.
+`["over", d, k, at, cited, names, given, start, which, window, values, rates]` cites a `lasts` about the motion as
+written, with nothing or exactly `-until >= 0` in `throughout`, and gives it a value, `sigma (m - c) >= 0` and
+`sigma (f(start) - m) >= 0`; `["inside", d, k, at, cited, names, given, start, which, late]` cites a `lasts_for` with no event and
+gives `sigma (c - m) >= 0` ([ADR 148](../../adr/0148-the-least-or-greatest-over-a-window.md)).
+
 ## One induction that rests on another
 
 A `kept` step names, for each atom of the earlier statement, the unknown here that it is. The checker asks that each

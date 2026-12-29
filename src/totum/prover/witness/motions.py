@@ -168,7 +168,9 @@ def _follow_jets(table: _Table, atom: int, rates: dict[int, Polynomial]) -> None
     made = table.made_of[atom]
     assert isinstance(made, _Name) and made.follow is not None
     applied = made.follow
-    if applied.by is not None:
+    # A least or greatest over a window has no derivative: the checker refuses one that moves, in
+    # its words (`formulas._follow_steps`, ADR 148).
+    if applied.by is not None or applied.unknown is None:
         return
     d = applied.definition
     for slot, argument in enumerate(table.atoms[atom].members):
